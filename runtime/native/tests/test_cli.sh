@@ -44,8 +44,8 @@ fi
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 mkdir -p "$tmp_dir/project" "$tmp_dir/stdlib"
-printf 'tulis "outside"\\n' > "$tmp_dir/outside.sok"
-printf 'paké kabur\\n' > "$tmp_dir/project/main.sok"
+printf 'tulis "outside"\n' > "$tmp_dir/outside.sok"
+printf 'paké kabur\n' > "$tmp_dir/project/main.sok"
 ln -s "$tmp_dir/outside.sok" "$tmp_dir/project/kabur.sok"
 if "$binary" run "$tmp_dir/project/main.sok" >/dev/null 2>&1; then
   echo "project symlink escape unexpectedly succeeded" >&2
