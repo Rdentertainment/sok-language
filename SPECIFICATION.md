@@ -169,7 +169,7 @@ Run `sok` or `python -m sok` without a source-file argument to start an interact
 
 ## 16. Errors
 
-Lexical errors and syntax errors report a one-based source line and column. The location points to the unexpected character, the opening quote of an unterminated string, or the token where parsing could not continue. Runtime errors currently report the cause but do not yet carry source locations. Error wording is not a stable API.
+Lexical, syntax, and runtime errors report a one-based source line and column. Lexical locations point to the unexpected character or the opening quote of an unterminated string. Syntax locations point to the token where parsing could not continue. Runtime locations point to the innermost AST node associated with the failing operation; for compound expressions this currently may be the final token consumed while parsing that node. Error wording is not a stable API.
 
 ## 17. Compatibility
 
