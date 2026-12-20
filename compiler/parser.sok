@@ -1,0 +1,207 @@
+# First SOK-written recursive-descent parser stage.
+# Scope: literals, identifiers, grouping, unary and binary expressions.
+# Calls, indexing, collections, statements and full AST parity are later stages.
+
+paké lexer
+
+fungsi peek(state) {
+    balikeun state["tokens"][state["index"]]
+}
+
+fungsi advance(state) {
+    robah token = peek(state)
+    mun token["kind"] != "EOF" {
+        state["index"] = state["index"] + 1
+    }
+    balikeun token
+}
+
+fungsi check(state, jenis) {
+    balikeun peek(state)["kind"] == jenis
+}
+
+fungsi make_literal(token) {
+    balikeun {
+        "kind": "literal",
+        "value": token["value"],
+        "line": token["line"],
+        "column": token["column"]
+    }
+}
+
+fungsi make_variable(token) {
+    balikeun {
+        "kind": "variable",
+        "name": token["value"],
+        "line": token["line"],
+        "column": token["column"]
+    }
+}
+
+fungsi make_binary(kénca, operator, katuhu, token) {
+    robah ngaran = operator
+    mun operator == "JEUNG" { ngaran = "jeung" }
+    mun operator == "ATAWA" { ngaran = "atawa" }
+    balikeun {
+        "kind": "binary",
+        "left": kénca,
+        "operator": ngaran,
+        "right": katuhu,
+        "line": token["line"],
+        "column": token["column"]
+    }
+}
+
+fungsi parse_primary(state) {
+    robah token = peek(state)
+    robah jenis = token["kind"]
+
+    mun jenis == "NUMBER" atawa jenis == "STRING" atawa jenis == "TRUE" atawa jenis == "FALSE" atawa jenis == "NULL" {
+        advance(state)
+        balikeun make_literal(token)
+    }
+
+    mun jenis == "IDENT" {
+        advance(state)
+        balikeun make_variable(token)
+    }
+
+    mun jenis == "(" {
+        advance(state)
+        robah hasil = parse_or(state)
+        mun teu check(state, ")") {
+            state["error"] = {
+                "message": "kudu aya kurung tutup",
+                "line": peek(state)["line"],
+                "column": peek(state)["column"]
+            }
+            balikeun kosong
+        }
+        advance(state)
+        balikeun hasil
+    }
+
+    state["error"] = {
+        "message": "ekspresi teu valid",
+        "line": token["line"],
+        "column": token["column"]
+    }
+    balikeun kosong
+}
+
+fungsi parse_unary(state) {
+    mun check(state, "-") atawa check(state, "!") atawa check(state, "TEU") {
+        robah operator = advance(state)
+        robah operand = parse_unary(state)
+        mun state["error"] != kosong { balikeun kosong }
+        robah ngaran = operator["kind"]
+        mun ngaran == "TEU" { ngaran = "teu" }
+        balikeun {
+            "kind": "unary",
+            "operator": ngaran,
+            "operand": operand,
+            "line": operator["line"],
+            "column": operator["column"]
+        }
+    }
+    balikeun parse_primary(state)
+}
+
+fungsi parse_factor(state) {
+    robah node = parse_unary(state)
+    salila state["error"] == kosong jeung (check(state, "*") atawa check(state, "/") atawa check(state, "%")) {
+        robah operator = advance(state)
+        robah katuhu = parse_unary(state)
+        mun state["error"] == kosong {
+            node = make_binary(node, operator["kind"], katuhu, operator)
+        }
+    }
+    balikeun node
+}
+
+fungsi parse_term(state) {
+    robah node = parse_factor(state)
+    salila state["error"] == kosong jeung (check(state, "+") atawa check(state, "-")) {
+        robah operator = advance(state)
+        robah katuhu = parse_factor(state)
+        mun state["error"] == kosong {
+            node = make_binary(node, operator["kind"], katuhu, operator)
+        }
+    }
+    balikeun node
+}
+
+fungsi parse_comparison(state) {
+    robah node = parse_term(state)
+    salila state["error"] == kosong jeung (check(state, "<") atawa check(state, "<=") atawa check(state, ">") atawa check(state, ">=")) {
+        robah operator = advance(state)
+        robah katuhu = parse_term(state)
+        mun state["error"] == kosong {
+            node = make_binary(node, operator["kind"], katuhu, operator)
+        }
+    }
+    balikeun node
+}
+
+fungsi parse_equality(state) {
+    robah node = parse_comparison(state)
+    salila state["error"] == kosong jeung (check(state, "==") atawa check(state, "!=")) {
+        robah operator = advance(state)
+        robah katuhu = parse_comparison(state)
+        mun state["error"] == kosong {
+            node = make_binary(node, operator["kind"], katuhu, operator)
+        }
+    }
+    balikeun node
+}
+
+fungsi parse_and(state) {
+    robah node = parse_equality(state)
+    salila state["error"] == kosong jeung check(state, "JEUNG") {
+        robah operator = advance(state)
+        robah katuhu = parse_equality(state)
+        mun state["error"] == kosong {
+            node = make_binary(node, operator["kind"], katuhu, operator)
+        }
+    }
+    balikeun node
+}
+
+fungsi parse_or(state) {
+    robah node = parse_and(state)
+    salila state["error"] == kosong jeung check(state, "ATAWA") {
+        robah operator = advance(state)
+        robah katuhu = parse_and(state)
+        mun state["error"] == kosong {
+            node = make_binary(node, operator["kind"], katuhu, operator)
+        }
+    }
+    balikeun node
+}
+
+fungsi parse(sumber) {
+    robah hasil_lexer = scan(sumber)
+    mun hasil_lexer["error"] != kosong {
+        balikeun {"ast": kosong, "error": hasil_lexer["error"]}
+    }
+
+    robah state = {
+        "tokens": hasil_lexer["tokens"],
+        "index": 0,
+        "error": kosong
+    }
+    robah ast = parse_or(state)
+
+    mun state["error"] == kosong jeung teu check(state, "EOF") {
+        state["error"] = {
+            "message": "token tambahan sanggeus ekspresi",
+            "line": peek(state)["line"],
+            "column": peek(state)["column"]
+        }
+    }
+
+    mun state["error"] != kosong {
+        balikeun {"ast": kosong, "error": state["error"]}
+    }
+    balikeun {"ast": ast, "error": kosong}
+}
