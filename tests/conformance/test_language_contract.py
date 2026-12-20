@@ -5,6 +5,8 @@ Interpreter API instead of testing lexer/parser implementation details.
 """
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from sok.interpreter import Interpreter, SOKRuntimeError
 
@@ -134,6 +136,76 @@ class SOKConformanceTests(unittest.TestCase):
     def test_division_by_zero_is_a_language_runtime_error(self):
         with self.assertRaisesRegex(SOKRuntimeError, "division by zero"):
             self.run_program("tulis 10 / 0")
+
+
+    def test_imported_module_exports_functions_and_values(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "matematika.sok").write_text(
+                'tetep dasar = 40\\nfungsi tambah(a, b) { balikeun a + b }\\n',
+                encoding="utf-8",
+            )
+            main = root / "main.sok"
+            source = "paké matematika\\ntulis tambah(dasar, 2)"
+            main.write_text(source, encoding="utf-8")
+            output = []
+            Interpreter(output.append).run(source, source_path=main)
+            self.assertEqual(output, [42])
+
+    def test_repeated_import_executes_module_only_once(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "sakali.sok").write_text(
+                'tulis "dimuat"\\nrobah jumlah = 1\\n',
+                encoding="utf-8",
+            )
+            main = root / "main.sok"
+            source = "paké sakali\\npaké sakali\\njumlah = jumlah + 1\\ntulis jumlah"
+            main.write_text(source, encoding="utf-8")
+            output = []
+            Interpreter(output.append).run(source, source_path=main)
+            self.assertEqual(output, ["dimuat", 2])
+
+    def test_missing_module_is_a_runtime_error(self):
+        with TemporaryDirectory() as directory:
+            main = Path(directory) / "main.sok"
+            source = "paké teu_aya"
+            main.write_text(source, encoding="utf-8")
+            with self.assertRaisesRegex(SOKRuntimeError, "teu kapanggih"):
+                Interpreter(lambda value: None).run(source, source_path=main)
+
+    def test_circular_module_import_is_rejected(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            main = root / "main.sok"
+            (root / "a.sok").write_text("paké b\\n", encoding="utf-8")
+            (root / "b.sok").write_text("paké a\\n", encoding="utf-8")
+            source = "paké a"
+            main.write_text(source, encoding="utf-8")
+            with self.assertRaisesRegex(SOKRuntimeError, "Siklus impor"):
+                Interpreter(lambda value: None).run(source, source_path=main)
+
+    def test_module_name_collision_is_rejected(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "data.sok").write_text("tetep nilai = 99\\n", encoding="utf-8")
+            main = root / "main.sok"
+            source = "tetep nilai = 1\\npaké data"
+            main.write_text(source, encoding="utf-8")
+            with self.assertRaisesRegex(SOKRuntimeError, "bentrok"):
+                Interpreter(lambda value: None).run(source, source_path=main)
+
+    def test_module_symlink_cannot_escape_project_directory(self):
+        with TemporaryDirectory() as directory, TemporaryDirectory() as outside:
+            root = Path(directory)
+            external = Path(outside) / "rahasia.sok"
+            external.write_text('tulis "teu meunang"\\n', encoding="utf-8")
+            (root / "rahasia.sok").symlink_to(external)
+            main = root / "main.sok"
+            source = "paké rahasia"
+            main.write_text(source, encoding="utf-8")
+            with self.assertRaisesRegex(SOKRuntimeError, "kaluar tina"):
+                Interpreter(lambda value: None).run(source, source_path=main)
 
 
 if __name__ == "__main__":
