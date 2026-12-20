@@ -15,22 +15,22 @@ NATIVE_BIN = NATIVE_DIR / "build" / "sok"
 
 
 PROGRAMS = (
-    ("arithmetic and precedence", "tulis 2 + 3 * 4\\ntulis (20 - 5) / 3", ["14", "5"]),
-    ("variables and assignment", "robah angka = 8\\nangka = angka - 3\\ntulis angka", ["5"]),
+    ("arithmetic and precedence", "tulis 2 + 3 * 4\ntulis (20 - 5) / 3", ["14", "5"]),
+    ("variables and assignment", "robah angka = 8\nangka = angka - 3\ntulis angka", ["5"]),
     ("boolean operators", "tulis leres atawa salah jeung salah", ["leres"]),
     ("conditional branches", 'mun 4 > 2 { tulis "enya" } lain { tulis "henteu" }', ["enya"]),
-    ("while loop", "robah i = 0\\nsalila i < 3 { tulis i\\ni = i + 1 }", ["0", "1", "2"]),
+    ("while loop", "robah i = 0\nsalila i < 3 { tulis i\ni = i + 1 }", ["0", "1", "2"]),
     ("list iteration", "keur item dina [3, 6, 9] { tulis item }", ["3", "6", "9"]),
     ("string iteration", 'keur hurup dina "SOK" { tulis hurup }', ["S", "O", "K"]),
-    ("list mutation and indexing", "robah data = [1, 2]\\ndata[0] = 7\\ntulis data[0]\\ntulis panjang(data)", ["7", "2"]),
-    ("functions and return", "fungsi tambah(a, b) { balikeun a + b }\\ntulis tambah(4, 5)", ["9"]),
-    ("recursion", "fungsi faktorial(n) { mun n <= 1 { balikeun 1 }\\nbalikeun n * faktorial(n - 1) }\\ntulis faktorial(5)", ["120"]),
-    ("nested function closure", "fungsi pembuat() {\\n  robah angka = 10\\n  fungsi tambah(x) { balikeun angka + x }\\n  balikeun tambah\\n}\\nrobah f = pembuat()\\ntulis f(5)", ["15"]),
-    ("returned closure retains mutable capture", "fungsi pembuat() {\\n  robah angka = 1\\n  fungsi tambah() { angka = angka + 1\\n  balikeun angka }\\n  balikeun tambah\\n}\\nrobah f = pembuat()\\ntulis f()\\ntulis f()", ["2", "3"]),
-    ("independent closure environments", "fungsi pembuat(awal) {\\n  robah angka = awal\\n  fungsi tambah() { angka = angka + 1\\n  balikeun angka }\\n  balikeun tambah\\n}\\nrobah a = pembuat(0)\\nrobah b = pembuat(10)\\ntulis a()\\ntulis b()\\ntulis a()", ["1", "11", "2"]),
+    ("list mutation and indexing", "robah data = [1, 2]\ndata[0] = 7\ntulis data[0]\ntulis panjang(data)", ["7", "2"]),
+    ("functions and return", "fungsi tambah(a, b) { balikeun a + b }\ntulis tambah(4, 5)", ["9"]),
+    ("recursion", "fungsi faktorial(n) { mun n <= 1 { balikeun 1 }\nbalikeun n * faktorial(n - 1) }\ntulis faktorial(5)", ["120"]),
+    ("nested function closure", "fungsi pembuat() {\n  robah angka = 10\n  fungsi tambah(x) { balikeun angka + x }\n  balikeun tambah\n}\nrobah f = pembuat()\ntulis f(5)", ["15"]),
+    ("returned closure retains mutable capture", "fungsi pembuat() {\n  robah angka = 1\n  fungsi tambah() { angka = angka + 1\n  balikeun angka }\n  balikeun tambah\n}\nrobah f = pembuat()\ntulis f()\ntulis f()", ["2", "3"]),
+    ("independent closure environments", "fungsi pembuat(awal) {\n  robah angka = awal\n  fungsi tambah() { angka = angka + 1\n  balikeun angka }\n  balikeun tambah\n}\nrobah a = pembuat(0)\nrobah b = pembuat(10)\ntulis a()\ntulis b()\ntulis a()", ["1", "11", "2"]),
     ("UTF-8 string length", 'tulis panjang("Sunda 🌍")', ["7"]),
     ("UTF-8 string iteration", 'keur hurup dina "é🌍" { tulis hurup }', ["é", "🌍"]),
-    ("string and collection builtins", 'tulis gedekeun("sok")\\ntulis mutlak(-9)\\ntulis panjang("SOK")\\ntulis panjang([1, 2])', ["SOK", "9", "3", "2"]),
+    ("string and collection builtins", 'tulis gedekeun("sok")\ntulis mutlak(-9)\ntulis panjang("SOK")\ntulis panjang([1, 2])', ["SOK", "9", "3", "2"]),
 )
 
 
@@ -70,7 +70,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
     def run_native_result(self, source):
         with tempfile.TemporaryDirectory(prefix="sok-native-conformance-") as directory:
             program = Path(directory) / "case.sok"
-            program.write_text(source + "\\n", encoding="utf-8")
+            program.write_text(source + "\n", encoding="utf-8")
             return subprocess.run(
                 [str(NATIVE_BIN), "run", str(program)],
                 check=False,
@@ -84,7 +84,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
         self.assertEqual(
             result.returncode,
             0,
-            msg=f"Native runtime failed. stderr:\\n{result.stderr}\\nsource:\\n{source}",
+            msg=f"Native runtime failed. stderr:\n{result.stderr}\nsource:\n{source}",
         )
         self.assertEqual(result.stderr, "", msg=f"Unexpected native stderr: {result.stderr}")
         return result.stdout.splitlines()
