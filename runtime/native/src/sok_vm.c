@@ -17,6 +17,7 @@ typedef struct {
     size_t iterator_depth;
     size_t function_end;
     SokValue previous_environment;
+    SokBytecodeImage *previous_image;
 } SokVMCallFrame;
 
 static bool call_frames_reserve(SokVMCallFrame **frames, size_t *capacity,
@@ -726,6 +727,8 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
     SokVMResult result = vm_result(SOK_VM_OK, 0U, SOK_BC_VALID);
     size_t ip = 0U, root_base = 0U, environment_root = 0U;
     SokValue environment = initial_environment;
+    SokBytecodeImage *active_image = NULL;
+    const SokBytecodeProgram *active_program = program;
     size_t vm_root_count = 0U;
     SokVMIterator *iterators = NULL;
     size_t iterator_count = 0U, iterator_capacity = 0U;
@@ -739,6 +742,11 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
     if (validation.code != SOK_BC_VALID)
         return vm_result(SOK_VM_INVALID_BYTECODE,
                          validation.instruction_offset, validation.code);
+
+    active_image = sok_bytecode_image_new(program);
+    if (active_image == NULL)
+        return vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
+    active_program = sok_bytecode_image_program(active_image);
 
     root_base = sok_root_depth(runtime);
     if (sok_value_type(environment) == SOK_VALUE_NULL)
@@ -763,20 +771,20 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
     vm_root_count++;
     environment_root = root_base + 1U;
 
-    while (ip < program->instruction_count) {
+    while (ip < active_program->instruction_count) {
         size_t offset = ip;
         if (call_count != 0U && ip >= calls[call_count - 1U].function_end) {
             result = vm_result(SOK_VM_RETURN_ERROR, ip, SOK_BC_VALID);
             goto finished;
         }
-        const SokBytecodeInstruction *instruction = &program->instructions[ip++];
+        const SokBytecodeInstruction *instruction = &active_program->instructions[ip++];
         SokValue value = sok_null();
 
         switch (instruction->opcode) {
         case SOK_BC_HALT:
             goto finished;
         case SOK_BC_CONST:
-            if (!constant_to_value(runtime, &program->constants[instruction->a], &value)) {
+            if (!constant_to_value(runtime, &active_program->constants[instruction->a], &value)) {
                 result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
                 goto finished;
             }
@@ -789,7 +797,8 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
             break;
 
         case SOK_BC_MAKE_FUNCTION: {
-            value = sok_closure_new(runtime, (size_t)instruction->a, environment);
+            value = sok_closure_new_with_image(runtime, (size_t)instruction->a,
+                                               environment, active_image);
             if (sok_value_type(value) != SOK_VALUE_OBJECT ||
                 !stack_push(&stack, value)) {
                 result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
@@ -801,7 +810,7 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
         case SOK_BC_DEFINE:
         case SOK_BC_STORE: {
             SokValue name = sok_null();
-            if (!name_constant(runtime, program, instruction->a, &name)) {
+            if (!name_constant(runtime, active_program, instruction->a, &name)) {
                 result = vm_result(SOK_VM_INVALID_BYTECODE, offset, SOK_BC_INVALID_CONSTANT);
                 goto finished;
             }
@@ -1085,7 +1094,7 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
                     result = vm_result(code, offset, SOK_BC_VALID);
                     goto finished;
                 }
-                if (!name_constant(runtime, program, instruction->a, &name)) {
+                if (!name_constant(runtime, active_program, instruction->a, &name)) {
                     result = vm_result(SOK_VM_INVALID_BYTECODE, offset,
                                        SOK_BC_INVALID_CONSTANT);
                     goto finished;
@@ -1114,6 +1123,8 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
             size_t function_id;
             const SokBytecodePrototype *prototype;
             SokValue call_environment;
+            SokBytecodeImage *callee_image = NULL;
+            const SokBytecodeProgram *callee_program = NULL;
             if (argument_count > SIZE_MAX / sizeof(SokValue)) {
                 result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
                 goto finished;
@@ -1160,13 +1171,17 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
                 }
                 break;
             }
-            if (function_id >= program->prototype_count) {
+            if (!sok_closure_image(runtime, callee, &callee_image))
+                callee_image = active_image;
+            callee_program = sok_bytecode_image_program(callee_image);
+            if (callee_program == NULL ||
+                function_id >= callee_program->prototype_count) {
                 free(arguments);
                 result = vm_result(SOK_VM_INVALID_BYTECODE, offset,
                                    SOK_BC_INVALID_PROTOTYPE);
                 goto finished;
             }
-            prototype = &program->prototypes[function_id];
+            prototype = &callee_program->prototypes[function_id];
             if (argument_count != prototype->parameter_count) {
                 free(arguments);
                 result = vm_result(SOK_VM_ARITY_ERROR, offset, SOK_BC_VALID);
@@ -1196,7 +1211,7 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
                 environment = call_environment;
                 for (size_t i = 0U; i < argument_count; i++) {
                     SokValue parameter_name = sok_null();
-                    if (!name_constant(runtime, program,
+                    if (!name_constant(runtime, callee_program,
                                        prototype->parameter_constants[i],
                                        &parameter_name) ||
                         !sok_environment_define_binding(runtime, environment,
@@ -1215,7 +1230,26 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
                 calls[call_count].iterator_depth = iterator_count;
                 calls[call_count].function_end = prototype->end;
                 calls[call_count].previous_environment = previous_environment;
+                calls[call_count].previous_image = sok_bytecode_image_retain(active_image);
+                if (calls[call_count].previous_image == NULL ||
+                    !sok_root_push(runtime, callee)) {
+                    sok_bytecode_image_release(calls[call_count].previous_image);
+                    environment = previous_environment;
+                    (void)sok_root_set(runtime, environment_root, environment);
+                    (void)sok_root_pop(runtime, 1U);
+                    free(arguments);
+                    result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                    goto finished;
+                }
                 call_count++;
+                SokBytecodeImage *next_image = sok_bytecode_image_retain(callee_image);
+                if (next_image == NULL) {
+                    result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                sok_bytecode_image_release(active_image);
+                active_image = next_image;
+                active_program = sok_bytecode_image_program(active_image);
                 ip = prototype->start;
             }
             free(arguments);
@@ -1242,10 +1276,13 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
             }
             environment = frame.previous_environment;
             if (!sok_root_set(runtime, environment_root, environment) ||
-                !sok_root_pop(runtime, 1U)) {
+                !sok_root_pop(runtime, 2U)) {
                 result = vm_result(SOK_VM_SCOPE_ERROR, offset, SOK_BC_VALID);
                 goto finished;
             }
+            sok_bytecode_image_release(active_image);
+            active_image = frame.previous_image;
+            active_program = sok_bytecode_image_program(active_image);
             call_count--;
             ip = frame.return_ip;
             if (!stack_push(&stack, return_value)) {
@@ -1281,6 +1318,9 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
 finished:
     if (sok_root_depth(runtime) > root_base)
         (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+    for (size_t i = 0U; i < call_count; i++)
+        sok_bytecode_image_release(calls[i].previous_image);
+    sok_bytecode_image_release(active_image);
     free(calls);
     free(iterators);
     free(stack.values);
