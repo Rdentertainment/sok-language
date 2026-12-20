@@ -103,6 +103,16 @@ class SOKConformanceTests(unittest.TestCase):
             with self.subTest(program=name):
                 self.assertEqual(self.run_program(source), expected)
 
+    def test_logical_operators_follow_documented_precedence_and_short_circuit(self):
+        source = """
+        fungsi gagal() { balikeun 1 / 0 }
+        tulis leres jeung teu salah
+        tulis salah atawa leres jeung salah
+        tulis salah jeung gagal()
+        tulis leres atawa gagal()
+        """
+        self.assertEqual(self.run_program(source), [True, False, False, True])
+
     def test_closure_keeps_access_to_outer_binding(self):
         source = """
         tetep dasar = 30
