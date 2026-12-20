@@ -36,6 +36,7 @@
 
 ## 0.5 — Native runtime
 - [x] Draft native runtime contract: value representation, GC ownership, VM frames, errors, modules, and acceptance gates
+- [x] Implement initial C11 tagged-value core and runtime-owned string allocation
 - [ ] Implement native VM core in C
 - [ ] Implement native runtime errors and diagnostics
 - [ ] Build cross-platform native executable
