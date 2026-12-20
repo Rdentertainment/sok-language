@@ -171,6 +171,18 @@ Run `sok` or `python -m sok` without a source-file argument to start an interact
 
 Lexical, syntax, and runtime errors report a one-based source line and column. Lexical locations point to the unexpected character or the opening quote of an unterminated string. Syntax locations point to the token where parsing could not continue. Runtime locations point to the innermost AST node associated with the failing operation; for compound expressions this currently may be the final token consumed while parsing that node. Runtime diagnostics include the source line and a caret indicator beneath the reported column. Error wording is not a stable API.
 
-## 17. Compatibility
+## 17. Conformance tests
+
+The language-level conformance suite lives in `tests/conformance/`. It executes complete SOK programs through the reference interpreter and checks their observable output and selected error behavior against this specification. These tests complement unit tests: they validate documented language behavior as a whole rather than individual implementation methods.
+
+Run all tests, including conformance tests, with:
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+A behavior is not considered covered merely because a parser or interpreter unit test passes; the conformance suite should exercise the corresponding construct in a complete program. Coverage will expand as the grammar and standard library become more stable.
+
+## 18. Compatibility
 
 Until version 1.0, breaking changes are allowed and must be recorded in the changelog. The specification takes precedence over examples when they disagree.
