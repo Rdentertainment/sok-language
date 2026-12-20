@@ -1,0 +1,6 @@
+paké matematika
+paké koleksi
+tulis tambah(1, 2)
+tulis kuadrat(3)
+tulis balikkeun_daptar([1, 2, 3])
+tulis gabungkeun_daptar([1, 2], [3, 4])

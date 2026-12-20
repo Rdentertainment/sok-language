@@ -7,6 +7,7 @@ This directory contains pure-SOK source modules for the native C11 runtime.
 - `dasar.sok`: shared collection helpers, currently `jumlahkeun(list)`.
 - `matematika.sok`: `tambah`, `kuadrat`, `kubik`, and `rata_rata`.
 - `teks.sok`: `gabungkeun(list, pamisah)` joins values after converting each value with `kana_teks`.
+- `koleksi.sok`: `salin_daptar`, `balikkeun_daptar`, and `gabungkeun_daptar` for list operations.
 
 ## Use
 

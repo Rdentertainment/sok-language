@@ -32,6 +32,7 @@ The repository currently ships an experimental pure-SOK `stdlib/` source directo
 - `dasar.sok`: collection aggregation helpers.
 - `matematika.sok`: basic mathematical helpers built on SOK functions and core built-ins.
 - `teks.sok`: text joining helpers with explicit separators and value conversion.
+- `koleksi.sok`: list copying, reversal, and concatenation helpers.
 
 Use `sok run --stdlib stdlib examples/stdlib_demo.sok` from the repository root. The directory is source code, not a separately installed or versioned package. The native runtime does not silently discover it; callers must pass the path explicitly.
 

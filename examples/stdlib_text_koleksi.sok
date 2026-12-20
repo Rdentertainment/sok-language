@@ -1,0 +1,4 @@
+paké teks
+paké koleksi
+tulis gabungkeun(["a", "b"], "-")
+tulis balikkeun_daptar([1, 2, 3])
