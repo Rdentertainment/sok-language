@@ -35,7 +35,7 @@
 - [x] Bytecode format versioning and disassembly tools
 
 ## 0.5 — Native runtime
-- [ ] Specify stable value representation and memory ownership
+- [x] Draft native runtime contract: value representation, GC ownership, VM frames, errors, modules, and acceptance gates
 - [ ] Implement native VM core in C
 - [ ] Implement native runtime errors and diagnostics
 - [ ] Build cross-platform native executable
