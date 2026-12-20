@@ -166,8 +166,12 @@ static SokBytecodeValidationResult analyze_entry(
 
 static SokBytecodeValidationResult validate_control_flow(
     const SokBytecodeProgram *program) {
-    size_t *depths = (size_t *)malloc(program->instruction_count * sizeof(size_t));
-    size_t *queue = (size_t *)malloc(program->instruction_count * sizeof(size_t));
+    size_t *depths;
+    size_t *queue;
+    if (program->instruction_count > SIZE_MAX / sizeof(size_t))
+        return result(SOK_BC_INVALID_TABLE, 0U);
+    depths = (size_t *)malloc(program->instruction_count * sizeof(size_t));
+    queue = (size_t *)malloc(program->instruction_count * sizeof(size_t));
     SokBytecodeValidationResult outcome = result(SOK_BC_VALID, 0U);
     if (depths == NULL || queue == NULL) {
         free(depths);
@@ -220,6 +224,11 @@ SokBytecodeValidationResult sok_bytecode_validate(const SokBytecodeProgram *prog
             prototype->end > program->instruction_count ||
             (prototype->parameter_count > 0U && prototype->parameter_constants == NULL))
             return result(SOK_BC_INVALID_PROTOTYPE, prototype->start);
+        for (size_t other = 0U; other < i; other++) {
+            const SokBytecodePrototype *previous = &program->prototypes[other];
+            if (prototype->start < previous->end && previous->start < prototype->end)
+                return result(SOK_BC_INVALID_PROTOTYPE, prototype->start);
+        }
         for (size_t p = 0U; p < prototype->parameter_count; p++) {
             if (!string_constant(program, prototype->parameter_constants[p]))
                 return result(SOK_BC_INVALID_PROTOTYPE, prototype->start);
