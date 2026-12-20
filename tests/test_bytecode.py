@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from sok.bytecode import (
     BytecodeCompileError,
@@ -96,6 +97,12 @@ class BytecodeVMTests(unittest.TestCase):
     def test_unsupported_construct_is_explicit(self):
         with self.assertRaises(BytecodeCompileError):
             Compiler().compile('fungsi tambah(a, b) { balikeun a + b }')
+
+    def test_documented_bytecode_example_runs(self):
+        example = Path(__file__).parent.parent / "examples" / "bytecode_vm.sok"
+        output = []
+        run(example.read_text(encoding="utf-8"), output.append)
+        self.assertEqual(output, [1, 2, 3, 4, "SOK", 11, 2])
 
     def test_bytecode_contains_halt(self):
         self.assertEqual(Compiler().compile('tulis 1')[-1], ("HALT",))

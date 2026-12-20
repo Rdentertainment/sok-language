@@ -1,0 +1,19 @@
+# Conto program anu ngajalankeun fitur VM bytecode eksperimen.
+robah jumlah = 0
+tetep angka = [1, 2, 3, 4]
+
+keur item dina angka {
+    tulis item
+    jumlah = jumlah + item
+}
+
+robah profil = {
+    "ngaran": "SOK",
+    "jumlah": jumlah
+}
+
+profil["jumlah"] = profil["jumlah"] + 1
+
+tulis profil["ngaran"]
+tulis profil["jumlah"]
+tulis panjang(profil)
