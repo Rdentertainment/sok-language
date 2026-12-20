@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 import sys
-from typing import TextIO
+from typing import BinaryIO
 from .lexer import KEYWORDS, LexerError
 from .parser import ParseError, parse
 
@@ -52,7 +52,6 @@ def analyze_document(source: str) -> list[dict]:
     return []
 
 def completion_items(prefix: str = "") -> list[dict]:
-    """Build deterministic keyword and built-in completion items."""
     names = sorted(set(KEYWORDS) | set(BUILTINS))
     return [{"label": name, "kind": 3 if name in BUILTINS else 14,
              "detail": "SOK built-in" if name in BUILTINS else "SOK keyword"}
@@ -69,7 +68,6 @@ class SOKLanguageServer:
     """Small LSP server supporting diagnostics, completion, and hover."""
     def __init__(self):
         self.documents: dict[str, str] = {}
-        self.shutdown_requested = False
 
     def _publish(self, uri: str) -> dict:
         return {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics",
@@ -77,8 +75,7 @@ class SOKLanguageServer:
 
     def handle(self, message: dict) -> list[dict]:
         method, params = message.get("method"), message.get("params") or {}
-        request_id = message.get("id")
-        responses = []
+        request_id, responses = message.get("id"), []
         if method == "initialize":
             responses.append({"jsonrpc": "2.0", "id": request_id, "result": {
                 "capabilities": {"textDocumentSync": 1,
@@ -86,7 +83,6 @@ class SOKLanguageServer:
                                  "hoverProvider": True},
                 "serverInfo": {"name": "sok-language-server", "version": "0.1.0"}}})
         elif method == "shutdown":
-            self.shutdown_requested = True
             responses.append({"jsonrpc": "2.0", "id": request_id, "result": None})
         elif method == "textDocument/didOpen":
             doc = params.get("textDocument", {})
@@ -133,16 +129,16 @@ class SOKLanguageServer:
                               "error": {"code": -32601, "message": f"Method not found: {method}"}})
         return responses
 
-def _read_message(stream: TextIO) -> dict | None:
+def _read_message(stream: BinaryIO) -> dict | None:
     headers = {}
     while True:
         line = stream.readline()
         if not line:
             return None
-        if line in ("\r\n", "\n"):
+        if line in (b"\r\n", b"\n"):
             break
-        if ":" in line:
-            key, value = line.split(":", 1)
+        if b":" in line:
+            key, value = line.decode("ascii").split(":", 1)
             headers[key.lower().strip()] = value.strip()
     length = int(headers.get("content-length", "0"))
     if length <= 0:
@@ -150,14 +146,16 @@ def _read_message(stream: TextIO) -> dict | None:
     body = stream.read(length)
     if len(body) != length:
         return None
-    return json.loads(body)
+    return json.loads(body.decode("utf-8"))
 
-def _write_message(stream: TextIO, message: dict) -> None:
-    body = json.dumps(message, ensure_ascii=False, separators=(",", ":"))
-    stream.write(f"Content-Length: {len(body.encode('utf-8'))}\r\n\r\n{body}")
+def _write_message(stream: BinaryIO, message: dict) -> None:
+    body = json.dumps(message, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    stream.write(f"Content-Length: {len(body)}\r\n\r\n".encode("ascii") + body)
     stream.flush()
 
-def serve(input_stream: TextIO = sys.stdin, output_stream: TextIO = sys.stdout) -> int:
+def serve(input_stream: BinaryIO | None = None, output_stream: BinaryIO | None = None) -> int:
+    input_stream = input_stream or sys.stdin.buffer
+    output_stream = output_stream or sys.stdout.buffer
     server = SOKLanguageServer()
     while True:
         message = _read_message(input_stream)
