@@ -17,7 +17,7 @@ def main():
     try:
         source = path.read_text(encoding="utf-8")
         Interpreter().run(source)
-    except (OSError, UnicodeError, Exception) as exc:
+    except Exception as exc:
         print(f"SOK error: {exc}", file=sys.stderr)
         return 1
     return 0
