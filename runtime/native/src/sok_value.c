@@ -226,6 +226,19 @@ bool sok_environment_get(SokRuntime *runtime, SokValue value,
     }
     return false;
 }
+bool sok_environment_has_local(SokRuntime *runtime, SokValue value,
+                                  SokValue name) {
+    SokEnvironmentObject *environment = owned_environment(runtime, value);
+    SokValue ignored = sok_null();
+    return environment != NULL &&
+           sok_dictionary_get(runtime, environment->bindings, name, &ignored);
+}
+bool sok_environment_parent(SokRuntime *runtime, SokValue value, SokValue *out) {
+    SokEnvironmentObject *environment = owned_environment(runtime, value);
+    if (environment == NULL || out == NULL) return false;
+    *out = environment->parent;
+    return true;
+}
 bool sok_environment_assign(SokRuntime *runtime, SokValue value,
                             SokValue name, SokValue item) {
     SokEnvironmentObject *environment = owned_environment(runtime, value);
@@ -279,6 +292,14 @@ bool sok_closure_environment(SokRuntime *runtime, SokValue value,
     SokClosureObject *closure = owned_closure(runtime, value);
     if (closure == NULL || out == NULL) return false;
     *out = closure->environment;
+    return true;
+}
+size_t sok_root_depth(const SokRuntime *runtime) {
+    return runtime == NULL ? 0U : runtime->root_count;
+}
+bool sok_root_set(SokRuntime *runtime, size_t index, SokValue value) {
+    if (runtime == NULL || index >= runtime->root_count) return false;
+    runtime->roots[index] = value;
     return true;
 }
 bool sok_root_push(SokRuntime *runtime, SokValue value) {
