@@ -61,10 +61,19 @@ class Parser:
             return Node("function", (name, params, self.block()))
         if self.match("BALIKEUN"):
             return Node("return", (None if self.check("NEWLINE", "}", "EOF") else self.expression(),))
-        if self.check("IDENT") and self.tokens[self.i + 1].kind == "=":
-            name = self.take().value
-            self.take()
-            return Node("assign", (name, self.expression()))
+        if self.check("IDENT"):
+            if self.tokens[self.i + 1].kind == "=":
+                name = self.take().value
+                self.take()
+                return Node("assign", (name, self.expression()))
+            if self.tokens[self.i + 1].kind == "[":
+                saved = self.i
+                target = self.expression()
+                if self.match("="):
+                    if target.kind != "index":
+                        raise ParseError("Invalid assignment target")
+                    return Node("index_assign", (target.values[0], target.values[1], self.expression()))
+                self.i = saved
         # Permit standalone calls such as sapa() as expression statements.
         return Node("expression", (self.expression(),))
 
@@ -111,13 +120,20 @@ class Parser:
         return self.call()
     def call(self):
         node = self.primary()
-        while self.match("("):
-            args = []
-            if not self.check(")"):
-                args.append(self.expression())
-                while self.match(","): args.append(self.expression())
-            self.expect(")")
-            node = Node("call", (node, args))
+        while True:
+            if self.match("("):
+                args = []
+                if not self.check(")"):
+                    args.append(self.expression())
+                    while self.match(","): args.append(self.expression())
+                self.expect(")")
+                node = Node("call", (node, args))
+            elif self.match("["):
+                index = self.expression()
+                self.expect("]")
+                node = Node("index", (node, index))
+            else:
+                break
         return node
     def primary(self):
         t = self.take()
@@ -126,6 +142,15 @@ class Parser:
         if t.kind == "FALSE": return Node("literal", (False,))
         if t.kind == "NULL": return Node("literal", (None,))
         if t.kind == "IDENT": return Node("variable", (t.value,))
+        if t.kind == "[":
+            items = []
+            if not self.check("]"):
+                items.append(self.expression())
+                while self.match(","):
+                    if self.check("]"): break
+                    items.append(self.expression())
+            self.expect("]")
+            return Node("list", (items,))
         if t.kind == "(":
             node = self.expression(); self.expect(")"); return node
         raise ParseError(f"Expected expression at {t.line}:{t.column}, got {t.kind}")
