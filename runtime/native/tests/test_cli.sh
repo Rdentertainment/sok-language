@@ -30,6 +30,8 @@ check_output "CLI smoke" "$smoke_expected" "$binary" run "$smoke"
 check_output "CLI module" "$modules_expected" "$binary" run "$modules"
 check_output "CLI standard library" "$stdlib_expected" "$binary" run --stdlib "$stdlib_dir" "$stdlib_main"
 check_output "CLI local shadowing" "$shadow_expected" "$binary" run --stdlib "$stdlib_dir" "$shadow_main"
+
+# Exercise the repository standard library, including its nested imports and pure-SOK collection helpers.
 check_output "CLI shipped standard library" "$stdlib_demo_expected" "$binary" run --stdlib "$stdlib_root" "$stdlib_demo"
 
 if "$binary" run "$(dirname "$modules")/missing_import.sok" >/dev/null 2>&1; then
