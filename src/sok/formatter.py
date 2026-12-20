@@ -10,7 +10,7 @@ def _scan_line(line: str, depth: int, quote: str | None, escaped: bool):
         if quote is not None:
             if escaped:
                 escaped = False
-            elif char == "\\\\":
+            elif char == "\\":
                 escaped = True
             elif char == quote:
                 quote = None
@@ -18,7 +18,7 @@ def _scan_line(line: str, depth: int, quote: str | None, escaped: bool):
             continue
         if char == "#":
             break
-        if char in ("\\\"", "'"):
+        if char in ('"', "'"):
             quote = char
         elif char == "{":
             depth += 1
@@ -60,8 +60,6 @@ def format_source(source: str, indent_width: int = 4) -> str:
             # A line inside a multiline string is data, not formatting.
             formatted.append(line)
             depth, quote, escaped = _scan_line(line, depth, quote, escaped)
-            # Newline is part of the string; reset escape state only when the
-            # preceding backslash did not consume a character on this line.
             continue
 
         stripped = line.strip()
@@ -73,4 +71,4 @@ def format_source(source: str, indent_width: int = 4) -> str:
         formatted.append((" " * (indent * indent_width)) + stripped)
         depth, quote, escaped = _scan_line(stripped, depth, quote, escaped)
 
-    return "\\n".join(formatted).rstrip("\\n") + "\\n"
+    return "\n".join(formatted).rstrip("\n") + "\n"
