@@ -10,9 +10,9 @@ stdlib_expected="$7"
 stdlib_dir="$8"
 shadow_main="$9"
 shadow_expected="${10}"
-stdlib_demo="$11"
-stdlib_demo_expected="$12"
-stdlib_root="$13"
+stdlib_demo="${11}"
+stdlib_demo_expected="${12}"
+stdlib_root="${13}"
 
 check_output() {
   label="$1"
