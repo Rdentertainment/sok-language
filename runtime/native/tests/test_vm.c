@@ -240,6 +240,61 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+
+    const SokBytecodeConstant iterator_constants[] = {
+        { .type = SOK_BC_NUMBER, .as.number = 3.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 4.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 5.0 },
+        { .type = SOK_BC_STRING, .as.string = { "item", 4U } },
+        { .type = SOK_BC_STRING, .as.string = { "éx", 3U } }
+    };
+    const SokBytecodeInstruction list_iterator_code[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_CONST, 2U, 0U }, { SOK_BC_BUILD_LIST, 3U, 0U },
+        { SOK_BC_ITER_START, 0U, 0U },
+        { SOK_BC_ITER_NEXT, 3U, 10U },
+        { SOK_BC_LOAD, 3U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_EXIT_SCOPE, 0U, 0U }, { SOK_BC_JUMP, 5U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation list_iterator_locations[11] = {{0}};
+    const SokBytecodeProgram list_iterator_program = {
+        SOK_BYTECODE_FORMAT_VERSION, iterator_constants, 5U,
+        list_iterator_code, 11U, NULL, 0U, list_iterator_locations, 11U
+    };
+    OutputBuffer iterator_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, &list_iterator_program, capture, &iterator_output);
+    assert(result.code == SOK_VM_OK && iterator_output.count == 3U);
+    assert(sok_value_as_number(iterator_output.values[0], &number) && number == 3.0);
+    assert(sok_value_as_number(iterator_output.values[1], &number) && number == 4.0);
+    assert(sok_value_as_number(iterator_output.values[2], &number) && number == 5.0);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
+    const SokBytecodeInstruction string_iterator_code[] = {
+        { SOK_BC_CONST, 4U, 0U }, { SOK_BC_ITER_START, 0U, 0U },
+        { SOK_BC_ITER_NEXT, 3U, 7U },
+        { SOK_BC_LOAD, 3U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_EXIT_SCOPE, 0U, 0U }, { SOK_BC_JUMP, 2U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation string_iterator_locations[8] = {{0}};
+    const SokBytecodeProgram string_iterator_program = {
+        SOK_BYTECODE_FORMAT_VERSION, iterator_constants, 5U,
+        string_iterator_code, 8U, NULL, 0U, string_iterator_locations, 8U
+    };
+    iterator_output.count = 0U;
+    result = sok_vm_execute(runtime, &string_iterator_program, capture, &iterator_output);
+    assert(result.code == SOK_VM_OK && iterator_output.count == 2U);
+    assert(sok_value_as_string(iterator_output.values[0], &bytes, &length));
+    assert(length == 2U && memcmp(bytes, "é", 2U) == 0);
+    assert(sok_value_as_string(iterator_output.values[1], &bytes, &length));
+    assert(length == 1U && memcmp(bytes, "x", 1U) == 0);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }
