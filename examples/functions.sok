@@ -1,0 +1,5 @@
+fungsi tambah(a, b) {
+    balikeun a + b
+}
+tetep hasil = tambah(10, 20)
+tulis hasil
