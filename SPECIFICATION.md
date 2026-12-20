@@ -163,10 +163,14 @@ A line beginning with `#` is a comment.
 
 Braces delimit blocks. Newlines are not significant to the parser; statements are separated by their grammar and braces. Semicolons are not required.
 
-## 15. Errors
+## 15. Interactive shell (REPL)
+
+Run `sok` or `python -m sok` without a source-file argument to start an interactive session. Each submission runs in the same interpreter environment, so variables and functions remain available between submissions. Open parentheses, brackets, braces, and quoted strings can continue across lines. Enter `keluar` or `exit` on an empty prompt to leave the shell. EOF exits the shell; an unfinished multiline submission is reported as an input error.
+
+## 16. Errors
 
 The interpreter reports useful messages for lexical, syntax, and runtime errors. Error wording is not yet a stable API.
 
-## 16. Compatibility
+## 17. Compatibility
 
 Until version 1.0, breaking changes are allowed and must be recorded in the changelog. The specification takes precedence over examples when they disagree.
