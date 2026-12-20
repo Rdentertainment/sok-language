@@ -84,6 +84,16 @@ bool sok_list_set(SokRuntime *runtime, SokValue value, size_t index, SokValue it
     list->items[index] = item;
     return true;
 }
+bool sok_list_remove_at(SokRuntime *runtime, SokValue value, size_t index, SokValue *out) {
+    SokListObject *list = owned_list(runtime, value);
+    if (list == NULL || out == NULL || index >= list->length) return false;
+    *out = list->items[index];
+    if (index + 1U < list->length)
+        memmove(&list->items[index], &list->items[index + 1U],
+                (list->length - index - 1U) * sizeof(SokValue));
+    list->length--;
+    return true;
+}
 size_t sok_list_length(SokRuntime *runtime, SokValue value) {
     SokListObject *list = owned_list(runtime, value); return list == NULL ? 0U : list->length;
 }

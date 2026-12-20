@@ -20,6 +20,7 @@ SokValue sok_list_new(SokRuntime *runtime);
 bool sok_list_append(SokRuntime *runtime, SokValue list, SokValue value);
 bool sok_list_get(SokRuntime *runtime, SokValue list, size_t index, SokValue *out);
 bool sok_list_set(SokRuntime *runtime, SokValue list, size_t index, SokValue value);
+bool sok_list_remove_at(SokRuntime *runtime, SokValue list, size_t index, SokValue *out);
 size_t sok_list_length(SokRuntime *runtime, SokValue list);
 /* Initial native dictionaries accept string keys only. Keys and values are GC-traced. */
 SokValue sok_dictionary_new(SokRuntime *runtime);
