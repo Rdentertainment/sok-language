@@ -64,7 +64,7 @@ int main(void) {
     assert(validate(&bad).code == SOK_BC_INVALID_OPERAND);
 
     const SokBytecodePrototype prototypes[] = {
-        { 0U, NULL, 0U, 0U, 2U }
+        { 1U, NULL, 0U, 0U, 2U }
     };
     const SokBytecodeInstruction make_closure[] = {
         { SOK_BC_MAKE_FUNCTION, 4U, 0U }, { SOK_BC_HALT, 0U, 0U }
