@@ -53,7 +53,8 @@ typedef enum {
     SOK_BC_ITER_START,
     SOK_BC_ITER_NEXT,
     SOK_BC_CALL,
-    SOK_BC_RETURN
+    SOK_BC_RETURN,
+    SOK_BC_IMPORT
 } SokBytecodeOpcode;
 
 typedef struct {
