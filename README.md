@@ -41,17 +41,22 @@ The first milestone focuses on variables, arithmetic, strings, comparisons, cond
 
 ## Run
 
-Requires Python 3.10 or newer.
+Requires Python 3.10 or newer. Clone the repository and install it in editable mode:
 
 ```bash
-python -m sok examples/hello.sok
+git clone https://github.com/Rdentertainment/sok-language.git
+cd sok-language
+python -m pip install -e .
+sok examples/hello.sok
 ```
 
-Or run the test suite:
+Run the test suite:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+You can also run the CLI as `python -m sok examples/hello.sok` after installation.
 
 ## Documentation
 
