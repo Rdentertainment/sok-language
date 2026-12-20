@@ -198,7 +198,7 @@ tulis jumlah"""
             root = Path(directory)
             (root / "data.sok").write_text("tetep angka = 99", encoding="utf-8")
             main = root / "main.sok"
-            source = """tetep nilai = 1
+            source = """tetep angka = 1
 paké data"""
             main.write_text(source, encoding="utf-8")
             with self.assertRaisesRegex(SOKRuntimeError, "bentrok"):
