@@ -50,7 +50,7 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 
 ## 0.7 — Native developer tooling and distribution
 - [ ] Stable native CLI interface and exit-code contract
-- [x] Establish initial pure-SOK standard-library source layout with math, text, and collection helper modules
+- [x] Establish initial pure-SOK standard-library source layout with math, text, collection, and number helper modules
 - [ ] Define a versioned standard-library layout and module compatibility policy
 - [ ] Package and install the native standard library with the runtime
 - [ ] Installer/package workflow for supported platforms

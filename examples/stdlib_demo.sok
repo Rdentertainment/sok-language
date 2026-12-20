@@ -1,5 +1,6 @@
 paké matematika
 paké teks
+paké angka
 
 tulis tambah(10, 20)
 tulis kuadrat(7)
@@ -8,3 +9,9 @@ tulis rata_rata([2, 4, 6])
 tulis jumlahkeun([1, 2, 3])
 tulis gabungkeun(["SOK", "basa", "Sunda"], " ")
 tulis gabungkeun([1, 2, 3], "-")
+tulis genap(8)
+tulis ganjil(7)
+tulis faktorial(5)
+tulis prima(29)
+tulis prima(21)
+tulis barisan_fibonacci(7)

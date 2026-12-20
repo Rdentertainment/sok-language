@@ -1,0 +1,49 @@
+fungsi genap(angka) {
+    balikeun angka % 2 == 0
+}
+
+fungsi ganjil(angka) {
+    balikeun angka % 2 != 0
+}
+
+fungsi faktorial(angka) {
+    mun angka < 0 {
+        balikeun kosong
+    }
+    robah hasil = 1
+    robah indeks = 2
+    salila indeks <= angka {
+        hasil = hasil * indeks
+        indeks = indeks + 1
+    }
+    balikeun hasil
+}
+
+fungsi prima(angka) {
+    mun angka <= 1 {
+        balikeun salah
+    }
+    robah pembagi = 2
+    salila pembagi * pembagi <= angka {
+        mun angka % pembagi == 0 {
+            balikeun salah
+        }
+        pembagi = pembagi + 1
+    }
+    balikeun leres
+}
+
+fungsi barisan_fibonacci(jumlah) {
+    robah hasil = []
+    robah kahiji = 0
+    robah kadua = 1
+    robah indeks = 0
+    salila indeks < jumlah {
+        asupkeun(hasil, kahiji)
+        robah saterusna = kahiji + kadua
+        kahiji = kadua
+        kadua = saterusna
+        indeks = indeks + 1
+    }
+    balikeun hasil
+}

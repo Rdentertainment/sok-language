@@ -8,6 +8,16 @@ This directory contains pure-SOK source modules for the native C11 runtime.
 - `matematika.sok`: `tambah`, `kuadrat`, `kubik`, and `rata_rata`.
 - `teks.sok`: `gabungkeun(list, pamisah)` joins values after converting each value with `kana_teks`.
 - `koleksi.sok`: `salin_daptar`, `balikkeun_daptar`, and `gabungkeun_daptar` for list operations.
+- `angka.sok`: `genap`, `ganjil`, `faktorial`, `prima`, and `barisan_fibonacci`.
+
+### Number utility contracts
+
+- `genap(angka)` and `ganjil(angka)` return booleans based on the remainder after division by two.
+- `faktorial(angka)` expects a non-negative integer. A negative input returns `kosong`; zero returns 1.
+- `prima(angka)` tests whether an integer is prime. Values less than or equal to 1 return `salah`.
+- `barisan_fibonacci(jumlah)` returns a list containing the first `jumlah` Fibonacci values, starting with 0. A non-positive count returns an empty list.
+
+These helpers are pure SOK code and rely on native-supported arithmetic, modulo, loops, lists, and built-ins. Inputs are expected to be integers where stated; the helpers do not perform strict integer-type validation.
 
 ## Use
 
