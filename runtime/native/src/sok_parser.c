@@ -1,5 +1,6 @@
 #include "sok_parser.h"
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
 
 typedef struct { const SokTokenArray *tokens; size_t at; SokParseResult error; bool failed; } Parser;
@@ -50,6 +51,7 @@ static SokAstNode *statement(Parser*p){
  else if(match(p,SOK_TOKEN_KEUR)){const SokToken*name=peek(p);if(!expect(p,SOK_TOKEN_IDENT)||!expect(p,SOK_TOKEN_DINA))return NULL;n=node(p,SOK_AST_FOR,t);SokAstNode*i=expr(p),*b=block(p);if(n)n->text=copy_bytes(name->lexeme,name->length);if(!n||!n->text||!i||!b||!add(p,n,i)||!add(p,n,b)){sok_ast_destroy(n);sok_ast_destroy(i);sok_ast_destroy(b);return NULL;}}
  else if(match(p,SOK_TOKEN_FUNGSI)){const SokToken*name=peek(p);if(!expect(p,SOK_TOKEN_IDENT)||!expect(p,SOK_TOKEN_LEFT_PAREN))return NULL;n=node(p,SOK_AST_FUNCTION,t);if(n)n->text=copy_bytes(name->lexeme,name->length);if(!n||!n->text)return NULL;if(!check(SOK_TOKEN_RIGHT_PAREN)){do{const SokToken*arg=peek(p);if(!expect(p,SOK_TOKEN_IDENT)){sok_ast_destroy(n);return NULL;}SokAstNode*a=node(p,SOK_AST_VARIABLE,arg);if(a)a->text=copy_bytes(arg->lexeme,arg->length);if(!a||!a->text||!add(p,n,a)){sok_ast_destroy(a);sok_ast_destroy(n);return NULL;}}while(match(p,SOK_TOKEN_COMMA));}if(!expect(p,SOK_TOKEN_RIGHT_PAREN)){sok_ast_destroy(n);return NULL;}SokAstNode*b=block(p);if(!b||!add(p,n,b)){sok_ast_destroy(n);sok_ast_destroy(b);return NULL;}}
  else if(match(p,SOK_TOKEN_BALIKEUN)){n=node(p,SOK_AST_RETURN,t);if(!check(p,SOK_TOKEN_NEWLINE)&&!check(p,SOK_TOKEN_RIGHT_BRACE)&&!check(p,SOK_TOKEN_EOF)){SokAstNode*c=expr(p);if(!n||!c||!add(p,n,c)){sok_ast_destroy(n);sok_ast_destroy(c);return NULL;}}}
+ else if(check(p,SOK_TOKEN_IDENT)&&p->at+1U<p->tokens->count&&p->tokens->items[p->at+1U].kind==SOK_TOKEN_LEFT_BRACKET){size_t save=p->at;SokAstNode*target=postfix(p);if(match(p,SOK_TOKEN_EQUAL)){if(target&&target->kind==SOK_AST_INDEX){n=node(p,SOK_AST_INDEX_ASSIGN,t);SokAstNode*v=expr(p);if(!n||!add(p,n,target)||!v||!add(p,n,v)){sok_ast_destroy(n);sok_ast_destroy(target);sok_ast_destroy(v);return NULL;}}else{sok_ast_destroy(target);fail(p,SOK_PARSE_UNEXPECTED_TOKEN,SOK_TOKEN_EQUAL);return NULL;}}else{p->at=save;sok_ast_destroy(target);n=node(p,SOK_AST_EXPRESSION,t);SokAstNode*v=expr(p);if(!n||!v||!add(p,n,v)){sok_ast_destroy(n);sok_ast_destroy(v);return NULL;}}}
  else if(check(p,SOK_TOKEN_IDENT)&&p->at+1U<p->tokens->count&&p->tokens->items[p->at+1U].kind==SOK_TOKEN_EQUAL){const SokToken*name=take();(void)take();n=node(p,SOK_AST_ASSIGN,t);SokAstNode*v=expr(p);if(n)n->text=copy_bytes(name->lexeme,name->length);if(!n||!n->text||!v||!add(p,n,v)){sok_ast_destroy(n);sok_ast_destroy(v);return NULL;}}
  else {n=node(p,SOK_AST_EXPRESSION,t);SokAstNode*c=expr(p);if(!n||!c||!add(p,n,c)){sok_ast_destroy(n);sok_ast_destroy(c);return NULL;}}
  return n;
