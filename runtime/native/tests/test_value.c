@@ -1,4 +1,5 @@
 #include "sok_value.h"
+#include "sok_bytecode.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -143,6 +144,37 @@ int main(void) {
     assert(sok_root_pop(r, 1U));
     assert(sok_gc_collect(r) == 5U);
     assert(sok_runtime_object_count(r) == 0U);
+
+    /* Image-backed closures retain their immutable program image until GC. */
+    const SokBytecodeInstruction image_code[] = {{ SOK_BC_HALT, 0U, 0U }};
+    const SokBytecodeProgram image_source = {
+        SOK_BYTECODE_FORMAT_VERSION, NULL, 0U, image_code, 1U,
+        NULL, 0U, NULL, 0U
+    };
+    SokBytecodeImage *image = sok_bytecode_image_new(&image_source);
+    assert(image != NULL);
+    SokBytecodeImage *image_observer = sok_bytecode_image_retain(image);
+    assert(image_observer == image);
+    SokValue image_env = sok_environment_new(r, sok_null());
+    assert(sok_root_push(r, image_env));
+    SokValue image_closure = sok_closure_new_with_image(r, 0U, image_env, image);
+    assert(sok_object_type(image_closure) == SOK_OBJECT_CLOSURE);
+    assert(sok_root_push(r, image_closure));
+    sok_bytecode_image_release(image); /* Drop creator ownership. */
+    SokBytecodeImage *closure_image = NULL;
+    assert(sok_closure_image(r, image_closure, &closure_image));
+    assert(closure_image == image_observer);
+    const SokBytecodeProgram *owned_program =
+        sok_bytecode_image_program(closure_image);
+    assert(owned_program != NULL && owned_program->instruction_count == 1U);
+    assert(owned_program->instructions != image_source.instructions);
+    assert(!sok_closure_image(r, closure, &closure_image));
+    assert(sok_root_pop(r, 2U));
+    assert(sok_gc_collect(r) == 5U);
+    assert(sok_runtime_object_count(r) == 0U);
+    /* The observer reference proves the closure's GC finalizer released its ref. */
+    assert(sok_bytecode_image_program(image_observer)->instruction_count == 1U);
+    sok_bytecode_image_release(image_observer);
 
     assert(!sok_dictionary_set(r, dict, sok_number(1), n));
     assert(!sok_dictionary_get(r, dict, k1, NULL));
