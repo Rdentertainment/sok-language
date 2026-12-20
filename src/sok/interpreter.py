@@ -71,6 +71,8 @@ class Interpreter:
                 self.execute(statement, env)
         elif kind == "print":
             self.output(self.evaluate(values[0], env))
+        elif kind == "expression":
+            self.evaluate(values[0], env)
         elif kind == "declare":
             name, expression, mutable = values
             env.define(name, self.evaluate(expression, env), mutable)
