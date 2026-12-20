@@ -189,7 +189,10 @@ class Interpreter:
                 self.current_source_path = previous_path
                 self.module_loading.pop()
             self.module_cache[candidate] = module_env
-        conflicts = set(module_env.values).intersection(env.values)
+        conflicts = {
+            key for key, binding in module_env.values.items()
+            if key in env.values and env.values[key] is not binding
+        }
         if conflicts:
             names = ", ".join(sorted(conflicts))
             raise SOKRuntimeError(f"Ngaran ti modul '{name}' bentrok: {names}")
