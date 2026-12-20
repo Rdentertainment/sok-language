@@ -7,11 +7,11 @@
 Values are tagged as null, boolean, binary64 number, or managed object. Implemented heap objects are owned byte strings (embedded NUL supported), mutable ordered lists, and mutable dictionaries. Lists store arbitrary tagged values. Native dictionaries currently accept **string keys only**, compare keys by byte length and contents, and use an open-addressed hash table with linear probing. This restriction is deliberate; non-string key semantics are not yet part of the native API.
 
 ## Memory management
-The non-moving mark-and-sweep collector traces string, list, and dictionary objects. The runtime owns a linked list of heap objects and an explicit root stack. Native callers must register every managed value that must survive a collection.
+The non-moving mark-and-sweep collector traces string, list, and dictionary objects. The runtime owns a linked list of heap objects and an explicit root stack. Native callers must register every managed value that must survive a collection. Graph traversal uses an intrusive gray worklist stored temporarily in each object, so collection requires no auxiliary allocation and does not recurse through the C call stack.
 
-List marking follows each element. Dictionary marking follows both every occupied key and its value. Mark bits terminate cycles, including list/dictionary cross-references and self-referential dictionaries. List and dictionary backing storage is released when its owning object is swept. Collection is explicit; allocation does not yet trigger collection automatically.
+List marking follows each element. Dictionary marking follows both every occupied key and its value. Mark bits terminate cycles, including list/dictionary cross-references and self-referential dictionaries. List and dictionary backing storage is released when its owning object is swept. Collection is explicit; allocation does not yet trigger collection automatically. A 20,000-edge nested-list stress test verifies that deep graphs remain traceable without recursive stack growth.
 
-The current recursive graph traversal is suitable for this initial implementation but deep adversarial graphs may exhaust the C call stack. An iterative mark worklist and configurable graph-depth/stress tests are required before production use.
+Deep graph traversal is iterative and uses an intrusive worklist, avoiding C call-stack exhaustion and worklist-allocation failure. Additional adversarial stress testing and configurable heap limits remain future hardening work.
 
 ## Native VM contract
 The future VM requires checked operand and call-frame stacks, source maps, structured errors, validated bytecode, and explicit roots for stacks, frames, globals, module caches, and temporaries. The existing Python bytecode prototype is not a serialized native bytecode ABI.
@@ -26,4 +26,5 @@ The Python interpreter remains the semantic reference. This implementation does 
 2. Explicit roots and string mark/sweep: implemented.
 3. Mutable list API and object-graph tracing: initial implementation added.
 4. String-key dictionary objects and key/value graph tracing: initial implementation added.
-5. Environments, closures, native VM, diagnostics, and conformance: planned.
+5. Iterative GC worklist and deep-graph stress test: implemented.
+6. Environments, closures, native VM, diagnostics, and conformance: planned.
