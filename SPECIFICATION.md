@@ -156,7 +156,7 @@ The interpreter provides the following built-ins as immutable global names. All 
 
 Numeric functions reject booleans even though Python represents booleans as a numeric subtype. The list-extreme functions accept only non-empty lists containing numbers. `kana_teks` renders booleans as `leres` or `salah`, and null as `kosong`. `kana_angka` rejects invalid text and non-finite values.
 
-These utilities are currently exposed as built-in functions rather than a separately installed standard-library package. Native and Python implementations may differ at documented compatibility boundaries; see `NATIVE_RUNTIME_SPEC.md`.
+Core utilities remain available as built-in functions. The repository also provides an initial pure-SOK standard-library source directory for the native CLI, including `matematika.sok` and `dasar.sok`; it must be selected explicitly with `sok run --stdlib DIR file.sok`. This source library is experimental and is not yet an automatically installed, versioned package. Native and Python implementations may differ at documented compatibility boundaries; see `NATIVE_RUNTIME_SPEC.md`.
 
 ```sok
 tulis mutlak(-8)

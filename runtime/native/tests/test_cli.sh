@@ -10,6 +10,9 @@ stdlib_expected="$7"
 stdlib_dir="$8"
 shadow_main="$9"
 shadow_expected="${10}"
+stdlib_demo="$11"
+stdlib_demo_expected="$12"
+stdlib_root="$13"
 
 check_output() {
   label="$1"
@@ -27,6 +30,7 @@ check_output "CLI smoke" "$smoke_expected" "$binary" run "$smoke"
 check_output "CLI module" "$modules_expected" "$binary" run "$modules"
 check_output "CLI standard library" "$stdlib_expected" "$binary" run --stdlib "$stdlib_dir" "$stdlib_main"
 check_output "CLI local shadowing" "$shadow_expected" "$binary" run --stdlib "$stdlib_dir" "$shadow_main"
+check_output "CLI shipped standard library" "$stdlib_demo_expected" "$binary" run --stdlib "$stdlib_root" "$stdlib_demo"
 
 if "$binary" run "$(dirname "$modules")/missing_import.sok" >/dev/null 2>&1; then
   echo "missing module unexpectedly succeeded" >&2

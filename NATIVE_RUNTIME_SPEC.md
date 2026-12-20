@@ -24,7 +24,15 @@ The native CLI resolves a module name as a sibling `.sok` file relative to the s
 
 A successfully executed module is cached by canonical path. An active-loading stack detects circular imports. Each module executes in its own lexical environment whose parent is the shared global environment. Module-local bindings are exported into the importing environment while preserving binding identity and mutability. Conflicting local names reject the import atomically rather than partially overwriting the destination.
 
-This is local source-module loading, not package management. The native CLI accepts an optional `--stdlib DIR` search root. It checks the importing source file's directory first, then the configured standard-library root. Standard-library modules may import sibling modules from that same root. The standard-library root is canonicalized and every resolved standard-library file must remain inside it after symlink resolution. Project modules remain confined to the entry-point project root. The option is explicit; there is no ambient global search path. The CLI still has no package registry, dependency resolver, or manifest/version model. Module code executes when imported. Imported module functions retain their owning bytecode image so calls can safely cross between separately compiled module programs.
+This is local source-module loading, not package management. The native CLI accepts an optional `--stdlib DIR` search root. It checks the importing source file's directory first, then the configured standard-library root. Standard-library modules may import sibling modules from that same root. The standard-library root is canonicalized and every resolved standard-library file must remain inside it after symlink resolution. Project modules remain confined to the entry-point project root. The option is explicit; there is no ambient global search path. The repository's initial pure-SOK library lives in `stdlib/`; `matematika.sok` imports shared aggregation logic from `dasar.sok`. The CLI still has no package registry, dependency resolver, automatic installation, or manifest/version model. Module code executes when imported. Imported module functions retain their owning bytecode image so calls can safely cross between separately compiled module programs.
+
+## Initial standard library
+
+The repository currently ships an experimental pure-SOK `stdlib/` source directory:
+- `dasar.sok`: collection aggregation helpers.
+- `matematika.sok`: basic mathematical helpers built on SOK functions and core built-ins.
+
+Use `sok run --stdlib stdlib examples/stdlib_demo.sok` from the repository root. The directory is source code, not a separately installed or versioned package. The native runtime does not silently discover it; callers must pass the path explicitly.
 
 ## Runtime values and objects
 
