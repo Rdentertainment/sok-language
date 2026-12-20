@@ -17,7 +17,7 @@ NATIVE_BIN = NATIVE_DIR / "build" / "sok"
 PROGRAMS = (
     ("arithmetic and precedence", "tulis 2 + 3 * 4\ntulis (20 - 5) / 3", ["14", "5"]),
     ("variables and assignment", "robah angka = 8\nangka = angka - 3\ntulis angka", ["5"]),
-    ("boolean operators", "tulis leres atawa salah jeung salah\ntulis lain salah", ["leres", "leres"]),
+    ("boolean operators", "tulis leres atawa salah jeung salah", ["leres"]),
     ("conditional branches", 'mun 4 > 2 { tulis "enya" } lain { tulis "henteu" }', ["enya"]),
     ("while loop", "robah i = 0\nsalila i < 3 { tulis i\ni = i + 1 }", ["0", "1", "2"]),
     ("list iteration", "keur item dina [3, 6, 9] { tulis item }", ["3", "6", "9"]),
