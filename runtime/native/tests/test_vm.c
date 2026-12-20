@@ -3,7 +3,6 @@
 #include <assert.h>
 #include <stddef.h>
 #include <string.h>
-#include <stdio.h>
 
 typedef struct { SokValue values[16]; size_t count; } OutputBuffer;
 static void capture(void *context, SokValue value) {
@@ -408,7 +407,7 @@ int main(void) {
         { .type = SOK_BC_STRING, .as.string = { "jinis", 5U } },
         { .type = SOK_BC_STRING, .as.string = { "halo", 4U } },
         { .type = SOK_BC_STRING, .as.string = { "AL", 2U } },
-        { .type = SOK_BC_STRING, .as.string = { "L", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "l", 1U } },
         { .type = SOK_BC_STRING, .as.string = { "éx", 3U } },
         { .type = SOK_BC_STRING, .as.string = { "kana_teks", 9U } },
         { .type = SOK_BC_BOOL, .as.boolean = true }
@@ -431,7 +430,7 @@ int main(void) {
         { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_LOAD, 13U, 0U }, { SOK_BC_CONST, 14U, 0U },
         { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
-        { SOK_BC_CONST, 12U, 0U }, { SOK_BC_LOAD, 4U, 0U },
+        { SOK_BC_LOAD, 4U, 0U }, { SOK_BC_CONST, 12U, 0U },
         { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_HALT, 0U, 0U }
     };
@@ -442,7 +441,6 @@ int main(void) {
     };
     OutputBuffer builtin_output = {{{0}}, 0U};
     result = sok_vm_execute(runtime, &builtin_program, capture, &builtin_output);
-    if (result.code != SOK_VM_OK || builtin_output.count != 7U) fprintf(stderr, "builtin result=%d offset=%zu count=%zu\\n", (int)result.code, result.instruction_offset, builtin_output.count);
     assert(result.code == SOK_VM_OK && builtin_output.count == 7U);
     assert(sok_value_as_number(builtin_output.values[0], &number) && number == 2.0);
     assert(sok_value_as_number(builtin_output.values[1], &number) && number == 3.0);
