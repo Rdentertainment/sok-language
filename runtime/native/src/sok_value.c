@@ -301,6 +301,9 @@ size_t sok_gc_collect(SokRuntime *runtime) {
             SokEnvironmentObject *environment = (SokEnvironmentObject *)object;
             mark_value(runtime, environment->parent, &gray);
             mark_value(runtime, environment->bindings, &gray);
+        } else if (object->type == SOK_OBJECT_CLOSURE) {
+            SokClosureObject *closure = (SokClosureObject *)object;
+            mark_value(runtime, closure->environment, &gray);
         }
     }
 
