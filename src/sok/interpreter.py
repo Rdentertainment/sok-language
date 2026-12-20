@@ -262,9 +262,13 @@ class Interpreter:
             except TypeError as exc:
                 raise SOKRuntimeError(str(exc)) from exc
         if kind == "binary":
-            left = self.evaluate(values[0], env)
-            right = self.evaluate(values[2], env)
             operator = values[1]
+            left = self.evaluate(values[0], env)
+            if operator == "jeung":
+                return bool(left) and bool(self.evaluate(values[2], env))
+            if operator == "atawa":
+                return bool(left) or bool(self.evaluate(values[2], env))
+            right = self.evaluate(values[2], env)
             operations = {
                 "+": lambda: left + right,
                 "-": lambda: left - right,
