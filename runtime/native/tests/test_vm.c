@@ -82,6 +82,51 @@ int main(void) {
     assert(result.code == SOK_VM_INVALID_BYTECODE);
     assert(result.validation_code == SOK_BC_STACK_UNDERFLOW);
 
+    const SokBytecodeConstant branch_constants[] = {
+        { .type = SOK_BC_BOOL, .as.boolean = false },
+        { .type = SOK_BC_NUMBER, .as.number = 100.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 7.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 9.0 }
+    };
+    const SokBytecodeInstruction conditional_code[] = {
+        { SOK_BC_CONST, 0U, 0U },
+        { SOK_BC_JUMP_IF_FALSE, 4U, 0U },
+        { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 2U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation conditional_locations[7] = {{0}};
+    const SokBytecodeProgram conditional_program = {
+        SOK_BYTECODE_FORMAT_VERSION, branch_constants, 4U,
+        conditional_code, 7U, NULL, 0U, conditional_locations, 7U
+    };
+    OutputBuffer branch_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, &conditional_program, capture, &branch_output);
+    assert(result.code == SOK_VM_OK && branch_output.count == 1U);
+    assert(sok_value_as_number(branch_output.values[0], &number) && number == 7.0);
+
+    const SokBytecodeInstruction jump_code[] = {
+        { SOK_BC_JUMP, 2U, 0U },
+        { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_CONST, 3U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation jump_locations[5] = {{0}};
+    const SokBytecodeProgram jump_program = {
+        SOK_BYTECODE_FORMAT_VERSION, branch_constants, 4U,
+        jump_code, 5U, NULL, 0U, jump_locations, 5U
+    };
+    branch_output.count = 0U;
+    result = sok_vm_execute(runtime, &jump_program, capture, &branch_output);
+    assert(result.code == SOK_VM_OK && branch_output.count == 1U);
+    assert(sok_value_as_number(branch_output.values[0], &number) && number == 9.0);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }
