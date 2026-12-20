@@ -78,6 +78,16 @@ class Interpreter:
             env.define(name, self.evaluate(expression, env), mutable)
         elif kind == "assign":
             env.assign(values[0], self.evaluate(values[1], env))
+        elif kind == "index_assign":
+            target = self.evaluate(values[0], env)
+            index = self.evaluate(values[1], env)
+            value = self.evaluate(values[2], env)
+            if not isinstance(target, list):
+                raise SOKRuntimeError("Nu bisa dirobah ku indeks ngan list")
+            try:
+                target[index] = value
+            except (TypeError, IndexError) as exc:
+                raise SOKRuntimeError(str(exc)) from exc
         elif kind == "if":
             condition, then_branch, else_branch = values
             branch = then_branch if self.evaluate(condition, env) else else_branch
@@ -102,6 +112,17 @@ class Interpreter:
         kind, values = node.kind, node.values
         if kind == "literal":
             return values[0]
+        if kind == "list":
+            return [self.evaluate(item, env) for item in values[0]]
+        if kind == "index":
+            target = self.evaluate(values[0], env)
+            index = self.evaluate(values[1], env)
+            if not isinstance(target, (list, str)):
+                raise SOKRuntimeError("Indeks ngan bisa dipake kana list atawa teks")
+            try:
+                return target[index]
+            except (TypeError, IndexError) as exc:
+                raise SOKRuntimeError(str(exc)) from exc
         if kind == "variable":
             return env.find(values[0]).value
         if kind == "unary":
