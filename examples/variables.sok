@@ -1,0 +1,5 @@
+tetep ngaran = "SOK"
+robah angka = 10
+angka = angka + 5
+tulis ngaran
+tulis angka
