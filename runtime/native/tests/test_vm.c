@@ -295,6 +295,105 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+
+    const SokBytecodeConstant function_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "add", 3U } },
+        { .type = SOK_BC_STRING, .as.string = { "a", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "b", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "+", 1U } },
+        { .type = SOK_BC_NUMBER, .as.number = 5.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 7.0 }
+    };
+    const uint32_t add_parameters[] = { 1U, 2U };
+    const SokBytecodePrototype add_prototypes[] = {
+        { 0U, add_parameters, 2U, 1U, 7U }
+    };
+    const SokBytecodeInstruction add_code[] = {
+        { SOK_BC_JUMP, 7U, 0U },
+        { SOK_BC_ENTER_SCOPE, 0U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 2U, 0U },
+        { SOK_BC_BINARY, 3U, 0U },
+        { SOK_BC_EXIT_SCOPE, 0U, 0U },
+        { SOK_BC_RETURN, 0U, 0U },
+        { SOK_BC_MAKE_FUNCTION, 0U, 0U },
+        { SOK_BC_DEFINE, 0U, 0U },
+        { SOK_BC_LOAD, 0U, 0U },
+        { SOK_BC_CONST, 4U, 0U }, { SOK_BC_CONST, 5U, 0U },
+        { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_PRINT, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation add_locations[15] = {{0}};
+    const SokBytecodeProgram add_program = {
+        SOK_BYTECODE_FORMAT_VERSION, function_constants, 6U,
+        add_code, 15U, add_prototypes, 1U, add_locations, 15U
+    };
+    OutputBuffer function_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, &add_program, capture, &function_output);
+    assert(result.code == SOK_VM_OK && function_output.count == 1U);
+    assert(sok_value_as_number(function_output.values[0], &number) && number == 12.0);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
+    const SokBytecodeConstant closure_constants[] = {
+        { .type = SOK_BC_NUMBER, .as.number = 40.0 },
+        { .type = SOK_BC_STRING, .as.string = { "x", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "read_x", 6U } },
+        { .type = SOK_BC_NUMBER, .as.number = 2.0 },
+        { .type = SOK_BC_STRING, .as.string = { "+", 1U } },
+        { .type = SOK_BC_NUMBER, .as.number = 41.0 }
+    };
+    const SokBytecodePrototype closure_prototypes[] = {
+        { 2U, NULL, 0U, 3U, 9U }
+    };
+    const SokBytecodeInstruction closure_code[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_DEFINE, 1U, 1U },
+        { SOK_BC_JUMP, 9U, 0U },
+        { SOK_BC_ENTER_SCOPE, 0U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_CONST, 3U, 0U },
+        { SOK_BC_BINARY, 4U, 0U },
+        { SOK_BC_EXIT_SCOPE, 0U, 0U }, { SOK_BC_RETURN, 0U, 0U },
+        { SOK_BC_MAKE_FUNCTION, 0U, 0U },
+        { SOK_BC_DEFINE, 2U, 0U },
+        { SOK_BC_CONST, 5U, 0U }, { SOK_BC_STORE, 1U, 0U },
+        { SOK_BC_LOAD, 2U, 0U }, { SOK_BC_CALL, 0U, 0U },
+        { SOK_BC_PRINT, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation closure_locations[17] = {{0}};
+    const SokBytecodeProgram closure_program = {
+        SOK_BYTECODE_FORMAT_VERSION, closure_constants, 6U,
+        closure_code, 17U, closure_prototypes, 1U, closure_locations, 17U
+    };
+    function_output.count = 0U;
+    result = sok_vm_execute(runtime, &closure_program, capture, &function_output);
+    assert(result.code == SOK_VM_OK && function_output.count == 1U);
+    assert(sok_value_as_number(function_output.values[0], &number) && number == 43.0);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
+    const SokBytecodeInstruction arity_code[] = {
+        { SOK_BC_JUMP, 7U, 0U },
+        { SOK_BC_ENTER_SCOPE, 0U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 2U, 0U },
+        { SOK_BC_BINARY, 3U, 0U },
+        { SOK_BC_EXIT_SCOPE, 0U, 0U }, { SOK_BC_RETURN, 0U, 0U },
+        { SOK_BC_MAKE_FUNCTION, 0U, 0U },
+        { SOK_BC_DEFINE, 0U, 0U },
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CALL, 0U, 0U },
+        { SOK_BC_POP, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation arity_locations[13] = {{0}};
+    const SokBytecodeProgram arity_program = {
+        SOK_BYTECODE_FORMAT_VERSION, function_constants, 6U,
+        arity_code, 13U, add_prototypes, 1U, arity_locations, 13U
+    };
+    result = sok_vm_execute(runtime, &arity_program, NULL, NULL);
+    assert(result.code == SOK_VM_ARITY_ERROR);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }
