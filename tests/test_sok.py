@@ -87,6 +87,33 @@ class SOKTests(unittest.TestCase):
         with self.assertRaisesRegex(SOKRuntimeError, "teu kapanggih"):
             self.run_sok("mun leres { robah lokal = 8 }\ntulis lokal")
 
+    def test_salila_loop_repeats_until_condition_is_false(self):
+        source = (
+            "robah angka = 0\\n"
+            "salila angka < 3 {\\n"
+            "    tulis angka\\n"
+            "    angka = angka + 1\\n"
+            "}\\n"
+            "tulis angka"
+        )
+        self.assertEqual(self.run_sok(source), [0, 1, 2, 3])
+
+    def test_salila_loop_can_run_zero_times(self):
+        self.assertEqual(
+            self.run_sok("salila salah { tulis 99 }\\ntulis 1"),
+            [1],
+        )
+
+    def test_return_propagates_out_of_salila_loop(self):
+        source = (
+            "fungsi manggihan() {\\n"
+            "    robah angka = 0\\n"
+            "    salila leres { balikeun angka }\\n"
+            "}\\n"
+            "tulis manggihan()"
+        )
+        self.assertEqual(self.run_sok(source), [0])
+
     def test_precedence(self):
         self.assertEqual(self.run_sok("tulis 2 + 3 * 4"), [14])
 
