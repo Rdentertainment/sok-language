@@ -193,12 +193,12 @@ class SOKTests(unittest.TestCase):
         with self.assertRaises(ParseError):
             self.run_sok("tulis )")
 
-    def test_tambahkeun_appends_to_mutable_list(self):
-        source = "robah angka = [1, 2]\ntambahkeun(angka, 3)\ntulis angka"
+    def test_asupkeun_appends_to_mutable_list(self):
+        source = "robah angka = [1, 2]\nasupkeun(angka, 3)\ntulis angka"
         self.assertEqual(self.run_sok(source), [[1, 2, 3]])
 
-    def test_tambahkeun_returns_null(self):
-        self.assertEqual(self.run_sok("tulis tambahkeun([], 5)"), [None])
+    def test_asupkeun_returns_null(self):
+        self.assertEqual(self.run_sok("tulis asupkeun([], 5)"), [None])
 
     def test_cabut_removes_and_returns_item(self):
         source = "robah angka = [10, 20, 30]\ntulis cabut(angka, 1)\ntulis angka"
@@ -224,7 +224,7 @@ class SOKTests(unittest.TestCase):
 
     def test_collection_builtins_reject_wrong_argument_count(self):
         with self.assertRaisesRegex(SOKRuntimeError, "butuh 2 argumen"):
-            self.run_sok("tambahkeun([])")
+            self.run_sok("asupkeun([])")
 
     def test_new_builtin_names_are_immutable(self):
         with self.assertRaisesRegex(SOKRuntimeError, "teu bisa dirobah"):
