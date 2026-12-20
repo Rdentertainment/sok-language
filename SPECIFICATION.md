@@ -233,3 +233,4 @@ A behavior is not considered covered merely because a parser or interpreter unit
 ## 19. Compatibility
 
 Until version 1.0, breaking changes are allowed and must be recorded in the changelog. The specification takes precedence over examples when they disagree.
+\n## 14. Source formatter\n\nThe reference CLI provides `sok format file.sok` to normalize indentation according to curly-brace nesting, remove trailing whitespace outside multiline strings, and ensure a final newline. The formatter preserves comments and string contents. `--check` verifies formatting without writing, while `--stdout` prints the formatted result. The initial formatter is intentionally conservative: it does not rewrite operators, expressions, or statement layout.\n
