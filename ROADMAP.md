@@ -12,7 +12,7 @@
 - [x] `salila` while loops
 - [x] `keur` iteration loops
 - [x] Lists and dictionaries
-- [ ] String and collection built-ins
+- [x] Initial string and collection built-ins (`panjang`, `konci`, `nilai`, `jinis`)
 - [ ] Better diagnostics with line and column spans
 - [ ] Interactive REPL
 
