@@ -1,5 +1,6 @@
 CC ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic -Werror -O2
+LDLIBS ?= -lm
 CPPFLAGS ?= -Iinclude
 BUILD_DIR := build
 TEST_BIN := $(BUILD_DIR)/test_value
@@ -20,7 +21,7 @@ $(BYTECODE_TEST_BIN): src/sok_bytecode.c tests/test_bytecode.c include/sok_bytec
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c tests/test_bytecode.c -o $(BYTECODE_TEST_BIN)
 
 $(VM_TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_vm.c tests/test_vm.c include/sok_value.h include/sok_bytecode.h include/sok_vm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_vm.c tests/test_vm.c -o $(VM_TEST_BIN)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_vm.c tests/test_vm.c -o $(VM_TEST_BIN) $(LDLIBS)
 
 test: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN)
 	./$(TEST_BIN)
