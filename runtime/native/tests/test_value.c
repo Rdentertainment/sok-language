@@ -44,6 +44,21 @@ int main(void) {
     assert(sok_root_pop(r, 2)); assert(sok_gc_collect(r) == 44);
     assert(sok_runtime_object_count(r) == 0);
 
+    /* A deep chain must be traced without consuming the C call stack. */
+    SokValue deep_root = sok_list_new(r), deep_tail = deep_root;
+    assert(sok_root_push(r, deep_root));
+    for (size_t i = 0U; i < 20000U; i++) {
+        SokValue next = sok_list_new(r);
+        assert(sok_list_append(r, deep_tail, next));
+        deep_tail = next;
+    }
+    assert(sok_runtime_object_count(r) == 20001U);
+    assert(sok_gc_collect(r) == 0U);
+    assert(sok_runtime_object_count(r) == 20001U);
+    assert(sok_root_pop(r, 1U));
+    assert(sok_gc_collect(r) == 20001U);
+    assert(sok_runtime_object_count(r) == 0U);
+
     assert(!sok_dictionary_set(r, dict, sok_number(1), n));
     assert(!sok_dictionary_get(r, dict, k1, NULL));
     assert(sok_dictionary_length(r, dict) == 0);

@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-struct SokObject { SokObjectType type; bool marked; struct SokObject *next; };
+struct SokObject { SokObjectType type; bool marked; struct SokObject *next; struct SokObject *gray_next; };
 typedef struct { SokObject base; size_t length; char bytes[]; } SokStringObject;
 typedef struct { SokObject base; size_t length; size_t capacity; SokValue *items; } SokListObject;
 typedef struct { bool occupied; uint64_t hash; SokValue key; SokValue value; } SokDictionaryEntry;
@@ -165,27 +165,43 @@ bool sok_root_pop(SokRuntime *runtime, size_t count) {
     if (runtime == NULL || count > runtime->root_count) return false;
     runtime->root_count -= count; return true;
 }
-static void mark_value(SokRuntime *runtime, SokValue value);
-static void mark_object(SokRuntime *runtime, SokObject *object) {
+/*
+ * The gray stack is intrusive: each managed object carries a temporary link.
+ * This avoids both C recursion and auxiliary allocation during collection.
+ */
+static void mark_value(SokRuntime *runtime, SokValue value, SokObject **gray) {
+    if (value.type != SOK_VALUE_OBJECT) return;
+    SokObject *object = find_object(runtime, value.as.object);
     if (object == NULL || object->marked) return;
     object->marked = true;
-    if (object->type == SOK_OBJECT_LIST) {
-        SokListObject *list = (SokListObject *)object;
-        for (size_t i = 0U; i < list->length; i++) mark_value(runtime, list->items[i]);
-    } else if (object->type == SOK_OBJECT_DICTIONARY) {
-        SokDictionaryObject *dict = (SokDictionaryObject *)object;
-        for (size_t i = 0U; i < dict->capacity; i++) if (dict->entries[i].occupied) {
-            mark_value(runtime, dict->entries[i].key); mark_value(runtime, dict->entries[i].value);
-        }
-    }
-}
-static void mark_value(SokRuntime *runtime, SokValue value) {
-    if (value.type != SOK_VALUE_OBJECT) return;
-    SokObject *object = find_object(runtime, value.as.object); if (object != NULL) mark_object(runtime, object);
+    object->gray_next = *gray;
+    *gray = object;
 }
 size_t sok_gc_collect(SokRuntime *runtime) {
     if (runtime == NULL) return 0U;
-    for (size_t i = 0U; i < runtime->root_count; i++) mark_value(runtime, runtime->roots[i]);
+    SokObject *gray = NULL;
+    for (size_t i = 0U; i < runtime->root_count; i++)
+        mark_value(runtime, runtime->roots[i], &gray);
+
+    while (gray != NULL) {
+        SokObject *object = gray;
+        gray = object->gray_next;
+        object->gray_next = NULL;
+
+        if (object->type == SOK_OBJECT_LIST) {
+            SokListObject *list = (SokListObject *)object;
+            for (size_t i = 0U; i < list->length; i++)
+                mark_value(runtime, list->items[i], &gray);
+        } else if (object->type == SOK_OBJECT_DICTIONARY) {
+            SokDictionaryObject *dict = (SokDictionaryObject *)object;
+            for (size_t i = 0U; i < dict->capacity; i++) {
+                if (!dict->entries[i].occupied) continue;
+                mark_value(runtime, dict->entries[i].key, &gray);
+                mark_value(runtime, dict->entries[i].value, &gray);
+            }
+        }
+    }
+
     size_t reclaimed = 0U; SokObject **link = &runtime->objects;
     while (*link != NULL) {
         SokObject *object = *link;
