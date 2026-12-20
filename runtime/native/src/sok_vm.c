@@ -753,6 +753,7 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
         environment = sok_environment_new(runtime, sok_null());
     else if (sok_value_type(environment) != SOK_VALUE_OBJECT ||
              sok_object_type(environment) != SOK_OBJECT_ENVIRONMENT) {
+        sok_bytecode_image_release(active_image);
         return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_VALID);
     }
     if (sok_value_type(environment) != SOK_VALUE_OBJECT) {
