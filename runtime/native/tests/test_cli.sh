@@ -51,6 +51,7 @@ if "$binary" run "$tmp_dir/project/main.sok" >/dev/null 2>&1; then
   echo "project symlink escape unexpectedly succeeded" >&2
   exit 1
 fi
+rm "$tmp_dir/project/kabur.sok"
 ln -s "$tmp_dir/outside.sok" "$tmp_dir/stdlib/kabur.sok"
 if "$binary" run --stdlib "$tmp_dir/stdlib" "$tmp_dir/project/main.sok" >/dev/null 2>&1; then
   echo "standard library symlink escape unexpectedly succeeded" >&2
