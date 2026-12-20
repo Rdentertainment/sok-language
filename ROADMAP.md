@@ -26,8 +26,9 @@
 - [x] Draft native runtime contract
 - [x] C11 tagged values and owned strings
 - [x] Explicit root stack and string mark/sweep GC
-- [x] Native mutable lists and recursive object-graph tracing
-- [ ] Dictionary objects and key/value tracing
+- [x] Native mutable lists and object-graph tracing
+- [x] Native string-key dictionaries and key/value tracing
+- [ ] Iterative GC worklist and deep-graph stress tests
 - [ ] Native VM core, diagnostics, executable and benchmarks
 
 ## 0.8 — Self-hosting
