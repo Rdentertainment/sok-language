@@ -162,8 +162,7 @@ class Interpreter:
         except SOKRuntimeError as exc:
             if exc.line is None:
                 exc.line, exc.column = node.line, node.column
-                if node.line is not None and node.line <= len(self.source_lines):
-                    exc.source_line = self.source_lines[node.line - 1]
+                exc.source_line = node.source_line
             raise
 
     def _execute(self, node, env):
