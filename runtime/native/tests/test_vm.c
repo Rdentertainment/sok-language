@@ -169,12 +169,13 @@ int main(void) {
     };
     const SokBytecodeInstruction zero_code[] = {
         { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
-        { SOK_BC_BINARY, 2U, 0U }, { SOK_BC_HALT, 0U, 0U }
+        { SOK_BC_BINARY, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
     };
-    const SokBytecodeSourceLocation zero_locations[4] = {{0}};
+    const SokBytecodeSourceLocation zero_locations[5] = {{0}};
     const SokBytecodeProgram zero_program = {
         SOK_BYTECODE_FORMAT_VERSION, zero_constants, 3U,
-        zero_code, 4U, NULL, 0U, zero_locations, 4U
+        zero_code, 5U, NULL, 0U, zero_locations, 5U
     };
     result = sok_vm_execute(runtime, &zero_program, NULL, NULL);
     assert(result.code == SOK_VM_ARITHMETIC_ERROR);
