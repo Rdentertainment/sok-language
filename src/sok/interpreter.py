@@ -18,7 +18,7 @@ class SOKRuntimeError(Exception):
             header = f"SOK runtime error at line {self.line}, column {self.column}: {self.message}"
             if self.source_line is not None:
                 pointer = " " * (self.column - 1) + "^"
-                return f"{header}\\n  {self.source_line}\\n  {pointer}"
+                return f"{header}\n  {self.source_line}\n  {pointer}"
             return header
         return f"SOK runtime error: {self.message}"
 
