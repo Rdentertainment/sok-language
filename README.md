@@ -50,6 +50,8 @@ python -m pip install -e .
 sok examples/hello.sok
 ```
 
+Start the interactive shell (REPL) by running `sok` without a file argument, or use `python -m sok`. Enter `keluar` or `exit` to leave the shell. Multiline blocks are supported.
+
 Run the test suite:
 
 ```bash
