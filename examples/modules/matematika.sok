@@ -1,0 +1,7 @@
+fungsi tambah(a, b) {
+    balikeun a + b
+}
+
+fungsi kali(a, b) {
+    balikeun a * b
+}
