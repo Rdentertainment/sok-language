@@ -30,7 +30,8 @@
 - [x] Native string-key dictionaries and key/value tracing
 - [x] Iterative GC worklist and 20,000-edge deep-graph stress test
 - [x] Native lexical environments with parent lookup and nearest-scope assignment
-- [ ] Native closures, VM core, diagnostics, executable and benchmarks
+- [x] Native closures retaining shared lexical environments
+- [ ] Native VM core, diagnostics, executable and benchmarks
 
 ## 0.8 — Self-hosting
 - [ ] Implement compiler front-end in SOK
