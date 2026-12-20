@@ -145,6 +145,36 @@ class SOKTests(unittest.TestCase):
     def test_dictionary_duplicate_key_uses_last_value(self):
         self.assertEqual(self.run_sok('tetep data = {"a": 1, "a": 2}\ntulis data["a"]'), [2])
 
+    def test_panjang_builtin_for_string_list_and_dictionary(self):
+        source = 'tulis panjang("SOK")\\ntulis panjang([1, 2, 3])\\ntulis panjang({"a": 1, "b": 2})'
+        self.assertEqual(self.run_sok(source), [3, 3, 2])
+
+    def test_konci_builtin_returns_dictionary_keys(self):
+        self.assertEqual(self.run_sok('tulis konci({"a": 1, "b": 2})'), [["a", "b"]])
+
+    def test_nilai_builtin_returns_dictionary_values(self):
+        self.assertEqual(self.run_sok('tulis nilai({"a": 1, "b": 2})'), [[1, 2]])
+
+    def test_jinis_builtin_reports_runtime_types(self):
+        source = 'tulis jinis(12)\\ntulis jinis("SOK")\\ntulis jinis(leres)\\ntulis jinis(kosong)\\ntulis jinis([])\\ntulis jinis({})'
+        self.assertEqual(self.run_sok(source), ["angka", "teks", "boolean", "kosong", "list", "kamus"])
+
+    def test_builtin_rejects_wrong_argument_count(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "butuh 1 argumen"):
+            self.run_sok("panjang()")
+
+    def test_panjang_rejects_unsupported_value(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "ngan narima"):
+            self.run_sok("panjang(leres)")
+
+    def test_dictionary_builtins_reject_non_dictionary(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "ngan narima kamus"):
+            self.run_sok("konci([1, 2])")
+
+    def test_builtin_names_are_immutable(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "teu bisa dirobah"):
+            self.run_sok("panjang = 10")
+
     def test_precedence(self):
         self.assertEqual(self.run_sok("tulis 2 + 3 * 4"), [14])
 
