@@ -284,15 +284,16 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
     case SOK_BUILTIN_PANGHANDAP: {
         size_t length;
         double current, best;
+        SokValue list = args[0];
         if (count != 1U) return SOK_VM_ARITY_ERROR;
-        if (sok_object_type(args[0]) != SOK_OBJECT_LIST) return SOK_VM_TYPE_ERROR;
-        length = sok_list_length(runtime, args[0]);
-        if (length == 0U || !sok_list_get(runtime, args[0], 0U, &args[0]))
+        if (sok_object_type(list) != SOK_OBJECT_LIST) return SOK_VM_TYPE_ERROR;
+        length = sok_list_length(runtime, list);
+        if (length == 0U || !sok_list_get(runtime, list, 0U, &args[0]))
             return SOK_VM_TYPE_ERROR;
         if (!sok_value_as_number(args[0], &best)) return SOK_VM_TYPE_ERROR;
         for (size_t i = 1U; i < length; i++) {
             SokValue item;
-            if (!sok_list_get(runtime, args[0], i, &item) ||
+            if (!sok_list_get(runtime, list, i, &item) ||
                 !sok_value_as_number(item, &current)) return SOK_VM_TYPE_ERROR;
             if ((id == SOK_BUILTIN_PANGTINU && current > best) ||
                 (id == SOK_BUILTIN_PANGHANDAP && current < best)) best = current;
@@ -335,35 +336,34 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         *out = list; return SOK_VM_OK;
     }
     case SOK_BUILTIN_GANTI: {
-        size_t matches = 0U, output_length, position = 0U, written = 0U;
+        size_t matches = 0U, output_length, written = 0U;
         char *buffer;
+        const char *replacement = NULL;
+        size_t replacement_length = 0U;
         if (count != 3U) return SOK_VM_ARITY_ERROR;
         if (!sok_value_as_string(args[0], &bytes, &length) ||
             !sok_value_as_string(args[1], &other, &other_length) ||
-            !sok_value_as_string(args[2], &buffer, &other_length /* overwritten below */))
-            return SOK_VM_TYPE_ERROR;
-        /* Re-read replacement independently; matching is byte-exact. */
-        const char *replacement = NULL;
-        size_t replacement_length = 0U;
-        if (!sok_value_as_string(args[2], &replacement, &replacement_length))
+            !sok_value_as_string(args[2], &replacement, &replacement_length))
             return SOK_VM_TYPE_ERROR;
         if (other_length == 0U) {
             *out = sok_string(runtime, bytes, length);
             return sok_value_type(*out) == SOK_VALUE_OBJECT ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
         }
         for (size_t i = 0U; i + other_length <= length;) {
-            if (memcmp(bytes + i, other, other_length) == 0) { matches++; i += other_length; }
-            else i++;
+            if (memcmp(bytes + i, other, other_length) == 0) {
+                matches++;
+                i += other_length;
+            } else i++;
         }
-        if (matches > (SIZE_MAX - length) / (replacement_length > other_length
-                ? replacement_length - other_length : 1U)) return SOK_VM_OUT_OF_MEMORY;
         output_length = length;
         if (replacement_length >= other_length) {
             size_t extra = replacement_length - other_length;
-            if (extra != 0U && matches > (SIZE_MAX - output_length) / extra)
+            if (extra != 0U && matches > (SIZE_MAX - length) / extra)
                 return SOK_VM_OUT_OF_MEMORY;
-            output_length += matches * extra;
-        } else output_length -= matches * (other_length - replacement_length);
+            output_length = length + matches * extra;
+        } else {
+            output_length = length - matches * (other_length - replacement_length);
+        }
         buffer = output_length == 0U ? NULL : (char *)malloc(output_length);
         if (output_length != 0U && buffer == NULL) return SOK_VM_OUT_OF_MEMORY;
         for (size_t i = 0U; i < length;) {
