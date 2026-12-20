@@ -17,6 +17,7 @@ typedef struct { char *path; SokValue environment; } ModuleCacheEntry;
 typedef struct {
     SokRuntime *runtime;
     char root_path[PATH_MAX];
+    char stdlib_path[PATH_MAX];
     char current_source_path[PATH_MAX];
     SokValue global_environment;
     SokValue cache_roots;
@@ -146,6 +147,29 @@ static bool path_inside_root(const char *root, const char *path) {
     if (strncmp(root, path, length) != 0) return false;
     return path[length] == '\0' || path[length] == '/';
 }
+static bool module_file_is_valid(ModuleLoader *loader, const char *name,
+                                   size_t name_length, const char *resolved,
+                                   bool allow_project_root) {
+    struct stat info;
+    if (stat(resolved, &info) != 0 || !S_ISREG(info.st_mode)) {
+        (void)snprintf(loader->error, sizeof(loader->error),
+                       "module '%.*s' is not a regular file",
+                       (int)name_length, name);
+        return false;
+    }
+    if ((allow_project_root && path_inside_root(loader->root_path, resolved)) ||
+        (loader->stdlib_path[0] != '\0' &&
+         path_inside_root(loader->stdlib_path, resolved))) return true;
+    (void)snprintf(loader->error, sizeof(loader->error),
+                   "module path escapes configured roots");
+    return false;
+}
+static bool build_module_candidate(char candidate[PATH_MAX], const char *directory,
+                                  const char *name, size_t name_length) {
+    int written = snprintf(candidate, PATH_MAX, "%s/%.*s.sok",
+                           directory, (int)name_length, name);
+    return written >= 0 && (size_t)written < PATH_MAX;
+}
 static bool resolve_module_path(ModuleLoader *loader, const char *name,
                                 size_t name_length, char resolved[PATH_MAX]) {
     char candidate[PATH_MAX], directory[PATH_MAX];
@@ -166,29 +190,37 @@ static bool resolve_module_path(ModuleLoader *loader, const char *name,
         memcpy(directory, loader->current_source_path, directory_length);
         directory[directory_length] = '\0';
     } else strcpy(directory, ".");
-    int written = snprintf(candidate, sizeof(candidate), "%s/%.*s.sok",
-                           directory, (int)name_length, name);
-    if (written < 0 || (size_t)written >= sizeof(candidate)) {
+    if (!build_module_candidate(candidate, directory, name, name_length)) {
         (void)snprintf(loader->error, sizeof(loader->error), "module path is too long");
         return false;
     }
-    if (!realpath(candidate, resolved)) {
+    if (realpath(candidate, resolved))
+        return module_file_is_valid(loader, name, name_length, resolved, true);
+    if (errno != ENOENT && errno != ENOTDIR) {
+        (void)snprintf(loader->error, sizeof(loader->error),
+                       "cannot resolve local module '%.100s': %s", name, strerror(errno));
+        return false;
+    }
+    if (loader->stdlib_path[0] == '\0') {
         (void)snprintf(loader->error, sizeof(loader->error),
                        "module '%.100s' not found at '%.300s'", name, candidate);
         return false;
     }
-    struct stat info;
-    if (stat(resolved, &info) != 0 || !S_ISREG(info.st_mode)) {
-        (void)snprintf(loader->error, sizeof(loader->error),
-                       "module '%.*s' is not a regular file", (int)name_length, name);
+    if (!build_module_candidate(candidate, loader->stdlib_path, name, name_length)) {
+        (void)snprintf(loader->error, sizeof(loader->error), "standard library module path is too long");
         return false;
     }
-    if (!path_inside_root(loader->root_path, resolved)) {
+    if (!realpath(candidate, resolved)) {
         (void)snprintf(loader->error, sizeof(loader->error),
-                       "module path escapes project root");
+                       "module '%.100s' not found in local directory or standard library", name);
         return false;
     }
-    return true;
+    if (!path_inside_root(loader->stdlib_path, resolved)) {
+        (void)snprintf(loader->error, sizeof(loader->error),
+                       "standard library module path escapes configured standard library root");
+        return false;
+    }
+    return module_file_is_valid(loader, name, name_length, resolved, false);
 }
 static bool module_import(void *context, SokRuntime *runtime,
                           const char *module_name, size_t module_name_length,
@@ -296,11 +328,20 @@ static void loader_destroy(ModuleLoader *loader) {
     for (size_t i = 0U; i < loader->loading_count; i++) free(loader->loading[i]);
     free(loader->cache); free(loader->loading);
 }
-static int run_file(const char *path) {
-    char canonical[PATH_MAX], root[PATH_MAX];
+static int run_file(const char *path, const char *stdlib_directory) {
+    char canonical[PATH_MAX], root[PATH_MAX], canonical_stdlib[PATH_MAX] = "";
     if (!realpath(path, canonical)) {
         fprintf(stderr, "SOK: cannot resolve '%s': %s\n", path, strerror(errno));
         return 66;
+    }
+    if (stdlib_directory != NULL) {
+        struct stat stdlib_info;
+        if (!realpath(stdlib_directory, canonical_stdlib) ||
+            stat(canonical_stdlib, &stdlib_info) != 0 || !S_ISDIR(stdlib_info.st_mode)) {
+            fprintf(stderr, "SOK: invalid standard library directory '%s': %s\n",
+                    stdlib_directory, strerror(errno));
+            return 64;
+        }
     }
     (void)snprintf(root, sizeof(root), "%s", canonical);
     char *last_slash = strrchr(root, '/');
@@ -319,6 +360,7 @@ static int run_file(const char *path) {
     memset(&loader, 0, sizeof(loader));
     loader.runtime = runtime;
     (void)snprintf(loader.root_path, sizeof(loader.root_path), "%s", root);
+    (void)snprintf(loader.stdlib_path, sizeof(loader.stdlib_path), "%s", canonical_stdlib);
     (void)snprintf(loader.current_source_path, sizeof(loader.current_source_path), "%s", canonical);
     size_t root_base = sok_root_depth(runtime);
     int status = 0;
@@ -355,8 +397,11 @@ static int run_file(const char *path) {
     return status;
 }
 int main(int argc, char **argv) {
-    if (argc != 3 || strcmp(argv[1], "run") != 0) {
-        fprintf(stderr, "Usage: sok run <file.sok>\n"); return 64;
-    }
-    return run_file(argv[2]);
+    if (argc == 3 && strcmp(argv[1], "run") == 0)
+        return run_file(argv[2], NULL);
+    if (argc == 5 && strcmp(argv[1], "run") == 0 &&
+        strcmp(argv[2], "--stdlib") == 0)
+        return run_file(argv[4], argv[3]);
+    fprintf(stderr, "Usage: sok run [--stdlib <directory>] <file.sok>\n");
+    return 64;
 }
