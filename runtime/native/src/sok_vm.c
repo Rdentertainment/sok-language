@@ -80,6 +80,13 @@ static bool constant_to_value(SokRuntime *runtime,
     }
 }
 
+static bool name_constant(SokRuntime *runtime, const SokBytecodeProgram *program,
+                          uint32_t index, SokValue *out) {
+    if (index >= program->constant_count ||
+        program->constants[index].type != SOK_BC_STRING) return false;
+    return constant_to_value(runtime, &program->constants[index], out);
+}
+
 SokVMResult sok_vm_execute(SokRuntime *runtime,
                            const SokBytecodeProgram *program,
                            SokVMOutputFn output,
@@ -87,7 +94,9 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
     SokVMStack stack = { runtime, NULL, 0U, 0U, 0U };
     SokBytecodeValidationResult validation;
     SokVMResult result = vm_result(SOK_VM_OK, 0U, SOK_BC_VALID);
-    size_t ip = 0U;
+    size_t ip = 0U, root_base = 0U, environment_root = 0U;
+    SokValue environment = sok_null();
+    bool roots_initialized = false;
 
     if (runtime == NULL || program == NULL)
         return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_INVALID_ARGUMENT);
@@ -96,6 +105,17 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
     if (validation.code != SOK_BC_VALID)
         return vm_result(SOK_VM_INVALID_BYTECODE,
                          validation.instruction_offset, validation.code);
+
+    root_base = sok_root_depth(runtime);
+    environment = sok_environment_new(runtime, sok_null());
+    if (sok_value_type(environment) != SOK_VALUE_OBJECT ||
+        !sok_root_push(runtime, environment) ||
+        !sok_root_push(runtime, environment)) {
+        result = vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
+        goto finished;
+    }
+    environment_root = root_base + 1U;
+    roots_initialized = true;
 
     while (ip < program->instruction_count) {
         size_t offset = ip;
@@ -116,6 +136,71 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
                                    offset, SOK_BC_VALID);
                 goto finished;
             }
+            break;
+        case SOK_BC_LOAD:
+        case SOK_BC_DEFINE:
+        case SOK_BC_STORE: {
+            SokValue name = sok_null();
+            if (!name_constant(runtime, program, instruction->a, &name)) {
+                result = vm_result(SOK_VM_INVALID_BYTECODE, offset, SOK_BC_INVALID_CONSTANT);
+                goto finished;
+            }
+            if (instruction->opcode == SOK_BC_LOAD) {
+                if (!sok_environment_get(runtime, environment, name, &value)) {
+                    result = vm_result(SOK_VM_NAME_ERROR, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                if (!stack_push(&stack, value)) {
+                    result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+            } else {
+                if (!stack_pop(&stack, &value)) {
+                    result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                if (instruction->opcode == SOK_BC_DEFINE) {
+                    if (sok_environment_has_local(runtime, environment, name)) {
+                        result = vm_result(SOK_VM_DUPLICATE_BINDING, offset, SOK_BC_VALID);
+                        goto finished;
+                    }
+                    if (!sok_environment_define_binding(runtime, environment, name,
+                                                        value, instruction->b != 0U)) {
+                        result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                        goto finished;
+                    }
+                } else if (!sok_environment_assign(runtime, environment, name, value)) {
+                    SokValue existing = sok_null();
+                    result = vm_result(
+                        sok_environment_get(runtime, environment, name, &existing)
+                            ? SOK_VM_IMMUTABLE_ASSIGNMENT : SOK_VM_NAME_ERROR,
+                        offset, SOK_BC_VALID);
+                    goto finished;
+                }
+            }
+            break;
+        }
+        case SOK_BC_ENTER_SCOPE: {
+            SokValue child = sok_environment_new(runtime, environment);
+            if (sok_value_type(child) != SOK_VALUE_OBJECT) {
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            environment = child;
+            if (!sok_root_set(runtime, environment_root, environment)) {
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            break;
+        }
+        case SOK_BC_EXIT_SCOPE:
+            if (!sok_environment_parent(runtime, environment, &value) ||
+                sok_value_type(value) == SOK_VALUE_NULL) {
+                result = vm_result(SOK_VM_SCOPE_ERROR, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            environment = value;
+            (void)sok_root_set(runtime, environment_root, environment);
             break;
         case SOK_BC_PRINT:
             if (!stack_peek(&stack, &value)) {
@@ -186,6 +271,8 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
 finished:
     if (stack.rooted_count != 0U)
         (void)sok_root_pop(runtime, stack.rooted_count);
+    if (roots_initialized)
+        (void)sok_root_pop(runtime, 2U);
     free(stack.values);
     return result;
 }
