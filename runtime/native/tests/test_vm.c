@@ -200,30 +200,30 @@ int main(void) {
         { SOK_BC_BUILD_LIST, 2U, 0U },
         { SOK_BC_DUP, 0U, 0U }, { SOK_BC_CONST, 2U, 0U },
         { SOK_BC_GET_INDEX, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
-        { SOK_BC_CONST, 3U, 0U }, { SOK_BC_GET_INDEX, 0U, 0U },
-        { SOK_BC_PRINT, 0U, 0U },
-        { SOK_BC_CONST, 2U, 0U }, { SOK_BC_CONST, 7U, 0U },
-        { SOK_BC_STORE_INDEX, 0U, 0U },
-        { SOK_BC_CONST, 3U, 0U }, { SOK_BC_GET_INDEX, 0U, 0U },
-        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_DUP, 0U, 0U }, { SOK_BC_CONST, 3U, 0U },
+        { SOK_BC_GET_INDEX, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_DUP, 0U, 0U }, { SOK_BC_CONST, 2U, 0U },
+        { SOK_BC_CONST, 7U, 0U }, { SOK_BC_STORE_INDEX, 0U, 0U },
+        { SOK_BC_DUP, 0U, 0U }, { SOK_BC_CONST, 3U, 0U },
+        { SOK_BC_GET_INDEX, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_POP, 0U, 0U },
         { SOK_BC_CONST, 4U, 0U }, { SOK_BC_CONST, 5U, 0U },
         { SOK_BC_BUILD_DICT, 1U, 0U },
         { SOK_BC_DUP, 0U, 0U }, { SOK_BC_CONST, 4U, 0U },
         { SOK_BC_GET_INDEX, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
-        { SOK_BC_CONST, 6U, 0U }, { SOK_BC_CONST, 7U, 0U },
-        { SOK_BC_STORE_INDEX, 0U, 0U },
-        { SOK_BC_CONST, 6U, 0U }, { SOK_BC_GET_INDEX, 0U, 0U },
-        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_DUP, 0U, 0U }, { SOK_BC_CONST, 6U, 0U },
+        { SOK_BC_CONST, 7U, 0U }, { SOK_BC_STORE_INDEX, 0U, 0U },
+        { SOK_BC_DUP, 0U, 0U }, { SOK_BC_CONST, 6U, 0U },
+        { SOK_BC_GET_INDEX, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_POP, 0U, 0U },
-        { SOK_BC_CONST, 8U, 0U }, { SOK_BC_CONST, 2U, 0U },
+        { SOK_BC_CONST, 8U, 0U }, { SOK_BC_CONST, 3U, 0U },
         { SOK_BC_GET_INDEX, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_HALT, 0U, 0U }
     };
-    const SokBytecodeSourceLocation collection_locations[36] = {{0}};
+    const SokBytecodeSourceLocation collection_locations[41] = {{0}};
     const SokBytecodeProgram collection_program = {
         SOK_BYTECODE_FORMAT_VERSION, collection_constants, 9U,
-        collection_code, 36U, NULL, 0U, collection_locations, 36U
+        collection_code, 41U, NULL, 0U, collection_locations, 41U
     };
     OutputBuffer collection_output = {{{0}}, 0U};
     result = sok_vm_execute(runtime, &collection_program, capture, &collection_output);
