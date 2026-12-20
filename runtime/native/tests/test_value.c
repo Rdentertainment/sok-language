@@ -1,24 +1,53 @@
 #include "sok_value.h"
 #include <assert.h>
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
-int main(void){
- SokRuntime *r=sok_runtime_new();assert(r);
- SokValue n=sok_null();assert(sok_value_type(n)==SOK_VALUE_NULL);
- bool b=false;assert(sok_value_as_bool(sok_bool(true),&b)&&b);
- double d=0;assert(sok_value_as_number(sok_number(42.5),&d)&&fabs(d-42.5)<1e-6);
- SokValue s=sok_string(r,"SOK",3),binary=sok_string(r,"A\0B",3);
- const char *bytes=NULL;size_t len=0;assert(sok_value_as_string(s,&bytes,&len)&&len==3&&!memcmp(bytes,"SOK",3));
- assert(sok_value_as_string(binary,&bytes,&len)&&len==3&&!memcmp(bytes,"A\0B",3));
- assert(sok_root_push(r,s));assert(sok_gc_collect(r)==1);assert(sok_root_pop(r,1));assert(sok_gc_collect(r)==1);
- SokValue parent=sok_list_new(r),child=sok_list_new(r),nested=sok_string(r,"nested",6),got=sok_null();
- assert(sok_root_push(r,parent));assert(sok_list_append(r,parent,child));assert(sok_list_append(r,child,nested));
- assert(sok_list_length(r,parent)==1&&sok_list_get(r,parent,0,&got)&&sok_object_type(got)==SOK_OBJECT_LIST);
- assert(sok_gc_collect(r)==0&&sok_runtime_object_count(r)==3);
- assert(sok_list_get(r,child,0,&got)&&sok_value_as_string(got,&bytes,&len)&&len==6);
- assert(sok_list_append(r,child,parent));assert(sok_root_pop(r,1));assert(sok_gc_collect(r)==3);
- assert(sok_runtime_object_count(r)==0&&sok_gc_collect(r)==0);
- assert(!sok_list_append(r,s,n)&&!sok_list_get(r,parent,0,NULL)&&sok_list_length(r,n)==0);
- assert(!sok_root_pop(r,1));assert(!sok_root_push(NULL,n));assert(sok_gc_collect(NULL)==0);
- sok_runtime_destroy(r);return 0;
+int main(void) {
+    SokRuntime *r = sok_runtime_new(); assert(r != NULL);
+    SokValue n = sok_null(); assert(sok_value_type(n) == SOK_VALUE_NULL);
+    bool b = false; assert(sok_value_as_bool(sok_bool(true), &b) && b);
+    double d = 0; assert(sok_value_as_number(sok_number(42.5), &d) && fabs(d - 42.5) < 1e-6);
+    SokValue s = sok_string(r, "SOK", 3), binary = sok_string(r, "A\0B", 3);
+    const char *bytes = NULL; size_t len = 0;
+    assert(sok_value_as_string(s, &bytes, &len) && len == 3 && !memcmp(bytes, "SOK", 3));
+    assert(sok_value_as_string(binary, &bytes, &len) && len == 3 && !memcmp(bytes, "A\0B", 3));
+    assert(sok_root_push(r, s)); assert(sok_gc_collect(r) == 1); assert(sok_root_pop(r, 1)); assert(sok_gc_collect(r) == 1);
+
+    SokValue parent = sok_list_new(r), child = sok_list_new(r), nested = sok_string(r, "nested", 6), got = sok_null();
+    assert(sok_root_push(r, parent)); assert(sok_list_append(r, parent, child)); assert(sok_list_append(r, child, nested));
+    assert(sok_list_length(r, parent) == 1 && sok_list_get(r, parent, 0, &got) && sok_object_type(got) == SOK_OBJECT_LIST);
+    assert(sok_gc_collect(r) == 0 && sok_runtime_object_count(r) == 3);
+    assert(sok_list_get(r, child, 0, &got) && sok_value_as_string(got, &bytes, &len) && len == 6);
+    assert(sok_list_append(r, child, parent)); assert(sok_root_pop(r, 1)); assert(sok_gc_collect(r) == 3);
+    assert(sok_runtime_object_count(r) == 0 && sok_gc_collect(r) == 0);
+
+    SokValue dict = sok_dictionary_new(r); assert(sok_root_push(r, dict));
+    SokValue k1 = sok_string(r, "alpha", 5), k2 = sok_string(r, "alpha", 5); assert(sok_root_push(r, k2));
+    SokValue value = sok_string(r, "kept", 4);
+    assert(sok_dictionary_set(r, dict, k1, value));
+    assert(sok_dictionary_get(r, dict, k2, &got) && sok_value_as_string(got, &bytes, &len) && len == 4);
+    assert(sok_dictionary_set(r, dict, k2, sok_number(7)));
+    assert(sok_dictionary_length(r, dict) == 1);
+    assert(sok_dictionary_get(r, dict, k1, &got) && sok_value_as_number(got, &d) && d == 7);
+    for (int i = 0; i < 40; i++) {
+        char key[16]; int count = snprintf(key, sizeof(key), "key-%d", i);
+        SokValue key_value = sok_string(r, key, (size_t)count);
+        assert(sok_dictionary_set(r, dict, key_value, sok_number((double)i)));
+    }
+    assert(sok_dictionary_length(r, dict) == 41);
+    assert(sok_gc_collect(r) == 1);
+    assert(sok_dictionary_get(r, dict, k1, &got) && sok_value_as_number(got, &d) && d == 7);
+    assert(sok_dictionary_get(r, dict, k2, &got) && sok_value_as_number(got, &d) && d == 7);
+    assert(sok_dictionary_set(r, dict, sok_string(r, "self", 4), dict));
+    assert(sok_gc_collect(r) == 0);
+    assert(sok_root_pop(r, 2)); assert(sok_gc_collect(r) == 44);
+    assert(sok_runtime_object_count(r) == 0);
+
+    assert(!sok_dictionary_set(r, dict, sok_number(1), n));
+    assert(!sok_dictionary_get(r, dict, k1, NULL));
+    assert(sok_dictionary_length(r, dict) == 0);
+    assert(!sok_list_append(r, s, n) && !sok_list_get(r, parent, 0, NULL));
+    assert(!sok_root_pop(r, 1)); assert(!sok_root_push(NULL, n)); assert(sok_gc_collect(NULL) == 0);
+    sok_runtime_destroy(r); return 0;
 }
