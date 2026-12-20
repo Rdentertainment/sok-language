@@ -129,7 +129,7 @@ class BytecodeVMTests(unittest.TestCase):
         self.assertEqual(
             self.execute(
                 'fungsi jieun_tambah(angka) {\n'
-                '    fungsi tambah_nilai(lain) { balikeun angka + lain }\n'
+                '    fungsi tambah_nilai(tambahan) { balikeun angka + tambahan }\n'
                 '    balikeun tambah_nilai\n'
                 '}\n'
                 'tetep tambah_lima = jieun_tambah(5)\n'
