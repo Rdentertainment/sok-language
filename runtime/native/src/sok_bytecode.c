@@ -85,8 +85,9 @@ SokBytecodeValidationResult sok_bytecode_validate(const SokBytecodeProgram *prog
                     instruction->b == 0U;
             break;
         case SOK_BC_JUMP_IF_FALSE: case SOK_BC_JUMP_IF_TRUE: case SOK_BC_JUMP:
-            valid = (size_t)instruction->a < program->instruction_count &&
-                    instruction->b == 0U;
+            if ((size_t)instruction->a >= program->instruction_count)
+                return result(SOK_BC_INVALID_TARGET, i);
+            valid = instruction->b == 0U;
             break;
         case SOK_BC_BUILD_LIST:
         case SOK_BC_BUILD_DICT:
@@ -94,15 +95,18 @@ SokBytecodeValidationResult sok_bytecode_validate(const SokBytecodeProgram *prog
             valid = instruction->b == 0U;
             break;
         case SOK_BC_ITER_NEXT:
-            valid = string_constant(program, instruction->a) &&
-                    (size_t)instruction->b < program->instruction_count;
+            if ((size_t)instruction->b >= program->instruction_count)
+                return result(SOK_BC_INVALID_TARGET, i);
+            valid = string_constant(program, instruction->a);
             break;
         default:
             return result(SOK_BC_INVALID_OPCODE, i);
         }
         if (!valid) return result(SOK_BC_INVALID_OPERAND, i);
-        if (program->source_map[i].line == 0U &&
-            program->source_map[i].column != 0U)
+        if ((program->source_map[i].source_line == NULL &&
+             program->source_map[i].source_line_length != 0U) ||
+            (program->source_map[i].line == 0U &&
+             program->source_map[i].column != 0U))
             return result(SOK_BC_INVALID_SOURCE_MAP, i);
         if (program->source_map[i].line != 0U &&
             program->source_map[i].column == 0U)
