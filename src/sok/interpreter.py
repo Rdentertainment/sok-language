@@ -59,14 +59,14 @@ class Interpreter:
     def __init__(self, output=print):
         self.output = output
         self.global_env = Environment()
-        for name in ("panjang", "konci", "nilai", "jinis", "tambahkeun", "cabut", "gedekeun", "leutikkeun", "potong"):
+        for name in ("panjang", "konci", "nilai", "jinis", "asupkeun", "cabut", "gedekeun", "leutikkeun", "potong"):
             self.global_env.define(name, BuiltinFunction(name), False)
 
     def call_builtin(self, function, args):
         name = function.name
-        if name == "tambahkeun":
+        if name == "asupkeun":
             if len(args) != 2:
-                raise SOKRuntimeError("'tambahkeun' butuh 2 argumen")
+                raise SOKRuntimeError("'asupkeun' butuh 2 argumen")
             if not isinstance(args[0], list):
                 raise SOKRuntimeError("'tambahkeun' argumen kahiji kudu list")
             args[0].append(args[1])
