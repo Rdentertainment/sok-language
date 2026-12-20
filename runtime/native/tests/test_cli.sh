@@ -60,6 +60,7 @@ check_output "CLI all standard modules" "$all_modules_expected" "$binary" run --
 check_output "CLI repeated math calls with all modules imported" "$math_sequence_expected" "$binary" run --stdlib "$stdlib_root" "$math_sequence_demo"
 check_output "CLI nested user function then builtin" "$nested_builtin_expected" "$binary" run --stdlib "$stdlib_root" "$nested_builtin_demo"
 check_output "SOK-written lexer" "$self_hosting_lexer_expected" "$binary" run --stdlib "$(dirname "$self_hosting_lexer")/../compiler" "$self_hosting_lexer"
+python3 ../../tests/test_sok_written_lexer.py ./build/sok ../../compiler
 
 if "$binary" run "$(dirname "$modules")/missing_import.sok" >/dev/null 2>&1; then
   echo "missing module unexpectedly succeeded" >&2
