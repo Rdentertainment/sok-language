@@ -125,7 +125,7 @@ The interpreter provides these built-ins as immutable global names:
 | `nilai(dictionary)` | Returns a list of dictionary values, in insertion order |
 | `jinis(value)` | Returns a type name: `angka`, `teks`, `boolean`, `kosong`, `list`, `kamus`, or `fungsi` |
 
-`panjang`, `konci`, `nilai`, `jinis`, `gedekeun`, and `leutikkeun` accept exactly one argument. `tambahkeun` and `cabut` accept two arguments; `potong` accepts two text arguments. Unsupported argument types and incorrect argument counts raise runtime errors. Built-in names cannot be reassigned. `tambahkeun(list, value)` appends a value and returns `kosong`. `cabut(list, index)` removes and returns the item at a zero-based index. `gedekeun(text)` and `leutikkeun(text)` return uppercase and lowercase text. `potong(text, separator)` returns a list of text segments; an empty separator raises a runtime error.
+`panjang`, `konci`, `nilai`, `jinis`, `gedekeun`, and `leutikkeun` accept exactly one argument. `asupkeun` and `cabut` accept two arguments; `potong` accepts two text arguments. Unsupported argument types and incorrect argument counts raise runtime errors. Built-in names cannot be reassigned. `asupkeun(list, value)` appends a value and returns `kosong`. `cabut(list, index)` removes and returns the item at a zero-based index. `gedekeun(text)` and `leutikkeun(text)` return uppercase and lowercase text. `potong(text, separator)` returns a list of text segments; an empty separator raises a runtime error.
 
 ```sok
 tulis panjang("SOK")
