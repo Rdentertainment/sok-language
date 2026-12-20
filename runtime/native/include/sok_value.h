@@ -33,6 +33,16 @@ bool sok_environment_define(SokRuntime *runtime, SokValue environment, SokValue 
 bool sok_environment_define_binding(SokRuntime *runtime, SokValue environment, SokValue name, SokValue value, bool mutable);
 bool sok_environment_get(SokRuntime *runtime, SokValue environment, SokValue name, SokValue *out);
 bool sok_environment_has_local(SokRuntime *runtime, SokValue environment, SokValue name);
+typedef enum {
+    SOK_ENVIRONMENT_IMPORT_OK = 0,
+    SOK_ENVIRONMENT_IMPORT_CONFLICT,
+    SOK_ENVIRONMENT_IMPORT_OUT_OF_MEMORY,
+    SOK_ENVIRONMENT_IMPORT_INVALID_ARGUMENT
+} SokEnvironmentImportResult;
+/* Import local bindings only. Existing identical bindings are accepted; conflicting
+ * local names reject the operation without changing the destination. */
+SokEnvironmentImportResult sok_environment_import_bindings(
+    SokRuntime *runtime, SokValue destination, SokValue source);
 bool sok_environment_parent(SokRuntime *runtime, SokValue environment, SokValue *out);
 bool sok_environment_assign(SokRuntime *runtime, SokValue environment, SokValue name, SokValue value);
 /* Closures retain a lexical environment and an opaque bytecode function ID. */

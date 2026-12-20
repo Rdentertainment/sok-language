@@ -90,7 +90,30 @@ int main(void) {
     SokValue missing_name = sok_string(r, "missing", 7);
     assert(sok_root_push(r, missing_name));
     assert(!sok_environment_assign(r, local_env, missing_name, n));
-    assert(sok_gc_collect(r) == 0U);
+    /* Module export merge is local-only, conflict-safe, and binding-preserving. */
+    SokValue module_env = sok_environment_new(r, global_env);
+    SokValue import_env = sok_environment_new(r, global_env);
+    assert(sok_root_push(r, module_env) && sok_root_push(r, import_env));
+    SokValue module_name = sok_string(r, "exported", 8);
+    SokValue conflict_name = sok_string(r, "conflict", 8);
+    assert(sok_root_push(r, module_name) && sok_root_push(r, conflict_name));
+    assert(sok_environment_define_binding(r, module_env, module_name, sok_number(77), false));
+    assert(sok_environment_define(r, module_env, conflict_name, sok_number(1)));
+    assert(sok_environment_define(r, import_env, conflict_name, sok_number(2)));
+    assert(sok_environment_import_bindings(r, import_env, module_env) ==
+           SOK_ENVIRONMENT_IMPORT_CONFLICT);
+    assert(!sok_environment_has_local(r, import_env, module_name));
+    SokValue clean_import_env = sok_environment_new(r, global_env);
+    assert(sok_root_push(r, clean_import_env));
+    assert(sok_environment_import_bindings(r, clean_import_env, module_env) ==
+           SOK_ENVIRONMENT_IMPORT_OK);
+    assert(sok_environment_import_bindings(r, clean_import_env, module_env) ==
+           SOK_ENVIRONMENT_IMPORT_OK);
+    assert(sok_environment_get(r, clean_import_env, module_name, &got));
+    assert(sok_value_as_number(got, &d) && d == 77);
+    assert(!sok_environment_assign(r, clean_import_env, module_name, sok_number(88)));
+    assert(sok_root_pop(r, 5U));
+    assert(sok_gc_collect(r) > 0U);
     assert(sok_root_pop(r, 6U));
     assert(sok_gc_collect(r) == 12U);
     assert(sok_runtime_object_count(r) == 0U);
