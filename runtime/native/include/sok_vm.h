@@ -24,7 +24,8 @@ typedef enum {
     SOK_VM_NAME_ERROR,
     SOK_VM_IMMUTABLE_ASSIGNMENT,
     SOK_VM_DUPLICATE_BINDING,
-    SOK_VM_SCOPE_ERROR
+    SOK_VM_SCOPE_ERROR,
+    SOK_VM_ARITHMETIC_ERROR
 } SokVMExecutionCode;
 
 typedef struct {

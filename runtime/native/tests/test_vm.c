@@ -127,6 +127,62 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+    const SokBytecodeConstant arithmetic_constants[] = {
+        { .type = SOK_BC_NUMBER, .as.number = 17.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 5.0 },
+        { .type = SOK_BC_STRING, .as.string = { "-", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "%", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { ">=", 2U } },
+        { .type = SOK_BC_STRING, .as.string = { "+", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "halo", 4U } },
+        { .type = SOK_BC_STRING, .as.string = { " dunya", 6U } }
+    };
+    const SokBytecodeInstruction arithmetic_code[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_BINARY, 2U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_BINARY, 3U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_BINARY, 4U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 6U, 0U }, { SOK_BC_CONST, 7U, 0U },
+        { SOK_BC_BINARY, 5U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation arithmetic_locations[17] = {{0}};
+    const SokBytecodeProgram arithmetic_program = {
+        SOK_BYTECODE_FORMAT_VERSION, arithmetic_constants, 8U,
+        arithmetic_code, 17U, NULL, 0U, arithmetic_locations, 17U
+    };
+    OutputBuffer arithmetic_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, &arithmetic_program, capture, &arithmetic_output);
+    assert(result.code == SOK_VM_OK && arithmetic_output.count == 4U);
+    assert(sok_value_as_number(arithmetic_output.values[0], &number) && number == 12.0);
+    assert(sok_value_as_number(arithmetic_output.values[1], &number) && number == 2.0);
+    assert(sok_value_as_bool(arithmetic_output.values[2], &boolean) && boolean);
+    assert(sok_value_as_string(arithmetic_output.values[3], &bytes, &length));
+    assert(length == 10U && memcmp(bytes, "halo dunya", 10U) == 0);
+
+    const SokBytecodeConstant zero_constants[] = {
+        { .type = SOK_BC_NUMBER, .as.number = 1.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 0.0 },
+        { .type = SOK_BC_STRING, .as.string = { "/", 1U } }
+    };
+    const SokBytecodeInstruction zero_code[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_BINARY, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation zero_locations[5] = {{0}};
+    const SokBytecodeProgram zero_program = {
+        SOK_BYTECODE_FORMAT_VERSION, zero_constants, 3U,
+        zero_code, 5U, NULL, 0U, zero_locations, 5U
+    };
+    result = sok_vm_execute(runtime, &zero_program, NULL, NULL);
+    assert(result.code == SOK_VM_ARITHMETIC_ERROR);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }
