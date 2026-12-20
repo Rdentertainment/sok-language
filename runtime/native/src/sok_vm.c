@@ -284,13 +284,13 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
     case SOK_BUILTIN_PANGHANDAP: {
         size_t length;
         double current, best;
-        SokValue list = args[0];
+        SokValue list = args[0], first_item;
         if (count != 1U) return SOK_VM_ARITY_ERROR;
         if (sok_object_type(list) != SOK_OBJECT_LIST) return SOK_VM_TYPE_ERROR;
         length = sok_list_length(runtime, list);
-        if (length == 0U || !sok_list_get(runtime, list, 0U, &args[0]))
+        if (length == 0U || !sok_list_get(runtime, list, 0U, &first_item))
             return SOK_VM_TYPE_ERROR;
-        if (!sok_value_as_number(args[0], &best)) return SOK_VM_TYPE_ERROR;
+        if (!sok_value_as_number(first_item, &best)) return SOK_VM_TYPE_ERROR;
         for (size_t i = 1U; i < length; i++) {
             SokValue item;
             if (!sok_list_get(runtime, list, i, &item) ||
@@ -384,6 +384,7 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         char *end = NULL;
         if (count != 1U) return SOK_VM_ARITY_ERROR;
         if (!sok_value_as_string(args[0], &bytes, &length)) return SOK_VM_TYPE_ERROR;
+        if (length == SIZE_MAX) return SOK_VM_OUT_OF_MEMORY;
         char *copy = (char *)malloc(length + 1U);
         if (copy == NULL) return SOK_VM_OUT_OF_MEMORY;
         memcpy(copy, bytes, length); copy[length] = '\0';
