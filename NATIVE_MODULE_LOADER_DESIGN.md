@@ -26,6 +26,22 @@ Before enabling imports, closures must retain a stable reference to the bytecode
 
 The program lifetime must outlive every closure that references it. The implementation must use an explicit ownership model (reference counting or a runtime-managed program object); raw pointers to caller-owned compiler structures are not sufficient.
 
+## Selected bytecode ownership model
+
+Use an immutable, reference-counted `SokBytecodeImage` as the owning unit for compiled code. The image deep-copies the complete program graph: constants (including string bytes), instructions, prototypes, each prototype's parameter-constant array, and source-map entries/source-line bytes. It must reject malformed counts, overflow, and partial allocation cleanly.
+
+Proposed API surface:
+
+- `sok_bytecode_image_new(const SokBytecodeProgram *source)`: validate and deep-copy into an owned immutable image.
+- `sok_bytecode_image_retain(image)` / `sok_bytecode_image_release(image)`: explicit lifetime management.
+- `sok_bytecode_image_program(image)`: read-only view used by the VM.
+- A closure constructor that accepts an image plus function ID; retain the image on construction and release it when the closure is reclaimed.
+- The legacy closure constructor may remain for tests/compatibility, but VM-created language closures must always carry an image.
+
+VM call frames must preserve the caller's image/program and instruction pointer. Calling a closure switches execution to the closure's owning image and restores the caller image on return. The active callee closure must remain rooted while its frame is active, so its image cannot be released during execution.
+
+This model is preferred over raw program pointers because compiler-owned arrays and temporary source buffers can be destroyed immediately after image creation. It also avoids requiring a module cache to serve as an accidental bytecode memory owner.
+
 ## Loader design after closure ownership is fixed
 
 A runtime module loader should own:
@@ -50,8 +66,8 @@ Import procedure:
 
 ## Implementation sequence
 
-1. Introduce owned/ref-counted native bytecode program objects and make closures retain their owning program.
-2. Add VM tests proving a closure created by program A can be called while program B is executing, including nested closures and garbage collection.
+1. Implement immutable, deep-copied, reference-counted `SokBytecodeImage` objects and make closures retain their owning image.
+2. Add VM tests proving a closure created by image A can be called while image B is executing, including nested closures, caller-image restoration, and garbage collection.
 3. Add a loader API with canonical-path containment, cache, and cycle detection.
 4. Integrate `SOK_AST_IMPORT` with source-path-aware execution.
 5. Add Python-vs-native differential tests for nested imports, cache identity, conflicts, missing modules, traversal attempts, and cycles.
