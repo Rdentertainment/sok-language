@@ -296,3 +296,145 @@ SokBytecodeValidationResult sok_bytecode_validate(const SokBytecodeProgram *prog
     }
     return validate_control_flow(program);
 }
+
+
+struct SokBytecodeImage {
+    size_t references;
+    SokBytecodeProgram program;
+};
+
+static void image_destroy(SokBytecodeImage *image) {
+    if (image == NULL) return;
+    SokBytecodeProgram *program = &image->program;
+    if (program->constants != NULL) {
+        SokBytecodeConstant *constants = (SokBytecodeConstant *)program->constants;
+        for (size_t i = 0U; i < program->constant_count; i++)
+            if (constants[i].type == SOK_BC_STRING)
+                free((void *)constants[i].as.string.bytes);
+    }
+    if (program->prototypes != NULL) {
+        SokBytecodePrototype *prototypes = (SokBytecodePrototype *)program->prototypes;
+        for (size_t i = 0U; i < program->prototype_count; i++)
+            free((void *)prototypes[i].parameter_constants);
+    }
+    if (program->source_map != NULL) {
+        SokBytecodeSourceLocation *locations =
+            (SokBytecodeSourceLocation *)program->source_map;
+        for (size_t i = 0U; i < program->source_map_count; i++)
+            free((void *)locations[i].source_line);
+    }
+    free((void *)program->constants);
+    free((void *)program->instructions);
+    free((void *)program->prototypes);
+    free((void *)program->source_map);
+    free(image);
+}
+
+static void *image_array_copy(const void *source, size_t count, size_t item_size) {
+    void *copy;
+    if (count == 0U) return NULL;
+    if (source == NULL || item_size == 0U || count > SIZE_MAX / item_size)
+        return NULL;
+    copy = malloc(count * item_size);
+    if (copy != NULL) memcpy(copy, source, count * item_size);
+    return copy;
+}
+
+SokBytecodeImage *sok_bytecode_image_new(const SokBytecodeProgram *source) {
+    SokBytecodeImage *image;
+    SokBytecodeProgram *target;
+    SokBytecodeValidationResult validation;
+    if (source == NULL) return NULL;
+    validation = sok_bytecode_validate(source);
+    if (validation.code != SOK_BC_VALID) return NULL;
+
+    image = (SokBytecodeImage *)calloc(1U, sizeof(*image));
+    if (image == NULL) return NULL;
+    image->references = 1U;
+    target = &image->program;
+    target->version = source->version;
+    target->constant_count = source->constant_count;
+    target->instruction_count = source->instruction_count;
+    target->prototype_count = source->prototype_count;
+    target->source_map_count = source->source_map_count;
+
+    target->constants = (const SokBytecodeConstant *)image_array_copy(
+        source->constants, source->constant_count, sizeof(SokBytecodeConstant));
+    target->instructions = (const SokBytecodeInstruction *)image_array_copy(
+        source->instructions, source->instruction_count, sizeof(SokBytecodeInstruction));
+    target->prototypes = (const SokBytecodePrototype *)image_array_copy(
+        source->prototypes, source->prototype_count, sizeof(SokBytecodePrototype));
+    target->source_map = (const SokBytecodeSourceLocation *)image_array_copy(
+        source->source_map, source->source_map_count, sizeof(SokBytecodeSourceLocation));
+
+    if ((source->constant_count != 0U && target->constants == NULL) ||
+        (source->instruction_count != 0U && target->instructions == NULL) ||
+        (source->prototype_count != 0U && target->prototypes == NULL) ||
+        (source->source_map_count != 0U && target->source_map == NULL)) {
+        image_destroy(image);
+        return NULL;
+    }
+
+    SokBytecodeConstant *constants = (SokBytecodeConstant *)target->constants;
+    for (size_t i = 0U; i < source->constant_count; i++) {
+        if (constants[i].type == SOK_BC_STRING) {
+            size_t length = source->constants[i].as.string.length;
+            char *bytes;
+            if (length == SIZE_MAX) { image_destroy(image); return NULL; }
+            bytes = (char *)malloc(length + 1U);
+            if (bytes == NULL) { image_destroy(image); return NULL; }
+            if (length != 0U)
+                memcpy(bytes, source->constants[i].as.string.bytes, length);
+            bytes[length] = '\0';
+            constants[i].as.string.bytes = bytes;
+        }
+    }
+
+    SokBytecodePrototype *prototypes =
+        (SokBytecodePrototype *)target->prototypes;
+    for (size_t i = 0U; i < source->prototype_count; i++) {
+        size_t count = source->prototypes[i].parameter_count;
+        uint32_t *parameters = (uint32_t *)image_array_copy(
+            source->prototypes[i].parameter_constants, count, sizeof(uint32_t));
+        if (count != 0U && parameters == NULL) {
+            image_destroy(image);
+            return NULL;
+        }
+        prototypes[i].parameter_constants = parameters;
+    }
+
+    SokBytecodeSourceLocation *locations =
+        (SokBytecodeSourceLocation *)target->source_map;
+    for (size_t i = 0U; i < source->source_map_count; i++) {
+        size_t length = source->source_map[i].source_line_length;
+        if (source->source_map[i].source_line != NULL) {
+            char *line;
+            if (length == SIZE_MAX) { image_destroy(image); return NULL; }
+            line = (char *)malloc(length + 1U);
+            if (line == NULL) { image_destroy(image); return NULL; }
+            if (length != 0U)
+                memcpy(line, source->source_map[i].source_line, length);
+            line[length] = '\0';
+            locations[i].source_line = line;
+        } else {
+            locations[i].source_line = NULL;
+        }
+    }
+    return image;
+}
+
+SokBytecodeImage *sok_bytecode_image_retain(SokBytecodeImage *image) {
+    if (image == NULL || image->references == SIZE_MAX) return NULL;
+    image->references++;
+    return image;
+}
+
+void sok_bytecode_image_release(SokBytecodeImage *image) {
+    if (image == NULL || image->references == 0U) return;
+    image->references--;
+    if (image->references == 0U) image_destroy(image);
+}
+
+const SokBytecodeProgram *sok_bytecode_image_program(const SokBytecodeImage *image) {
+    return image == NULL ? NULL : &image->program;
+}
