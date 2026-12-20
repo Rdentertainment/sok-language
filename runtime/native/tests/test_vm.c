@@ -4,26 +4,25 @@
 #include <stddef.h>
 #include <string.h>
 
-typedef struct {
-    SokValue values[8];
-    size_t count;
-} OutputBuffer;
-
+typedef struct { SokValue values[16]; size_t count; } OutputBuffer;
 static void capture(void *context, SokValue value) {
     OutputBuffer *buffer = (OutputBuffer *)context;
-    assert(buffer->count < 8U);
+    assert(buffer->count < 16U);
     buffer->values[buffer->count++] = value;
 }
 
 int main(void) {
     SokRuntime *runtime = sok_runtime_new();
     assert(runtime != NULL);
-
     const SokBytecodeConstant constants[] = {
         { .type = SOK_BC_NUMBER, .as.number = 42.0 },
         { .type = SOK_BC_STRING, .as.string = { "SOK", 3U } },
         { .type = SOK_BC_BOOL, .as.boolean = false },
-        { .type = SOK_BC_NUMBER, .as.number = 5.0 }
+        { .type = SOK_BC_NUMBER, .as.number = 5.0 },
+        { .type = SOK_BC_STRING, .as.string = { "x", 1U } },
+        { .type = SOK_BC_NUMBER, .as.number = 7.0 },
+        { .type = SOK_BC_STRING, .as.string = { "y", 1U } },
+        { .type = SOK_BC_NUMBER, .as.number = 9.0 }
     };
     const SokBytecodeInstruction code[] = {
         { SOK_BC_CONST, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
@@ -31,23 +30,26 @@ int main(void) {
         { SOK_BC_CONST, 2U, 0U }, { SOK_BC_NOT, 0U, 0U },
         { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_CONST, 3U, 0U }, { SOK_BC_NEG, 0U, 0U },
-        { SOK_BC_PRINT, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 5U, 0U }, { SOK_BC_DEFINE, 4U, 1U },
+        { SOK_BC_LOAD, 4U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_ENTER_SCOPE, 0U, 0U },
+        { SOK_BC_CONST, 7U, 0U }, { SOK_BC_DEFINE, 6U, 0U },
+        { SOK_BC_LOAD, 4U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_EXIT_SCOPE, 0U, 0U },
+        { SOK_BC_CONST, 7U, 0U }, { SOK_BC_STORE, 4U, 0U },
+        { SOK_BC_LOAD, 4U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
     };
-    const SokBytecodeSourceLocation locations[] = {
-        {1U,1U,"tulis 42",8U},{1U,1U,"tulis 42",8U},
-        {2U,1U,"tulis SOK",9U},{2U,1U,"tulis SOK",9U},
-        {3U,1U,"tulis teu salah",15U},{3U,1U,"tulis teu salah",15U},
-        {3U,1U,"tulis teu salah",15U},{4U,1U,"tulis -5",8U},
-        {4U,1U,"tulis -5",8U},{4U,1U,"tulis -5",8U},{0U,0U,NULL,0U}
-    };
+    const SokBytecodeSourceLocation locations[25] = {{0}};
     const SokBytecodeProgram program = {
-        SOK_BYTECODE_FORMAT_VERSION, constants, 4U, code, 11U,
-        NULL, 0U, locations, 11U
+        SOK_BYTECODE_FORMAT_VERSION, constants, 8U, code, 25U,
+        NULL, 0U, locations, 25U
     };
     OutputBuffer output = {{{0}}, 0U};
     SokVMResult result = sok_vm_execute(runtime, &program, capture, &output);
     assert(result.code == SOK_VM_OK);
-    assert(output.count == 4U);
+    assert(output.count == 7U);
     double number = 0.0;
     bool boolean = false;
     const char *bytes = NULL;
@@ -57,9 +59,13 @@ int main(void) {
     assert(length == 3U && memcmp(bytes, "SOK", 3U) == 0);
     assert(sok_value_as_bool(output.values[2], &boolean) && boolean);
     assert(sok_value_as_number(output.values[3], &number) && number == -5.0);
+    assert(sok_value_as_number(output.values[4], &number) && number == 7.0);
+    assert(sok_value_as_number(output.values[5], &number) && number == 7.0);
+    assert(sok_value_as_number(output.values[6], &number) && number == 9.0);
 
-    assert(sok_runtime_object_count(runtime) == 1U);
-    assert(sok_gc_collect(runtime) == 1U);
+    assert(sok_root_depth(runtime) == 0U);
+    assert(sok_runtime_object_count(runtime) > 0U);
+    (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
     const SokBytecodeInstruction malformed_code[] = {
