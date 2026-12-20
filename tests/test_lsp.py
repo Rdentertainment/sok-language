@@ -81,7 +81,8 @@ class SOKLanguageServerTests(unittest.TestCase):
         output = io.BytesIO()
         self.assertEqual(serve(io.BytesIO(b"".join(chunks)), output), 0)
         raw = output.getvalue()
-        self.assertIn("hébat".encode("utf-8"), raw)
+        self.assertIn(b'"diagnostics":[]', raw)
+        self.assertEqual(raw.count(b"Content-Length:"), 2)
         self.assertIn(b"Content-Length:", raw)
 
 
