@@ -8,7 +8,7 @@ extern "C" {
 typedef struct SokRuntime SokRuntime;
 typedef struct SokObject SokObject;
 typedef enum { SOK_VALUE_NULL=0, SOK_VALUE_BOOL, SOK_VALUE_NUMBER, SOK_VALUE_OBJECT } SokValueType;
-typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST, SOK_OBJECT_DICTIONARY } SokObjectType;
+typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST, SOK_OBJECT_DICTIONARY, SOK_OBJECT_ENVIRONMENT } SokObjectType;
 typedef struct { SokValueType type; union { bool boolean; double number; SokObject *object; } as; } SokValue;
 SokRuntime *sok_runtime_new(void);
 void sok_runtime_destroy(SokRuntime *runtime);
@@ -25,6 +25,11 @@ SokValue sok_dictionary_new(SokRuntime *runtime);
 bool sok_dictionary_set(SokRuntime *runtime, SokValue dictionary, SokValue key, SokValue value);
 bool sok_dictionary_get(SokRuntime *runtime, SokValue dictionary, SokValue key, SokValue *out);
 size_t sok_dictionary_length(SokRuntime *runtime, SokValue dictionary);
+/* Lexical environments: define locally, resolve through parents, assign nearest binding. */
+SokValue sok_environment_new(SokRuntime *runtime, SokValue parent);
+bool sok_environment_define(SokRuntime *runtime, SokValue environment, SokValue name, SokValue value);
+bool sok_environment_get(SokRuntime *runtime, SokValue environment, SokValue name, SokValue *out);
+bool sok_environment_assign(SokRuntime *runtime, SokValue environment, SokValue name, SokValue value);
 bool sok_root_push(SokRuntime *runtime, SokValue value);
 bool sok_root_pop(SokRuntime *runtime, size_t count);
 size_t sok_gc_collect(SokRuntime *runtime);
