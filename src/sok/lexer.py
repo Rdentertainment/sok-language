@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 KEYWORDS = {
     "tulis": "TULIS", "tetep": "TETEP", "robah": "ROBAH",
-    "mun": "MUN", "lain": "LAIN", "fungsi": "FUNGSI",
+    "mun": "MUN", "lain": "LAIN", "salila": "SALILA", "fungsi": "FUNGSI",
     "balikeun": "BALIKEUN", "leres": "TRUE",
     "salah": "FALSE", "kosong": "NULL",
 }
