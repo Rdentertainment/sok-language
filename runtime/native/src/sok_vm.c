@@ -136,68 +136,67 @@ static bool string_codepoint_at(SokValue string_value, size_t index,
 
 static SokVMExecutionCode build_list(SokRuntime *runtime, SokVMStack *stack,
                                      size_t count, SokValue *out) {
-    SokValue list = sok_list_new(runtime);
-    size_t root_depth = sok_root_depth(runtime);
-    if (sok_value_type(list) != SOK_VALUE_OBJECT)
+    SokValue *items = count == 0U ? NULL :
+        (SokValue *)malloc(count * sizeof(SokValue));
+    SokValue list;
+    if (count > SIZE_MAX / sizeof(SokValue))
         return SOK_VM_OUT_OF_MEMORY;
-    if (!sok_root_push(runtime, list)) return SOK_VM_OUT_OF_MEMORY;
+    if (count != 0U && items == NULL) return SOK_VM_OUT_OF_MEMORY;
+    for (size_t i = count; i > 0U; i--) {
+        if (!stack_pop(stack, &items[i - 1U])) {
+            free(items);
+            return SOK_VM_STACK_UNDERFLOW;
+        }
+    }
+    list = sok_list_new(runtime);
+    if (sok_value_type(list) != SOK_VALUE_OBJECT) {
+        free(items);
+        return SOK_VM_OUT_OF_MEMORY;
+    }
+    /* Collection operations do not trigger GC; operands are restored in source order. */
     for (size_t i = 0U; i < count; i++) {
-        SokValue item;
-        if (!stack_pop(stack, &item) ||
-            !sok_list_append(runtime, list, item)) {
-            (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_depth);
+        if (!sok_list_append(runtime, list, items[i])) {
+            free(items);
             return SOK_VM_OUT_OF_MEMORY;
         }
     }
-    /* Stack order is source order; reverse the values popped from the top. */
-    for (size_t i = 0U; i < count / 2U; i++) {
-        SokValue left, right;
-        (void)sok_list_get(runtime, list, i, &left);
-        (void)sok_list_get(runtime, list, count - i - 1U, &right);
-        (void)sok_list_set(runtime, list, i, right);
-        (void)sok_list_set(runtime, list, count - i - 1U, left);
-    }
+    free(items);
     *out = list;
-    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_depth);
     return SOK_VM_OK;
 }
 
 static SokVMExecutionCode build_dictionary(SokRuntime *runtime,
                                            SokVMStack *stack,
                                            size_t count, SokValue *out) {
-    SokValue dictionary = sok_dictionary_new(runtime);
     SokValue *pairs;
-    size_t root_depth = sok_root_depth(runtime);
-    if (sok_value_type(dictionary) != SOK_VALUE_OBJECT)
-        return SOK_VM_OUT_OF_MEMORY;
+    SokValue dictionary;
     if (count > SIZE_MAX / (2U * sizeof(SokValue)))
         return SOK_VM_OUT_OF_MEMORY;
     pairs = count == 0U ? NULL :
         (SokValue *)malloc(count * 2U * sizeof(SokValue));
     if (count != 0U && pairs == NULL) return SOK_VM_OUT_OF_MEMORY;
-    if (!sok_root_push(runtime, dictionary)) {
-        free(pairs);
-        return SOK_VM_OUT_OF_MEMORY;
-    }
     for (size_t i = count; i > 0U; i--) {
         if (!stack_pop(stack, &pairs[(i - 1U) * 2U + 1U]) ||
             !stack_pop(stack, &pairs[(i - 1U) * 2U])) {
-            (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_depth);
             free(pairs);
             return SOK_VM_STACK_UNDERFLOW;
         }
     }
+    dictionary = sok_dictionary_new(runtime);
+    if (sok_value_type(dictionary) != SOK_VALUE_OBJECT) {
+        free(pairs);
+        return SOK_VM_OUT_OF_MEMORY;
+    }
+    /* Apply pairs in source order so later duplicate keys overwrite earlier ones. */
     for (size_t i = 0U; i < count; i++) {
         if (!sok_dictionary_set(runtime, dictionary, pairs[i * 2U],
                                 pairs[i * 2U + 1U])) {
-            (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_depth);
             free(pairs);
             return SOK_VM_TYPE_ERROR;
         }
     }
     free(pairs);
     *out = dictionary;
-    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_depth);
     return SOK_VM_OK;
 }
 
