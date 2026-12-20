@@ -14,7 +14,6 @@ NATIVE_DIR = ROOT / "runtime" / "native"
 NATIVE_BIN = NATIVE_DIR / "build" / "sok"
 
 
-# Closure cases stay excluded until the native compiler supports nested AST blocks.
 PROGRAMS = (
     ("arithmetic and precedence", "tulis 2 + 3 * 4\ntulis (20 - 5) / 3", ["14", "5"]),
     ("variables and assignment", "robah angka = 8\nangka = angka - 3\ntulis angka", ["5"]),
@@ -26,6 +25,9 @@ PROGRAMS = (
     ("list mutation and indexing", "robah data = [1, 2]\ndata[0] = 7\ntulis data[0]\ntulis panjang(data)", ["7", "2"]),
     ("functions and return", "fungsi tambah(a, b) { balikeun a + b }\ntulis tambah(4, 5)", ["9"]),
     ("recursion", "fungsi faktorial(n) { mun n <= 1 { balikeun 1 }\nbalikeun n * faktorial(n - 1) }\ntulis faktorial(5)", ["120"]),
+    ("nested function closure", "fungsi pembuat() {\n  robah angka = 10\n  fungsi tambah(x) { balikeun angka + x }\n  balikeun tambah\n}\nrobah f = pembuat()\ntulis f(5)", ["15"]),
+    ("returned closure retains mutable capture", "fungsi pembuat() {\n  robah angka = 1\n  fungsi tambah() { angka = angka + 1\n  balikeun angka }\n  balikeun tambah\n}\nrobah f = pembuat()\ntulis f()\ntulis f()", ["2", "3"]),
+    ("independent closure environments", "fungsi pembuat(awal) {\n  robah angka = awal\n  fungsi tambah() { angka = angka + 1\n  balikeun angka }\n  balikeun tambah\n}\nrobah a = pembuat(0)\nrobah b = pembuat(10)\ntulis a()\ntulis b()\ntulis a()", ["1", "11", "2"]),
     ("UTF-8 string length", 'tulis panjang("Sunda 🌍")', ["7"]),
     ("UTF-8 string iteration", 'keur hurup dina "é🌍" { tulis hurup }', ["é", "🌍"]),
     ("string and collection builtins", 'tulis gedekeun("sok")\ntulis mutlak(-9)\ntulis panjang("SOK")\ntulis panjang([1, 2])', ["SOK", "9", "3", "2"]),

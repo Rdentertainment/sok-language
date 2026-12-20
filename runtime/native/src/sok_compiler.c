@@ -10,7 +10,8 @@ struct SokNativeProgram {
  SokBytecodePrototype *prototypes; size_t prototype_count, prototype_capacity;
  SokBytecodeSourceLocation *source_map; size_t source_capacity;
 };
-typedef struct { SokNativeProgram *program; SokCompileResult result; const SokAstNode *current; bool failed; } Compiler;
+typedef struct { const SokAstNode *node; uint32_t prototype_index; } PendingFunction;
+typedef struct { SokNativeProgram *program; SokCompileResult result; const SokAstNode *current; bool failed; PendingFunction *pending; size_t pending_count, pending_capacity, pending_next; } Compiler;
 static bool grow(void **ptr,size_t *capacity,size_t need,size_t item){
  if (need <= *capacity) return true;
  size_t cap = *capacity ? *capacity : 16U;
@@ -73,13 +74,29 @@ static void statement(Compiler*c,const SokAstNode*n){
  case SOK_AST_FOR:{
   if(n->child_count!=2U||!n->text){fail(c,SOK_COMPILE_INVALID_AST,n);break;}expression(c,n->children[0]);emit(c,SOK_BC_ITER_START,0U,0U,n);uint32_t start=(uint32_t)c->program->instruction_count;size_t next=emit(c,SOK_BC_ITER_NEXT,add_string(c,n->text,n),0U,n);statement(c,n->children[1]);emit(c,SOK_BC_EXIT_SCOPE,0U,0U,n);emit(c,SOK_BC_JUMP,start,0U,n);if(c->program->instruction_count>UINT32_MAX){fail(c,SOK_COMPILE_LIMIT,n);break;}c->program->instructions[next].b=(uint32_t)c->program->instruction_count;break;}
  case SOK_AST_FUNCTION:{
-  if(!n->text||n->child_count<1U){fail(c,SOK_COMPILE_INVALID_AST,n);break;}size_t count=n->child_count-1U;if(count>UINT32_MAX){fail(c,SOK_COMPILE_LIMIT,n);break;}
-  uint32_t*params=count?(uint32_t*)malloc(count*sizeof(*params)):NULL;if(count&&!params){fail(c,SOK_COMPILE_OUT_OF_MEMORY,n);break;}
-  for(size_t i=0;i<count;i++){if(n->children[i]->kind!=SOK_AST_VARIABLE||!n->children[i]->text){free(params);fail(c,SOK_COMPILE_INVALID_AST,n);return;}params[i]=add_string(c,n->children[i]->text,n);}
-  size_t skip=emit(c,SOK_BC_JUMP,0U,0U,n);size_t start=c->program->instruction_count;emit(c,SOK_BC_ENTER_SCOPE,0U,0U,n);statement(c,n->children[count]);emit(c,SOK_BC_EXIT_SCOPE,0U,0U,n);SokBytecodeConstant nullv={.type=SOK_BC_NULL};uint32_t ci=add_constant(c,nullv,n);emit(c,SOK_BC_CONST,ci,0U,n);emit(c,SOK_BC_RETURN,0U,0U,n);size_t end=c->program->instruction_count;
-  if(start>UINT32_MAX||end>UINT32_MAX){free(params);fail(c,SOK_COMPILE_LIMIT,n);break;}
-  uint32_t name=add_string(c,n->text,n),proto_index=0U;SokBytecodePrototype proto={name,params,count,start,end};if(!add_prototype(c,proto,n,&proto_index))break;
-  patch(c,skip,(uint32_t)end);emit(c,SOK_BC_MAKE_FUNCTION,proto_index,0U,n);emit(c,SOK_BC_DEFINE,name,0U,n);break;}
+  if(!n->text||n->child_count<1U){fail(c,SOK_COMPILE_INVALID_AST,n);break;}
+  size_t count=n->child_count-1U;
+  if(count>UINT32_MAX||count>SIZE_MAX/sizeof(uint32_t)){fail(c,SOK_COMPILE_LIMIT,n);break;}
+  uint32_t*params=count?(uint32_t*)malloc(count*sizeof(*params)):NULL;
+  if(count&&!params){fail(c,SOK_COMPILE_OUT_OF_MEMORY,n);break;}
+  for(size_t i=0;i<count;i++){
+   if(!n->children[i]||n->children[i]->kind!=SOK_AST_VARIABLE||!n->children[i]->text){
+    free(params);fail(c,SOK_COMPILE_INVALID_AST,n);return;
+   }
+   params[i]=add_string(c,n->children[i]->text,n);
+   if(c->failed){free(params);return;}
+  }
+  uint32_t name=add_string(c,n->text,n),proto_index=0U;
+  if(c->failed){free(params);return;}
+  SokBytecodePrototype proto={name,params,count,0U,0U};
+  if(!add_prototype(c,proto,n,&proto_index))return;
+  if(!grow((void**)&c->pending,&c->pending_capacity,c->pending_count+1U,sizeof(*c->pending))){
+   fail(c,SOK_COMPILE_OUT_OF_MEMORY,n);return;
+  }
+  c->pending[c->pending_count++]=(PendingFunction){n,proto_index};
+  emit(c,SOK_BC_MAKE_FUNCTION,proto_index,0U,n);
+  emit(c,SOK_BC_DEFINE,name,0U,n);
+  break;}
  case SOK_AST_RETURN:{
   if(n->child_count>1U){fail(c,SOK_COMPILE_INVALID_AST,n);break;}if(n->child_count)expression(c,n->children[0]);else{SokBytecodeConstant v={.type=SOK_BC_NULL};uint32_t ci=add_constant(c,v,n);emit(c,SOK_BC_CONST,ci,0U,n);}emit(c,SOK_BC_RETURN,0U,0U,n);break;}
  case SOK_AST_IMPORT:fail(c,SOK_COMPILE_UNSUPPORTED_NODE,n);break;
@@ -108,7 +125,25 @@ SokCompileResult sok_compile_native(const SokAstNode*root,SokNativeProgram**out)
  if (out) *out = NULL;
  if (!root || !out) return (SokCompileResult){SOK_COMPILE_INVALID_ARGUMENT,0U,0U,SOK_AST_BLOCK};
  SokNativeProgram*p=(SokNativeProgram*)calloc(1U,sizeof(*p));if(!p)return(SokCompileResult){SOK_COMPILE_OUT_OF_MEMORY,0U,0U,SOK_AST_BLOCK};
- Compiler c={p,{SOK_COMPILE_OK,0U,0U,SOK_AST_BLOCK},root,false};statement(&c,root);if(!c.failed)emit(&c,SOK_BC_HALT,0U,0U,root);
+ Compiler c={p,{SOK_COMPILE_OK,0U,0U,SOK_AST_BLOCK},root,false,NULL,0U,0U,0U};statement(&c,root);
+ if(!c.failed)emit(&c,SOK_BC_HALT,0U,0U,root);
+ while(!c.failed&&c.pending_next<c.pending_count){
+  PendingFunction pending=c.pending[c.pending_next++];
+  SokBytecodePrototype *proto=&p->prototypes[pending.prototype_index];
+  size_t start=p->instruction_count;
+  if(start>UINT32_MAX){fail(&c,SOK_COMPILE_LIMIT,pending.node);break;}
+  proto->start=start;
+  emit(&c,SOK_BC_ENTER_SCOPE,0U,0U,pending.node);
+  statement(&c,pending.node->children[pending.node->child_count-1U]);
+  emit(&c,SOK_BC_EXIT_SCOPE,0U,0U,pending.node);
+  SokBytecodeConstant nullv={.type=SOK_BC_NULL};
+  uint32_t ci=add_constant(&c,nullv,pending.node);
+  emit(&c,SOK_BC_CONST,ci,0U,pending.node);
+  emit(&c,SOK_BC_RETURN,0U,0U,pending.node);
+  if(p->instruction_count>UINT32_MAX){fail(&c,SOK_COMPILE_LIMIT,pending.node);break;}
+  proto->end=p->instruction_count;
+ }
+ free(c.pending);
  if(c.failed){sok_native_program_destroy(p);return c.result;}
  p->bytecode=(SokBytecodeProgram){SOK_BYTECODE_FORMAT_VERSION,p->constants,p->constant_count,p->instructions,p->instruction_count,p->prototypes,p->prototype_count,p->source_map,p->instruction_count};
  SokBytecodeValidationResult valid=sok_bytecode_validate(&p->bytecode);if(valid.code!=SOK_BC_VALID){sok_native_program_destroy(p);return(SokCompileResult){SOK_COMPILE_INVALID_AST,0U,0U,SOK_AST_BLOCK};}
