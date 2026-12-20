@@ -77,10 +77,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.file is None:
         return run_repl()
-    path = Path(args.file)
+    path = Path(args.file).resolve()
     try:
         source = path.read_text(encoding="utf-8")
-        Interpreter().run(source)
+        Interpreter().run(source, source_path=path)
     except Exception as exc:
         print(f"SOK error: {exc}", file=sys.stderr)
         return 1
