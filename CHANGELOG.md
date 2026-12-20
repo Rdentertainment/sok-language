@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Correct native runtime documentation to include the implemented `paké` module loader, its cache/cycle/path-confinement behavior, and its current limits.
+- Clarify that math, text, collection, and conversion utilities are built-in functions today; a separately packaged native standard library and configurable search path are future work.
 - Add source maps to versioned bytecode programs and include source line, column, and caret context in VM runtime errors.
 - Add versioned in-memory bytecode programs, VM format-version validation, and a disassembler available through `sok bytecode --disassemble`.
 - Add user-defined functions, positional parameters, return values, recursion, and lexical closures to the experimental bytecode VM.
