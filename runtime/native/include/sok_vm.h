@@ -20,7 +20,11 @@ typedef enum {
     SOK_VM_STACK_LIMIT,
     SOK_VM_STACK_UNDERFLOW,
     SOK_VM_TYPE_ERROR,
-    SOK_VM_INVALID_OPCODE
+    SOK_VM_INVALID_OPCODE,
+    SOK_VM_NAME_ERROR,
+    SOK_VM_IMMUTABLE_ASSIGNMENT,
+    SOK_VM_DUPLICATE_BINDING,
+    SOK_VM_SCOPE_ERROR
 } SokVMExecutionCode;
 
 typedef struct {
@@ -29,7 +33,7 @@ typedef struct {
     SokBytecodeValidationCode validation_code;
 } SokVMResult;
 
-/* Executes the initial native opcode subset. Runtime ownership stays with caller. */
+/* Executes the native opcode subset. Runtime ownership stays with caller. */
 SokVMResult sok_vm_execute(SokRuntime *runtime,
                            const SokBytecodeProgram *program,
                            SokVMOutputFn output,

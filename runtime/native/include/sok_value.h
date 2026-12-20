@@ -30,11 +30,15 @@ SokValue sok_environment_new(SokRuntime *runtime, SokValue parent);
 bool sok_environment_define(SokRuntime *runtime, SokValue environment, SokValue name, SokValue value);
 bool sok_environment_define_binding(SokRuntime *runtime, SokValue environment, SokValue name, SokValue value, bool mutable);
 bool sok_environment_get(SokRuntime *runtime, SokValue environment, SokValue name, SokValue *out);
+bool sok_environment_has_local(SokRuntime *runtime, SokValue environment, SokValue name);
+bool sok_environment_parent(SokRuntime *runtime, SokValue environment, SokValue *out);
 bool sok_environment_assign(SokRuntime *runtime, SokValue environment, SokValue name, SokValue value);
 /* Closures retain a lexical environment and an opaque bytecode function ID. */
 SokValue sok_closure_new(SokRuntime *runtime, size_t function_id, SokValue environment);
 bool sok_closure_function_id(SokRuntime *runtime, SokValue closure, size_t *out);
 bool sok_closure_environment(SokRuntime *runtime, SokValue closure, SokValue *out);
+size_t sok_root_depth(const SokRuntime *runtime);
+bool sok_root_set(SokRuntime *runtime, size_t index, SokValue value);
 bool sok_root_push(SokRuntime *runtime, SokValue value);
 bool sok_root_pop(SokRuntime *runtime, size_t count);
 size_t sok_gc_collect(SokRuntime *runtime);
