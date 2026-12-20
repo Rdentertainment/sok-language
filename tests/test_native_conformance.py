@@ -113,7 +113,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
             body = f"fungsi f{index + 1}() {{ {body} }} balikeun f{index + 1}"
         source = f"fungsi f0() {{ {body} }}\nrobah f = f0()\n"
         source += "f = f()\n" * depth
-        source += "tulis f()"
+        source += "tulis f"
         self.assertEqual(self.run_reference(source), ["42"])
         self.assertEqual(self.run_native(source), ["42"])
 
