@@ -18,7 +18,9 @@ int main(void) {
         { SOK_BC_HALT, 0U, 0U }
     };
     const SokBytecodeSourceLocation locations[] = {
-        { 1U, 1U }, { 1U, 1U }, { 0U, 0U }
+        { 1U, 1U, "tulis 42", 8U },
+        { 1U, 1U, "tulis 42", 8U },
+        { 0U, 0U, NULL, 0U }
     };
     SokBytecodeProgram program = {
         SOK_BYTECODE_FORMAT_VERSION,
@@ -37,7 +39,9 @@ int main(void) {
     const SokBytecodeInstruction bad_constant[] = {
         { SOK_BC_CONST, 99U, 0U }, { SOK_BC_HALT, 0U, 0U }
     };
-    const SokBytecodeSourceLocation two_locations[] = {{1U,1U},{0U,0U}};
+    const SokBytecodeSourceLocation two_locations[] = {
+        {1U, 1U, "tulis 42", 8U}, {0U, 0U, NULL, 0U}
+    };
     bad = program; bad.instructions = bad_constant; bad.instruction_count = 2U;
     bad.source_map = two_locations; bad.source_map_count = 2U;
     assert(validate(&bad).code == SOK_BC_INVALID_OPERAND);
@@ -47,7 +51,7 @@ int main(void) {
     };
     bad = program; bad.instructions = bad_jump; bad.instruction_count = 2U;
     bad.source_map = two_locations; bad.source_map_count = 2U;
-    assert(validate(&bad).code == SOK_BC_INVALID_OPERAND);
+    assert(validate(&bad).code == SOK_BC_INVALID_TARGET);
 
     const SokBytecodeInstruction unknown[] = {
         { (SokBytecodeOpcode)999, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
