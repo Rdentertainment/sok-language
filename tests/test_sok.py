@@ -193,6 +193,42 @@ class SOKTests(unittest.TestCase):
         with self.assertRaises(ParseError):
             self.run_sok("tulis )")
 
+    def test_tambahkeun_appends_to_mutable_list(self):
+        source = "robah angka = [1, 2]\\ntambahkeun(angka, 3)\\ntulis angka"
+        self.assertEqual(self.run_sok(source), [[1, 2, 3]])
+
+    def test_tambahkeun_returns_null(self):
+        self.assertEqual(self.run_sok("tulis tambahkeun([], 5)"), [None])
+
+    def test_cabut_removes_and_returns_item(self):
+        source = "robah angka = [10, 20, 30]\\ntulis cabut(angka, 1)\\ntulis angka"
+        self.assertEqual(self.run_sok(source), [20, [10, 30]])
+
+    def test_cabut_rejects_invalid_index(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "di luar jangkauan"):
+            self.run_sok("cabut([1], 5)")
+
+    def test_cabut_requires_integer_index(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "angka bulat"):
+            self.run_sok('cabut([1], "0")')
+
+    def test_gedekeun_and_leutikkeun_transform_text(self):
+        self.assertEqual(self.run_sok('tulis gedekeun("Sok")\\ntulis leutikkeun("SOK")'), ["SOK", "sok"])
+
+    def test_potong_splits_text_into_list(self):
+        self.assertEqual(self.run_sok('tulis potong("apel,jeruk,mangga", ",")'), [["apel", "jeruk", "mangga"]])
+
+    def test_string_builtins_reject_non_text(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "ngan narima teks"):
+            self.run_sok("gedekeun(123)")
+
+    def test_collection_builtins_reject_wrong_argument_count(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "butuh 2 argumen"):
+            self.run_sok("tambahkeun([])")
+
+    def test_new_builtin_names_are_immutable(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "teu bisa dirobah"):
+            self.run_sok("gedekeun = 1")
 
 if __name__ == "__main__":
     unittest.main()
