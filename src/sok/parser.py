@@ -17,15 +17,22 @@ class Node:
     values: tuple = ()
     line: int | None = None
     column: int | None = None
+    source_line: str | None = None
 
 class Parser:
-    def __init__(self, tokens):
+    def __init__(self, tokens, source_lines=None):
         self.tokens = tokens
+        self.source_lines = source_lines or []
         self.i = 0
 
-    def make_node(self, kind, values=()):
-        token = self.tokens[max(0, self.i - 1)]
-        return Node(kind, values, token.line, token.column)
+    def make_node(self, kind, values=(), token=None):
+        token = token or self.tokens[max(0, self.i - 1)]
+        source_line = (
+            self.source_lines[token.line - 1]
+            if token.line is not None and token.line <= len(self.source_lines)
+            else None
+        )
+        return Node(kind, values, token.line, token.column, source_line)
 
     def peek(self): return self.tokens[self.i]
     def check(self, *kinds): return self.peek().kind in kinds
@@ -112,27 +119,27 @@ class Parser:
     def equality(self):
         node = self.comparison()
         while self.check("==", "!="):
-            op = self.take().kind; node = self.make_node("binary", (node, op, self.comparison()))
+            operator_token = self.take(); op = operator_token.kind; node = self.make_node("binary", (node, op, self.comparison()), operator_token)
         return node
     def comparison(self):
         node = self.term()
         while self.check("<", "<=", ">", ">="):
-            op = self.take().kind; node = self.make_node("binary", (node, op, self.term()))
+            operator_token = self.take(); op = operator_token.kind; node = self.make_node("binary", (node, op, self.term()), operator_token)
         return node
     def term(self):
         node = self.factor()
         while self.check("+", "-"):
-            op = self.take().kind; node = self.make_node("binary", (node, op, self.factor()))
+            operator_token = self.take(); op = operator_token.kind; node = self.make_node("binary", (node, op, self.factor()), operator_token)
         return node
     def factor(self):
         node = self.unary()
         while self.check("*", "/", "%"):
-            op = self.take().kind; node = self.make_node("binary", (node, op, self.unary()))
+            operator_token = self.take(); op = operator_token.kind; node = self.make_node("binary", (node, op, self.unary()), operator_token)
         return node
     def unary(self):
         if self.check("-", "!"):
-            op = self.take().kind
-            return self.make_node("unary", (op, self.unary()))
+            operator_token = self.take()
+            return self.make_node("unary", (operator_token.kind, self.unary()), operator_token)
         return self.call()
     def call(self):
         node = self.primary()
@@ -187,4 +194,4 @@ class Parser:
         raise ParseError(f"Expected expression, got {t.kind}", t)
 
 def parse(source):
-    return Parser(Lexer(source).scan()).parse()
+    return Parser(Lexer(source).scan(), source.splitlines()).parse()
