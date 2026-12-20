@@ -78,6 +78,12 @@ bool sok_list_get(SokRuntime *runtime, SokValue value, size_t index, SokValue *o
     if (list == NULL || out == NULL || index >= list->length) return false;
     *out = list->items[index]; return true;
 }
+bool sok_list_set(SokRuntime *runtime, SokValue value, size_t index, SokValue item) {
+    SokListObject *list = owned_list(runtime, value);
+    if (list == NULL || index >= list->length) return false;
+    list->items[index] = item;
+    return true;
+}
 size_t sok_list_length(SokRuntime *runtime, SokValue value) {
     SokListObject *list = owned_list(runtime, value); return list == NULL ? 0U : list->length;
 }
