@@ -31,6 +31,7 @@
 - [x] Recursive calls and lexical closures
 - [ ] Module imports
 - [x] Source-aware VM runtime diagnostics
+- [x] Differential conformance tests between reference interpreter and bytecode VM
 - [x] Bytecode format versioning and disassembly tools
 
 ## 0.5 — Native runtime
