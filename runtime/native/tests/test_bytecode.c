@@ -157,5 +157,42 @@ int main(void) {
     bad.prototypes = crossing_prototype; bad.prototype_count = 1U;
     bad.source_map = six_fn_locations; bad.source_map_count = 6U;
     assert(validate(&bad).code == SOK_BC_INVALID_CONTROL_FLOW);
+
+    /* Bytecode images own every referenced byte, table, and nested parameter array. */
+    SokBytecodeProgram image_source = {
+        SOK_BYTECODE_FORMAT_VERSION,
+        function_constants, 2U, function_program, 8U,
+        valid_prototype, 1U, eight_locations, 8U
+    };
+    SokBytecodeImage *image = sok_bytecode_image_new(&image_source);
+    assert(image != NULL);
+    const SokBytecodeProgram *image_program = sok_bytecode_image_program(image);
+    assert(image_program != NULL);
+    assert(image_program->constants != image_source.constants);
+    assert(image_program->instructions != image_source.instructions);
+    assert(image_program->prototypes != image_source.prototypes);
+    assert(image_program->source_map != image_source.source_map);
+    assert(image_program->constants[0].as.string.bytes !=
+           image_source.constants[0].as.string.bytes);
+    assert(image_program->prototypes[0].parameter_constants !=
+           image_source.prototypes[0].parameter_constants);
+    assert(image_program->source_map[0].source_line !=
+           image_source.source_map[0].source_line);
+    assert(image_program->constants[0].as.string.length == 6U);
+    assert(image_program->prototypes[0].parameter_count == 1U);
+    assert(image_program->source_map[0].source_line_length == 2U);
+
+    SokBytecodeImage *retained = sok_bytecode_image_retain(image);
+    assert(retained == image);
+    sok_bytecode_image_release(image);
+    assert(sok_bytecode_image_program(retained) != NULL);
+    sok_bytecode_image_release(retained);
+    assert(sok_bytecode_image_program(NULL) == NULL);
+    assert(sok_bytecode_image_retain(NULL) == NULL);
+    sok_bytecode_image_release(NULL);
+
+    SokBytecodeProgram invalid_image_source = image_source;
+    invalid_image_source.version++;
+    assert(sok_bytecode_image_new(&invalid_image_source) == NULL);
     return 0;
 }
