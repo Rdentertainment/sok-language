@@ -194,14 +194,14 @@ class SOKTests(unittest.TestCase):
             self.run_sok("tulis )")
 
     def test_tambahkeun_appends_to_mutable_list(self):
-        source = "robah angka = [1, 2]\\ntambahkeun(angka, 3)\\ntulis angka"
+        source = "robah angka = [1, 2]\ntambahkeun(angka, 3)\ntulis angka"
         self.assertEqual(self.run_sok(source), [[1, 2, 3]])
 
     def test_tambahkeun_returns_null(self):
         self.assertEqual(self.run_sok("tulis tambahkeun([], 5)"), [None])
 
     def test_cabut_removes_and_returns_item(self):
-        source = "robah angka = [10, 20, 30]\\ntulis cabut(angka, 1)\\ntulis angka"
+        source = "robah angka = [10, 20, 30]\ntulis cabut(angka, 1)\ntulis angka"
         self.assertEqual(self.run_sok(source), [20, [10, 30]])
 
     def test_cabut_rejects_invalid_index(self):
@@ -213,7 +213,7 @@ class SOKTests(unittest.TestCase):
             self.run_sok('cabut([1], "0")')
 
     def test_gedekeun_and_leutikkeun_transform_text(self):
-        self.assertEqual(self.run_sok('tulis gedekeun("Sok")\\ntulis leutikkeun("SOK")'), ["SOK", "sok"])
+        self.assertEqual(self.run_sok('tulis gedekeun("Sok")\ntulis leutikkeun("SOK")'), ["SOK", "sok"])
 
     def test_potong_splits_text_into_list(self):
         self.assertEqual(self.run_sok('tulis potong("apel,jeruk,mangga", ",")'), [["apel", "jeruk", "mangga"]])
