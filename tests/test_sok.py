@@ -114,6 +114,31 @@ class SOKTests(unittest.TestCase):
         )
         self.assertEqual(self.run_sok(source), [0])
 
+    def test_keur_iterates_over_list(self):
+        source = (
+            'tetep buah = ["Apel", "Jeruk", "Mangga"]\\n'
+            "keur item dina buah { tulis item }"
+        )
+        self.assertEqual(self.run_sok(source), ["Apel", "Jeruk", "Mangga"])
+
+    def test_keur_iterates_over_string_characters(self):
+        self.assertEqual(self.run_sok('keur hurup dina "SOK" { tulis hurup }'), ["S", "O", "K"])
+
+    def test_keur_loop_variable_has_local_scope(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "teu kapanggih"):
+            self.run_sok("keur item dina [1] { tulis item }\\ntulis item")
+
+    def test_keur_loop_variable_is_immutable(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "teu bisa dirobah"):
+            self.run_sok("keur item dina [1] { item = 2 }")
+
+    def test_keur_rejects_non_iterable_value(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "ngan list atawa teks"):
+            self.run_sok("keur item dina 123 { tulis item }")
+
+    def test_keur_empty_list_runs_zero_times(self):
+        self.assertEqual(self.run_sok("keur item dina [] { tulis item }\\ntulis 7"), [7])
+
     def test_list_literal_and_index(self):
         self.assertEqual(self.run_sok("tetep angka = [10, 20, 30]\ntulis angka[0]\ntulis angka[2]"), [10, 30])
 
