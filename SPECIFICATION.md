@@ -244,4 +244,6 @@ The package includes an experimental stack-based bytecode compiler and virtual m
 
 The compiler emits an in-memory bytecode program with an explicit format version (currently version 1). The VM validates this version before execution. The `sok bytecode --disassemble file.sok` command prints instruction offsets, opcodes, operands, and the format version without executing the program. Runtime failures raised while executing a compiled program include the originating source line, column, and caret indicator when source metadata is available.
 
+The bytecode VM is tested against the reference interpreter with differential conformance programs covering arithmetic, control flow, collections, built-ins, functions, recursion, and closures. These tests define the currently shared executable subset; unsupported VM syntax remains a compile-time error.
+
 Module imports are not yet supported by the VM. Unsupported AST constructs fail during compilation with an explicit error instead of silently falling back to the interpreter. The prototype VM is implemented in Python and therefore does not yet satisfy the native-runtime or self-hosting goals.
