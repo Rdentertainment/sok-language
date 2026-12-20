@@ -1,7 +1,15 @@
 import io
 import json
 import unittest
-from sok.lsp import SOKLanguageServer, analyze_document, completion_items, hover_for_word, serve
+
+from sok.lsp import (
+    SOKLanguageServer,
+    analyze_document,
+    completion_items,
+    hover_for_word,
+    serve,
+)
+
 
 class SOKLanguageServerTests(unittest.TestCase):
     def test_valid_source_has_no_diagnostics(self):
@@ -30,14 +38,20 @@ class SOKLanguageServerTests(unittest.TestCase):
 
     def test_open_change_and_close_publish_diagnostics(self):
         server, uri = SOKLanguageServer(), "file:///conto.sok"
-        opened = server.handle({"method": "textDocument/didOpen", "params": {
-            "textDocument": {"uri": uri, "text": "tulis @"}})
+        opened = server.handle({
+            "method": "textDocument/didOpen",
+            "params": {"textDocument": {"uri": uri, "text": "tulis @"}},
+        })
         self.assertEqual(opened[0]["params"]["diagnostics"][0]["code"], "lexical-error")
-        changed = server.handle({"method": "textDocument/didChange", "params": {
-            "textDocument": {"uri": uri}, "contentChanges": [{"text": "tulis 1"}]}})
+        changed = server.handle({
+            "method": "textDocument/didChange",
+            "params": {"textDocument": {"uri": uri}, "contentChanges": [{"text": "tulis 1"}]},
+        })
         self.assertEqual(changed[0]["params"]["diagnostics"], [])
-        closed = server.handle({"method": "textDocument/didClose", "params": {
-            "textDocument": {"uri": uri}}})
+        closed = server.handle({
+            "method": "textDocument/didClose",
+            "params": {"textDocument": {"uri": uri}},
+        })
         self.assertEqual(closed[0]["params"]["diagnostics"], [])
         self.assertNotIn(uri, server.documents)
 
@@ -45,28 +59,31 @@ class SOKLanguageServerTests(unittest.TestCase):
         server = SOKLanguageServer()
         init = server.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
         self.assertTrue(init[0]["result"]["capabilities"]["hoverProvider"])
-        completion = server.handle({"jsonrpc": "2.0", "id": 2,
-            "method": "textDocument/completion", "params": {
-                "textDocument": {"uri": "file:///x.sok"},
-                "position": {"line": 0, "character": 0}}})
+        completion = server.handle({
+            "jsonrpc": "2.0", "id": 2, "method": "textDocument/completion",
+            "params": {"textDocument": {"uri": "file:///x.sok"},
+                       "position": {"line": 0, "character": 0}},
+        })
         self.assertTrue(completion[0]["result"]["items"])
 
     def test_stdio_protocol_handles_utf8_payload(self):
         messages = [
             {"jsonrpc": "2.0", "id": 1, "method": "initialize"},
-            {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
-                "textDocument": {"uri": "file:///sok.sok", "text": 'tulis "Basa Sunda: hébat"'}}},
+            {"jsonrpc": "2.0", "method": "textDocument/didOpen",
+             "params": {"textDocument": {"uri": "file:///sok.sok",
+                                         "text": 'tulis "Basa Sunda: hébat"'}}},
             {"jsonrpc": "2.0", "method": "exit"},
         ]
-        payload = b"".join(
-            f"Content-Length: {len(body := json.dumps(msg, ensure_ascii=False).encode('utf-8'))}\r\n\r\n".encode("ascii") + body
-            for msg in messages
-        )
+        chunks = []
+        for message in messages:
+            body = json.dumps(message, ensure_ascii=False).encode("utf-8")
+            chunks.append(f"Content-Length: {len(body)}\r\n\r\n".encode("ascii") + body)
         output = io.BytesIO()
-        self.assertEqual(serve(io.BytesIO(payload), output), 0)
+        self.assertEqual(serve(io.BytesIO(b"".join(chunks)), output), 0)
         raw = output.getvalue()
         self.assertIn("hébat".encode("utf-8"), raw)
         self.assertIn(b"Content-Length:", raw)
+
 
 if __name__ == "__main__":
     unittest.main()
