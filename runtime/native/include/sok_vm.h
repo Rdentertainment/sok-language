@@ -39,7 +39,15 @@ typedef struct {
     SokBytecodeValidationCode validation_code;
 } SokVMResult;
 
-/* Executes the native opcode subset. Runtime ownership stays with caller. */
+/* Executes in an existing lexical environment. The caller retains ownership and
+ * must keep the environment rooted for the duration of the call. */
+SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context);
+
+/* Executes the native opcode subset in a fresh root environment. */
 SokVMResult sok_vm_execute(SokRuntime *runtime,
                            const SokBytecodeProgram *program,
                            SokVMOutputFn output,
