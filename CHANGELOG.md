@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add logical operators `jeung` (AND), `atawa` (OR), and `teu` (NOT), including precedence and short-circuit evaluation.
+
 - Show the relevant source line and caret indicator with runtime errors.
 
 - Add source line and column locations to runtime errors, including undefined variables and failing arithmetic operations.
