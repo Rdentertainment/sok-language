@@ -19,6 +19,10 @@ balik_demo="${16}"
 balik_expected="${17}"
 gabung_demo="${18}"
 gabung_expected="${19}"
+mix_math_demo="${20}"
+mix_math_expected="${21}"
+mix_text_demo="${22}"
+mix_text_expected="${23}"
 
 check_output() {
   label="$1"
@@ -42,6 +46,8 @@ check_output "CLI shipped standard library" "$stdlib_demo_expected" "$binary" ru
 check_output "CLI collection copy" "$salin_expected" "$binary" run --stdlib "$stdlib_root" "$salin_demo"
 check_output "CLI collection reverse" "$balik_expected" "$binary" run --stdlib "$stdlib_root" "$balik_demo"
 check_output "CLI collection concat" "$gabung_expected" "$binary" run --stdlib "$stdlib_root" "$gabung_demo"
+check_output "CLI math plus collection" "$mix_math_expected" "$binary" run --stdlib "$stdlib_root" "$mix_math_demo"
+check_output "CLI text plus collection" "$mix_text_expected" "$binary" run --stdlib "$stdlib_root" "$mix_text_demo"
 
 if "$binary" run "$(dirname "$modules")/missing_import.sok" >/dev/null 2>&1; then
   echo "missing module unexpectedly succeeded" >&2
