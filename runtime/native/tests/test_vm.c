@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <stddef.h>
 #include <string.h>
+#include <stdio.h>
 
 typedef struct { SokValue values[16]; size_t count; } OutputBuffer;
 static void capture(void *context, SokValue value) {
@@ -441,6 +442,7 @@ int main(void) {
     };
     OutputBuffer builtin_output = {{{0}}, 0U};
     result = sok_vm_execute(runtime, &builtin_program, capture, &builtin_output);
+    if (result.code != SOK_VM_OK || builtin_output.count != 7U) fprintf(stderr, "builtin result=%d offset=%zu count=%zu\\n", (int)result.code, result.instruction_offset, builtin_output.count);
     assert(result.code == SOK_VM_OK && builtin_output.count == 7U);
     assert(sok_value_as_number(builtin_output.values[0], &number) && number == 2.0);
     assert(sok_value_as_number(builtin_output.values[1], &number) && number == 3.0);
