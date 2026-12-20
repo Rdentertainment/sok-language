@@ -37,7 +37,7 @@ tulis hasil
 
 ## Current implementation
 
-The first milestone focuses on variables, arithmetic, strings, comparisons, conditionals, functions, return values, lists, indexing, `salila` loops, `keur` iteration, and output. The language is experimental; syntax and semantics may change before 1.0.
+The interpreter supports variables, arithmetic, strings, comparisons, conditionals, functions, return values, lists, dictionaries, indexing and indexed assignment, `salila` loops, `keur` iteration, and output. See `examples/` for runnable programs. The language is experimental; syntax and semantics may change before 1.0.
 
 ## Run
 
