@@ -31,7 +31,8 @@
 - [x] Iterative GC worklist and 20,000-edge deep-graph stress test
 - [x] Native lexical environments with parent lookup and nearest-scope assignment
 - [x] Native closures retaining shared lexical environments
-- [ ] Native VM core, diagnostics, executable and benchmarks
+- [ ] Native VM schema, bytecode validator and diagnostics
+- [ ] Native VM execution core, differential conformance, executable and benchmarks
 
 ## 0.8 — Self-hosting
 - [ ] Implement compiler front-end in SOK
