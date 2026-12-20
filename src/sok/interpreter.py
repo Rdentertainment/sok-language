@@ -1,6 +1,7 @@
 """Tree-walking interpreter for the SOK language."""
 from dataclasses import dataclass
 from pathlib import Path
+import math
 from .parser import Node, parse
 
 
@@ -74,7 +75,7 @@ class Interpreter:
     def __init__(self, output=print):
         self.output = output
         self.global_env = Environment()
-        for name in ("panjang", "konci", "nilai", "jinis", "asupkeun", "cabut", "gedekeun", "leutikkeun", "potong"):
+        for name in ("panjang", "konci", "nilai", "jinis", "asupkeun", "cabut", "gedekeun", "leutikkeun", "potong", "mutlak", "buleudkeun", "handap", "luhur", "pangluhurna", "panghandapna", "rapihkeun", "ganti", "aya", "kana_teks", "kana_angka"):
             self.global_env.define(name, BuiltinFunction(name), False)
         self.module_root = Path.cwd().resolve()
         self.current_source_path = None
@@ -116,6 +117,71 @@ class Interpreter:
                 return args[0].split(args[1])
             except ValueError as exc:
                 raise SOKRuntimeError(str(exc)) from exc
+        if name in ("mutlak", "buleudkeun", "handap", "luhur"):
+            if len(args) != 1:
+                raise SOKRuntimeError(f"'{name}' butuh 1 argumen")
+            value = args[0]
+            if not isinstance(value, (int, float)) or isinstance(value, bool):
+                raise SOKRuntimeError(f"'{name}' ngan narima angka")
+            try:
+                if name == "mutlak":
+                    return abs(value)
+                if name == "handap":
+                    return math.floor(value)
+                if name == "luhur":
+                    return math.ceil(value)
+                return math.floor(value + 0.5) if value >= 0 else math.ceil(value - 0.5)
+            except (ValueError, OverflowError) as exc:
+                raise SOKRuntimeError(f"Nilai teu bisa diolah ku '{name}'") from exc
+        if name in ("pangluhurna", "panghandapna"):
+            if len(args) != 1:
+                raise SOKRuntimeError(f"'{name}' butuh 1 argumen")
+            values = args[0]
+            if not isinstance(values, list) or not values:
+                raise SOKRuntimeError(f"'{name}' butuh list angka anu teu kosong")
+            if any(not isinstance(value, (int, float)) or isinstance(value, bool) for value in values):
+                raise SOKRuntimeError(f"'{name}' ngan narima list angka")
+            return max(values) if name == "pangluhurna" else min(values)
+        if name == "rapihkeun":
+            if len(args) != 1:
+                raise SOKRuntimeError("'rapihkeun' butuh 1 argumen")
+            if not isinstance(args[0], str):
+                raise SOKRuntimeError("'rapihkeun' ngan narima teks")
+            return args[0].strip()
+        if name == "ganti":
+            if len(args) != 3:
+                raise SOKRuntimeError("'ganti' butuh 3 argumen")
+            if not all(isinstance(value, str) for value in args):
+                raise SOKRuntimeError("'ganti' ngan narima tilu teks")
+            return args[0].replace(args[1], args[2])
+        if name == "aya":
+            if len(args) != 2:
+                raise SOKRuntimeError("'aya' butuh 2 argumen")
+            if not all(isinstance(value, str) for value in args):
+                raise SOKRuntimeError("'aya' ngan narima dua teks")
+            return args[1] in args[0]
+        if name == "kana_teks":
+            if len(args) != 1:
+                raise SOKRuntimeError("'kana_teks' butuh 1 argumen")
+            if args[0] is None:
+                return "kosong"
+            if isinstance(args[0], bool):
+                return "leres" if args[0] else "salah"
+            if isinstance(args[0], (str, int, float)):
+                return str(args[0])
+            raise SOKRuntimeError("'kana_teks' ngan narima angka, teks, boolean, atawa kosong")
+        if name == "kana_angka":
+            if len(args) != 1:
+                raise SOKRuntimeError("'kana_angka' butuh 1 argumen")
+            if not isinstance(args[0], str):
+                raise SOKRuntimeError("'kana_angka' ngan narima teks")
+            try:
+                value = float(args[0].strip())
+            except ValueError as exc:
+                raise SOKRuntimeError("Teks teu bisa dirobah jadi angka") from exc
+            if not math.isfinite(value):
+                raise SOKRuntimeError("Angka kudu mangrupa angka anu aya watesna")
+            return int(value) if value.is_integer() else value
         if name == "panjang":
             if len(args) != 1:
                 raise SOKRuntimeError("'panjang' butuh 1 argumen")

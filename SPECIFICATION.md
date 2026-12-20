@@ -28,7 +28,8 @@ This document defines the initial language contract. It is a draft and may evolv
 | `kosong` | Null value |
 | `jeung` | Logical AND (short-circuit) |
 | `atawa` | Logical OR (short-circuit) |
-| `teu` | Logical NOT |\n| `paké` | Import a local `.sok` module |
+| `teu` | Logical NOT |
+| `paké` | Import a local `.sok` module |
 
 ## 3. Variables
 
@@ -131,32 +132,44 @@ Dictionaries store key-value pairs. Keys must be hashable values; strings and nu
 
 ## 11. Built-in functions
 
-The interpreter provides these built-ins as immutable global names:
+The interpreter provides the following built-ins as immutable global names. All functions validate argument count and types; invalid calls raise a SOK runtime error.
 
 | Function | Behavior |
 |---|---|
-| `panjang(value)` | Returns the length of a string, list, or dictionary |
-| `konci(dictionary)` | Returns a list of dictionary keys, in insertion order |
-| `nilai(dictionary)` | Returns a list of dictionary values, in insertion order |
-| `jinis(value)` | Returns a type name: `angka`, `teks`, `boolean`, `kosong`, `list`, `kamus`, or `fungsi` |
+| `panjang(value)` | Length of a string, list, or dictionary |
+| `konci(dictionary)` | Dictionary keys in insertion order |
+| `nilai(dictionary)` | Dictionary values in insertion order |
+| `jinis(value)` | Type name: `angka`, `teks`, `boolean`, `kosong`, `list`, `kamus`, or `fungsi` |
+| `asupkeun(list, value)` | Append a value; returns `kosong` |
+| `cabut(list, index)` | Remove and return an item at a zero-based index |
+| `gedekeun(text)` / `leutikkeun(text)` | Convert text to uppercase / lowercase |
+| `potong(text, separator)` | Split text into a list; separator cannot be empty |
+| `mutlak(number)` | Absolute value |
+| `buleudkeun(number)` | Round to the nearest integer; halves round away from zero |
+| `handap(number)` / `luhur(number)` | Round down to floor / up to ceiling |
+| `pangluhurna(list)` / `panghandapna(list)` | Maximum / minimum of a non-empty list of numbers |
+| `rapihkeun(text)` | Remove whitespace at the start and end |
+| `ganti(text, old, new)` | Replace all occurrences of one text with another |
+| `aya(text, part)` | Return whether `part` occurs inside `text` |
+| `kana_teks(value)` | Convert a number, text, boolean, or null to text |
+| `kana_angka(text)` | Parse numeric text as an integer when integral, otherwise a decimal number |
 
-`panjang`, `konci`, `nilai`, `jinis`, `gedekeun`, and `leutikkeun` accept exactly one argument. `asupkeun` and `cabut` accept two arguments; `potong` accepts two text arguments. Unsupported argument types and incorrect argument counts raise runtime errors. Built-in names cannot be reassigned. `asupkeun(list, value)` appends a value and returns `kosong`. `cabut(list, index)` removes and returns the item at a zero-based index. `gedekeun(text)` and `leutikkeun(text)` return uppercase and lowercase text. `potong(text, separator)` returns a list of text segments; an empty separator raises a runtime error.
+Numeric functions reject booleans even though Python represents booleans as a numeric subtype. The list-extreme functions accept only non-empty lists containing numbers. `kana_teks` renders booleans as `leres` or `salah`, and null as `kosong`. `kana_angka` rejects invalid text and non-finite values.
 
 ```sok
-tulis panjang("SOK")
-tulis panjang([10, 20, 30])
+tulis mutlak(-8)
+tulis buleudkeun(2.5)
+tulis handap(3.9)
+tulis luhur(3.1)
+tulis pangluhurna([3, 9, 2])
+tulis panghandapna([3, 9, 2])
 
-tetep data = {"ngaran": "SOK", "versi": 1}
-tulis konci(data)
-tulis nilai(data)
-tulis jinis(data)
-tulis gedekeun("halo")
-tulis leutikkeun("SOK")
-tulis potong("apel,jeruk", ",")
+tulis rapihkeun("  SOK  ")
+tulis ganti("halo dunya", "dunya", "SOK")
+tulis aya("halo dunya", "dunya")
 
-robah buah = ["apel"]
-asupkeun(buah, "jeruk")
-tulis cabut(buah, 0)
+tulis kana_teks(24)
+tulis kana_angka("3.5")
 ```
 
 ## 12. Functions
@@ -182,7 +195,26 @@ Braces delimit blocks. Newlines are not significant to the parser; statements ar
 
 Run `sok` or `python -m sok` without a source-file argument to start an interactive session. Each submission runs in the same interpreter environment, so variables and functions remain available between submissions. Open parentheses, brackets, braces, and quoted strings can continue across lines. Enter `keluar` or `exit` on an empty prompt to leave the shell. EOF exits the shell; an unfinished multiline submission is reported as an input error.
 
-## 16. Modules\n\nThe `paké` statement imports a module from a sibling `.sok` file relative to the source file that contains the import. The module name is one identifier (for example, `paké matematika` loads `matematika.sok`). All declarations made at the module's top level are made available in the importing scope; there is no namespace alias syntax in this initial version.\n\nA module is evaluated once per `Interpreter` instance and cached by its resolved file path. Re-importing it in the same scope is idempotent. Exported bindings are shared, including mutable bindings. If an imported name conflicts with an existing local name, the import fails rather than silently overwriting it. Circular imports are rejected with a runtime error.\n\nFor safety, the resolved module path must remain inside the directory containing the entry-point source file. Symlinks that resolve outside that directory are rejected. Modules are UTF-8 text files. In the REPL, module lookup starts from the current working directory.\n\n```sok\n# matematika.sok\nfungsi tambah(a, b) {\n    balikeun a + b\n}\n\n# main.sok\npaké matematika\ntulis tambah(10, 20)\n```\n\n## 17. Errors
+## 16. Modules
+
+The `paké` statement imports a module from a sibling `.sok` file relative to the source file that contains the import. The module name is one identifier (for example, `paké matematika` loads `matematika.sok`). All declarations made at the module's top level are made available in the importing scope; there is no namespace alias syntax in this initial version.
+
+A module is evaluated once per `Interpreter` instance and cached by its resolved file path. Re-importing it in the same scope is idempotent. Exported bindings are shared, including mutable bindings. If an imported name conflicts with an existing local name, the import fails rather than silently overwriting it. Circular imports are rejected with a runtime error.
+
+For safety, the resolved module path must remain inside the directory containing the entry-point source file. Symlinks that resolve outside that directory are rejected. Modules are UTF-8 text files. In the REPL, module lookup starts from the current working directory.
+
+```sok
+# matematika.sok
+fungsi tambah(a, b) {
+    balikeun a + b
+}
+
+# main.sok
+paké matematika
+tulis tambah(10, 20)
+```
+
+## 17. Errors
 
 Lexical, syntax, and runtime errors report a one-based source line and column. Lexical locations point to the unexpected character or the opening quote of an unterminated string. Syntax locations point to the token where parsing could not continue. Runtime locations point to the innermost AST node associated with the failing operation; for compound expressions this currently may be the final token consumed while parsing that node. Runtime diagnostics include the source line and a caret indicator beneath the reported column. Error wording is not a stable API.
 

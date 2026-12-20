@@ -1,0 +1,19 @@
+# Standard library SOK: matematika, teks, jeung konversi tipe
+
+tulis mutlak(-8)
+tulis buleudkeun(2.5)
+tulis buleudkeun(-2.5)
+tulis handap(3.9)
+tulis luhur(3.1)
+
+tulis pangluhurna([3, 9, 2])
+tulis panghandapna([3, 9, 2])
+
+tulis rapihkeun("  Halo SOK  ")
+tulis ganti("halo dunya", "dunya", "SOK")
+tulis aya("halo dunya", "dunya")
+
+tulis kana_teks(24)
+tulis kana_teks(leres)
+tulis kana_angka("42")
+tulis kana_angka("3.5")

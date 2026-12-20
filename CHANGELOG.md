@@ -1,4 +1,11 @@
-## Unreleased\n\n- Add local `.sok` module imports using `paké`. Modules resolve relative to the entry-point directory, export top-level bindings, cache after first execution, reject name collisions and circular imports, and cannot escape the project directory through path traversal or symlinks.\n\n# Changelog
+# Changelog
+
+## Unreleased
+
+- Add standard library functions for mathematics, text processing, and type conversion.
+- Add local `.sok` module imports using `paké`. Modules resolve relative to the entry-point directory, export top-level bindings, cache after first execution, reject name collisions and circular imports, and cannot escape the project directory through path traversal or symlinks.
+
+# Changelog
 
 ## Unreleased
 

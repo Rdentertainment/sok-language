@@ -37,7 +37,7 @@ tulis hasil
 
 ## Current implementation
 
-The interpreter supports file-based modules with `paké`, variables, arithmetic, strings, comparisons, logical operators (`jeung`, `atawa`, `teu`), conditionals, user-defined functions, built-in functions (`panjang`, `konci`, `nilai`, `jinis`, `asupkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`), return values, lists, dictionaries, indexing and indexed assignment, `salila` loops, `keur` iteration, and output. Lexical and syntax diagnostics include source line and column locations. Runtime errors also show the relevant source line and a caret pointing to the reported column. See `examples/` for runnable programs. The language is experimental; syntax and semantics may change before 1.0.
+The interpreter supports file-based modules with `paké`, variables, arithmetic, strings, comparisons, logical operators (`jeung`, `atawa`, `teu`), conditionals, user-defined functions, built-in functions for collections, text, mathematics, and type conversion (`panjang`, `konci`, `nilai`, `jinis`, `asupkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`, `mutlak`, `buleudkeun`, `handap`, `luhur`, `pangluhurna`, `panghandapna`, `rapihkeun`, `ganti`, `aya`, `kana_teks`, `kana_angka`), return values, lists, dictionaries, indexing and indexed assignment, `salila` loops, `keur` iteration, and output. Lexical and syntax diagnostics include source line and column locations. Runtime errors also show the relevant source line and a caret pointing to the reported column. See `examples/` for runnable programs. The language is experimental; syntax and semantics may change before 1.0.
 
 ## Run
 
