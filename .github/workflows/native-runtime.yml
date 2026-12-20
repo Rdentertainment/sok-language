@@ -1,0 +1,23 @@
+name: Native Runtime
+
+on:
+  push:
+    paths:
+      - "runtime/native/**"
+      - ".github/workflows/native-runtime.yml"
+  pull_request:
+    paths:
+      - "runtime/native/**"
+      - ".github/workflows/native-runtime.yml"
+
+jobs:
+  c11-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test with strict C11 warnings
+        run: make -C runtime/native clean test
+      - name: Build and test with AddressSanitizer and UndefinedBehaviorSanitizer
+        run: |
+          make -C runtime/native clean test \
+            CFLAGS="-std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
