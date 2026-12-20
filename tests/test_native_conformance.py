@@ -1,4 +1,4 @@
-""""Differential tests for the Python reference interpreter and standalone C11 runtime."""
+"""Differential tests for the Python reference interpreter and standalone C11 runtime."""
 
 import math
 import subprocess
