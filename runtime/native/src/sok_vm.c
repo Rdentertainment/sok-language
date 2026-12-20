@@ -325,12 +325,19 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         if (sok_value_type(list) != SOK_VALUE_OBJECT) return SOK_VM_OUT_OF_MEMORY;
         for (;;) {
             size_t match = position;
-            while (match + other_length <= length &&
-                   memcmp(bytes + match, other, other_length) != 0) match++;
+            bool found = false;
+            while (match <= length && other_length <= length - match) {
+                if (memcmp(bytes + match, other, other_length) == 0) {
+                    found = true;
+                    break;
+                }
+                match++;
+            }
+            if (!found) match = length;
             SokValue part = sok_string(runtime, bytes + position, match - position);
             if (sok_value_type(part) != SOK_VALUE_OBJECT ||
                 !sok_list_append(runtime, list, part)) return SOK_VM_OUT_OF_MEMORY;
-            if (match + other_length > length) break;
+            if (!found) break;
             position = match + other_length;
         }
         *out = list; return SOK_VM_OK;
