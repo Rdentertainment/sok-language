@@ -37,7 +37,7 @@ tulis hasil
 
 ## Current implementation
 
-The interpreter supports variables, arithmetic, strings, comparisons, conditionals, user-defined functions, built-in functions (`panjang`, `konci`, `nilai`, `jinis`, `asupkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`), return values, lists, dictionaries, indexing and indexed assignment, `salila` loops, `keur` iteration, and output. Lexical and syntax diagnostics include line and column locations. See `examples/` for runnable programs. The language is experimental; syntax and semantics may change before 1.0.
+The interpreter supports variables, arithmetic, strings, comparisons, conditionals, user-defined functions, built-in functions (`panjang`, `konci`, `nilai`, `jinis`, `asupkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`), return values, lists, dictionaries, indexing and indexed assignment, `salila` loops, `keur` iteration, and output. Lexical, syntax, and runtime diagnostics include source line and column locations. See `examples/` for runnable programs. The language is experimental; syntax and semantics may change before 1.0.
 
 ## Run
 
