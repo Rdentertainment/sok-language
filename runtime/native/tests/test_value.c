@@ -81,9 +81,11 @@ int main(void) {
     assert(sok_environment_get(r, local_env, name_x, &got));
     assert(sok_value_as_number(got, &d) && d == 99);
     assert(sok_environment_assign(r, local_env, name_y, sok_number(21)));
-    assert(!sok_environment_assign(r, local_env, sok_string(r, "missing", 7), n));
+    SokValue missing_name = sok_string(r, "missing", 7);
+    assert(sok_root_push(r, missing_name));
+    assert(!sok_environment_assign(r, local_env, missing_name, n));
     assert(sok_gc_collect(r) == 0U);
-    assert(sok_root_pop(r, 4U));
+    assert(sok_root_pop(r, 5U));
     assert(sok_gc_collect(r) == 7U);
     assert(sok_runtime_object_count(r) == 0U);
 
