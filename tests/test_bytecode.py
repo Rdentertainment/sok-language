@@ -194,7 +194,7 @@ class BytecodeVMTests(unittest.TestCase):
 
     def test_runtime_errors_include_source_line_and_caret(self):
         with self.assertRaises(BytecodeRuntimeError) as caught:
-            run('tulis 1\\ntulis 5 / 0')
+            run('tulis 1\ntulis 5 / 0')
         message = str(caught.exception)
         self.assertIn("line 2", message)
         self.assertIn("tulis 5 / 0", message)
