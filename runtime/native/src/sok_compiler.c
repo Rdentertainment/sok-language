@@ -12,12 +12,23 @@ struct SokNativeProgram {
 };
 typedef struct { SokNativeProgram *program; SokCompileResult result; const SokAstNode *current; bool failed; } Compiler;
 static bool grow(void **ptr,size_t *capacity,size_t need,size_t item){
- if (need <= *capacity) return true;\n size_t cap = *capacity ? *capacity : 16U;
+ if (need <= *capacity) return true;
+ size_t cap = *capacity ? *capacity : 16U;
  while(cap<need){if(cap>SIZE_MAX/2U){cap=need;break;}cap*=2U;}
- if (cap > SIZE_MAX / item) return false;\n void *p = realloc(*ptr, cap * item);\n if (!p) return false;\n *ptr = p;\n *capacity = cap;\n return true;
+ if (cap > SIZE_MAX / item) return false;
+ void *p = realloc(*ptr, cap * item);
+ if (!p) return false;
+ *ptr = p;
+ *capacity = cap;
+ return true;
 }
 static void fail(Compiler*c,SokCompileCode code,const SokAstNode*n){
- if (c->failed) return;\n c->failed = true;\n c->result.code = code;\n c->result.node_line = n ? n->line : 0U;\n c->result.node_column = n ? n->column : 0U;\n c->result.node_kind = n ? n->kind : SOK_AST_BLOCK;
+ if (c->failed) return;
+ c->failed = true;
+ c->result.code = code;
+ c->result.node_line = n ? n->line : 0U;
+ c->result.node_column = n ? n->column : 0U;
+ c->result.node_kind = n ? n->kind : SOK_AST_BLOCK;
 }
 static uint32_t add_constant(Compiler*c,SokBytecodeConstant value,const SokAstNode*n){
  SokNativeProgram*p=c->program;if(p->constant_count>=UINT32_MAX||!grow((void**)&p->constants,&p->constant_capacity,p->constant_count+1U,sizeof(*p->constants))){fail(c,SOK_COMPILE_OUT_OF_MEMORY,n);return 0U;}
@@ -94,7 +105,8 @@ static void expression(Compiler*c,const SokAstNode*n){
  }
 }
 SokCompileResult sok_compile_native(const SokAstNode*root,SokNativeProgram**out){
- if (out) *out = NULL;\n if (!root || !out) return (SokCompileResult){SOK_COMPILE_INVALID_ARGUMENT,0U,0U,SOK_AST_BLOCK};
+ if (out) *out = NULL;
+ if (!root || !out) return (SokCompileResult){SOK_COMPILE_INVALID_ARGUMENT,0U,0U,SOK_AST_BLOCK};
  SokNativeProgram*p=(SokNativeProgram*)calloc(1U,sizeof(*p));if(!p)return(SokCompileResult){SOK_COMPILE_OUT_OF_MEMORY,0U,0U,SOK_AST_BLOCK};
  Compiler c={p,{SOK_COMPILE_OK,0U,0U,SOK_AST_BLOCK},root,false};statement(&c,root);if(!c.failed)emit(&c,SOK_BC_HALT,0U,0U,root);
  if(c.failed){sok_native_program_destroy(p);return c.result;}
