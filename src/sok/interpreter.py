@@ -97,6 +97,15 @@ class Interpreter:
             condition, body = values
             while self.evaluate(condition, env):
                 self.execute(body, Environment(env))
+        elif kind == "for":
+            name, iterable_expression, body = values
+            iterable = self.evaluate(iterable_expression, env)
+            if not isinstance(iterable, (list, str)):
+                raise SOKRuntimeError("Nu bisa dipake keur iterasi ngan list atawa teks")
+            for item in iterable:
+                iteration_env = Environment(env)
+                iteration_env.define(name, item, False)
+                self.execute(body, iteration_env)
         elif kind == "function":
             name, params, body = values
             env.define(name, Function(params, body, env), False)
