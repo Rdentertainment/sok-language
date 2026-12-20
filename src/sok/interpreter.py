@@ -224,6 +224,7 @@ class Interpreter:
         except SOKRuntimeError as exc:
             if exc.line is None:
                 exc.line, exc.column = node.line, node.column
+                exc.source_line = node.source_line
             raise
 
     def _evaluate(self, node, env):
