@@ -105,6 +105,28 @@ class SOKConformanceTests(unittest.TestCase):
             with self.subTest(program=name):
                 self.assertEqual(self.run_program(source), expected)
 
+
+    def test_documented_standard_library_math_text_and_conversion(self):
+        source = """
+        tulis mutlak(-8)
+        tulis buleudkeun(2.5)
+        tulis buleudkeun(-2.5)
+        tulis handap(3.9)
+        tulis luhur(3.1)
+        tulis pangluhurna([3, 9, 2])
+        tulis panghandapna([3, 9, 2])
+        tulis rapihkeun("  SOK  ")
+        tulis ganti("halo dunya", "dunya", "SOK")
+        tulis aya("halo dunya", "dunya")
+        tulis kana_teks(leres)
+        tulis kana_angka("42")
+        tulis kana_angka("3.5")
+        """
+        self.assertEqual(
+            self.run_program(source),
+            [8, 3, -3, 3, 4, 9, 2, "SOK", "halo SOK", True, "leres", 42, 3.5],
+        )
+
     def test_logical_operators_follow_documented_precedence_and_short_circuit(self):
         source = """
         fungsi gagal() { balikeun 1 / 0 }
