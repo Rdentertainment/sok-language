@@ -17,7 +17,7 @@ void sok_ast_destroy(SokAstNode*n){if(!n)return;for(size_t i=0;i<n->child_count;
 const char *sok_ast_kind_name(SokAstKind k){static const char*names[]={"block","import","print","declare","assign","index_assign","if","while","for","function","return","expression","literal","variable","unary","binary","call","index","list","dict"};return (size_t)k<sizeof(names)/sizeof(names[0])?names[k]:"invalid";}
 static SokAstNode *expr(Parser*p);
 static SokAstNode *block(Parser*p);
-static SokAstNode *binary(Parser*p,SokAstNode*left,const char*op,SokAstNode*right,const SokToken*t){SokAstNode*n=node(p,SOK_AST_BINARY,t);if(n){n->text=copy_bytes(t->lexeme,t->length);if(!n->text||!add(p,n,left)||!add(p,n,right)){sok_ast_destroy(n);return NULL;}}return n;}
+static SokAstNode *binary(Parser*p,SokAstNode*left,const char*op,SokAstNode*right,const SokToken*t){(void)op;SokAstNode*n=node(p,SOK_AST_BINARY,t);if(n){n->text=copy_bytes(t->lexeme,t->length);if(!n->text||!add(p,n,left)||!add(p,n,right)){sok_ast_destroy(n);return NULL;}}return n;}
 static SokAstNode *primary(Parser*p){
  const SokToken*t=take(p); SokAstNode*n=NULL;
  if(t->kind==SOK_TOKEN_NUMBER){n=node(p,SOK_AST_LITERAL,t);if(n){n->number=t->number;n->literal_kind=SOK_AST_LITERAL_NUMBER;}}
