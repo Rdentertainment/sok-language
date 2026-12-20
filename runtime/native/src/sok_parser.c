@@ -4,7 +4,7 @@
 #include <string.h>
 
 typedef struct { const SokTokenArray *tokens; size_t at; SokParseResult error; bool failed; } Parser;
-static char *copy_bytes(const char *s,size_t n){ char *p=(char*)malloc(n+1U); if(!p)return NULL; if(n)memcpy(p,s,n); p[n]='\\0'; return p; }
+static char *copy_bytes(const char *s,size_t n){ char *p=(char*)malloc(n+1U); if(!p)return NULL; if(n)memcpy(p,s,n); p[n]='\0'; return p; }
 static const SokToken *peek(Parser *p){ return &p->tokens->items[p->at < p->tokens->count ? p->at : p->tokens->count-1U]; }
 static bool check(Parser*p,SokTokenKind k){return peek(p)->kind==k;}
 static const SokToken *take(Parser*p){const SokToken*t=peek(p);if(p->at<p->tokens->count)p->at++;return t;}
