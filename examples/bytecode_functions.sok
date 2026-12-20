@@ -7,8 +7,8 @@ fungsi faktorial(n) {
 }
 
 fungsi jieun_tambah(angka) {
-    fungsi tambah_nilai(lain) {
-        balikeun angka + lain
+    fungsi tambah_nilai(tambahan) {
+        balikeun angka + tambahan
     }
     balikeun tambah_nilai
 }
