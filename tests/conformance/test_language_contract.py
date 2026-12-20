@@ -142,11 +142,14 @@ class SOKConformanceTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "matematika.sok").write_text(
-                'tetep dasar = 40\nfungsi tambah(a, b) { balikeun a + b }\n',
+                """tetep dasar = 40
+fungsi tambah(a, b) { balikeun a + b }
+""",
                 encoding="utf-8",
             )
             main = root / "main.sok"
-            source = "paké matematika\ntulis tambah(dasar, 2)"
+            source = """paké matematika
+tulis tambah(dasar, 2)"""
             main.write_text(source, encoding="utf-8")
             output = []
             Interpreter(output.append).run(source, source_path=main)
@@ -156,11 +159,16 @@ class SOKConformanceTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "sakali.sok").write_text(
-                'tulis "dimuat"\nrobah jumlah = 1\n',
+                """tulis "dimuat"
+robah jumlah = 1
+""",
                 encoding="utf-8",
             )
             main = root / "main.sok"
-            source = "paké sakali\npaké sakali\njumlah = jumlah + 1\ntulis jumlah"
+            source = """paké sakali
+paké sakali
+jumlah = jumlah + 1
+tulis jumlah"""
             main.write_text(source, encoding="utf-8")
             output = []
             Interpreter(output.append).run(source, source_path=main)
@@ -178,8 +186,8 @@ class SOKConformanceTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             main = root / "main.sok"
-            (root / "a.sok").write_text("paké b\n", encoding="utf-8")
-            (root / "b.sok").write_text("paké a\n", encoding="utf-8")
+            (root / "a.sok").write_text("paké b", encoding="utf-8")
+            (root / "b.sok").write_text("paké a", encoding="utf-8")
             source = "paké a"
             main.write_text(source, encoding="utf-8")
             with self.assertRaisesRegex(SOKRuntimeError, "Siklus impor"):
@@ -188,9 +196,10 @@ class SOKConformanceTests(unittest.TestCase):
     def test_module_name_collision_is_rejected(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "data.sok").write_text("tetep nilai = 99\n", encoding="utf-8")
+            (root / "data.sok").write_text("tetep nilai = 99", encoding="utf-8")
             main = root / "main.sok"
-            source = "tetep nilai = 1\npaké data"
+            source = """tetep nilai = 1
+paké data"""
             main.write_text(source, encoding="utf-8")
             with self.assertRaisesRegex(SOKRuntimeError, "bentrok"):
                 Interpreter(lambda value: None).run(source, source_path=main)
@@ -199,7 +208,7 @@ class SOKConformanceTests(unittest.TestCase):
         with TemporaryDirectory() as directory, TemporaryDirectory() as outside:
             root = Path(directory)
             external = Path(outside) / "rahasia.sok"
-            external.write_text('tulis "teu meunang"\n', encoding="utf-8")
+            external.write_text('tulis "teu meunang"', encoding="utf-8")
             (root / "rahasia.sok").symlink_to(external)
             main = root / "main.sok"
             source = "paké rahasia"
