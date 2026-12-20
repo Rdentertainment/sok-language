@@ -2,6 +2,7 @@ import unittest
 
 from sok.interpreter import Interpreter, SOKRuntimeError
 from sok.parser import ParseError
+from sok.__main__ import run_repl
 
 
 class SOKTests(unittest.TestCase):
@@ -229,6 +230,47 @@ class SOKTests(unittest.TestCase):
     def test_new_builtin_names_are_immutable(self):
         with self.assertRaisesRegex(SOKRuntimeError, "teu bisa dirobah"):
             self.run_sok("gedekeun = 1")
+
+
+class SOKREPLTests(unittest.TestCase):
+    def run_session(self, lines):
+        pending = iter(lines)
+        output = []
+        errors = []
+
+        def read(prompt):
+            try:
+                return next(pending)
+            except StopIteration:
+                raise EOFError
+
+        run_repl(read, output.append, errors.append)
+        return output, errors
+
+    def test_repl_keeps_variables_between_submissions(self):
+        output, errors = self.run_session([
+            'tetep ngaran = "SOK"', "tulis ngaran", "exit"
+        ])
+        self.assertEqual(output[-1], "SOK")
+        self.assertEqual(errors, [])
+
+    def test_repl_accepts_multiline_blocks(self):
+        output, errors = self.run_session([
+            "mun leres {", '    tulis "Halo"', "}", "exit"
+        ])
+        self.assertIn("Halo", output)
+        self.assertEqual(errors, [])
+
+    def test_repl_recovers_after_runtime_error(self):
+        output, errors = self.run_session([
+            "tulis teu_aya", 'tulis "masih jalan"', "exit"
+        ])
+        self.assertEqual(errors, ["SOK error: Variabel 'teu_aya' teu kapanggih"])
+        self.assertIn("masih jalan", output)
+
+    def test_repl_eof_with_incomplete_input_reports_error(self):
+        _, errors = self.run_session(["mun leres {"])
+        self.assertEqual(errors, ["SOK error: input teu lengkep."])
 
 if __name__ == "__main__":
     unittest.main()
