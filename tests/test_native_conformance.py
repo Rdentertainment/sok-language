@@ -106,6 +106,17 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
                 self.assertEqual(result.returncode, status)
                 self.assertIn(diagnostic, result.stderr)
 
+    def test_deeply_nested_closures_survive_prototype_array_growth(self):
+        depth = 17
+        body = "balikeun 42"
+        for index in reversed(range(depth)):
+            body = f"fungsi f{index + 1}() {{ {body} }} balikeun f{index + 1}"
+        source = f"fungsi f0() {{ {body} }}\nrobah f = f0()\n"
+        source += "f = f()\n" * depth
+        source += "tulis f()"
+        self.assertEqual(self.run_reference(source), ["42"])
+        self.assertEqual(self.run_native(source), ["42"])
+
     def test_native_matches_reference_interpreter(self):
         for name, source, expected in PROGRAMS:
             with self.subTest(program=name):
