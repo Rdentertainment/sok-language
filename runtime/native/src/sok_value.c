@@ -249,6 +249,59 @@ bool sok_environment_has_local(SokRuntime *runtime, SokValue value,
     return environment != NULL &&
            sok_dictionary_get(runtime, environment->bindings, name, &ignored);
 }
+SokEnvironmentImportResult sok_environment_import_bindings(
+    SokRuntime *runtime, SokValue destination, SokValue source) {
+    SokEnvironmentObject *target = owned_environment(runtime, destination);
+    SokEnvironmentObject *origin = owned_environment(runtime, source);
+    if (target == NULL || origin == NULL)
+        return SOK_ENVIRONMENT_IMPORT_INVALID_ARGUMENT;
+
+    SokDictionaryObject *target_bindings = owned_dictionary(runtime, target->bindings);
+    SokDictionaryObject *source_bindings = owned_dictionary(runtime, origin->bindings);
+    if (target_bindings == NULL || source_bindings == NULL)
+        return SOK_ENVIRONMENT_IMPORT_INVALID_ARGUMENT;
+
+    size_t additions = 0U;
+    for (size_t i = 0U; i < source_bindings->capacity; i++) {
+        SokDictionaryEntry *entry = &source_bindings->entries[i];
+        if (!entry->occupied) continue;
+        SokValue existing = sok_null();
+        if (sok_dictionary_get(runtime, target->bindings, entry->key, &existing)) {
+            if (existing.type != SOK_VALUE_OBJECT ||
+                entry->value.type != SOK_VALUE_OBJECT ||
+                existing.as.object != entry->value.as.object)
+                return SOK_ENVIRONMENT_IMPORT_CONFLICT;
+        } else {
+            additions++;
+        }
+    }
+
+    if (additions > SIZE_MAX - target_bindings->length)
+        return SOK_ENVIRONMENT_IMPORT_OUT_OF_MEMORY;
+    size_t required = target_bindings->length + additions;
+    size_t capacity = target_bindings->capacity;
+    if (required != 0U && (capacity == 0U || required > capacity - capacity / 4U)) {
+        capacity = capacity == 0U ? 8U : capacity;
+        while (required > capacity - capacity / 4U) {
+            if (capacity > SIZE_MAX / 2U) return SOK_ENVIRONMENT_IMPORT_OUT_OF_MEMORY;
+            capacity *= 2U;
+        }
+        if (!dictionary_resize(target_bindings, capacity))
+            return SOK_ENVIRONMENT_IMPORT_OUT_OF_MEMORY;
+    }
+
+    for (size_t i = 0U; i < source_bindings->capacity; i++) {
+        SokDictionaryEntry *entry = &source_bindings->entries[i];
+        if (!entry->occupied) continue;
+        SokValue existing = sok_null();
+        if (sok_dictionary_get(runtime, target->bindings, entry->key, &existing))
+            continue;
+        if (!sok_dictionary_set(runtime, target->bindings, entry->key, entry->value))
+            return SOK_ENVIRONMENT_IMPORT_OUT_OF_MEMORY;
+    }
+    return SOK_ENVIRONMENT_IMPORT_OK;
+}
+
 bool sok_environment_parent(SokRuntime *runtime, SokValue value, SokValue *out) {
     SokEnvironmentObject *environment = owned_environment(runtime, value);
     if (environment == NULL || out == NULL) return false;
