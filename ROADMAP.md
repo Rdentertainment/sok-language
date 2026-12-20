@@ -29,7 +29,8 @@
 - [x] Built-in function calls
 - [x] User-defined functions, positional parameters and return values
 - [x] Recursive calls and lexical closures
-- [ ] Module imports and VM-native diagnostics
+- [ ] Module imports
+- [x] Source-aware VM runtime diagnostics
 - [x] Bytecode format versioning and disassembly tools
 
 ## 0.5 — Native runtime
