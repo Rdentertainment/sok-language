@@ -4,7 +4,11 @@ from pathlib import Path
 from sok.bytecode import (
     BytecodeCompileError,
     BytecodeRuntimeError,
+    BytecodeProgram,
+    BYTECODE_FORMAT_VERSION,
     Compiler,
+    VirtualMachine,
+    disassemble,
     run,
 )
 
@@ -160,6 +164,32 @@ class BytecodeVMTests(unittest.TestCase):
         output = []
         run(example.read_text(encoding="utf-8"), output.append)
         self.assertEqual(output, [1, 2, 3, 4, "SOK", 11, 2])
+
+
+    def test_compiler_emits_versioned_program(self):
+        program = Compiler().compile_program('tulis "SOK"')
+        self.assertIsInstance(program, BytecodeProgram)
+        self.assertEqual(program.version, BYTECODE_FORMAT_VERSION)
+        self.assertEqual(program.instructions[-1], ("HALT",))
+
+    def test_vm_executes_versioned_program(self):
+        output = []
+        program = Compiler().compile_program("tulis 42")
+        VirtualMachine(output.append).run(program)
+        self.assertEqual(output, [42])
+
+    def test_vm_rejects_unsupported_bytecode_version(self):
+        program = BytecodeProgram(BYTECODE_FORMAT_VERSION + 1, (("HALT",),))
+        with self.assertRaisesRegex(BytecodeRuntimeError, "Versi bytecode"):
+            VirtualMachine().run(program)
+
+    def test_disassembler_includes_version_offsets_and_operands(self):
+        program = Compiler().compile_program('tulis "SOK"')
+        listing = disassemble(program)
+        self.assertIn("SOK bytecode v1", listing)
+        self.assertIn("0000  CONST 'SOK'", listing)
+        self.assertIn("0001  PRINT", listing)
+        self.assertIn("0002  HALT", listing)
 
     def test_bytecode_contains_halt(self):
         self.assertEqual(Compiler().compile('tulis 1')[-1], ("HALT",))

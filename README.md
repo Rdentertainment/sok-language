@@ -59,7 +59,13 @@ Run a program through the experimental bytecode VM with:
 sok bytecode examples/bytecode_vm.sok
 ```
 
-The regular `sok file.sok` command continues to use the reference interpreter. The bytecode command only accepts the documented VM subset.
+Inspect the compiler output without executing the program:
+
+```bash
+sok bytecode --disassemble examples/bytecode_functions.sok
+```
+
+The disassembly displays instruction offsets and the bytecode format version. The VM rejects versioned programs whose format version it does not support. The regular `sok file.sok` command continues to use the reference interpreter. The bytecode command only accepts the documented VM subset.
 
 Format source with `sok format examples/hello.sok`. Start the language server with `sok lsp` (or `sok-lsp`). Start the REPL by running `sok` without a file argument.
 
