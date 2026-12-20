@@ -45,22 +45,31 @@ fungsi scan(sumber) {
 
     salila indeks < jumlah {
         robah karakter = sumber[indeks]
+        robah diolah = salah
 
         mun karakter == " " atawa karakter == "\r" atawa karakter == "\t" {
             indeks = indeks + 1
             kolom = kolom + 1
-        } lain mun karakter == "\n" {
+            diolah = leres
+        }
+
+        mun teu diolah jeung karakter == "\n" {
             tambah_token(hasil, "NEWLINE", "\n", "\n", garis, kolom)
             indeks = indeks + 1
             garis = garis + 1
             kolom = 1
-        } lain mun karakter == "#" {
+            diolah = leres
+        }
+
+        mun teu diolah jeung karakter == "#" {
             salila indeks < jumlah jeung sumber[indeks] != "\n" {
                 indeks = indeks + 1
                 kolom = kolom + 1
             }
-        } lain mun digit(karakter) {
-            robah awal = indeks
+            diolah = leres
+        }
+
+        mun teu diolah jeung digit(karakter) {
             robah garis_mimitian = garis
             robah kolom_mimitian = kolom
             robah leksim = ""
@@ -80,7 +89,10 @@ fungsi scan(sumber) {
                 }
             }
             tambah_token(hasil, "NUMBER", leksim, kana_angka(leksim), garis_mimitian, kolom_mimitian)
-        } lain mun awal_identifier(karakter) {
+            diolah = leres
+        }
+
+        mun teu diolah jeung awal_identifier(karakter) {
             robah garis_mimitian = garis
             robah kolom_mimitian = kolom
             robah leksim = ""
@@ -112,7 +124,10 @@ fungsi scan(sumber) {
             mun jenis == "FALSE" { nilai = salah }
             mun jenis == "NULL" { nilai = kosong }
             tambah_token(hasil, jenis, leksim, nilai, garis_mimitian, kolom_mimitian)
-        } lain mun karakter == "'" atawa karakter == "\"" {
+            diolah = leres
+        }
+
+        mun teu diolah jeung (karakter == "'" atawa karakter == "\"") {
             robah garis_mimitian = garis
             robah kolom_mimitian = kolom
             robah kutip = karakter
@@ -138,13 +153,10 @@ fungsi scan(sumber) {
                             leksim = leksim + kabur
                             indeks = indeks + 1
                             kolom = kolom + 1
-                            mun kabur == "n" {
-                                nilai = nilai + "\n"
-                            } lain mun kabur == "t" {
-                                nilai = nilai + "\t"
-                            } lain mun kabur == "r" {
-                                nilai = nilai + "\r"
-                            } lain {
+                            mun kabur == "n" { nilai = nilai + "\n" }
+                            mun kabur == "t" { nilai = nilai + "\t" }
+                            mun kabur == "r" { nilai = nilai + "\r" }
+                            mun kabur != "n" jeung kabur != "t" jeung kabur != "r" {
                                 nilai = nilai + kabur
                             }
                         } lain {
@@ -163,7 +175,10 @@ fungsi scan(sumber) {
                 balikeun hasil_error(hasil, "string teu ditutup", garis_mimitian, kolom_mimitian)
             }
             tambah_token(hasil, "STRING", leksim, nilai, garis_mimitian, kolom_mimitian)
-        } lain {
+            diolah = leres
+        }
+
+        mun teu diolah {
             robah garis_mimitian = garis
             robah kolom_mimitian = kolom
             robah dua = ""
@@ -201,6 +216,7 @@ fungsi scan(sumber) {
                 indeks = indeks + 1
                 kolom = kolom + 1
             }
+            diolah = leres
         }
     }
 
