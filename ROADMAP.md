@@ -22,7 +22,7 @@
 
 ## 0.3 — Developer experience
 - [x] Initial conservative source formatter (indentation, whitespace, comments and strings preserved)
-- [ ] Language server / editor support
+- [x] Initial Language Server Protocol server (diagnostics, completion, hover)
 - [x] Initial local module system (`paké`, path confinement, caching, cycle detection)
 - [x] Initial standard library: math, text, and type conversion built-ins\n- [x] Standard library documentation
 - [x] Initial language-level conformance test suite
