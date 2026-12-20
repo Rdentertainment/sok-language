@@ -112,7 +112,7 @@ int main(void) {
     assert(sok_environment_get(r, clean_import_env, module_name, &got));
     assert(sok_value_as_number(got, &d) && d == 77);
     assert(!sok_environment_assign(r, clean_import_env, module_name, sok_number(88)));
-    assert(sok_root_pop(r, 7U));
+    assert(sok_root_pop(r, 5U));
     assert(sok_gc_collect(r) == 0U);
     assert(sok_root_pop(r, 6U));
     assert(sok_gc_collect(r) == 12U);
