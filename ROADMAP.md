@@ -24,12 +24,14 @@
 - [ ] Language server / editor support
 - [ ] Package and module system design
 - [ ] Standard library documentation
+- [x] Initial language-level conformance test suite
 
 ## 0.5 — Runtime maturity
 - [ ] Stable AST and runtime interfaces
 - [ ] Performance benchmarks
 - [ ] Security review for file and process APIs
 - [ ] Cross-platform release workflow
+- [ ] Expand conformance coverage for every documented grammar and error rule
 
 ## 1.0 — Stable language
 - [ ] Freeze core syntax and semantics
