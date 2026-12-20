@@ -1,8 +1,9 @@
-"""Command-line entry point for SOK files and the interactive shell."""
+"""Command-line entry point for SOK files, formatting, and the interactive shell."""
 import argparse
 import sys
 from pathlib import Path
 
+from .formatter import format_source
 from .interpreter import Interpreter
 
 
@@ -19,7 +20,7 @@ def _delimiters_open(source):
             if quote:
                 if escaped:
                     escaped = False
-                elif char == "\\":
+                elif char == "\\\\":
                     escaped = True
                 elif char == quote:
                     quote = None
@@ -58,7 +59,7 @@ def run_repl(input_fn=input, output_fn=print, error_fn=None):
         if not buffer and not line.strip():
             continue
         buffer.append(line)
-        source = "\n".join(buffer)
+        source = "\\n".join(buffer)
         if _delimiters_open(source):
             continue
         try:
@@ -69,7 +70,39 @@ def run_repl(input_fn=input, output_fn=print, error_fn=None):
     return 0
 
 
+def _format_command(argv):
+    parser = argparse.ArgumentParser(prog="sok format", description="Rapihkeun kode sumber SOK")
+    parser.add_argument("file", help="Path ka file .sok")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Pariksa format tanpa ngarobah file")
+    mode.add_argument("--stdout", action="store_true", help="Tampilkeun hasil ka terminal tanpa ngarobah file")
+    args = parser.parse_args(argv)
+    path = Path(args.file)
+    try:
+        original = path.read_text(encoding="utf-8")
+        formatted = format_source(original)
+        if args.check:
+            if original != formatted:
+                print(f"{path}: can rapih; jalankeun 'sok format {path}'", file=sys.stderr)
+                return 1
+            print(f"{path}: geus rapih")
+            return 0
+        if args.stdout:
+            sys.stdout.write(formatted)
+            return 0
+        path.write_text(formatted, encoding="utf-8")
+        print(f"{path}: geus dirapihkeun")
+        return 0
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(f"SOK format error: {exc}", file=sys.stderr)
+        return 1
+
+
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "format":
+        return _format_command(argv[1:])
+
     parser = argparse.ArgumentParser(
         prog="sok", description="Run a SOK source file or start the interactive shell"
     )
