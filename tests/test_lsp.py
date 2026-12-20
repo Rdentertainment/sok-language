@@ -86,5 +86,15 @@ class SOKLanguageServerTests(unittest.TestCase):
         self.assertIn(b"Content-Length:", raw)
 
 
+    def test_hover_resolves_word_when_cursor_is_inside_it(self):
+        server = SOKLanguageServer()
+        server.documents["file:///x.sok"] = "tulis 1 mun leres {}"
+        response = server.handle({
+            "jsonrpc": "2.0", "id": 3, "method": "textDocument/hover",
+            "params": {"textDocument": {"uri": "file:///x.sok"},
+                       "position": {"line": 0, "character": 9}},
+        })
+        self.assertIn("kondisi", response[0]["result"]["contents"]["value"])
+
 if __name__ == "__main__":
     unittest.main()
