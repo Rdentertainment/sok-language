@@ -177,6 +177,23 @@ class SOKTests(unittest.TestCase):
         with self.assertRaisesRegex(SOKRuntimeError, "teu bisa dirobah"):
             self.run_sok("panjang = 10")
 
+    def test_sundanese_logical_operators(self):
+        source = "tulis leres jeung leres\\ntulis leres jeung salah\\ntulis salah atawa leres\\ntulis salah atawa salah\\ntulis teu leres\\ntulis teu salah"
+        self.assertEqual(self.run_sok(source), [True, False, True, False, False, True])
+
+    def test_logical_operator_precedence(self):
+        self.assertEqual(self.run_sok("tulis salah atawa leres jeung salah"), [False])
+        self.assertEqual(self.run_sok("tulis (salah atawa leres) jeung leres"), [True])
+
+    def test_logical_operators_short_circuit(self):
+        source = """fungsi gagal() { balikeun 1 / 0 }
+tulis salah jeung gagal()
+tulis leres atawa gagal()"""
+        self.assertEqual(self.run_sok(source), [False, True])
+
+    def test_logical_operators_use_truthiness_and_return_booleans(self):
+        self.assertEqual(self.run_sok('tulis 0 atawa "enya"\\ntulis 1 jeung "enya"'), [True, True])
+
     def test_precedence(self):
         self.assertEqual(self.run_sok("tulis 2 + 3 * 4"), [14])
 
