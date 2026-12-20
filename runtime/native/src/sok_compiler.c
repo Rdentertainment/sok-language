@@ -129,10 +129,9 @@ SokCompileResult sok_compile_native(const SokAstNode*root,SokNativeProgram**out)
  if(!c.failed)emit(&c,SOK_BC_HALT,0U,0U,root);
  while(!c.failed&&c.pending_next<c.pending_count){
   PendingFunction pending=c.pending[c.pending_next++];
-  SokBytecodePrototype *proto=&p->prototypes[pending.prototype_index];
   size_t start=p->instruction_count;
   if(start>UINT32_MAX){fail(&c,SOK_COMPILE_LIMIT,pending.node);break;}
-  proto->start=start;
+  p->prototypes[pending.prototype_index].start=(uint32_t)start;
   emit(&c,SOK_BC_ENTER_SCOPE,0U,0U,pending.node);
   statement(&c,pending.node->children[pending.node->child_count-1U]);
   emit(&c,SOK_BC_EXIT_SCOPE,0U,0U,pending.node);
@@ -141,7 +140,7 @@ SokCompileResult sok_compile_native(const SokAstNode*root,SokNativeProgram**out)
   emit(&c,SOK_BC_CONST,ci,0U,pending.node);
   emit(&c,SOK_BC_RETURN,0U,0U,pending.node);
   if(p->instruction_count>UINT32_MAX){fail(&c,SOK_COMPILE_LIMIT,pending.node);break;}
-  proto->end=p->instruction_count;
+  p->prototypes[pending.prototype_index].end=(uint32_t)p->instruction_count;
  }
  free(c.pending);
  if(c.failed){sok_native_program_destroy(p);return c.result;}
