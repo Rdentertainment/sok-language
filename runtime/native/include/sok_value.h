@@ -7,6 +7,7 @@ extern "C" {
 #endif
 typedef struct SokRuntime SokRuntime;
 typedef struct SokObject SokObject;
+typedef struct SokBytecodeImage SokBytecodeImage;
 typedef enum { SOK_VALUE_NULL=0, SOK_VALUE_BOOL, SOK_VALUE_NUMBER, SOK_VALUE_OBJECT } SokValueType;
 typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST, SOK_OBJECT_DICTIONARY, SOK_OBJECT_ENVIRONMENT, SOK_OBJECT_CLOSURE, SOK_OBJECT_BINDING } SokObjectType;
 typedef struct { SokValueType type; union { bool boolean; double number; SokObject *object; } as; } SokValue;
@@ -45,8 +46,13 @@ SokEnvironmentImportResult sok_environment_import_bindings(
     SokRuntime *runtime, SokValue destination, SokValue source);
 bool sok_environment_parent(SokRuntime *runtime, SokValue environment, SokValue *out);
 bool sok_environment_assign(SokRuntime *runtime, SokValue environment, SokValue name, SokValue value);
-/* Closures retain a lexical environment and an opaque bytecode function ID. */
+/* Closures retain a lexical environment and an opaque bytecode function ID.
+ * Image-backed closures also retain the immutable program image they execute. */
 SokValue sok_closure_new(SokRuntime *runtime, size_t function_id, SokValue environment);
+SokValue sok_closure_new_with_image(SokRuntime *runtime, size_t function_id,
+                                    SokValue environment, SokBytecodeImage *image);
+bool sok_closure_image(SokRuntime *runtime, SokValue closure,
+                       SokBytecodeImage **out);
 bool sok_closure_function_id(SokRuntime *runtime, SokValue closure, size_t *out);
 bool sok_closure_environment(SokRuntime *runtime, SokValue closure, SokValue *out);
 size_t sok_root_depth(const SokRuntime *runtime);
