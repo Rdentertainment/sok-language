@@ -16,7 +16,11 @@ class Token:
     column: int
 
 class LexerError(Exception):
-    pass
+    def __init__(self, message, line, column):
+        self.message = message
+        self.line = line
+        self.column = column
+        super().__init__(f"SOK lexical error at line {line}, column {column}: {message}")
 
 class Lexer:
     def __init__(self, source: str):
@@ -87,7 +91,7 @@ class Lexer:
                     else:
                         chars.append(current)
                 if self._peek() != quote:
-                    raise LexerError(f"Unterminated string at {line}:{col}")
+                    raise LexerError("string teu ditutup", line, col)
                 self._advance()
                 out.append(Token("STRING", "".join(chars), line, col))
                 continue
@@ -101,6 +105,6 @@ class Lexer:
                 self._advance()
                 out.append(Token(ch, ch, line, col))
                 continue
-            raise LexerError(f"Unexpected character {ch!r} at {line}:{col}")
+            raise LexerError(f"karakter teu dikenal {ch!r}", line, col)
         out.append(Token("EOF", None, self.line, self.column))
         return out
