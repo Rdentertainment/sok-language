@@ -15,7 +15,7 @@
 - [x] Initial string and collection built-ins (`panjang`, `konci`, `nilai`, `jinis`)
 - [x] List mutation and basic text built-ins (`asupkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`)
 - [ ] Better diagnostics with line and column spans
-- [ ] Interactive REPL
+- [x] Interactive REPL (persistent session and multiline blocks)
 
 ## 0.3 — Developer experience
 - [ ] Formatter
