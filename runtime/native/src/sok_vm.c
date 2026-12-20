@@ -649,7 +649,8 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
                 goto finished;
             }
             if (instruction->opcode == SOK_BC_LOAD) {
-                if (!sok_environment_get(runtime, environment, name, &value)) {
+                if (!sok_environment_get(runtime, environment, name, &value) &&
+                    !make_builtin(runtime, environment, name, &value)) {
                     result = vm_result(SOK_VM_NAME_ERROR, offset, SOK_BC_VALID);
                     goto finished;
                 }
@@ -984,6 +985,23 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
                 free(arguments);
                 result = vm_result(SOK_VM_TYPE_ERROR, offset, SOK_BC_VALID);
                 goto finished;
+            }
+            if (function_id >= SOK_BUILTIN_FUNCTION_BASE &&
+                function_id < SOK_BUILTIN_FUNCTION_BASE + 64U) {
+                SokValue builtin_result = sok_null();
+                size_t id = function_id - SOK_BUILTIN_FUNCTION_BASE;
+                SokVMExecutionCode builtin_code =
+                    builtin_call(runtime, id, arguments, argument_count, &builtin_result);
+                free(arguments);
+                if (builtin_code != SOK_VM_OK) {
+                    result = vm_result(builtin_code, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                if (!stack_push(&stack, builtin_result)) {
+                    result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                break;
             }
             if (function_id >= program->prototype_count) {
                 free(arguments);
