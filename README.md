@@ -37,9 +37,10 @@ The experimental bytecode compiler and stack-based VM are a separate execution p
 - Arithmetic, comparison, unary, and short-circuit logical expressions.
 - `salila` and `keur` loops over lists and strings.
 - List and dictionary literals, nested indexing, and list/dictionary element assignment.
-- Calls to the language's built-in functions.
+- Calls to built-in and user-defined functions, positional parameters, and `balikeun`.
+- Recursive calls and lexical closures that retain captured bindings.
 
-User-defined functions, `balikeun`, module imports, and function closures are not yet supported by the VM. Unsupported AST constructs fail explicitly rather than silently falling back to the interpreter. The VM is still implemented in Python; this is not yet a native or self-hosted runtime.
+Module imports are not yet supported by the VM. Unsupported AST constructs fail explicitly rather than silently falling back to the interpreter. The VM is still implemented in Python; this is not yet a native or self-hosted runtime.
 
 ## Run
 
