@@ -73,18 +73,19 @@ class SOKTests(unittest.TestCase):
         with self.assertRaisesRegex(SOKRuntimeError, "jero fungsi"):
             self.run_sok("balikeun 3")
 
-    def test_nested_if_scope(self):
+    def test_assignment_updates_outer_mutable_binding(self):
         self.assertEqual(
             self.run_sok(
-                "mun leres { robah lokal = 8 }\n"
-                "tulis lokal"
-            ) if False else self.run_sok(
-                "robah angka = 1\n"
-                "mun leres { angka = 8 }\n"
+                "robah angka = 1\\n"
+                "mun leres { angka = 8 }\\n"
                 "tulis angka"
             ),
             [8],
         )
+
+    def test_if_block_has_local_scope(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "teu kapanggih"):
+            self.run_sok("mun leres { robah lokal = 8 }\\ntulis lokal")
 
     def test_precedence(self):
         self.assertEqual(self.run_sok("tulis 2 + 3 * 4"), [14])
