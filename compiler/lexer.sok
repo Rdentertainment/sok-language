@@ -140,19 +140,14 @@ fungsi scan(sumber) {
                     robah kabur = sumber[indeks]
                     leksim = leksim + kabur
                     indeks = indeks + 1
-                    mun kabur == "\n" {
+                    mun kabur == "n" {
                         nilai = nilai + "\n"
-                        garis = garis + 1
-                        kolom = 1
-                    } lain mun kabur == "\t" {
+                    } lain mun kabur == "t" {
                         nilai = nilai + "\t"
-                        kolom = kolom + 1
-                    } lain mun kabur == "\r" {
+                    } lain mun kabur == "r" {
                         nilai = nilai + "\r"
-                        kolom = kolom + 1
                     } lain {
                         nilai = nilai + kabur
-                        kolom = kolom + 1
                     }
                 } lain {
                     nilai = nilai + ayeuna
