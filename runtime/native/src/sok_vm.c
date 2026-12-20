@@ -798,14 +798,18 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
 
         case SOK_BC_CALL: {
             size_t argument_count = (size_t)instruction->a;
-            SokValue *arguments = argument_count == 0U ? NULL :
-                (SokValue *)malloc(argument_count * sizeof(SokValue));
+            SokValue *arguments;
             SokValue callee, captured_environment;
             size_t function_id;
             const SokBytecodePrototype *prototype;
             SokValue call_environment;
-            if (argument_count > SIZE_MAX / sizeof(SokValue) ||
-                (argument_count != 0U && arguments == NULL)) {
+            if (argument_count > SIZE_MAX / sizeof(SokValue)) {
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            arguments = argument_count == 0U ? NULL :
+                (SokValue *)malloc(argument_count * sizeof(SokValue));
+            if (argument_count != 0U && arguments == NULL) {
                 free(arguments);
                 result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
                 goto finished;
