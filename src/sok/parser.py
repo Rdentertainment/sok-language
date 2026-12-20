@@ -25,7 +25,7 @@ class Parser:
 
     def make_node(self, kind, values=()):
         token = self.tokens[max(0, self.i - 1)]
-        return self.make_node(kind, values, token.line, token.column)
+        return Node(kind, values, token.line, token.column)
 
     def peek(self): return self.tokens[self.i]
     def check(self, *kinds): return self.peek().kind in kinds
