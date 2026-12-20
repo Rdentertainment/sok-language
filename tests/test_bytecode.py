@@ -4,7 +4,6 @@ from sok.bytecode import (
     BytecodeCompileError,
     BytecodeRuntimeError,
     Compiler,
-    VirtualMachine,
     run,
 )
 
@@ -47,9 +46,56 @@ class BytecodeVMTests(unittest.TestCase):
         with self.assertRaises(BytecodeRuntimeError):
             self.execute('tulis teu_aya')
 
+    def test_while_loop(self):
+        self.assertEqual(
+            self.execute('robah i = 1\nsalila i <= 4 { tulis i\ni = i + 1 }'),
+            [1, 2, 3, 4],
+        )
+
+    def test_for_loop_over_list_and_string(self):
+        self.assertEqual(
+            self.execute(
+                'keur item dina [2, 4, 6] { tulis item }\n'
+                'keur hurup dina "SOK" { tulis hurup }'
+            ),
+            [2, 4, 6, "S", "O", "K"],
+        )
+
+    def test_list_dictionary_and_indexing(self):
+        self.assertEqual(
+            self.execute(
+                'robah angka = [3, 5]\nangka[1] = 9\n'
+                'robah data = {"ngaran": "SOK"}\ndata["umur"] = 1\n'
+                'tulis angka[1]\ntulis data["ngaran"]\ntulis panjang(data)'
+            ),
+            [9, "SOK", 2],
+        )
+
+    def test_nested_collection_and_builtin_calls(self):
+        self.assertEqual(
+            self.execute(
+                'tetep data = {"angka": [2, 7]}\n'
+                'tulis data["angka"][1]\ntulis pangluhurna(data["angka"])'
+            ),
+            [7, 7],
+        )
+
+    def test_collection_mutability_through_tetep_binding(self):
+        self.assertEqual(
+            self.execute('tetep data = [1]\nasupkeun(data, 2)\ntulis data[1]'),
+            [2],
+        )
+
+    def test_empty_iteration(self):
+        self.assertEqual(self.execute('keur item dina [] { tulis item }'), [])
+
+    def test_non_iterable_fails(self):
+        with self.assertRaises(BytecodeRuntimeError):
+            self.execute('keur item dina 12 { tulis item }')
+
     def test_unsupported_construct_is_explicit(self):
         with self.assertRaises(BytecodeCompileError):
-            Compiler().compile('salila leres { tulis 1 }')
+            Compiler().compile('fungsi tambah(a, b) { balikeun a + b }')
 
     def test_bytecode_contains_halt(self):
         self.assertEqual(Compiler().compile('tulis 1')[-1], ("HALT",))

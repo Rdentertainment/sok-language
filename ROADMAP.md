@@ -2,17 +2,15 @@
 
 ## 0.1 — Interpreter foundation
 - [x] Public repository and initial language documentation
-- [x] Lexer and token model
-- [x] Parser and expression evaluation
+- [x] Lexer, parser, AST, and reference interpreter
 - [x] Variables, output, conditions, functions and return
-- [x] Expand automated tests and edge-case coverage
+- [x] Automated language and runtime tests
 - [ ] Publish first tagged release
 
 ## 0.2 — Language usability
-- [x] `salila` while loops
-- [x] `keur` iteration loops
-- [x] Lists and dictionaries
-- [x] Initial string and collection built-ins
+- [x] `salila` and `keur` loops
+- [x] Lists, dictionaries, indexing and mutation
+- [x] Collection, text, math, and conversion built-ins
 - [x] Source diagnostics and interactive REPL
 - [x] Sundanese logical operators with precedence and short-circuit evaluation
 
@@ -23,13 +21,15 @@
 - [x] Standard library and language-level conformance tests
 
 ## 0.4 — Bytecode VM prototype
-- [x] Define an initial stack-based instruction format
-- [x] Compile literals, variables, assignments, output, unary/binary expressions
-- [x] Compile short-circuit logical expressions
-- [x] Compile conditional branches and scoped branch execution
-- [x] Add an experimental `sok bytecode` command
-- [ ] Expand VM coverage to functions, loops, collections, and built-ins
-- [ ] Add bytecode format/versioning and disassembly tools
+- [x] Stack-based bytecode instruction format and compiler
+- [x] Variables, assignment, output, expressions and conditional branches
+- [x] Short-circuit logical expressions
+- [x] `salila` and `keur` loops
+- [x] List/dictionary literals, nested indexing and indexed assignment
+- [x] Built-in function calls
+- [ ] User-defined functions, return and closures
+- [ ] Module imports and VM-native diagnostics
+- [ ] Bytecode format/versioning and disassembly tools
 
 ## 0.5 — Native runtime
 - [ ] Specify stable value representation and memory ownership

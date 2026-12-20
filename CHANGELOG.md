@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- Add an experimental stack-based bytecode compiler and Python-hosted virtual machine for a documented subset of SOK.
-- Add `sok bytecode file.sok` to compile and execute programs supported by the VM prototype.
-- Add tests and an example for bytecode execution, short-circuit logic, variable mutability, and conditional branches.
+- Expand the experimental bytecode VM with `salila` and `keur` loops, list/dictionary literals, nested indexing, indexed assignment, and built-in function calls.
+- Add automated tests for VM loops, collections, mutability, and built-ins.
+- Add an experimental stack-based bytecode compiler and Python-hosted virtual machine.
+- Add `sok bytecode file.sok` for the currently supported VM subset.
 - Add initial stdio Language Server Protocol server with live diagnostics, keyword and built-in completion, and hover documentation.
 - Add standard library functions for mathematics, text processing, and type conversion.
 - Add local `.sok` module imports using `paké`, with caching, collision and cycle detection, and path confinement.

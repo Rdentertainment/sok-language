@@ -1,10 +1,10 @@
 """Experimental SOK bytecode compiler and stack-based virtual machine.
 
-This is a bootstrap prototype: the VM is currently implemented in Python.
-It deliberately supports a documented subset while native runtime work is pending.
+The VM remains Python-hosted. This module defines an intentionally explicit
+bytecode subset as a stepping stone toward a native runtime.
 """
 from dataclasses import dataclass
-from .parser import Node, parse
+from .parser import parse
 
 
 class BytecodeCompileError(Exception):
@@ -47,8 +47,16 @@ class Frame:
         binding.value = value
 
 
+_BUILTINS = {
+    "panjang", "konci", "nilai", "jinis", "asupkeun", "cabut",
+    "gedekeun", "leutikkeun", "potong", "mutlak", "buleudkeun",
+    "handap", "luhur", "pangluhurna", "panghandapna", "rapihkeun",
+    "ganti", "aya", "kana_teks", "kana_angka",
+}
+
+
 class Compiler:
-    """Compile the currently supported AST subset into stack instructions."""
+    """Compile the supported SOK AST subset into stack instructions."""
 
     def __init__(self):
         self.code = []
@@ -63,8 +71,7 @@ class Compiler:
 
     def compile(self, source):
         self.code = []
-        tree = parse(source)
-        self.statement(tree)
+        self.statement(parse(source))
         self.emit("HALT")
         return list(self.code)
 
@@ -86,6 +93,12 @@ class Compiler:
         elif kind == "assign":
             self.expression(values[1])
             self.emit("STORE", values[0])
+        elif kind == "index_assign":
+            target, index, value = values
+            self.expression(target)
+            self.expression(index)
+            self.expression(value)
+            self.emit("STORE_INDEX")
         elif kind == "if":
             condition, yes, no = values
             self.expression(condition)
@@ -102,6 +115,26 @@ class Compiler:
                 self.patch(end_jump, len(self.code))
             else:
                 self.patch(false_jump, len(self.code))
+        elif kind == "while":
+            condition, body = values
+            start = len(self.code)
+            self.expression(condition)
+            done = self.emit("JUMP_IF_FALSE", None)
+            self.emit("ENTER_SCOPE")
+            self.statement(body)
+            self.emit("EXIT_SCOPE")
+            self.emit("JUMP", start)
+            self.patch(done, len(self.code))
+        elif kind == "for":
+            name, iterable, body = values
+            self.expression(iterable)
+            self.emit("ITER_START")
+            start = len(self.code)
+            next_item = self.emit("ITER_NEXT", name, None)
+            self.statement(body)
+            self.emit("EXIT_SCOPE")
+            self.emit("JUMP", start)
+            self.patch(next_item, len(self.code))
         else:
             raise BytecodeCompileError(
                 f"VM prototype can compile statement '{kind}' yeti can"
@@ -123,7 +156,10 @@ class Compiler:
                 self.expression(left)
                 self.emit("TO_BOOL")
                 self.emit("DUP")
-                jump = self.emit("JUMP_IF_FALSE" if operator == "jeung" else "JUMP_IF_TRUE", None)
+                jump = self.emit(
+                    "JUMP_IF_FALSE" if operator == "jeung" else "JUMP_IF_TRUE",
+                    None,
+                )
                 self.emit("POP")
                 self.expression(right)
                 self.emit("TO_BOOL")
@@ -132,6 +168,28 @@ class Compiler:
                 self.expression(left)
                 self.expression(right)
                 self.emit("BINARY", operator)
+        elif kind == "list":
+            for item in values[0]:
+                self.expression(item)
+            self.emit("BUILD_LIST", len(values[0]))
+        elif kind == "dict":
+            for key, value in values[0]:
+                self.expression(key)
+                self.expression(value)
+            self.emit("BUILD_DICT", len(values[0]))
+        elif kind == "index":
+            self.expression(values[0])
+            self.expression(values[1])
+            self.emit("GET_INDEX")
+        elif kind == "call":
+            callee, args = values
+            if callee.kind != "variable" or callee.values[0] not in _BUILTINS:
+                raise BytecodeCompileError(
+                    "VM prototype ayeuna ngan ngarojong panggero fungsi bawaan"
+                )
+            for argument in args:
+                self.expression(argument)
+            self.emit("CALL_BUILTIN", callee.values[0], len(args))
         else:
             raise BytecodeCompileError(
                 f"VM prototype can compile expression '{kind}' yeti can"
@@ -139,14 +197,18 @@ class Compiler:
 
 
 class VirtualMachine:
-    """Small stack VM for the experimental SOK bytecode format."""
+    """Stack VM for the experimental SOK bytecode format."""
 
     def __init__(self, output=print):
         self.output = output
 
     def run(self, code):
+        from .interpreter import BuiltinFunction, Interpreter
+
         stack = []
         frame = Frame.create()
+        iterators = []
+        builtin_runtime = Interpreter(output=self.output)
         ip = 0
         while ip < len(code):
             instruction = code[ip]
@@ -158,7 +220,14 @@ class VirtualMachine:
                 if op == "CONST":
                     stack.append(args[0])
                 elif op == "LOAD":
-                    stack.append(frame.find(args[0]).value)
+                    name = args[0]
+                    try:
+                        stack.append(frame.find(name).value)
+                    except BytecodeRuntimeError:
+                        if name in _BUILTINS:
+                            stack.append(BuiltinFunction(name))
+                        else:
+                            raise
                 elif op == "DEFINE":
                     frame.define(args[0], stack.pop(), args[1])
                 elif op == "STORE":
@@ -170,6 +239,8 @@ class VirtualMachine:
                 elif op == "ENTER_SCOPE":
                     frame.scopes.append({})
                 elif op == "EXIT_SCOPE":
+                    if len(frame.scopes) == 1:
+                        raise BytecodeRuntimeError("Teu bisa kaluar tina scope global")
                     frame.scopes.pop()
                 elif op == "DUP":
                     stack.append(stack[-1])
@@ -201,12 +272,73 @@ class VirtualMachine:
                     if args[0] not in operations:
                         raise BytecodeRuntimeError(f"operator teu dipikawanoh: {args[0]}")
                     stack.append(operations[args[0]]())
+                elif op == "BUILD_LIST":
+                    count = args[0]
+                    items = stack[-count:] if count else []
+                    if count:
+                        del stack[-count:]
+                    stack.append(list(items))
+                elif op == "BUILD_DICT":
+                    count = args[0]
+                    pairs = []
+                    for _ in range(count):
+                        value = stack.pop()
+                        key = stack.pop()
+                        pairs.append((key, value))
+                    result = {}
+                    for key, value in reversed(pairs):
+                        result[key] = value
+                    stack.append(result)
+                elif op == "GET_INDEX":
+                    index, target = stack.pop(), stack.pop()
+                    if not isinstance(target, (list, str, dict)):
+                        raise BytecodeRuntimeError(
+                            "Indeks ngan bisa dipake kana list, teks, atawa kamus"
+                        )
+                    stack.append(target[index])
+                elif op == "STORE_INDEX":
+                    value, index, target = stack.pop(), stack.pop(), stack.pop()
+                    if not isinstance(target, (list, dict)):
+                        raise BytecodeRuntimeError(
+                            "Nu bisa dirobah ku indeks ngan list atawa kamus"
+                        )
+                    target[index] = value
+                elif op == "ITER_START":
+                    iterable = stack.pop()
+                    if not isinstance(iterable, (list, str)):
+                        raise BytecodeRuntimeError(
+                            "Nu bisa dipake keur iterasi ngan list atawa teks"
+                        )
+                    iterators.append(iter(iterable))
+                elif op == "ITER_NEXT":
+                    name, end = args
+                    try:
+                        item = next(iterators[-1])
+                    except StopIteration:
+                        iterators.pop()
+                        ip = end
+                    else:
+                        frame.scopes.append({})
+                        frame.define(name, item, False)
+                elif op == "CALL_BUILTIN":
+                    name, count = args
+                    call_args = stack[-count:] if count else []
+                    if count:
+                        del stack[-count:]
+                    stack.append(
+                        builtin_runtime.call_builtin(BuiltinFunction(name), call_args)
+                    )
                 else:
                     raise BytecodeRuntimeError(f"opcode teu dipikawanoh: {op}")
             except BytecodeRuntimeError:
                 raise
-            except (ArithmeticError, TypeError, IndexError, KeyError) as exc:
-                raise BytecodeRuntimeError(str(exc)) from exc
+            except Exception as exc:
+                from .interpreter import SOKRuntimeError
+                if isinstance(exc, SOKRuntimeError):
+                    raise BytecodeRuntimeError(str(exc)) from exc
+                if isinstance(exc, (ArithmeticError, TypeError, IndexError, KeyError)):
+                    raise BytecodeRuntimeError(str(exc)) from exc
+                raise
         return None
 
 
