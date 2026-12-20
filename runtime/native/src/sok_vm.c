@@ -136,11 +136,12 @@ static bool string_codepoint_at(SokValue string_value, size_t index,
 
 static SokVMExecutionCode build_list(SokRuntime *runtime, SokVMStack *stack,
                                      size_t count, SokValue *out) {
-    SokValue *items = count == 0U ? NULL :
-        (SokValue *)malloc(count * sizeof(SokValue));
+    SokValue *items;
     SokValue list;
     if (count > SIZE_MAX / sizeof(SokValue))
         return SOK_VM_OUT_OF_MEMORY;
+    items = count == 0U ? NULL :
+        (SokValue *)malloc(count * sizeof(SokValue));
     if (count != 0U && items == NULL) return SOK_VM_OUT_OF_MEMORY;
     for (size_t i = count; i > 0U; i--) {
         if (!stack_pop(stack, &items[i - 1U])) {
