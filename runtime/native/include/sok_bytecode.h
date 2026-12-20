@@ -73,6 +73,8 @@ typedef struct {
 typedef struct {
     uint32_t line;
     uint32_t column;
+    const char *source_line;
+    size_t source_line_length;
 } SokBytecodeSourceLocation;
 
 typedef struct {
