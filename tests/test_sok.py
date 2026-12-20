@@ -237,7 +237,7 @@ class SOKTests(unittest.TestCase):
 class SOKDiagnosticTests(unittest.TestCase):
     def test_lexer_unknown_character_reports_exact_location(self):
         with self.assertRaises(LexerError) as caught:
-            Lexer('tulis 1\\n  @').scan()
+            Lexer('tulis 1\n  @').scan()
         self.assertEqual((caught.exception.line, caught.exception.column), (2, 3))
         self.assertIn("line 2, column 3", str(caught.exception))
 
@@ -249,13 +249,13 @@ class SOKDiagnosticTests(unittest.TestCase):
 
     def test_parser_unexpected_token_reports_exact_location(self):
         with self.assertRaises(ParseError) as caught:
-            Interpreter().run('tulis 1\\n  tulis )')
+            Interpreter().run('tulis 1\n  tulis )')
         self.assertEqual((caught.exception.line, caught.exception.column), (2, 9))
         self.assertIn("line 2, column 9", str(caught.exception))
 
     def test_parser_missing_block_close_reports_eof_location(self):
         with self.assertRaises(ParseError) as caught:
-            Interpreter().run('mun leres {\\n  tulis 1')
+            Interpreter().run('mun leres {\n  tulis 1')
         self.assertEqual((caught.exception.line, caught.exception.column), (2, 10))
         self.assertIn("line 2, column 10", str(caught.exception))
 
