@@ -87,6 +87,134 @@ static bool name_constant(SokRuntime *runtime, const SokBytecodeProgram *program
     return constant_to_value(runtime, &program->constants[index], out);
 }
 
+static bool string_compare(SokValue left, SokValue right, int *comparison) {
+    const char *left_bytes = NULL, *right_bytes = NULL;
+    size_t left_length = 0U, right_length = 0U;
+    size_t common;
+    int order;
+    if (comparison == NULL ||
+        !sok_value_as_string(left, &left_bytes, &left_length) ||
+        !sok_value_as_string(right, &right_bytes, &right_length))
+        return false;
+    common = left_length < right_length ? left_length : right_length;
+    order = common == 0U ? 0 : memcmp(left_bytes, right_bytes, common);
+    if (order == 0) {
+        if (left_length < right_length) order = -1;
+        else if (left_length > right_length) order = 1;
+    }
+    *comparison = order < 0 ? -1 : (order > 0 ? 1 : 0);
+    return true;
+}
+
+static SokVMExecutionCode binary_operation(SokRuntime *runtime,
+                                           const SokBytecodeProgram *program,
+                                           uint32_t operator_index,
+                                           SokValue left, SokValue right,
+                                           SokValue *out) {
+    const SokBytecodeConstant *constant;
+    const char *op;
+    size_t op_length;
+    double a, b;
+    int comparison;
+    if (out == NULL || operator_index >= program->constant_count)
+        return SOK_VM_INVALID_BYTECODE;
+    constant = &program->constants[operator_index];
+    if (constant->type != SOK_BC_STRING) return SOK_VM_INVALID_BYTECODE;
+    op = constant->as.string.bytes;
+    op_length = constant->as.string.length;
+
+    if (op_length == 1U && op[0] == '+' &&
+        sok_object_type(left) == SOK_OBJECT_STRING &&
+        sok_object_type(right) == SOK_OBJECT_STRING) {
+        const char *left_bytes = NULL, *right_bytes = NULL;
+        size_t left_length = 0U, right_length = 0U;
+        char *joined;
+        if (!sok_value_as_string(left, &left_bytes, &left_length) ||
+            !sok_value_as_string(right, &right_bytes, &right_length))
+            return SOK_VM_TYPE_ERROR;
+        if (right_length > SIZE_MAX - left_length)
+            return SOK_VM_OUT_OF_MEMORY;
+        joined = (char *)malloc(left_length + right_length);
+        if (joined == NULL && left_length + right_length != 0U)
+            return SOK_VM_OUT_OF_MEMORY;
+        if (left_length != 0U) memcpy(joined, left_bytes, left_length);
+        if (right_length != 0U)
+            memcpy(joined + left_length, right_bytes, right_length);
+        *out = sok_string(runtime, joined, left_length + right_length);
+        free(joined);
+        return sok_value_type(*out) == SOK_VALUE_OBJECT
+            ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    }
+
+    if (op_length == 2U && (memcmp(op, "==", 2U) == 0 ||
+                            memcmp(op, "!=", 2U) == 0)) {
+        bool equal = false;
+        if (left.type != right.type) {
+            equal = false;
+        } else if (left.type == SOK_VALUE_NULL) {
+            equal = true;
+        } else if (left.type == SOK_VALUE_BOOL) {
+            equal = left.as.boolean == right.as.boolean;
+        } else if (left.type == SOK_VALUE_NUMBER) {
+            equal = left.as.number == right.as.number;
+        } else if (left.type == SOK_VALUE_OBJECT) {
+            if (sok_object_type(left) == SOK_OBJECT_STRING &&
+                sok_object_type(right) == SOK_OBJECT_STRING) {
+                if (!string_compare(left, right, &comparison))
+                    return SOK_VM_TYPE_ERROR;
+                equal = comparison == 0;
+            } else {
+                equal = left.as.object == right.as.object;
+            }
+        }
+        *out = sok_bool(memcmp(op, "==", 2U) == 0 ? equal : !equal);
+        return SOK_VM_OK;
+    }
+
+    if (op_length == 1U && op[0] == '+' &&
+        sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+        *out = sok_number(a + b); return SOK_VM_OK;
+    }
+    if (op_length == 1U && op[0] == '-' &&
+        sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+        *out = sok_number(a - b); return SOK_VM_OK;
+    }
+    if (op_length == 1U && op[0] == '*' &&
+        sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+        *out = sok_number(a * b); return SOK_VM_OK;
+    }
+    if (op_length == 1U && op[0] == '/' &&
+        sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+        if (b == 0.0) return SOK_VM_ARITHMETIC_ERROR;
+        *out = sok_number(a / b); return SOK_VM_OK;
+    }
+    if (op_length == 1U && op[0] == '%' &&
+        sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+        double remainder;
+        if (b == 0.0) return SOK_VM_ARITHMETIC_ERROR;
+        remainder = fmod(a, b);
+        if (remainder != 0.0 && ((remainder < 0.0) != (b < 0.0)))
+            remainder += b;
+        *out = sok_number(remainder); return SOK_VM_OK;
+    }
+
+    if ((op_length == 1U && (op[0] == '<' || op[0] == '>')) ||
+        (op_length == 2U && (memcmp(op, "<=", 2U) == 0 ||
+                             memcmp(op, ">=", 2U) == 0))) {
+        if (sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+            comparison = a < b ? -1 : (a > b ? 1 : 0);
+        } else if (!string_compare(left, right, &comparison)) {
+            return SOK_VM_TYPE_ERROR;
+        }
+        if (op[0] == '<')
+            *out = sok_bool(op_length == 1U ? comparison < 0 : comparison <= 0);
+        else
+            *out = sok_bool(op_length == 1U ? comparison > 0 : comparison >= 0);
+        return SOK_VM_OK;
+    }
+    return SOK_VM_TYPE_ERROR;
+}
+
 SokVMResult sok_vm_execute(SokRuntime *runtime,
                            const SokBytecodeProgram *program,
                            SokVMOutputFn output,
@@ -264,6 +392,25 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
                 goto finished;
             }
             if (!stack_push(&stack, sok_number(-number))) {
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            break;
+        }
+        case SOK_BC_BINARY: {
+            SokValue right, left;
+            SokVMExecutionCode binary_code;
+            if (!stack_pop(&stack, &right) || !stack_pop(&stack, &left)) {
+                result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            binary_code = binary_operation(runtime, program, instruction->a,
+                                           left, right, &value);
+            if (binary_code != SOK_VM_OK) {
+                result = vm_result(binary_code, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (!stack_push(&stack, value)) {
                 result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
                 goto finished;
             }
