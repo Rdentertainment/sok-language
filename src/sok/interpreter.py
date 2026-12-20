@@ -10,6 +10,7 @@ class SOKRuntimeError(Exception):
         self.message = message
         self.line = line
         self.column = column
+        self.source_line = None
         super().__init__(message)
 
     def __str__(self):
@@ -142,6 +143,7 @@ class Interpreter:
             return "teu dipikawanoh"
 
     def run(self, source):
+        self.source_lines = source.splitlines()
         tree = parse(source)
         try:
             self.execute(tree, self.global_env)
@@ -156,6 +158,8 @@ class Interpreter:
         except SOKRuntimeError as exc:
             if exc.line is None:
                 exc.line, exc.column = node.line, node.column
+                if node.line is not None and node.line <= len(self.source_lines):
+                    exc.source_line = self.source_lines[node.line - 1]
             raise
 
     def _execute(self, node, env):
