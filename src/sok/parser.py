@@ -3,7 +3,13 @@ from dataclasses import dataclass
 from .lexer import Lexer, Token
 
 class ParseError(Exception):
-    pass
+    def __init__(self, message, token=None):
+        self.message = message
+        self.line = token.line if token is not None else None
+        self.column = token.column if token is not None else None
+        if token is not None:
+            message = f"SOK syntax error at line {token.line}, column {token.column}: {message}"
+        super().__init__(message)
 
 @dataclass
 class Node:
@@ -25,7 +31,7 @@ class Parser:
     def expect(self, kind, message=None):
         if self.check(kind): return self.take()
         t = self.peek()
-        raise ParseError(message or f"Expected {kind} at {t.line}:{t.column}, got {t.kind}")
+        raise ParseError(message or f"Expected {kind}, got {t.kind}", t)
     def separators(self):
         while self.match("NEWLINE"): pass
 
@@ -76,7 +82,7 @@ class Parser:
                 target = self.expression()
                 if self.match("="):
                     if target.kind != "index":
-                        raise ParseError("Invalid assignment target")
+                        raise ParseError("target assignment teu valid", self.tokens[saved])
                     return Node("index_assign", (target.values[0], target.values[1], self.expression()))
                 self.i = saved
         return Node("expression", (self.expression(),))
@@ -172,7 +178,7 @@ class Parser:
             return Node("dict", (pairs,))
         if t.kind == "(":
             node = self.expression(); self.expect(")"); return node
-        raise ParseError(f"Expected expression at {t.line}:{t.column}, got {t.kind}")
+        raise ParseError(f"Expected expression, got {t.kind}", t)
 
 def parse(source):
     return Parser(Lexer(source).scan()).parse()
