@@ -27,7 +27,10 @@ typedef enum {
     SOK_VM_SCOPE_ERROR,
     SOK_VM_ARITHMETIC_ERROR,
     SOK_VM_INDEX_ERROR,
-    SOK_VM_KEY_ERROR
+    SOK_VM_KEY_ERROR,
+    SOK_VM_ARITY_ERROR,
+    SOK_VM_RETURN_ERROR,
+    SOK_VM_CALL_DEPTH
 } SokVMExecutionCode;
 
 typedef struct {
