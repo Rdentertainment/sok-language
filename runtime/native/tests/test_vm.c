@@ -63,6 +63,42 @@ int main(void) {
     assert(sok_value_as_number(output.values[5], &number) && number == 7.0);
     assert(sok_value_as_number(output.values[6], &number) && number == 9.0);
 
+    /* Separate VM executions can share one caller-owned lexical environment. */
+    SokValue shared_environment = sok_environment_new(runtime, sok_null());
+    assert(sok_value_type(shared_environment) == SOK_VALUE_OBJECT);
+    assert(sok_root_push(runtime, shared_environment));
+    const SokBytecodeConstant shared_constants[] = {
+        { .type = SOK_BC_NUMBER, .as.number = 31.0 },
+        { .type = SOK_BC_STRING, .as.string = { "shared", 6U } }
+    };
+    const SokBytecodeInstruction define_shared_code[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_DEFINE, 1U, 1U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation define_shared_locations[3] = {{0}};
+    const SokBytecodeProgram define_shared_program = {
+        SOK_BYTECODE_FORMAT_VERSION, shared_constants, 2U,
+        define_shared_code, 3U, NULL, 0U, define_shared_locations, 3U
+    };
+    result = sok_vm_execute_in_environment(runtime, &define_shared_program,
+                                           shared_environment, NULL, NULL);
+    assert(result.code == SOK_VM_OK);
+    const SokBytecodeInstruction read_shared_code[] = {
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation read_shared_locations[3] = {{0}};
+    const SokBytecodeProgram read_shared_program = {
+        SOK_BYTECODE_FORMAT_VERSION, shared_constants, 2U,
+        read_shared_code, 3U, NULL, 0U, read_shared_locations, 3U
+    };
+    OutputBuffer shared_output = {{{0}}, 0U};
+    result = sok_vm_execute_in_environment(runtime, &read_shared_program,
+                                           shared_environment, capture, &shared_output);
+    assert(result.code == SOK_VM_OK && shared_output.count == 1U);
+    assert(sok_value_as_number(shared_output.values[0], &number) && number == 31.0);
+    assert(sok_root_pop(runtime, 1U));
+
     assert(sok_root_depth(runtime) == 0U);
     assert(sok_runtime_object_count(runtime) > 0U);
     (void)sok_gc_collect(runtime);
