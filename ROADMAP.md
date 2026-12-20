@@ -21,7 +21,7 @@
 - [x] Sundanese logical operators with precedence and short-circuit evaluation
 
 ## 0.3 — Developer experience
-- [ ] Formatter
+- [x] Initial conservative source formatter (indentation, whitespace, comments and strings preserved)
 - [ ] Language server / editor support
 - [x] Initial local module system (`paké`, path confinement, caching, cycle detection)
 - [x] Initial standard library: math, text, and type conversion built-ins\n- [x] Standard library documentation
