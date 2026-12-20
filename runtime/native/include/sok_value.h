@@ -8,7 +8,7 @@ extern "C" {
 typedef struct SokRuntime SokRuntime;
 typedef struct SokObject SokObject;
 typedef enum { SOK_VALUE_NULL=0, SOK_VALUE_BOOL, SOK_VALUE_NUMBER, SOK_VALUE_OBJECT } SokValueType;
-typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST } SokObjectType;
+typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST, SOK_OBJECT_DICTIONARY } SokObjectType;
 typedef struct { SokValueType type; union { bool boolean; double number; SokObject *object; } as; } SokValue;
 SokRuntime *sok_runtime_new(void);
 void sok_runtime_destroy(SokRuntime *runtime);
@@ -16,11 +16,15 @@ SokValue sok_null(void);
 SokValue sok_bool(bool value);
 SokValue sok_number(double value);
 SokValue sok_string(SokRuntime *runtime, const char *bytes, size_t length);
-/* Ordered mutable list; values may include other managed objects. */
 SokValue sok_list_new(SokRuntime *runtime);
 bool sok_list_append(SokRuntime *runtime, SokValue list, SokValue value);
 bool sok_list_get(SokRuntime *runtime, SokValue list, size_t index, SokValue *out);
 size_t sok_list_length(SokRuntime *runtime, SokValue list);
+/* Initial native dictionaries accept string keys only. Keys and values are GC-traced. */
+SokValue sok_dictionary_new(SokRuntime *runtime);
+bool sok_dictionary_set(SokRuntime *runtime, SokValue dictionary, SokValue key, SokValue value);
+bool sok_dictionary_get(SokRuntime *runtime, SokValue dictionary, SokValue key, SokValue *out);
+size_t sok_dictionary_length(SokRuntime *runtime, SokValue dictionary);
 bool sok_root_push(SokRuntime *runtime, SokValue value);
 bool sok_root_pop(SokRuntime *runtime, size_t count);
 size_t sok_gc_collect(SokRuntime *runtime);
