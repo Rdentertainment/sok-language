@@ -5,10 +5,6 @@
 - Add standard library functions for mathematics, text processing, and type conversion.
 - Add local `.sok` module imports using `paké`. Modules resolve relative to the entry-point directory, export top-level bindings, cache after first execution, reject name collisions and circular imports, and cannot escape the project directory through path traversal or symlinks.
 
-# Changelog
-
-## Unreleased
-
 - Add logical operators `jeung` (AND), `atawa` (OR), and `teu` (NOT), including precedence and short-circuit evaluation.
 
 - Show the relevant source line and caret indicator with runtime errors.
