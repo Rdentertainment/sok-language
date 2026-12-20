@@ -268,10 +268,10 @@ class SOKDiagnosticTests(unittest.TestCase):
     def test_runtime_division_by_zero_reports_operator_location(self):
         with self.assertRaises(SOKRuntimeError) as caught:
             Interpreter().run("tulis 10 / 0")
-        self.assertEqual((caught.exception.line, caught.exception.column), (1, 12))
+        self.assertEqual((caught.exception.line, caught.exception.column), (1, 10))
         self.assertIn("division by zero", str(caught.exception))
         self.assertIn("tulis 10 / 0", str(caught.exception))
-        self.assertIn("           ^", str(caught.exception))
+        self.assertIn("         ^", str(caught.exception))
 
 
 class SOKREPLTests(unittest.TestCase):
@@ -311,6 +311,14 @@ class SOKREPLTests(unittest.TestCase):
         self.assertIn("tulis teu_aya", errors[0])
         self.assertIn("^", errors[0])
         self.assertIn("masih jalan", output)
+
+    def test_repl_function_error_uses_definition_source_excerpt(self):
+        _, errors = self.run_session([
+            "fungsi gagal() {", "  tulis teu_aya", "}", "gagal()", "exit"
+        ])
+        self.assertIn("line 2, column 9", errors[0])
+        self.assertIn("  tulis teu_aya", errors[0])
+        self.assertIn("        ^", errors[0])
 
     def test_repl_eof_with_incomplete_input_reports_error(self):
         _, errors = self.run_session(["mun leres {"])
