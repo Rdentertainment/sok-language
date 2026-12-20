@@ -183,6 +183,63 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+
+    const SokBytecodeConstant collection_constants[] = {
+        { .type = SOK_BC_NUMBER, .as.number = 10.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 20.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 1.0 },
+        { .type = SOK_BC_NUMBER, .as.number = -1.0 },
+        { .type = SOK_BC_STRING, .as.string = { "nama", 4U } },
+        { .type = SOK_BC_STRING, .as.string = { "SOK", 3U } },
+        { .type = SOK_BC_STRING, .as.string = { "nilai", 5U } },
+        { .type = SOK_BC_NUMBER, .as.number = 99.0 },
+        { .type = SOK_BC_STRING, .as.string = { "é", 2U } }
+    };
+    const SokBytecodeInstruction collection_code[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_BUILD_LIST, 2U, 0U },
+        { SOK_BC_DUP, 0U, 0U }, { SOK_BC_CONST, 2U, 0U },
+        { SOK_BC_GET_INDEX, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 3U, 0U }, { SOK_BC_GET_INDEX, 0U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 2U, 0U }, { SOK_BC_CONST, 7U, 0U },
+        { SOK_BC_STORE_INDEX, 0U, 0U },
+        { SOK_BC_CONST, 3U, 0U }, { SOK_BC_GET_INDEX, 0U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_CONST, 4U, 0U }, { SOK_BC_CONST, 5U, 0U },
+        { SOK_BC_BUILD_DICT, 1U, 0U },
+        { SOK_BC_DUP, 0U, 0U }, { SOK_BC_CONST, 4U, 0U },
+        { SOK_BC_GET_INDEX, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 6U, 0U }, { SOK_BC_CONST, 7U, 0U },
+        { SOK_BC_STORE_INDEX, 0U, 0U },
+        { SOK_BC_CONST, 6U, 0U }, { SOK_BC_GET_INDEX, 0U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_CONST, 8U, 0U }, { SOK_BC_CONST, 2U, 0U },
+        { SOK_BC_GET_INDEX, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation collection_locations[37] = {{0}};
+    const SokBytecodeProgram collection_program = {
+        SOK_BYTECODE_FORMAT_VERSION, collection_constants, 9U,
+        collection_code, 37U, NULL, 0U, collection_locations, 37U
+    };
+    OutputBuffer collection_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, &collection_program, capture, &collection_output);
+    assert(result.code == SOK_VM_OK && collection_output.count == 6U);
+    assert(sok_value_as_number(collection_output.values[0], &number) && number == 20.0);
+    assert(sok_value_as_number(collection_output.values[1], &number) && number == 20.0);
+    assert(sok_value_as_number(collection_output.values[2], &number) && number == 99.0);
+    assert(sok_value_as_string(collection_output.values[3], &bytes, &length));
+    assert(length == 3U && memcmp(bytes, "SOK", 3U) == 0);
+    assert(sok_value_as_number(collection_output.values[4], &number) && number == 99.0);
+    assert(sok_value_as_string(collection_output.values[5], &bytes, &length));
+    assert(length == 2U && memcmp(bytes, "é", 2U) == 0);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }
