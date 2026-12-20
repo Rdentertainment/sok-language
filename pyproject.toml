@@ -13,6 +13,7 @@ authors = [{ name = "Rdentertainment" }]
 
 [project.scripts]
 sok = "sok.__main__:main"
+sok-lsp = "sok.lsp:serve"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
