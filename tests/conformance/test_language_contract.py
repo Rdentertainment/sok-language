@@ -196,7 +196,7 @@ tulis jumlah"""
     def test_module_name_collision_is_rejected(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "data.sok").write_text("tetep nilai = 99", encoding="utf-8")
+            (root / "data.sok").write_text("tetep angka = 99", encoding="utf-8")
             main = root / "main.sok"
             source = """tetep nilai = 1
 paké data"""
