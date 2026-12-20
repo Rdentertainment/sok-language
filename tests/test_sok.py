@@ -123,6 +123,10 @@ class SOKTests(unittest.TestCase):
     def test_empty_dictionary(self):
         self.assertEqual(self.run_sok("tetep data = {}\ntulis data"), [{}])
 
+    def test_multiline_dictionary_literal(self):
+        source = 'tetep jalma = {\n    "ngaran": "SOK",\n    "umur": 1,\n}\ntulis jalma["ngaran"]'
+        self.assertEqual(self.run_sok(source), ["SOK"])
+
     def test_dictionary_key_assignment(self):
         self.assertEqual(self.run_sok('robah jalma = {"ngaran": "A"}\njalma["ngaran"] = "B"\ntulis jalma["ngaran"]'), ["B"])
 
