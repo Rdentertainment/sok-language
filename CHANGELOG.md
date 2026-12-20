@@ -5,5 +5,6 @@
 - Establish SOK language identity and draft 0.1 specification.
 - Add initial Python reference interpreter.
 - Add examples and automated tests.
-
-- Added `keur item dina koleksi { ... }` iteration over lists and strings.
+- Add `keur item dina koleksi { ... }` iteration over lists and strings.
+- Add dictionary literals, key lookup, nested values, and key assignment.
+- Convert missing dictionary keys and invalid dictionary keys into SOK runtime errors.
