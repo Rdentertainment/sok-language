@@ -114,6 +114,27 @@ class SOKTests(unittest.TestCase):
         )
         self.assertEqual(self.run_sok(source), [0])
 
+    def test_list_literal_and_index(self):
+        self.assertEqual(self.run_sok("tetep angka = [10, 20, 30]\\ntulis angka[0]\\ntulis angka[2]"), [10, 30])
+
+    def test_list_index_assignment(self):
+        self.assertEqual(self.run_sok("robah angka = [1, 2, 3]\\nangka[1] = 99\\ntulis angka[1]"), [99])
+
+    def test_nested_list_index(self):
+        self.assertEqual(self.run_sok("tetep data = [[1, 2], [3, 4]]\\ntulis data[1][0]"), [3])
+
+    def test_string_index(self):
+        self.assertEqual(self.run_sok('tulis "SOK"[1]'), ["O"])
+
+    def test_index_out_of_range_is_language_error(self):
+        with self.assertRaises(SOKRuntimeError): self.run_sok("tetep angka = [1]\\ntulis angka[5]")
+
+    def test_indexing_non_indexable_value_is_language_error(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "Indeks ngan bisa"): self.run_sok("tulis 123[0]")
+
+    def test_assign_index_on_non_list_is_language_error(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "ngan list"): self.run_sok("tetep angka = 123\\nangka[0] = 5")
+
     def test_precedence(self):
         self.assertEqual(self.run_sok("tulis 2 + 3 * 4"), [14])
 
