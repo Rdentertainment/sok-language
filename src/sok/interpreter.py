@@ -82,8 +82,8 @@ class Interpreter:
             target = self.evaluate(values[0], env)
             index = self.evaluate(values[1], env)
             value = self.evaluate(values[2], env)
-            if not isinstance(target, list):
-                raise SOKRuntimeError("Nu bisa dirobah ku indeks ngan list")
+            if not isinstance(target, (list, dict)):
+                raise SOKRuntimeError("Nu bisa dirobah ku indeks ngan list atawa kamus")
             try:
                 target[index] = value
             except (TypeError, IndexError) as exc:
@@ -123,14 +123,24 @@ class Interpreter:
             return values[0]
         if kind == "list":
             return [self.evaluate(item, env) for item in values[0]]
+        if kind == "dict":
+            result = {}
+            try:
+                for key_node, value_node in values[0]:
+                    key = self.evaluate(key_node, env)
+                    value = self.evaluate(value_node, env)
+                    result[key] = value
+            except TypeError as exc:
+                raise SOKRuntimeError("Konci kamus kudu bisa dijadikeun konci") from exc
+            return result
         if kind == "index":
             target = self.evaluate(values[0], env)
             index = self.evaluate(values[1], env)
-            if not isinstance(target, (list, str)):
-                raise SOKRuntimeError("Indeks ngan bisa dipake kana list atawa teks")
+            if not isinstance(target, (list, str, dict)):
+                raise SOKRuntimeError("Indeks ngan bisa dipake kana list, teks, atawa kamus")
             try:
                 return target[index]
-            except (TypeError, IndexError) as exc:
+            except (TypeError, IndexError, KeyError) as exc:
                 raise SOKRuntimeError(str(exc)) from exc
         if kind == "variable":
             return env.find(values[0]).value
