@@ -114,7 +114,30 @@ profil["kota"] = "Garut"
 
 Dictionaries store key-value pairs. Keys must be hashable values; strings and numbers are suitable common keys. Reading a missing key raises a runtime error. Assigning an existing key replaces its value, and assigning a new key adds it. If a literal repeats a key, the last value wins. Dictionary values are mutable even when their variable binding uses `tetep`.
 
-## 11. Functions
+## 11. Built-in functions
+
+The interpreter provides these built-ins as immutable global names:
+
+| Function | Behavior |
+|---|---|
+| `panjang(value)` | Returns the length of a string, list, or dictionary |
+| `konci(dictionary)` | Returns a list of dictionary keys, in insertion order |
+| `nilai(dictionary)` | Returns a list of dictionary values, in insertion order |
+| `jinis(value)` | Returns a type name: `angka`, `teks`, `boolean`, `kosong`, `list`, `kamus`, or `fungsi` |
+
+Each built-in currently accepts exactly one argument. Unsupported argument types and incorrect argument counts raise runtime errors. Built-in names cannot be reassigned.
+
+```sok
+tulis panjang("SOK")
+tulis panjang([10, 20, 30])
+
+tetep data = {"ngaran": "SOK", "versi": 1}
+tulis konci(data)
+tulis nilai(data)
+tulis jinis(data)
+```
+
+## 12. Functions
 
 ```sok
 fungsi tambah(a, b) {
@@ -125,18 +148,18 @@ tulis tambah(2, 3)
 
 Functions accept positional arguments. Returning without an expression produces `kosong`.
 
-## 12. Comments
+## 13. Comments
 
 A line beginning with `#` is a comment.
 
-## 13. Blocks and statement endings
+## 14. Blocks and statement endings
 
 Braces delimit blocks. Newlines are not significant to the parser; statements are separated by their grammar and braces. Semicolons are not required.
 
-## 14. Errors
+## 15. Errors
 
 The interpreter reports useful messages for lexical, syntax, and runtime errors. Error wording is not yet a stable API.
 
-## 15. Compatibility
+## 16. Compatibility
 
 Until version 1.0, breaking changes are allowed and must be recorded in the changelog. The specification takes precedence over examples when they disagree.
