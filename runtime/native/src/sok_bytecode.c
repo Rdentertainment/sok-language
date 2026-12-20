@@ -50,7 +50,7 @@ static SokBytecodeValidationResult propagate_depth(
     } else if (depths[target] != depth) {
         return result(SOK_BC_STACK_MISMATCH, target);
     }
-    return validate_control_flow(program);
+    return result(SOK_BC_VALID, 0U);
 }
 
 static SokBytecodeValidationResult analyze_entry(
@@ -121,20 +121,22 @@ static SokBytecodeValidationResult analyze_entry(
             break;
         case SOK_BC_BUILD_LIST:
             required = (size_t)in->a;
-            if (required > SIZE_MAX - 1U)
+            if (required == SIZE_MAX)
                 return result(SOK_BC_INVALID_OPERAND, ip);
             next_depth = depth - (depth >= required ? required : 0U) + 1U;
             break;
         case SOK_BC_BUILD_DICT:
-            if ((size_t)in->a > SIZE_MAX / 2U)
+            required = (size_t)in->a;
+            if (required > SIZE_MAX - required)
                 return result(SOK_BC_INVALID_OPERAND, ip);
-            required = (size_t)in->a * 2U;
+            required += required;
             next_depth = depth - (depth >= required ? required : 0U) + 1U;
             break;
         case SOK_BC_CALL:
-            if ((size_t)in->a == SIZE_MAX)
+            required = (size_t)in->a;
+            if (required == SIZE_MAX)
                 return result(SOK_BC_INVALID_OPERAND, ip);
-            required = (size_t)in->a + 1U;
+            required++;
             next_depth = depth - (depth >= required ? required : 0U) + 1U;
             break;
         case SOK_BC_ITER_NEXT:
@@ -292,5 +294,5 @@ SokBytecodeValidationResult sok_bytecode_validate(const SokBytecodeProgram *prog
             program->source_map[i].column == 0U)
             return result(SOK_BC_INVALID_SOURCE_MAP, i);
     }
-    return result(SOK_BC_VALID, 0U);
+    return validate_control_flow(program);
 }
