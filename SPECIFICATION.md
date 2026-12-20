@@ -61,7 +61,19 @@ mun angka > 10 {
 
 Conditions use truthiness in the initial interpreter.
 
-## 7. Loops\n\nThe `salila` statement repeats its block while the condition is truthy. The condition is checked before each iteration. Each iteration has its own block scope, while assignments to visible outer mutable bindings update those bindings.\n\n```sok\nrobah angka = 0\nsalila angka < 3 {\n    tulis angka\n    angka = angka + 1\n}\n```\n\n## 8. Lists
+## 7. Loops
+
+The `salila` statement repeats its block while the condition is truthy. The condition is checked before each iteration. Each iteration has its own block scope, while assignments to visible outer mutable bindings update those bindings.
+
+```sok
+robah angka = 0
+salila angka < 3 {
+    tulis angka
+    angka = angka + 1
+}
+```
+
+## 8. Lists
 
 ```sok
 tetep angka = [10, 20, 30]
