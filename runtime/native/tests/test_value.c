@@ -59,6 +59,36 @@ int main(void) {
     assert(sok_gc_collect(r) == 20001U);
     assert(sok_runtime_object_count(r) == 0U);
 
+    /* Lexical environments: shadowing, parent lookup, and nearest assignment. */
+    SokValue global_env = sok_environment_new(r, sok_null());
+    assert(sok_object_type(global_env) == SOK_OBJECT_ENVIRONMENT);
+    assert(sok_root_push(r, global_env));
+    SokValue local_env = sok_environment_new(r, global_env);
+    assert(sok_object_type(local_env) == SOK_OBJECT_ENVIRONMENT);
+    assert(sok_root_push(r, local_env));
+    SokValue name_x = sok_string(r, "x", 1), name_y = sok_string(r, "y", 1);
+    assert(sok_root_push(r, name_x) && sok_root_push(r, name_y));
+    assert(sok_environment_define(r, global_env, name_x, sok_number(10)));
+    assert(sok_environment_define(r, local_env, name_y, sok_number(20)));
+    assert(sok_environment_get(r, local_env, name_x, &got));
+    assert(sok_value_as_number(got, &d) && d == 10);
+    assert(sok_environment_get(r, local_env, name_y, &got));
+    assert(sok_value_as_number(got, &d) && d == 20);
+    assert(sok_environment_assign(r, local_env, name_x, sok_number(11)));
+    assert(sok_environment_get(r, global_env, name_x, &got));
+    assert(sok_value_as_number(got, &d) && d == 11);
+    assert(sok_environment_define(r, local_env, name_x, sok_number(99)));
+    assert(sok_environment_get(r, local_env, name_x, &got));
+    assert(sok_value_as_number(got, &d) && d == 99);
+    assert(sok_environment_assign(r, local_env, name_y, sok_number(21)));
+    SokValue missing_name = sok_string(r, "missing", 7);
+    assert(sok_root_push(r, missing_name));
+    assert(!sok_environment_assign(r, local_env, missing_name, n));
+    assert(sok_gc_collect(r) == 0U);
+    assert(sok_root_pop(r, 5U));
+    assert(sok_gc_collect(r) == 7U);
+    assert(sok_runtime_object_count(r) == 0U);
+
     assert(!sok_dictionary_set(r, dict, sok_number(1), n));
     assert(!sok_dictionary_get(r, dict, k1, NULL));
     assert(sok_dictionary_length(r, dict) == 0);
