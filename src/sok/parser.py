@@ -50,6 +50,11 @@ class Parser:
         if self.match("SALILA"):
             condition = self.expression()
             return Node("while", (condition, self.block()))
+        if self.match("KEUR"):
+            name = self.expect("IDENT", "Expected iteration variable").value
+            self.expect("DINA", "Expected 'dina' after iteration variable")
+            iterable = self.expression()
+            return Node("for", (name, iterable, self.block()))
         if self.match("FUNGSI"):
             name = self.expect("IDENT", "Expected function name").value
             self.expect("(")
