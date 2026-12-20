@@ -1,4 +1,5 @@
 #include "sok_value.h"
+#include "sok_bytecode.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,7 +10,7 @@ typedef struct { SokObject base; size_t length; size_t capacity; SokValue *items
 typedef struct { bool occupied; uint64_t hash; SokValue key; SokValue value; } SokDictionaryEntry;
 typedef struct { SokObject base; size_t length; size_t capacity; SokDictionaryEntry *entries; } SokDictionaryObject;
 typedef struct { SokObject base; SokValue parent; SokValue bindings; } SokEnvironmentObject;
-typedef struct { SokObject base; size_t function_id; SokValue environment; } SokClosureObject;
+typedef struct { SokObject base; size_t function_id; SokValue environment; SokBytecodeImage *image; } SokClosureObject;
 typedef struct { SokObject base; SokValue value; bool mutable; } SokBindingObject;
 struct SokRuntime { SokObject *objects; size_t object_count; SokValue *roots; size_t root_count; size_t root_capacity; };
 
@@ -23,6 +24,8 @@ static SokObject *find_object(SokRuntime *runtime, const SokObject *candidate) {
 static void free_object(SokObject *object) {
     if (object->type == SOK_OBJECT_LIST) free(((SokListObject *)object)->items);
     if (object->type == SOK_OBJECT_DICTIONARY) free(((SokDictionaryObject *)object)->entries);
+    if (object->type == SOK_OBJECT_CLOSURE)
+        sok_bytecode_image_release(((SokClosureObject *)object)->image);
     free(object);
 }
 SokRuntime *sok_runtime_new(void) { return (SokRuntime *)calloc(1, sizeof(SokRuntime)); }
@@ -330,10 +333,12 @@ static SokClosureObject *owned_closure(SokRuntime *runtime, SokValue value) {
     return object != NULL && object->type == SOK_OBJECT_CLOSURE
         ? (SokClosureObject *)object : NULL;
 }
-SokValue sok_closure_new(SokRuntime *runtime, size_t function_id,
-                         SokValue environment_value) {
+static SokValue closure_new_internal(SokRuntime *runtime, size_t function_id,
+                                        SokValue environment_value,
+                                        SokBytecodeImage *image) {
     if (runtime == NULL ||
-        owned_environment(runtime, environment_value) == NULL)
+        owned_environment(runtime, environment_value) == NULL ||
+        (image != NULL && sok_bytecode_image_program(image) == NULL))
         return sok_null();
     SokClosureObject *closure =
         (SokClosureObject *)calloc(1, sizeof(*closure));
@@ -341,13 +346,29 @@ SokValue sok_closure_new(SokRuntime *runtime, size_t function_id,
     closure->base.type = SOK_OBJECT_CLOSURE;
     closure->function_id = function_id;
     closure->environment = environment_value;
+    closure->image = image == NULL ? NULL : sok_bytecode_image_retain(image);
+    if (image != NULL && closure->image == NULL) {
+        free(closure);
+        return sok_null();
+    }
     if (!link_object(runtime, &closure->base)) {
+        sok_bytecode_image_release(closure->image);
         free(closure);
         return sok_null();
     }
     SokValue value = make_value(SOK_VALUE_OBJECT);
     value.as.object = &closure->base;
     return value;
+}
+SokValue sok_closure_new(SokRuntime *runtime, size_t function_id,
+                         SokValue environment_value) {
+    return closure_new_internal(runtime, function_id, environment_value, NULL);
+}
+SokValue sok_closure_new_with_image(SokRuntime *runtime, size_t function_id,
+                                    SokValue environment_value,
+                                    SokBytecodeImage *image) {
+    if (image == NULL) return sok_null();
+    return closure_new_internal(runtime, function_id, environment_value, image);
 }
 bool sok_closure_function_id(SokRuntime *runtime, SokValue value,
                              size_t *out) {
@@ -361,6 +382,13 @@ bool sok_closure_environment(SokRuntime *runtime, SokValue value,
     SokClosureObject *closure = owned_closure(runtime, value);
     if (closure == NULL || out == NULL) return false;
     *out = closure->environment;
+    return true;
+}
+bool sok_closure_image(SokRuntime *runtime, SokValue value,
+                       SokBytecodeImage **out) {
+    SokClosureObject *closure = owned_closure(runtime, value);
+    if (closure == NULL || out == NULL || closure->image == NULL) return false;
+    *out = closure->image;
     return true;
 }
 size_t sok_root_depth(const SokRuntime *runtime) {
