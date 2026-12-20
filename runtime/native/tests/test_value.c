@@ -147,9 +147,10 @@ int main(void) {
 
     /* Image-backed closures retain their immutable program image until GC. */
     const SokBytecodeInstruction image_code[] = {{ SOK_BC_HALT, 0U, 0U }};
+    const SokBytecodeSourceLocation image_locations[] = {{0}};
     const SokBytecodeProgram image_source = {
         SOK_BYTECODE_FORMAT_VERSION, NULL, 0U, image_code, 1U,
-        NULL, 0U, NULL, 0U
+        NULL, 0U, image_locations, 1U
     };
     SokBytecodeImage *image = sok_bytecode_image_new(&image_source);
     assert(image != NULL);
