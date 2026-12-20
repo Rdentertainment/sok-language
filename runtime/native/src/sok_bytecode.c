@@ -2,6 +2,7 @@
 
 #include <limits.h>
 #include <stdlib.h>
+#include <string.h>
 
 static SokBytecodeValidationResult result(SokBytecodeValidationCode code,
                                           size_t offset) {
