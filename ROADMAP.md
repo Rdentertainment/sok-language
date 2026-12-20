@@ -13,7 +13,7 @@
 - [x] `keur` iteration loops
 - [x] Lists and dictionaries
 - [x] Initial string and collection built-ins (`panjang`, `konci`, `nilai`, `jinis`)
-- [x] List mutation and basic text built-ins (`tambahkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`)
+- [x] List mutation and basic text built-ins (`asupkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`)
 - [ ] Better diagnostics with line and column spans
 - [ ] Interactive REPL
 
