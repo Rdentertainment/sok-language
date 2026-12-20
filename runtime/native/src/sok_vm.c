@@ -96,7 +96,7 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
     SokVMResult result = vm_result(SOK_VM_OK, 0U, SOK_BC_VALID);
     size_t ip = 0U, root_base = 0U, environment_root = 0U;
     SokValue environment = sok_null();
-    bool roots_initialized = false;
+    size_t vm_root_count = 0U;
 
     if (runtime == NULL || program == NULL)
         return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_INVALID_ARGUMENT);
@@ -116,11 +116,12 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
         result = vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
         goto finished;
     }
-    roots_initialized = true;
+    vm_root_count++;
     if (!sok_root_push(runtime, environment)) {
         result = vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
         goto finished;
     }
+    vm_root_count++;
     environment_root = root_base + 1U;
 
     while (ip < program->instruction_count) {
@@ -277,8 +278,8 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
 finished:
     if (stack.rooted_count != 0U)
         (void)sok_root_pop(runtime, stack.rooted_count);
-    if (roots_initialized)
-        (void)sok_root_pop(runtime, 2U);
+    if (vm_root_count != 0U)
+        (void)sok_root_pop(runtime, vm_root_count);
     free(stack.values);
     return result;
 }
