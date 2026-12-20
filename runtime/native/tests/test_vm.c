@@ -565,6 +565,66 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+    /* A closure created by image A must execute correctly while image B runs. */
+    SokValue image_environment = sok_environment_new(runtime, sok_null());
+    assert(sok_value_type(image_environment) == SOK_VALUE_OBJECT);
+    assert(sok_root_push(runtime, image_environment));
+    const SokBytecodeConstant image_a_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "from_a", 6U } },
+        { .type = SOK_BC_NUMBER, .as.number = 77.0 }
+    };
+    const SokBytecodePrototype image_a_prototypes[] = {
+        { 0U, NULL, 0U, 1U, 5U }
+    };
+    const SokBytecodeInstruction image_a_code[] = {
+        { SOK_BC_JUMP, 5U, 0U },
+        { SOK_BC_ENTER_SCOPE, 0U, 0U },
+        { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_EXIT_SCOPE, 0U, 0U },
+        { SOK_BC_RETURN, 0U, 0U },
+        { SOK_BC_MAKE_FUNCTION, 0U, 0U },
+        { SOK_BC_DEFINE, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation image_a_locations[8] = {{0}};
+    const SokBytecodeProgram image_a_program = {
+        SOK_BYTECODE_FORMAT_VERSION, image_a_constants, 2U,
+        image_a_code, 8U, image_a_prototypes, 1U, image_a_locations, 8U
+    };
+    result = sok_vm_execute_in_environment(runtime, &image_a_program,
+                                            image_environment, NULL, NULL);
+    assert(result.code == SOK_VM_OK);
+    const SokBytecodeConstant image_b_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "from_a", 6U } },
+        { .type = SOK_BC_NUMBER, .as.number = 88.0 }
+    };
+    const SokBytecodeInstruction image_b_code[] = {
+        { SOK_BC_LOAD, 0U, 0U },
+        { SOK_BC_CALL, 0U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation image_b_locations[6] = {{0}};
+    const SokBytecodeProgram image_b_program = {
+        SOK_BYTECODE_FORMAT_VERSION, image_b_constants, 2U,
+        image_b_code, 6U, NULL, 0U, image_b_locations, 6U
+    };
+    OutputBuffer cross_image_output = {{{0}}, 0U};
+    result = sok_vm_execute_in_environment(runtime, &image_b_program,
+                                            image_environment, capture,
+                                            &cross_image_output);
+    assert(result.code == SOK_VM_OK && cross_image_output.count == 2U);
+    assert(sok_value_as_number(cross_image_output.values[0], &number) &&
+           number == 77.0);
+    assert(sok_value_as_number(cross_image_output.values[1], &number) &&
+           number == 88.0);
+    assert(sok_root_pop(runtime, 1U));
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }
