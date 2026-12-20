@@ -28,18 +28,18 @@ tetep hasil = tambah(10, 20)
 tulis hasil
 ```
 
-## Goals
-
-- Make programming approachable through familiar Sundanese keywords.
-- Keep semantics explicit, consistent, and documented.
-- Build a small, testable language implementation before native compilation.
-- Welcome contributors while keeping the language specification authoritative.
-
 ## Current implementation
 
-The reference interpreter supports modules with `paké`, variables, arithmetic, strings, comparisons, logical operators (`jeung`, `atawa`, `teu`), conditionals, functions, built-ins, return values, lists, dictionaries, indexing and indexed assignment, `salila` loops, `keur` iteration, and output. Lexical, syntax, and runtime diagnostics include source locations. The formatter and initial LSP are also available.
+The reference interpreter supports modules with `paké`, variables, arithmetic, strings, comparisons, logical operators, conditionals, user-defined functions, built-ins, return values, lists, dictionaries, indexing and indexed assignment, `salila` loops, `keur` iteration, and output. The formatter and initial LSP are also available.
 
-An experimental bytecode compiler and stack-based VM have been added as a separate execution path. The prototype currently supports literals, variable declarations and assignment, output, unary/binary operations, short-circuit logic, and `mun`/`lain` branches. It does not yet support functions, loops, collections, modules, or built-ins. This VM is still implemented in Python; it is an architectural milestone, not a native or self-hosted runtime.
+The experimental bytecode compiler and stack-based VM are a separate execution path. It currently supports:
+- Immutable and mutable variables, assignment, output, and scoped conditional branches.
+- Arithmetic, comparison, unary, and short-circuit logical expressions.
+- `salila` and `keur` loops over lists and strings.
+- List and dictionary literals, nested indexing, and list/dictionary element assignment.
+- Calls to the language's built-in functions.
+
+User-defined functions, `balikeun`, module imports, and function closures are not yet supported by the VM. Unsupported AST constructs fail explicitly rather than silently falling back to the interpreter. The VM is still implemented in Python; this is not yet a native or self-hosted runtime.
 
 ## Run
 
@@ -58,15 +58,11 @@ Run a program through the experimental bytecode VM with:
 sok bytecode examples/bytecode_vm.sok
 ```
 
-The bytecode command intentionally rejects language features not yet implemented by the VM. The regular `sok file.sok` command continues to use the complete reference interpreter.
+The regular `sok file.sok` command continues to use the reference interpreter. The bytecode command only accepts the documented VM subset.
 
-Format a source file with `sok format examples/hello.sok`. Use `sok format --check examples/hello.sok` to verify formatting, or `sok format --stdout examples/hello.sok` to preview it.
+Format source with `sok format examples/hello.sok`. Start the language server with `sok lsp` (or `sok-lsp`). Start the REPL by running `sok` without a file argument.
 
-Start the language server with `sok lsp` (or `sok-lsp`). The initial LSP supports live lexical/syntax diagnostics, keyword and built-in completion, and hover documentation. Configure an editor to launch `sok lsp` over standard input/output for `.sok` files.
-
-Start the interactive shell (REPL) by running `sok` without a file argument, or use `python -m sok`. Enter `keluar` or `exit` to leave the shell. For modules, place `nama_modul.sok` beside the importing file and write `paké nama_modul`; see `examples/modules/`.
-
-Run the test suite:
+Run tests:
 
 ```bash
 python -m unittest discover -s tests -v
