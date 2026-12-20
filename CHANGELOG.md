@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Add the first SOK-written expression parser in `compiler/parser.sok`, producing dictionary-shaped ASTs for literals, identifiers, grouping, unary operators, and precedence-aware binary expressions; add a native CLI fixture. Calls, collections, statements, and AST differential parity remain future work.
+- Extend the SOK-written expression parser with function calls, indexing, list literals, and dictionary literals; expand its native CLI fixture. Statements, full AST parity, and self-hosting remain future work.
+- Add the first SOK-written expression parser in `compiler/parser.sok`, producing dictionary-shaped ASTs for literals, identifiers, grouping, unary operators, and precedence-aware binary expressions; add a native CLI fixture.
 - Add the first bounded SOK-written lexer in `compiler/lexer.sok`, with structured token records, line/column tracking, escape decoding, keyword recognition, and a native CLI smoke fixture. Unicode identifier classification and full differential parity remain open.
 - Define the SOK self-hosting bootstrap architecture, lexer token contract, known compatibility risks, and evidence-based acceptance gates; reserve the `compiler/` workspace for compiler components written in SOK.
 - Add `stdlib/angka.sok` with pure-SOK parity helpers, factorial, prime testing, and Fibonacci sequence generation; extend the native standard-library CLI example to exercise the module.
