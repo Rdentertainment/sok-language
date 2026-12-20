@@ -1,6 +1,7 @@
 #include "sok_vm.h"
 
 #include <math.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -121,6 +122,7 @@ static bool name_constant(SokRuntime *runtime, const SokBytecodeProgram *program
 
 
 static size_t utf8_width(const unsigned char *bytes, size_t remaining);
+static bool normalize_index(SokValue index_value, size_t length, size_t *out);
 
 enum {
     SOK_BUILTIN_PANJANG = 1,
@@ -133,7 +135,14 @@ enum {
     SOK_BUILTIN_LEUTIKKEUN,
     SOK_BUILTIN_AYA,
     SOK_BUILTIN_KANA_TEKS,
-    SOK_BUILTIN_JINIS
+    SOK_BUILTIN_JINIS,
+    SOK_BUILTIN_CABUT,
+    SOK_BUILTIN_POTONG,
+    SOK_BUILTIN_PANGTINU,
+    SOK_BUILTIN_PANGHANDAP,
+    SOK_BUILTIN_RAPIHKEUN,
+    SOK_BUILTIN_GANTI,
+    SOK_BUILTIN_KANA_ANGKA
 };
 #define SOK_BUILTIN_FUNCTION_BASE (SIZE_MAX - 64U)
 
@@ -150,6 +159,13 @@ static size_t builtin_id(const char *name, size_t length) {
     BUILTIN_NAME("aya", SOK_BUILTIN_AYA);
     BUILTIN_NAME("kana_teks", SOK_BUILTIN_KANA_TEKS);
     BUILTIN_NAME("jinis", SOK_BUILTIN_JINIS);
+    BUILTIN_NAME("cabut", SOK_BUILTIN_CABUT);
+    BUILTIN_NAME("potong", SOK_BUILTIN_POTONG);
+    BUILTIN_NAME("pangluhurna", SOK_BUILTIN_PANGTINU);
+    BUILTIN_NAME("panghandapna", SOK_BUILTIN_PANGHANDAP);
+    BUILTIN_NAME("rapihkeun", SOK_BUILTIN_RAPIHKEUN);
+    BUILTIN_NAME("ganti", SOK_BUILTIN_GANTI);
+    BUILTIN_NAME("kana_angka", SOK_BUILTIN_KANA_ANGKA);
 #undef BUILTIN_NAME
     return 0U;
 }
@@ -253,6 +269,133 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
             *out = sok_string(runtime, bytes, length);
         } else return SOK_VM_TYPE_ERROR;
         return sok_value_type(*out) == SOK_VALUE_OBJECT ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    }
+
+    case SOK_BUILTIN_CABUT: {
+        size_t index;
+        if (count != 2U) return SOK_VM_ARITY_ERROR;
+        if (sok_object_type(args[0]) != SOK_OBJECT_LIST) return SOK_VM_TYPE_ERROR;
+        if (!normalize_index(args[1], sok_list_length(runtime, args[0]), &index))
+            return SOK_VM_INDEX_ERROR;
+        return sok_list_remove_at(runtime, args[0], index, out)
+            ? SOK_VM_OK : SOK_VM_INDEX_ERROR;
+    }
+    case SOK_BUILTIN_PANGTINU:
+    case SOK_BUILTIN_PANGHANDAP: {
+        size_t length;
+        double current, best;
+        if (count != 1U) return SOK_VM_ARITY_ERROR;
+        if (sok_object_type(args[0]) != SOK_OBJECT_LIST) return SOK_VM_TYPE_ERROR;
+        length = sok_list_length(runtime, args[0]);
+        if (length == 0U || !sok_list_get(runtime, args[0], 0U, &args[0]))
+            return SOK_VM_TYPE_ERROR;
+        if (!sok_value_as_number(args[0], &best)) return SOK_VM_TYPE_ERROR;
+        for (size_t i = 1U; i < length; i++) {
+            SokValue item;
+            if (!sok_list_get(runtime, args[0], i, &item) ||
+                !sok_value_as_number(item, &current)) return SOK_VM_TYPE_ERROR;
+            if ((id == SOK_BUILTIN_PANGTINU && current > best) ||
+                (id == SOK_BUILTIN_PANGHANDAP && current < best)) best = current;
+        }
+        *out = sok_number(best); return SOK_VM_OK;
+    }
+    case SOK_BUILTIN_RAPIHKEUN: {
+        size_t first = 0U, last;
+        if (count != 1U) return SOK_VM_ARITY_ERROR;
+        if (!sok_value_as_string(args[0], &bytes, &length)) return SOK_VM_TYPE_ERROR;
+        last = length;
+        while (first < last && (bytes[first] == ' ' || bytes[first] == '\t' ||
+               bytes[first] == '\n' || bytes[first] == '\r' ||
+               bytes[first] == '\f' || bytes[first] == '\v')) first++;
+        while (last > first && (bytes[last - 1U] == ' ' || bytes[last - 1U] == '\t' ||
+               bytes[last - 1U] == '\n' || bytes[last - 1U] == '\r' ||
+               bytes[last - 1U] == '\f' || bytes[last - 1U] == '\v')) last--;
+        *out = sok_string(runtime, bytes + first, last - first);
+        return sok_value_type(*out) == SOK_VALUE_OBJECT ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    }
+    case SOK_BUILTIN_POTONG: {
+        SokValue list;
+        size_t position = 0U;
+        if (count != 2U) return SOK_VM_ARITY_ERROR;
+        if (!sok_value_as_string(args[0], &bytes, &length) ||
+            !sok_value_as_string(args[1], &other, &other_length)) return SOK_VM_TYPE_ERROR;
+        if (other_length == 0U) return SOK_VM_TYPE_ERROR;
+        list = sok_list_new(runtime);
+        if (sok_value_type(list) != SOK_VALUE_OBJECT) return SOK_VM_OUT_OF_MEMORY;
+        for (;;) {
+            size_t match = position;
+            while (match + other_length <= length &&
+                   memcmp(bytes + match, other, other_length) != 0) match++;
+            SokValue part = sok_string(runtime, bytes + position, match - position);
+            if (sok_value_type(part) != SOK_VALUE_OBJECT ||
+                !sok_list_append(runtime, list, part)) return SOK_VM_OUT_OF_MEMORY;
+            if (match + other_length > length) break;
+            position = match + other_length;
+        }
+        *out = list; return SOK_VM_OK;
+    }
+    case SOK_BUILTIN_GANTI: {
+        size_t matches = 0U, output_length, position = 0U, written = 0U;
+        char *buffer;
+        if (count != 3U) return SOK_VM_ARITY_ERROR;
+        if (!sok_value_as_string(args[0], &bytes, &length) ||
+            !sok_value_as_string(args[1], &other, &other_length) ||
+            !sok_value_as_string(args[2], &buffer, &other_length /* overwritten below */))
+            return SOK_VM_TYPE_ERROR;
+        /* Re-read replacement independently; matching is byte-exact. */
+        const char *replacement = NULL;
+        size_t replacement_length = 0U;
+        if (!sok_value_as_string(args[2], &replacement, &replacement_length))
+            return SOK_VM_TYPE_ERROR;
+        if (other_length == 0U) {
+            *out = sok_string(runtime, bytes, length);
+            return sok_value_type(*out) == SOK_VALUE_OBJECT ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+        }
+        for (size_t i = 0U; i + other_length <= length;) {
+            if (memcmp(bytes + i, other, other_length) == 0) { matches++; i += other_length; }
+            else i++;
+        }
+        if (matches > (SIZE_MAX - length) / (replacement_length > other_length
+                ? replacement_length - other_length : 1U)) return SOK_VM_OUT_OF_MEMORY;
+        output_length = length;
+        if (replacement_length >= other_length) {
+            size_t extra = replacement_length - other_length;
+            if (extra != 0U && matches > (SIZE_MAX - output_length) / extra)
+                return SOK_VM_OUT_OF_MEMORY;
+            output_length += matches * extra;
+        } else output_length -= matches * (other_length - replacement_length);
+        buffer = output_length == 0U ? NULL : (char *)malloc(output_length);
+        if (output_length != 0U && buffer == NULL) return SOK_VM_OUT_OF_MEMORY;
+        for (size_t i = 0U; i < length;) {
+            if (i + other_length <= length &&
+                memcmp(bytes + i, other, other_length) == 0) {
+                if (replacement_length != 0U) {
+                    memcpy(buffer + written, replacement, replacement_length);
+                    written += replacement_length;
+                }
+                i += other_length;
+            } else buffer[written++] = bytes[i++];
+        }
+        *out = sok_string(runtime, buffer, written);
+        free(buffer);
+        return sok_value_type(*out) == SOK_VALUE_OBJECT ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    }
+    case SOK_BUILTIN_KANA_ANGKA: {
+        char *end = NULL;
+        if (count != 1U) return SOK_VM_ARITY_ERROR;
+        if (!sok_value_as_string(args[0], &bytes, &length)) return SOK_VM_TYPE_ERROR;
+        char *copy = (char *)malloc(length + 1U);
+        if (copy == NULL) return SOK_VM_OUT_OF_MEMORY;
+        memcpy(copy, bytes, length); copy[length] = '\0';
+        errno = 0;
+        number = strtod(copy, &end);
+        while (end != NULL && (*end == ' ' || *end == '\t' || *end == '\n' ||
+               *end == '\r' || *end == '\f' || *end == '\v')) end++;
+        if (end == copy || end == NULL || *end != '\0' ||
+            errno == ERANGE || !isfinite(number)) {
+            free(copy); return SOK_VM_ARITHMETIC_ERROR;
+        }
+        free(copy); *out = sok_number(number); return SOK_VM_OK;
     }
     case SOK_BUILTIN_JINIS: {
         const char *type = "teu dipikawanoh";
