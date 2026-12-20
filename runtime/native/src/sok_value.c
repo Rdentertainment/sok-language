@@ -197,10 +197,18 @@ size_t sok_gc_collect(SokRuntime *runtime) {
 size_t sok_runtime_object_count(const SokRuntime *runtime) { return runtime == NULL ? 0U : runtime->object_count; }
 SokValueType sok_value_type(SokValue value) { return value.type; }
 bool sok_value_as_bool(SokValue value, bool *out) {
-    if (value.type != SOK_VALUE_BOOL || out == NULL) return false; *out = value.as.boolean; return true;
+    if (value.type != SOK_VALUE_BOOL || out == NULL) {
+        return false;
+    }
+    *out = value.as.boolean;
+    return true;
 }
 bool sok_value_as_number(SokValue value, double *out) {
-    if (value.type != SOK_VALUE_NUMBER || out == NULL) return false; *out = value.as.number; return true;
+    if (value.type != SOK_VALUE_NUMBER || out == NULL) {
+        return false;
+    }
+    *out = value.as.number;
+    return true;
 }
 bool sok_value_as_string(SokValue value, const char **bytes, size_t *length) {
     if (value.type != SOK_VALUE_OBJECT || value.as.object == NULL || bytes == NULL || length == NULL || value.as.object->type != SOK_OBJECT_STRING) return false;
