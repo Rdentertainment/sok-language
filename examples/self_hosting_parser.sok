@@ -1,0 +1,20 @@
+paké parser
+
+robah hasil = parse("1 + 2 * 3")
+tulis hasil["error"] == kosong
+tulis hasil["ast"]["kind"]
+tulis hasil["ast"]["operator"]
+tulis hasil["ast"]["right"]["operator"]
+tulis hasil["ast"]["right"]["left"]["value"]
+tulis hasil["ast"]["right"]["right"]["value"]
+
+robah logika = parse("leres atawa salah jeung teu kosong")
+tulis logika["error"] == kosong
+tulis logika["ast"]["operator"]
+tulis logika["ast"]["right"]["operator"]
+tulis logika["ast"]["right"]["left"]["value"]
+tulis logika["ast"]["right"]["right"]["operator"]
+
+robah salah_parse = parse("1 +")
+tulis salah_parse["ast"] == kosong
+tulis salah_parse["error"] != kosong
