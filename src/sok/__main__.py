@@ -20,7 +20,7 @@ def _delimiters_open(source):
             if quote:
                 if escaped:
                     escaped = False
-                elif char == "\\\\":
+                elif char == "\\":
                     escaped = True
                 elif char == quote:
                     quote = None
@@ -59,7 +59,7 @@ def run_repl(input_fn=input, output_fn=print, error_fn=None):
         if not buffer and not line.strip():
             continue
         buffer.append(line)
-        source = "\\n".join(buffer)
+        source = "\n".join(buffer)
         if _delimiters_open(source):
             continue
         try:
