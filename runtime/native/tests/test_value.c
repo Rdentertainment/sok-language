@@ -100,7 +100,8 @@ int main(void) {
     assert(sok_root_push(r, closure));
     size_t function_id = 0U;
     assert(sok_closure_function_id(r, closure, &function_id) && function_id == 42U);
-    assert(sok_root_pop(r, 2U)); /* Drop direct environment and name roots. */
+    assert(sok_root_pop(r, 3U)); /* Re-root the closure after dropping temporary roots. */
+    assert(sok_root_push(r, closure));
     assert(sok_gc_collect(r) == 0U);
     SokValue closure_env = sok_null();
     assert(sok_closure_environment(r, closure, &closure_env));
