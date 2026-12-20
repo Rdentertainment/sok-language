@@ -79,5 +79,33 @@ int main(void) {
 
     bad = program; bad.prototypes = prototypes; bad.prototype_count = 1U;
     assert(validate(&bad).code == SOK_BC_INVALID_PROTOTYPE);
+
+    const SokBytecodeInstruction underflow[] = {
+        { SOK_BC_POP, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
+    };
+    bad = program; bad.instructions = underflow; bad.instruction_count = 2U;
+    bad.source_map = two_locations; bad.source_map_count = 2U;
+    assert(validate(&bad).code == SOK_BC_STACK_UNDERFLOW);
+
+    const SokBytecodeConstant branch_constants[] = {
+        { .type = SOK_BC_BOOL, .as.boolean = true },
+        { .type = SOK_BC_NUMBER, .as.number = 1.0 }
+    };
+    const SokBytecodeInstruction mismatched_join[] = {
+        { SOK_BC_CONST, 0U, 0U },
+        { SOK_BC_JUMP_IF_FALSE, 5U, 0U },
+        { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_JUMP, 5U, 0U },
+        { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation six_locations[] = {
+        {1U,1U,"x",1U},{1U,1U,"x",1U},{1U,1U,"x",1U},
+        {1U,1U,"x",1U},{1U,1U,"x",1U},{0U,0U,NULL,0U}
+    };
+    bad = program; bad.constants = branch_constants; bad.constant_count = 2U;
+    bad.instructions = mismatched_join; bad.instruction_count = 6U;
+    bad.source_map = six_locations; bad.source_map_count = 6U;
+    assert(validate(&bad).code == SOK_BC_STACK_MISMATCH);
     return 0;
 }
