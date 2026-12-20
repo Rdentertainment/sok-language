@@ -13,6 +13,12 @@ shadow_expected="${10}"
 stdlib_demo="${11}"
 stdlib_demo_expected="${12}"
 stdlib_root="${13}"
+salin_demo="${14}"
+salin_expected="${15}"
+balik_demo="${16}"
+balik_expected="${17}"
+gabung_demo="${18}"
+gabung_expected="${19}"
 
 check_output() {
   label="$1"
@@ -33,6 +39,9 @@ check_output "CLI local shadowing" "$shadow_expected" "$binary" run --stdlib "$s
 
 # Exercise the repository standard library, including its nested imports and pure-SOK collection helpers.
 check_output "CLI shipped standard library" "$stdlib_demo_expected" "$binary" run --stdlib "$stdlib_root" "$stdlib_demo"
+check_output "CLI collection copy" "$salin_expected" "$binary" run --stdlib "$stdlib_root" "$salin_demo"
+check_output "CLI collection reverse" "$balik_expected" "$binary" run --stdlib "$stdlib_root" "$balik_demo"
+check_output "CLI collection concat" "$gabung_expected" "$binary" run --stdlib "$stdlib_root" "$gabung_demo"
 
 if "$binary" run "$(dirname "$modules")/missing_import.sok" >/dev/null 2>&1; then
   echo "missing module unexpectedly succeeded" >&2
