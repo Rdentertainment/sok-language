@@ -18,8 +18,8 @@ all: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
-$(TEST_BIN): src/sok_value.c tests/test_value.c include/sok_value.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c tests/test_value.c -o $(TEST_BIN)
+$(TEST_BIN): src/sok_value.c src/sok_bytecode.c tests/test_value.c include/sok_value.h include/sok_bytecode.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c tests/test_value.c -o $(TEST_BIN)
 
 $(BYTECODE_TEST_BIN): src/sok_bytecode.c tests/test_bytecode.c include/sok_bytecode.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c tests/test_bytecode.c -o $(BYTECODE_TEST_BIN)
