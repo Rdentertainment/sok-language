@@ -146,7 +146,7 @@ class SOKTests(unittest.TestCase):
         self.assertEqual(self.run_sok('tetep data = {"a": 1, "a": 2}\ntulis data["a"]'), [2])
 
     def test_panjang_builtin_for_string_list_and_dictionary(self):
-        source = 'tulis panjang("SOK")\\ntulis panjang([1, 2, 3])\\ntulis panjang({"a": 1, "b": 2})'
+        source = 'tulis panjang("SOK")\ntulis panjang([1, 2, 3])\ntulis panjang({"a": 1, "b": 2})'
         self.assertEqual(self.run_sok(source), [3, 3, 2])
 
     def test_konci_builtin_returns_dictionary_keys(self):
@@ -156,7 +156,7 @@ class SOKTests(unittest.TestCase):
         self.assertEqual(self.run_sok('tulis nilai({"a": 1, "b": 2})'), [[1, 2]])
 
     def test_jinis_builtin_reports_runtime_types(self):
-        source = 'tulis jinis(12)\\ntulis jinis("SOK")\\ntulis jinis(leres)\\ntulis jinis(kosong)\\ntulis jinis([])\\ntulis jinis({})'
+        source = 'tulis jinis(12)\ntulis jinis("SOK")\ntulis jinis(leres)\ntulis jinis(kosong)\ntulis jinis([])\ntulis jinis({})'
         self.assertEqual(self.run_sok(source), ["angka", "teks", "boolean", "kosong", "list", "kamus"])
 
     def test_builtin_rejects_wrong_argument_count(self):
