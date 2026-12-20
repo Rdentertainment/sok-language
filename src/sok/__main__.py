@@ -19,13 +19,13 @@ def _delimiters_open(source):
             if quote:
                 if escaped:
                     escaped = False
-                elif char == "\\\\":
+                elif char == "\\":
                     escaped = True
                 elif char == quote:
                     quote = None
                 i += 1
                 continue
-            if char in ("\\\"", "'"):
+            if char in ('"', "'"):
                 quote = char
             elif char == "#":
                 break
@@ -44,13 +44,11 @@ def run_repl(input_fn=input, output_fn=print, error_fn=None):
         error_fn = lambda message: print(message, file=sys.stderr)
     interpreter = Interpreter(output_fn)
     buffer = []
-    prompt = "sok> "
-    continuation = "... "
     output_fn("SOK — Sunda Objektif Kreatif")
     output_fn("Ketik 'keluar' atawa 'exit' pikeun kaluar.")
     while True:
         try:
-            line = input_fn(continuation if buffer else prompt)
+            line = input_fn("... " if buffer else "sok> ")
         except EOFError:
             if buffer:
                 error_fn("SOK error: input teu lengkep.")
@@ -60,7 +58,7 @@ def run_repl(input_fn=input, output_fn=print, error_fn=None):
         if not buffer and not line.strip():
             continue
         buffer.append(line)
-        source = "\\n".join(buffer)
+        source = "\n".join(buffer)
         if _delimiters_open(source):
             continue
         try:
