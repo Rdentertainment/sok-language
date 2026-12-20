@@ -216,7 +216,7 @@ paké matematika
 tulis tambah(10, 20)
 ```
 
-The native loader is an experimental local module loader, not a package manager. It does not yet provide a package registry, manifest, dependency resolution, package versions, or a configurable standard-library search path.
+The native loader is an experimental local module loader, not a package manager. The native CLI accepts `sok run --stdlib DIR file.sok` to add an explicit standard-library root after the importing file's directory in the search order. The configured directory is canonicalized, and resolved files must remain inside the project root or the standard-library root. Standard-library modules can import sibling modules from that root. There is no implicit global search path. The loader does not provide a package registry, manifest, dependency resolution, or package versions.
 
 ## 17. Errors
 

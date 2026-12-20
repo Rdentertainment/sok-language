@@ -46,7 +46,7 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 - [ ] Add malformed-bytecode, allocation-failure, GC-root and adversarial stress tests
 - [ ] Add supported-platform CI and reproducible native build instructions
 - [ ] Benchmark startup, execution, memory use and large collection workloads
-- [ ] Add configurable native standard-library search paths
+- [x] Add explicit native standard-library search path with project-first resolution and canonical root confinement
 
 ## 0.7 — Native developer tooling and distribution
 - [ ] Stable native CLI interface and exit-code contract

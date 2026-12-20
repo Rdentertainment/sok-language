@@ -144,6 +144,7 @@ static bool valid_module_name(const char *name, size_t length) {
 }
 static bool path_inside_root(const char *root, const char *path) {
     size_t length = strlen(root);
+    if (length == 1U && root[0] == '/') return path[0] == '/';
     if (strncmp(root, path, length) != 0) return false;
     return path[length] == '\0' || path[length] == '/';
 }
@@ -336,10 +337,19 @@ static int run_file(const char *path, const char *stdlib_directory) {
     }
     if (stdlib_directory != NULL) {
         struct stat stdlib_info;
-        if (!realpath(stdlib_directory, canonical_stdlib) ||
-            stat(canonical_stdlib, &stdlib_info) != 0 || !S_ISDIR(stdlib_info.st_mode)) {
-            fprintf(stderr, "SOK: invalid standard library directory '%s': %s\n",
+        if (!realpath(stdlib_directory, canonical_stdlib)) {
+            fprintf(stderr, "SOK: cannot resolve standard library directory '%s': %s\n",
                     stdlib_directory, strerror(errno));
+            return 64;
+        }
+        if (stat(canonical_stdlib, &stdlib_info) != 0) {
+            fprintf(stderr, "SOK: cannot inspect standard library directory '%s': %s\n",
+                    canonical_stdlib, strerror(errno));
+            return 64;
+        }
+        if (!S_ISDIR(stdlib_info.st_mode)) {
+            fprintf(stderr, "SOK: standard library path is not a directory: '%s'\n",
+                    canonical_stdlib);
             return 64;
         }
     }
