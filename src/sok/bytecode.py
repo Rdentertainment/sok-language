@@ -15,6 +15,31 @@ class BytecodeRuntimeError(Exception):
     """Raised when bytecode execution fails."""
 
 
+BYTECODE_FORMAT_VERSION = 1
+
+
+@dataclass(frozen=True)
+class BytecodeProgram:
+    """Versioned in-memory bytecode program."""
+
+    version: int
+    instructions: tuple
+
+
+def disassemble(program):
+    """Return a stable, human-readable listing of a bytecode program."""
+    if not isinstance(program, BytecodeProgram):
+        raise TypeError("disassemble butuh BytecodeProgram")
+    lines = [f"SOK bytecode v{program.version}"]
+    for offset, instruction in enumerate(program.instructions):
+        if not isinstance(instruction, tuple) or not instruction:
+            raise BytecodeRuntimeError(f"Instruksi teu valid dina offset {offset}")
+        opcode, *operands = instruction
+        suffix = " " + ", ".join(repr(value) for value in operands) if operands else ""
+        lines.append(f"{offset:04d}  {opcode}{suffix}")
+    return "\n".join(lines)
+
+
 @dataclass
 class Binding:
     value: object
@@ -87,10 +112,18 @@ class Compiler:
         self.code[index] = (*instruction[:-1], target)
 
     def compile(self, source):
+        """Return raw instructions for compatibility with early VM callers."""
+        return list(self.compile_program(source).instructions)
+
+    def compile_program(self, source):
+        """Compile source into a versioned bytecode program."""
         self.code = []
         self.statement(parse(source))
         self.emit("HALT")
-        return list(self.code)
+        return BytecodeProgram(
+            BYTECODE_FORMAT_VERSION,
+            tuple(self.code),
+        )
 
     def statement(self, node):
         kind, values = node.kind, node.values
@@ -238,6 +271,16 @@ class VirtualMachine:
 
     def run(self, code):
         from .interpreter import BuiltinFunction, Interpreter
+
+        if isinstance(code, BytecodeProgram):
+            if code.version != BYTECODE_FORMAT_VERSION:
+                raise BytecodeRuntimeError(
+                    f"Versi bytecode {code.version} teu dirojong; "
+                    f"versi ayeuna {BYTECODE_FORMAT_VERSION}"
+                )
+            code = code.instructions
+        if not isinstance(code, (list, tuple)):
+            raise BytecodeRuntimeError("Program bytecode kudu mangrupa runtuyan instruksi")
 
         stack = []
         frame = Frame.create()
@@ -405,4 +448,4 @@ class VirtualMachine:
 
 def run(source, output=print):
     """Compile and execute a SOK source string with the prototype VM."""
-    return VirtualMachine(output).run(Compiler().compile(source))
+    return VirtualMachine(output).run(Compiler().compile_program(source))
