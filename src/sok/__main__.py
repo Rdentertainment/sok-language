@@ -1,4 +1,4 @@
-"""Command-line entry point: python -m sok file.sok."""
+"""Command-line entry point for SOK files and the interactive shell."""
 import argparse
 import sys
 from pathlib import Path
@@ -6,14 +6,80 @@ from pathlib import Path
 from .interpreter import Interpreter
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        prog="sok", description="Run a SOK source file"
-    )
-    parser.add_argument("file", help="Path to a .sok source file")
-    args = parser.parse_args()
-    path = Path(args.file)
+def _delimiters_open(source):
+    """Return whether a multiline submission still has an open delimiter."""
+    pairs = {"(": ")", "[": "]", "{": "}"}
+    stack = []
+    quote = None
+    escaped = False
+    for line in source.splitlines():
+        i = 0
+        while i < len(line):
+            char = line[i]
+            if quote:
+                if escaped:
+                    escaped = False
+                elif char == "\\\\":
+                    escaped = True
+                elif char == quote:
+                    quote = None
+                i += 1
+                continue
+            if char in ("\\\"", "'"):
+                quote = char
+            elif char == "#":
+                break
+            elif char in pairs:
+                stack.append(pairs[char])
+            elif char in (")", "]", "}"):
+                if stack and stack[-1] == char:
+                    stack.pop()
+            i += 1
+    return bool(stack) or quote is not None
 
+
+def run_repl(input_fn=input, output_fn=print, error_fn=None):
+    """Run an interactive session; injectable I/O keeps the shell testable."""
+    if error_fn is None:
+        error_fn = lambda message: print(message, file=sys.stderr)
+    interpreter = Interpreter(output_fn)
+    buffer = []
+    prompt = "sok> "
+    continuation = "... "
+    output_fn("SOK — Sunda Objektif Kreatif")
+    output_fn("Ketik 'keluar' atawa 'exit' pikeun kaluar.")
+    while True:
+        try:
+            line = input_fn(continuation if buffer else prompt)
+        except EOFError:
+            if buffer:
+                error_fn("SOK error: input teu lengkep.")
+            break
+        if not buffer and line.strip() in ("keluar", "exit"):
+            break
+        if not buffer and not line.strip():
+            continue
+        buffer.append(line)
+        source = "\\n".join(buffer)
+        if _delimiters_open(source):
+            continue
+        try:
+            interpreter.run(source)
+        except Exception as exc:
+            error_fn(f"SOK error: {exc}")
+        buffer.clear()
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="sok", description="Run a SOK source file or start the interactive shell"
+    )
+    parser.add_argument("file", nargs="?", help="Path to a .sok source file")
+    args = parser.parse_args(argv)
+    if args.file is None:
+        return run_repl()
+    path = Path(args.file)
     try:
         source = path.read_text(encoding="utf-8")
         Interpreter().run(source)
