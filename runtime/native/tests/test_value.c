@@ -89,6 +89,31 @@ int main(void) {
     assert(sok_gc_collect(r) == 7U);
     assert(sok_runtime_object_count(r) == 0U);
 
+    /* A closure keeps its lexical environment alive and observes shared mutation. */
+    SokValue captured_env = sok_environment_new(r, sok_null());
+    assert(sok_root_push(r, captured_env));
+    SokValue captured_name = sok_string(r, "counter", 7);
+    assert(sok_root_push(r, captured_name));
+    assert(sok_environment_define(r, captured_env, captured_name, sok_number(1)));
+    SokValue closure = sok_closure_new(r, 42U, captured_env);
+    assert(sok_object_type(closure) == SOK_OBJECT_CLOSURE);
+    assert(sok_root_push(r, closure));
+    size_t function_id = 0U;
+    assert(sok_closure_function_id(r, closure, &function_id) && function_id == 42U);
+    assert(sok_root_pop(r, 2U)); /* Drop direct environment and name roots. */
+    assert(sok_gc_collect(r) == 0U);
+    SokValue closure_env = sok_null();
+    assert(sok_closure_environment(r, closure, &closure_env));
+    assert(sok_environment_get(r, closure_env, captured_name, &got));
+    assert(sok_value_as_number(got, &d) && d == 1);
+    assert(sok_environment_assign(r, closure_env, captured_name, sok_number(2)));
+    assert(sok_environment_get(r, closure_env, captured_name, &got));
+    assert(sok_value_as_number(got, &d) && d == 2);
+    assert(!sok_closure_function_id(r, captured_env, &function_id));
+    assert(sok_root_pop(r, 1U));
+    assert(sok_gc_collect(r) == 4U);
+    assert(sok_runtime_object_count(r) == 0U);
+
     assert(!sok_dictionary_set(r, dict, sok_number(1), n));
     assert(!sok_dictionary_get(r, dict, k1, NULL));
     assert(sok_dictionary_length(r, dict) == 0);
