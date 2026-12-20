@@ -6,6 +6,7 @@ KEYWORDS = {
     "mun": "MUN", "lain": "LAIN", "salila": "SALILA", "keur": "KEUR", "dina": "DINA", "fungsi": "FUNGSI",
     "balikeun": "BALIKEUN", "leres": "TRUE",
     "salah": "FALSE", "kosong": "NULL",
+    "jeung": "JEUNG", "atawa": "ATAWA", "teu": "TEU",
 }
 
 @dataclass(frozen=True)

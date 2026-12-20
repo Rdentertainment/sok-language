@@ -18,6 +18,7 @@
 - [x] Runtime error source locations
 - [x] Highlighted source-line excerpts with caret indicators
 - [x] Interactive REPL (persistent session and multiline blocks)
+- [x] Sundanese logical operators with precedence and short-circuit evaluation
 
 ## 0.3 — Developer experience
 - [ ] Formatter

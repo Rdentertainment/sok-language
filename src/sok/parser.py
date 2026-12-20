@@ -115,7 +115,19 @@ class Parser:
         self.expect("}", "Expected '}' to close block")
         return self.make_node("block", (statements,))
 
-    def expression(self): return self.equality()
+    def expression(self): return self.logical_or()
+    def logical_or(self):
+        node = self.logical_and()
+        while self.check("ATAWA"):
+            operator_token = self.take()
+            node = self.make_node("binary", (node, "atawa", self.logical_and()), operator_token)
+        return node
+    def logical_and(self):
+        node = self.equality()
+        while self.check("JEUNG"):
+            operator_token = self.take()
+            node = self.make_node("binary", (node, "jeung", self.equality()), operator_token)
+        return node
     def equality(self):
         node = self.comparison()
         while self.check("==", "!="):
@@ -137,7 +149,7 @@ class Parser:
             operator_token = self.take(); op = operator_token.kind; node = self.make_node("binary", (node, op, self.unary()), operator_token)
         return node
     def unary(self):
-        if self.check("-", "!"):
+        if self.check("-", "!", "TEU"):
             operator_token = self.take()
             return self.make_node("unary", (operator_token.kind, self.unary()), operator_token)
         return self.call()

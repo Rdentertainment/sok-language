@@ -1,0 +1,22 @@
+# SOK logical operators: AND, OR, and NOT.
+
+tetep geus_dewasa = leres
+tetep boga_kartu = salah
+
+mun geus_dewasa jeung teu boga_kartu {
+    tulis "Bisa nyieun kartu."
+}
+
+mun boga_kartu atawa teu geus_dewasa {
+    tulis "Pariksa deui kaayaan."
+} lain {
+    tulis "Kaayaan aman."
+}
+
+# AND and OR skip the right side when its value is already known.
+fungsi gagal() {
+    balikeun 1 / 0
+}
+
+tulis salah jeung gagal()
+tulis leres atawa gagal()

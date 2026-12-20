@@ -26,6 +26,9 @@ This document defines the initial language contract. It is a draft and may evolv
 | `leres` | Boolean true |
 | `salah` | Boolean false |
 | `kosong` | Null value |
+| `jeung` | Logical AND (short-circuit) |
+| `atawa` | Logical OR (short-circuit) |
+| `teu` | Logical NOT |
 
 ## 3. Variables
 
@@ -46,8 +49,20 @@ The runtime supports numbers, strings, booleans, null, mutable lists, and mutabl
 
 Arithmetic: `+`, `-`, `*`, `/`, `%`  
 Comparison: `==`, `!=`, `<`, `<=`, `>`, `>=`  
-Unary: `-`, `!`  
+Logical: `jeung` (AND), `atawa` (OR), and unary `teu` (NOT). The symbolic unary operator `!` remains supported as an alias for `teu`. Precedence from lowest to highest is `atawa`, `jeung`, equality, comparison, addition/subtraction, multiplication/division/remainder, then unary operators. `jeung` and `atawa` short-circuit and always return boolean values based on truthiness.  
 Collections: list literals `[a, b]`, dictionary literals `{"key": value}`, and indexing `data[index]`.
+
+### Logical expressions
+
+```sok
+tetep bisa_asup = leres jeung teu salah
+tetep kudu_pilih = salah atawa bisa_asup
+mun kudu_pilih {
+    tulis "Hayu!"
+}
+```
+
+`jeung` binds more tightly than `atawa`. The right operand of `jeung` is skipped when the left operand is false; the right operand of `atawa` is skipped when the left operand is true. Both operators convert truthy/falsy operands to a boolean result.
 
 ## 6. Conditions
 
