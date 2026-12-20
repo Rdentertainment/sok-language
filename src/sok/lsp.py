@@ -57,6 +57,14 @@ def completion_items(prefix: str = "") -> list[dict]:
              "detail": "SOK built-in" if name in BUILTINS else "SOK keyword"}
             for name in names if name.startswith(prefix)]
 
+def _word_at(line: str, column: int) -> str:
+    """Find the identifier under an LSP cursor position."""
+    for match in re.finditer(r"[\wÀ-ÿ_]+", line, re.UNICODE):
+        if match.start() <= column <= match.end():
+            return match.group(0)
+    return ""
+
+
 def hover_for_word(word: str) -> dict | None:
     if word in KEYWORD_HELP:
         return {"contents": {"kind": "markdown", "value": f"**{word}** — {KEYWORD_HELP[word]}"}}
@@ -120,9 +128,7 @@ class SOKLanguageServer:
             line_no = pos.get("line", 0)
             line = lines[line_no] if 0 <= line_no < len(lines) else ""
             col = max(0, min(pos.get("character", 0), len(line)))
-            before = re.search(r"[\wÀ-ÿ_]+$", line[:col], re.UNICODE)
-            after = re.search(r"^[\wÀ-ÿ_]+", line[col:], re.UNICODE)
-            word = (before.group(0) if before else "") or (after.group(0) if after else "")
+            word = _word_at(line, col)
             responses.append({"jsonrpc": "2.0", "id": request_id, "result": hover_for_word(word)})
         elif request_id is not None:
             responses.append({"jsonrpc": "2.0", "id": request_id,
