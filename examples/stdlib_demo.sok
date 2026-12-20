@@ -1,5 +1,6 @@
 paké matematika
 paké teks
+paké koleksi
 
 tulis tambah(10, 20)
 tulis kuadrat(7)
@@ -8,3 +9,6 @@ tulis rata_rata([2, 4, 6])
 tulis jumlahkeun([1, 2, 3])
 tulis gabungkeun(["SOK", "basa", "Sunda"], " ")
 tulis gabungkeun([1, 2, 3], "-")
+tulis balikkeun_daptar([1, 2, 3])
+tulis gabungkeun_daptar([1, 2], [3, 4])
+tulis panjang(salin_daptar([5, 6]))

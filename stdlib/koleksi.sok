@@ -1,0 +1,25 @@
+fungsi salin_daptar(daptar) {
+    robah hasil = []
+    keur item dina daptar {
+        asupkeun(hasil, item)
+    }
+    balikeun hasil
+}
+
+fungsi balikkeun_daptar(daptar) {
+    robah hasil = []
+    robah indeks = panjang(daptar) - 1
+    salila indeks >= 0 {
+        asupkeun(hasil, daptar[indeks])
+        indeks = indeks - 1
+    }
+    balikeun hasil
+}
+
+fungsi gabungkeun_daptar(kahiji, kadua) {
+    robah hasil = salin_daptar(kahiji)
+    keur item dina kadua {
+        asupkeun(hasil, item)
+    }
+    balikeun hasil
+}

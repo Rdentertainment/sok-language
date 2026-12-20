@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `stdlib/koleksi.sok` with list copy, reverse, and concatenation operations, covered by the native standard-library example.
+
 - Add `stdlib/teks.sok` for joining values as text and add symlink-escape regression tests for project and standard-library module roots.
 
 - Add the first pure-SOK standard-library modules: `dasar.sok` and `matematika.sok`, plus an executable example and native CLI regression coverage.
