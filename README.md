@@ -3,7 +3,7 @@
 SOK is an experimental, open-source programming language whose syntax is inspired by everyday Sundanese (basa Sunda loma).
 
 **Status:** early development (0.1.0-dev)  
-**Implementation:** Python reference interpreter plus an experimental Python-hosted bytecode VM  
+**Implementations:** Python reference interpreter, experimental Python bytecode VM, and experimental standalone native C11 runtime  
 **Source extension:** `.sok`
 
 ## Example
@@ -28,23 +28,15 @@ tetep hasil = tambah(10, 20)
 tulis hasil
 ```
 
-## Current implementation
+## Implementations
 
-The reference interpreter supports modules with `paké`, variables, arithmetic, strings, comparisons, logical operators, conditionals, user-defined functions, built-ins, return values, lists, dictionaries, indexing and indexed assignment, `salila` loops, `keur` iteration, and output. The formatter and initial LSP are also available.
+The Python reference interpreter defines the current language semantics. It supports variables, arithmetic, strings, comparisons, logical operators, conditionals, functions, built-ins, lists, dictionaries, indexing and indexed assignment, `salila` loops, `keur` iteration, output, local modules, formatting, and an initial Language Server Protocol implementation.
 
-The experimental bytecode compiler and stack-based VM are a separate execution path. It currently supports:
-- Immutable and mutable variables, assignment, output, and scoped conditional branches.
-- Arithmetic, comparison, unary, and short-circuit logical expressions.
-- `salila` and `keur` loops over lists and strings.
-- List and dictionary literals, nested indexing, and list/dictionary element assignment.
-- Calls to built-in and user-defined functions, positional parameters, and `balikeun`.
-- Recursive calls and lexical closures that retain captured bindings.
+The Python-hosted bytecode compiler and VM are a separate experimental execution path. They support a documented subset including control flow, collections, built-ins, functions, recursion, and lexical closures. Unsupported syntax fails explicitly instead of silently falling back to the interpreter.
 
-Module imports are not yet supported by the VM. Unsupported AST constructs fail explicitly rather than silently falling back to the interpreter. The VM is still implemented in Python; this is not yet a native or self-hosted runtime.
+## Run with Python
 
-## Run
-
-Requires Python 3.10 or newer. Clone the repository and install it in editable mode:
+Requires Python 3.10 or newer:
 
 ```bash
 git clone https://github.com/Rdentertainment/sok-language.git
@@ -53,31 +45,24 @@ python -m pip install -e .
 sok examples/hello.sok
 ```
 
-Run a program through the experimental bytecode VM with:
+Run the experimental Python bytecode VM:
 
 ```bash
 sok bytecode examples/bytecode_vm.sok
-```
-
-Inspect the compiler output without executing the program:
-
-```bash
 sok bytecode --disassemble examples/bytecode_functions.sok
 ```
 
-The disassembly displays instruction offsets and the bytecode format version. The VM rejects versioned programs whose format version it does not support. The regular `sok file.sok` command continues to use the reference interpreter. The bytecode command only accepts the documented VM subset.
-
 Format source with `sok format examples/hello.sok`. Start the language server with `sok lsp` (or `sok-lsp`). Start the REPL by running `sok` without a file argument.
 
-Run tests:
+Run Python tests:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Experimental native C runtime
+## Experimental native C11 runtime
 
-SOK also has an experimental native C11 execution path. It includes a native lexer, parser, AST, bytecode compiler, bytecode validator, and stack-based VM. The native executable runs without Python:
+The native runtime has its own lexer, parser, AST, bytecode compiler, bytecode validator, stack VM, and standalone CLI. It runs without Python:
 
 ```bash
 make -C runtime/native clean test
@@ -85,13 +70,25 @@ make -C runtime/native
 ./runtime/native/build/sok run examples/hello.sok
 ```
 
-The native CLI command is `sok run <file.sok>`. It currently supports literals, variables, assignment, arithmetic and comparison, logical expressions, `tulis`, `mun` / `lain`, `salila`, `keur` over lists and strings, functions, positional arguments, closures, `balikeun`, list and dictionary literals, indexing, indexed assignment, and the implemented native built-ins.
+The native CLI supports the implemented language subset, including literals, variables, assignment, arithmetic and comparison, logical expressions, output, conditionals, loops, functions, positional arguments, closures, return values, lists, dictionaries, indexing, indexed assignment, built-ins, and local module imports with `paké`.
 
-This path is experimental and is not yet feature-equivalent to the Python reference interpreter. In particular, `paké` module loading is not implemented in the native compiler, numeric values use C `double`, and dictionary values currently have abbreviated CLI display. The native runtime is not self-hosting.
+### Native module loading
+
+For `paké nama_modul`, the native CLI resolves `nama_modul.sok` relative to the source file containing the import. Resolution is canonicalized and confined to the directory containing the entry-point source file. Successful modules are cached, repeated imports reuse the cached exports, circular imports are rejected, and conflicting exported names fail rather than overwrite existing bindings.
+
+The native loader currently accepts one ASCII identifier as a module name. It is not yet a package manager: there is no registry, dependency solver, package manifest, version resolution, or configurable standard-library search path.
+
+## Compatibility boundary
+
+The native runtime is experimental and is not yet feature-equivalent to the Python reference implementation. Native numbers use C `double`, native dictionaries currently accept string keys only, and Unicode behavior is incomplete. Some built-ins and error/display behavior also differ. The native runtime is not self-hosting.
+
+The language's math, text, collection, and conversion utilities are currently exposed primarily as built-in functions (for example `mutlak`, `rapihkeun`, and `kana_angka`), not as a separately installed standard-library package. A stable native standard-library layout and package distribution workflow remain future work.
 
 ## Documentation
 
 - [Language specification](SPECIFICATION.md)
+- [Native runtime contract](NATIVE_RUNTIME_SPEC.md)
+- [Native VM compatibility inventory](NATIVE_VM_COMPATIBILITY.md)
 - [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)

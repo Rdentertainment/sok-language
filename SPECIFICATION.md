@@ -156,6 +156,8 @@ The interpreter provides the following built-ins as immutable global names. All 
 
 Numeric functions reject booleans even though Python represents booleans as a numeric subtype. The list-extreme functions accept only non-empty lists containing numbers. `kana_teks` renders booleans as `leres` or `salah`, and null as `kosong`. `kana_angka` rejects invalid text and non-finite values.
 
+These utilities are currently exposed as built-in functions rather than a separately installed standard-library package. Native and Python implementations may differ at documented compatibility boundaries; see `NATIVE_RUNTIME_SPEC.md`.
+
 ```sok
 tulis mutlak(-8)
 tulis buleudkeun(2.5)
@@ -199,9 +201,9 @@ Run `sok` or `python -m sok` without a source-file argument to start an interact
 
 The `paké` statement imports a module from a sibling `.sok` file relative to the source file that contains the import. The module name is one identifier (for example, `paké matematika` loads `matematika.sok`). All declarations made at the module's top level are made available in the importing scope; there is no namespace alias syntax in this initial version.
 
-A module is evaluated once per `Interpreter` instance and cached by its resolved file path. Re-importing it in the same scope is idempotent. Exported bindings are shared, including mutable bindings. If an imported name conflicts with an existing local name, the import fails rather than silently overwriting it. Circular imports are rejected with a runtime error.
+A module is evaluated once per interpreter/loader instance and cached by its resolved file path. Re-importing it reuses the cached module and is idempotent when exported names do not conflict. Exported bindings are shared, including mutable bindings. If an imported name conflicts with an existing local name, the import fails rather than silently overwriting it. Circular imports are rejected.
 
-For safety, the resolved module path must remain inside the directory containing the entry-point source file. Symlinks that resolve outside that directory are rejected. Modules are UTF-8 text files. In the REPL, module lookup starts from the current working directory.
+For the Python reference interpreter, the resolved path must remain inside the directory containing the entry-point source file; symlinks resolving outside that directory are rejected. The native CLI applies the same project-root confinement after canonicalizing paths. Native module names currently accept ASCII identifiers only. In both implementations, native module lookup is relative to the importing source file; the native project root remains the entry-point directory. In the REPL, Python module lookup starts from the current working directory.
 
 ```sok
 # matematika.sok
@@ -213,6 +215,8 @@ fungsi tambah(a, b) {
 paké matematika
 tulis tambah(10, 20)
 ```
+
+The native loader is an experimental local module loader, not a package manager. It does not yet provide a package registry, manifest, dependency resolution, package versions, or a configurable standard-library search path.
 
 ## 17. Errors
 
@@ -233,17 +237,25 @@ A behavior is not considered covered merely because a parser or interpreter unit
 ## 19. Compatibility
 
 Until version 1.0, breaking changes are allowed and must be recorded in the changelog. The specification takes precedence over examples when they disagree.
-\n## 14. Source formatter\n\nThe reference CLI provides `sok format file.sok` to normalize indentation according to curly-brace nesting, remove trailing whitespace outside multiline strings, and ensure a final newline. The formatter preserves comments and string contents. `--check` verifies formatting without writing, while `--stdout` prints the formatted result. The initial formatter is intentionally conservative: it does not rewrite operators, expressions, or statement layout.\n
-## 20. Language server
+
+## 20. Source formatter
+
+The reference CLI provides `sok format file.sok` to normalize indentation according to curly-brace nesting, remove trailing whitespace outside multiline strings, and ensure a final newline. The formatter preserves comments and string contents. `--check` verifies formatting without writing, while `--stdout` prints the formatted result. The initial formatter is intentionally conservative: it does not rewrite operators, expressions, or statement layout.
+
+## 21. Language server
 
 The reference package provides an initial Language Server Protocol (LSP) server through `sok lsp` and the `sok-lsp` console command. It uses standard input/output JSON-RPC framing and supports document open/change/close notifications, lexical and syntax diagnostics, keyword and built-in completion, and hover descriptions. The initial implementation uses full-document synchronization. It does not yet provide semantic symbol completion, rename, go-to-definition, formatting, or code actions.
 
-## 21. Experimental bytecode VM subset
+## 22. Experimental bytecode VM subset
 
 The package includes an experimental stack-based bytecode compiler and virtual machine, invoked with `sok bytecode file.sok`. This execution path is separate from the reference interpreter. The current VM supports literals, variable declarations and assignment, output, unary and binary operators, short-circuit logical operators, `mun`/`lain` branches, `salila` and `keur` loops, list and dictionary literals, nested indexing, list/dictionary indexed assignment, built-in calls, user-defined functions, positional parameters, `balikeun`, recursion, and lexical closures.
 
 The compiler emits an in-memory bytecode program with an explicit format version (currently version 1). The VM validates this version before execution. The `sok bytecode --disassemble file.sok` command prints instruction offsets, opcodes, operands, and the format version without executing the program. Runtime failures raised while executing a compiled program include the originating source line, column, and caret indicator when source metadata is available.
 
-The bytecode VM is tested against the reference interpreter with differential conformance programs covering arithmetic, control flow, collections, built-ins, functions, recursion, and closures. These tests define the currently shared executable subset; unsupported VM syntax remains a compile-time error.
+The bytecode VM is tested against the reference interpreter with differential conformance programs covering arithmetic, control flow, collections, built-ins, functions, recursion, and closures. Unsupported VM syntax remains a compile-time error.
 
-Module imports are not yet supported by the VM. Unsupported AST constructs fail during compilation with an explicit error instead of silently falling back to the interpreter. The prototype VM is implemented in Python and therefore does not yet satisfy the native-runtime or self-hosting goals.
+## 23. Experimental native C11 runtime
+
+The native C11 runtime has an independent lexer, parser, bytecode compiler, validator, and stack VM. Build and test it with `make -C runtime/native clean test`; build the CLI with `make -C runtime/native`. Run a program with `runtime/native/build/sok run file.sok`.
+
+The native CLI supports the documented native subset, including local `paké` module loading. It remains experimental and is not feature-equivalent to the Python reference interpreter. Native numeric values use C `double`, native dictionary keys are currently string-only, and Unicode, built-in, display, and error semantics have known differences. See `NATIVE_RUNTIME_SPEC.md` and `NATIVE_VM_COMPATIBILITY.md` for implementation boundaries.

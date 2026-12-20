@@ -16,13 +16,13 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 - [x] Sundanese logical operators and short-circuit evaluation
 
 ## 0.3 — Developer experience
-- [x] Formatter, initial Language Server Protocol server, local modules, standard library
+- [x] Formatter, initial Language Server Protocol server, local modules, and built-in utility functions
 
 ## 0.4 — Python bytecode VM
 - [x] Stack-based bytecode compiler and VM
 - [x] Control flow, loops, collections, built-ins, functions, recursion and closures
 - [x] Source-aware diagnostics, versioning, disassembly and differential conformance
-- [ ] Native module-import parity
+- [ ] Expand semantic parity and malformed-bytecode coverage
 
 ## 0.5 — Experimental native C11 runtime
 - [x] Tagged values, owned strings, mutable lists and string-key dictionaries
@@ -32,23 +32,26 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 - [x] Native AST-to-bytecode compiler and bytecode validation
 - [x] Native stack VM: functions, closures, collections, indexing, loops and built-ins
 - [x] Standalone `sok run <file.sok>` CLI without Python
+- [x] Local native module loading (`paké`) with caching, cycle detection and project-root confinement
 - [x] Strict C11, AddressSanitizer and UndefinedBehaviorSanitizer CI
 - [ ] Full semantic parity with the Python reference implementation
-- [ ] Native module loading (`paké`)
 - [ ] Complete Unicode identifier, casing and numeric compatibility
-- [ ] Full dictionary display and key/value builtin parity
+- [ ] Full dictionary key/value and display parity
 
 ## 0.6 — Native compatibility and hardening
 - [x] Initial differential suite runs shared programs on Python and native runtimes
+- [x] Native module-loader CLI fixtures cover nested imports, cache reuse and missing modules
 - [ ] Expand differential coverage to errors, modules, Unicode and edge cases
 - [ ] Close documented differences in numbers, strings, dictionaries, built-ins and error behavior
 - [ ] Add malformed-bytecode, allocation-failure, GC-root and adversarial stress tests
 - [ ] Add supported-platform CI and reproducible native build instructions
 - [ ] Benchmark startup, execution, memory use and large collection workloads
-- [ ] Implement and test native module loading
+- [ ] Add configurable native standard-library search paths
 
 ## 0.7 — Native developer tooling and distribution
 - [ ] Stable native CLI interface and exit-code contract
+- [ ] Define a versioned standard-library layout and module compatibility policy
+- [ ] Package and install the native standard library with the runtime
 - [ ] Installer/package workflow for supported platforms
 - [ ] Native formatter/LSP integration where technically appropriate
 - [ ] Versioned bytecode format only after its compatibility contract is frozen
