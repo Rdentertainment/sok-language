@@ -1,0 +1,20 @@
+paké dasar
+
+fungsi tambah(a, b) {
+    balikeun a + b
+}
+
+fungsi kuadrat(angka) {
+    balikeun angka * angka
+}
+
+fungsi kubik(angka) {
+    balikeun angka * angka * angka
+}
+
+fungsi rata_rata(angka) {
+    mun panjang(angka) == 0 {
+        balikeun kosong
+    }
+    balikeun jumlahkeun(angka) / panjang(angka)
+}

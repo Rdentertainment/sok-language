@@ -68,7 +68,7 @@ The native runtime has its own lexer, parser, AST, bytecode compiler, bytecode v
 make -C runtime/native clean test
 make -C runtime/native
 ./runtime/native/build/sok run examples/hello.sok
-./runtime/native/build/sok run --stdlib runtime/native/stdlib examples/hello.sok
+./runtime/native/build/sok run --stdlib stdlib examples/stdlib_demo.sok
 ```
 
 The native CLI supports the implemented language subset, including literals, variables, assignment, arithmetic and comparison, logical expressions, output, conditionals, loops, functions, positional arguments, closures, return values, lists, dictionaries, indexing, indexed assignment, built-ins, and local module imports with `paké`.
@@ -85,7 +85,7 @@ This is not yet a package manager: there is no registry, dependency solver, pack
 
 The native runtime is experimental and is not yet feature-equivalent to the Python reference implementation. Native numbers use C `double`, native dictionaries currently accept string keys only, and Unicode behavior is incomplete. Some built-ins and error/display behavior also differ. The native runtime is not self-hosting.
 
-The language's math, text, collection, and conversion utilities are currently exposed primarily as built-in functions (for example `mutlak`, `rapihkeun`, and `kana_angka`), not as a separately installed standard-library package. A stable native standard-library layout and package distribution workflow remain future work.
+The language exposes core math, text, collection, and conversion operations as built-ins (for example `mutlak`, `rapihkeun`, and `kana_angka`). The repository also includes an initial pure-SOK native standard library under `stdlib/`. Its first module is `matematika.sok`, with shared helpers in `dasar.sok`. Use `sok run --stdlib stdlib file.sok` to import it. Automatic installation, versioned compatibility guarantees, and package distribution remain future work.
 
 ## Documentation
 

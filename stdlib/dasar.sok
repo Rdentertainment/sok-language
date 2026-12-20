@@ -1,0 +1,7 @@
+fungsi jumlahkeun(angka) {
+    robah total = 0
+    keur nilai dina angka {
+        total = total + nilai
+    }
+    balikeun total
+}
