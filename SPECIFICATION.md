@@ -234,3 +234,6 @@ A behavior is not considered covered merely because a parser or interpreter unit
 
 Until version 1.0, breaking changes are allowed and must be recorded in the changelog. The specification takes precedence over examples when they disagree.
 \n## 14. Source formatter\n\nThe reference CLI provides `sok format file.sok` to normalize indentation according to curly-brace nesting, remove trailing whitespace outside multiline strings, and ensure a final newline. The formatter preserves comments and string contents. `--check` verifies formatting without writing, while `--stdout` prints the formatted result. The initial formatter is intentionally conservative: it does not rewrite operators, expressions, or statement layout.\n
+## 20. Language server
+
+The reference package provides an initial Language Server Protocol (LSP) server through `sok lsp` and the `sok-lsp` console command. It uses standard input/output JSON-RPC framing and supports document open/change/close notifications, lexical and syntax diagnostics, keyword and built-in completion, and hover descriptions. The initial implementation uses full-document synchronization. It does not yet provide semantic symbol completion, rename, go-to-definition, formatting, or code actions.
