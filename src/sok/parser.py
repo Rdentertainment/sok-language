@@ -59,9 +59,11 @@ class Parser:
         if self.match("BALIKEUN"):
             return Node("return", (None if self.check("NEWLINE", "}", "EOF") else self.expression(),))
         if self.check("IDENT") and self.tokens[self.i + 1].kind == "=":
-            name = self.take().value; self.take()
+            name = self.take().value
+            self.take()
             return Node("assign", (name, self.expression()))
-        raise ParseError(f"Unexpected token {self.peek().kind} at {self.peek().line}:{self.peek().column}")
+        # Permit standalone calls such as sapa() as expression statements.
+        return Node("expression", (self.expression(),))
 
     def declaration(self, mutable):
         name = self.expect("IDENT", "Expected variable name").value
