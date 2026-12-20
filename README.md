@@ -37,7 +37,7 @@ tulis hasil
 
 ## Current implementation
 
-The first milestone focuses on variables, arithmetic, strings, comparisons, conditionals, functions, return values, and output. The language is experimental; syntax and semantics may change before 1.0.
+The first milestone focuses on variables, arithmetic, strings, comparisons, conditionals, functions, return values, lists, indexing, loops, and output. The language is experimental; syntax and semantics may change before 1.0.
 
 ## Run
 
