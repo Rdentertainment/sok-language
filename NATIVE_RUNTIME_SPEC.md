@@ -23,7 +23,7 @@ A native closure stores an opaque function/prototype ID and a strong reference t
 The future VM requires checked operand and call-frame stacks, source maps, structured errors, validated bytecode, and explicit roots for stacks, frames, globals, module caches, and temporaries. The existing Python bytecode prototype is not a serialized native bytecode ABI.
 
 ## Safety and acceptance gates
-Use strict ISO C11 warnings and sanitizers. Check allocation-size arithmetic and capacity growth. Before claiming native runtime readiness, add iterative GC hardening, closure/frame lifetime tests, differential conformance, malformed-bytecode tests, stress tests, and cross-platform CI.
+Use strict ISO C11 warnings and sanitizers. Check allocation-size arithmetic and capacity growth. Before claiming native VM readiness, add closure/frame lifetime tests, bytecode validation, differential conformance, malformed-bytecode tests, stress tests, and cross-platform CI.
 
 The Python interpreter remains the semantic reference. This implementation does not yet provide a native VM, standalone native executable, self-hosting compiler, or direct hardware/AI control.
 
@@ -34,4 +34,5 @@ The Python interpreter remains the semantic reference. This implementation does 
 4. String-key dictionary objects and key/value graph tracing: initial implementation added.
 5. Iterative GC worklist and deep-graph stress test: implemented.
 6. Parent-linked native lexical environments with define/get/assign: implemented.
-7. Closures, native VM, diagnostics, and conformance: planned.
+7. Native closures retaining shared lexical environments: implemented.
+8. Native VM schema, validator, diagnostics, execution, and conformance: planned; see `NATIVE_VM_COMPATIBILITY.md`.
