@@ -61,7 +61,8 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 ## 0.8 — Self-hosting
 - [x] Audit current compiler architecture and define a staged bootstrap chain and lexer acceptance contract
 - [ ] Implement a meaningful part of the SOK compiler front-end in SOK
-- [ ] Implement a SOK lexer and differential tests against the Python reference lexer
+- [x] Implement first bounded SOK-written lexer and native CLI smoke fixture
+- [ ] Expand lexer differential tests against the Python reference lexer
 - [ ] Implement a SOK parser and AST conformance fixtures
 - [ ] Implement semantic analysis and bytecode generation in SOK
 - [ ] Bootstrap compiler stages using the trusted native runtime

@@ -29,6 +29,8 @@ math_sequence_demo="${26}"
 math_sequence_expected="${27}"
 nested_builtin_demo="${28}"
 nested_builtin_expected="${29}"
+self_hosting_lexer="${30}"
+self_hosting_lexer_expected="${31}"
 
 check_output() {
   label="$1"
@@ -57,6 +59,7 @@ check_output "CLI text plus collection" "$mix_text_expected" "$binary" run --std
 check_output "CLI all standard modules" "$all_modules_expected" "$binary" run --stdlib "$stdlib_root" "$all_modules_demo"
 check_output "CLI repeated math calls with all modules imported" "$math_sequence_expected" "$binary" run --stdlib "$stdlib_root" "$math_sequence_demo"
 check_output "CLI nested user function then builtin" "$nested_builtin_expected" "$binary" run --stdlib "$stdlib_root" "$nested_builtin_demo"
+check_output "SOK-written lexer" "$self_hosting_lexer_expected" "$binary" run --stdlib "$(dirname "$self_hosting_lexer")/../compiler" "$self_hosting_lexer"
 
 if "$binary" run "$(dirname "$modules")/missing_import.sok" >/dev/null 2>&1; then
   echo "missing module unexpectedly succeeded" >&2

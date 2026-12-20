@@ -1,0 +1,225 @@
+# SOK-written lexer, first bounded implementation.
+# Identifier policy for v1: ASCII letters/digits/underscore, plus "é"
+# so the reserved keyword "paké" is recognized. Full Unicode XID
+# classification is intentionally deferred and documented.
+
+fungsi digit(karakter) {
+    balikeun aya("0123456789", karakter)
+}
+
+fungsi awal_identifier(karakter) {
+    balikeun aya("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_", karakter) atawa karakter == "é"
+}
+
+fungsi lanjut_identifier(karakter) {
+    balikeun awal_identifier(karakter) atawa digit(karakter)
+}
+
+fungsi tambah_token(hasil, jenis, leksim, nilai, garis, kolom) {
+    asupkeun(hasil, {
+        "kind": jenis,
+        "lexeme": leksim,
+        "value": nilai,
+        "line": garis,
+        "column": kolom
+    })
+}
+
+fungsi hasil_error(hasil, pesen, garis, kolom) {
+    balikeun {
+        "tokens": hasil,
+        "error": {
+            "message": pesen,
+            "line": garis,
+            "column": kolom
+        }
+    }
+}
+
+fungsi scan(sumber) {
+    robah hasil = []
+    robah indeks = 0
+    robah jumlah = panjang(sumber)
+    robah garis = 1
+    robah kolom = 1
+
+    salila indeks < jumlah {
+        robah karakter = sumber[indeks]
+        robah diolah = salah
+
+        mun karakter == " " atawa karakter == "\r" atawa karakter == "\t" {
+            indeks = indeks + 1
+            kolom = kolom + 1
+            diolah = leres
+        }
+
+        mun teu diolah jeung karakter == "\n" {
+            tambah_token(hasil, "NEWLINE", "\n", "\n", garis, kolom)
+            indeks = indeks + 1
+            garis = garis + 1
+            kolom = 1
+            diolah = leres
+        }
+
+        mun teu diolah jeung karakter == "#" {
+            salila indeks < jumlah jeung sumber[indeks] != "\n" {
+                indeks = indeks + 1
+                kolom = kolom + 1
+            }
+            diolah = leres
+        }
+
+        mun teu diolah jeung digit(karakter) {
+            robah garis_mimitian = garis
+            robah kolom_mimitian = kolom
+            robah leksim = ""
+            salila indeks < jumlah jeung digit(sumber[indeks]) {
+                leksim = leksim + sumber[indeks]
+                indeks = indeks + 1
+                kolom = kolom + 1
+            }
+            mun indeks + 1 < jumlah jeung sumber[indeks] == "." jeung digit(sumber[indeks + 1]) {
+                leksim = leksim + "."
+                indeks = indeks + 1
+                kolom = kolom + 1
+                salila indeks < jumlah jeung digit(sumber[indeks]) {
+                    leksim = leksim + sumber[indeks]
+                    indeks = indeks + 1
+                    kolom = kolom + 1
+                }
+            }
+            tambah_token(hasil, "NUMBER", leksim, kana_angka(leksim), garis_mimitian, kolom_mimitian)
+            diolah = leres
+        }
+
+        mun teu diolah jeung awal_identifier(karakter) {
+            robah garis_mimitian = garis
+            robah kolom_mimitian = kolom
+            robah leksim = ""
+            salila indeks < jumlah jeung lanjut_identifier(sumber[indeks]) {
+                leksim = leksim + sumber[indeks]
+                indeks = indeks + 1
+                kolom = kolom + 1
+            }
+            robah jenis = "IDENT"
+            mun leksim == "tulis" { jenis = "TULIS" }
+            mun leksim == "tetep" { jenis = "TETEP" }
+            mun leksim == "robah" { jenis = "ROBAH" }
+            mun leksim == "mun" { jenis = "MUN" }
+            mun leksim == "lain" { jenis = "LAIN" }
+            mun leksim == "salila" { jenis = "SALILA" }
+            mun leksim == "keur" { jenis = "KEUR" }
+            mun leksim == "dina" { jenis = "DINA" }
+            mun leksim == "fungsi" { jenis = "FUNGSI" }
+            mun leksim == "paké" { jenis = "IMPORT" }
+            mun leksim == "balikeun" { jenis = "BALIKEUN" }
+            mun leksim == "leres" { jenis = "TRUE" }
+            mun leksim == "salah" { jenis = "FALSE" }
+            mun leksim == "kosong" { jenis = "NULL" }
+            mun leksim == "jeung" { jenis = "JEUNG" }
+            mun leksim == "atawa" { jenis = "ATAWA" }
+            mun leksim == "teu" { jenis = "TEU" }
+            robah nilai = leksim
+            mun jenis == "TRUE" { nilai = leres }
+            mun jenis == "FALSE" { nilai = salah }
+            mun jenis == "NULL" { nilai = kosong }
+            tambah_token(hasil, jenis, leksim, nilai, garis_mimitian, kolom_mimitian)
+            diolah = leres
+        }
+
+        mun teu diolah jeung (karakter == "'" atawa karakter == "\"") {
+            robah garis_mimitian = garis
+            robah kolom_mimitian = kolom
+            robah kutip = karakter
+            robah leksim = karakter
+            robah nilai = ""
+            robah ditutup = salah
+            indeks = indeks + 1
+            kolom = kolom + 1
+            salila indeks < jumlah jeung teu ditutup {
+                robah ayeuna = sumber[indeks]
+                mun ayeuna == kutip {
+                    leksim = leksim + ayeuna
+                    indeks = indeks + 1
+                    kolom = kolom + 1
+                    ditutup = leres
+                } lain {
+                    leksim = leksim + ayeuna
+                    indeks = indeks + 1
+                    kolom = kolom + 1
+                    mun ayeuna == "\\" {
+                        mun indeks < jumlah {
+                            robah kabur = sumber[indeks]
+                            leksim = leksim + kabur
+                            indeks = indeks + 1
+                            kolom = kolom + 1
+                            mun kabur == "n" { nilai = nilai + "\n" }
+                            mun kabur == "t" { nilai = nilai + "\t" }
+                            mun kabur == "r" { nilai = nilai + "\r" }
+                            mun kabur != "n" jeung kabur != "t" jeung kabur != "r" {
+                                nilai = nilai + kabur
+                            }
+                        } lain {
+                            indeks = jumlah
+                        }
+                    } lain {
+                        nilai = nilai + ayeuna
+                        mun ayeuna == "\n" {
+                            garis = garis + 1
+                            kolom = 1
+                        }
+                    }
+                }
+            }
+            mun teu ditutup {
+                balikeun hasil_error(hasil, "string teu ditutup", garis_mimitian, kolom_mimitian)
+            }
+            tambah_token(hasil, "STRING", leksim, nilai, garis_mimitian, kolom_mimitian)
+            diolah = leres
+        }
+
+        mun teu diolah {
+            robah garis_mimitian = garis
+            robah kolom_mimitian = kolom
+            robah dua = ""
+            mun indeks + 1 < jumlah {
+                dua = karakter + sumber[indeks + 1]
+            }
+            robah jenis = ""
+            mun dua == "==" atawa dua == "!=" atawa dua == "<=" atawa dua == ">=" {
+                jenis = dua
+                tambah_token(hasil, jenis, dua, dua, garis_mimitian, kolom_mimitian)
+                indeks = indeks + 2
+                kolom = kolom + 2
+            } lain {
+                mun karakter == "+" { jenis = "+" }
+                mun karakter == "-" { jenis = "-" }
+                mun karakter == "*" { jenis = "*" }
+                mun karakter == "/" { jenis = "/" }
+                mun karakter == "%" { jenis = "%" }
+                mun karakter == "(" { jenis = "(" }
+                mun karakter == ")" { jenis = ")" }
+                mun karakter == "{" { jenis = "{" }
+                mun karakter == "}" { jenis = "}" }
+                mun karakter == "[" { jenis = "[" }
+                mun karakter == "]" { jenis = "]" }
+                mun karakter == "," { jenis = "," }
+                mun karakter == "=" { jenis = "=" }
+                mun karakter == "<" { jenis = "<" }
+                mun karakter == ">" { jenis = ">" }
+                mun karakter == "!" { jenis = "!" }
+                mun karakter == ":" { jenis = ":" }
+                mun jenis == "" {
+                    balikeun hasil_error(hasil, "karakter teu dikenal " + karakter, garis_mimitian, kolom_mimitian)
+                }
+                tambah_token(hasil, jenis, karakter, karakter, garis_mimitian, kolom_mimitian)
+                indeks = indeks + 1
+                kolom = kolom + 1
+            }
+            diolah = leres
+        }
+    }
+
+    tambah_token(hasil, "EOF", "", kosong, garis, kolom)
+    balikeun {"tokens": hasil, "error": kosong}
+}
