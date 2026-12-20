@@ -85,7 +85,7 @@ This is not yet a package manager: there is no registry, dependency solver, pack
 
 The native runtime is experimental and is not yet feature-equivalent to the Python reference implementation. Native numbers use C `double`, native dictionaries currently accept string keys only, and Unicode behavior is incomplete. Some built-ins and error/display behavior also differ. The native runtime is not self-hosting.
 
-The language exposes core math, text, collection, and conversion operations as built-ins (for example `mutlak`, `rapihkeun`, and `kana_angka`). The repository also includes an initial pure-SOK native standard library under `stdlib/`. Its first module is `matematika.sok`, with shared helpers in `dasar.sok`. Use `sok run --stdlib stdlib file.sok` to import it. Automatic installation, versioned compatibility guarantees, and package distribution remain future work.
+The language exposes core math, text, collection, and conversion operations as built-ins (for example `mutlak`, `rapihkeun`, and `kana_angka`). The repository also includes an initial pure-SOK native standard library under `stdlib/`. Its first modules are `matematika.sok`, `teks.sok`, and shared helpers in `dasar.sok`. Use `sok run --stdlib stdlib file.sok` to import it. Automatic installation, versioned compatibility guarantees, and package distribution remain future work.
 
 ## Documentation
 

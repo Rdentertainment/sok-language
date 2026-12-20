@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `stdlib/teks.sok` for joining values as text and add symlink-escape regression tests for project and standard-library module roots.
+
 - Add the first pure-SOK standard-library modules: `dasar.sok` and `matematika.sok`, plus an executable example and native CLI regression coverage.
 
 - Add an explicit native standard-library search root via `sok run --stdlib DIR file.sok`, with project-local precedence, nested standard-library imports, canonical path confinement, and CLI regression fixtures.
