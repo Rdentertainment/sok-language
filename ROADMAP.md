@@ -24,7 +24,7 @@
 - [ ] Formatter
 - [ ] Language server / editor support
 - [x] Initial local module system (`paké`, path confinement, caching, cycle detection)
-- [ ] Standard library documentation
+- [x] Initial standard library: math, text, and type conversion built-ins\n- [x] Standard library documentation
 - [x] Initial language-level conformance test suite
 
 ## 0.5 — Runtime maturity
