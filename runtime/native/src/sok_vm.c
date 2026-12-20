@@ -108,14 +108,20 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
 
     root_base = sok_root_depth(runtime);
     environment = sok_environment_new(runtime, sok_null());
-    if (sok_value_type(environment) != SOK_VALUE_OBJECT ||
-        !sok_root_push(runtime, environment) ||
-        !sok_root_push(runtime, environment)) {
+    if (sok_value_type(environment) != SOK_VALUE_OBJECT) {
+        result = vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
+        goto finished;
+    }
+    if (!sok_root_push(runtime, environment)) {
+        result = vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
+        goto finished;
+    }
+    roots_initialized = true;
+    if (!sok_root_push(runtime, environment)) {
         result = vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
         goto finished;
     }
     environment_root = root_base + 1U;
-    roots_initialized = true;
 
     while (ip < program->instruction_count) {
         size_t offset = ip;
