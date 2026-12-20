@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the first bounded SOK-written lexer in `compiler/lexer.sok`, with structured token records, line/column tracking, escape decoding, keyword recognition, and a native CLI smoke fixture. Unicode identifier classification and full differential parity remain open.
+
 - Define the SOK self-hosting bootstrap architecture, lexer token contract, known compatibility risks, and evidence-based acceptance gates; reserve the `compiler/` workspace for compiler components written in SOK.
 - Add `stdlib/angka.sok` with pure-SOK parity helpers, factorial, prime testing, and Fibonacci sequence generation; extend the native standard-library CLI example to exercise the module.
 - Fix native VM iterator stack checks to respect the active call frame's stack base, allowing loop-using functions inside nested call expressions.
