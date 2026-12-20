@@ -242,4 +242,6 @@ The reference package provides an initial Language Server Protocol (LSP) server 
 
 The package includes an experimental stack-based bytecode compiler and virtual machine, invoked with `sok bytecode file.sok`. This execution path is separate from the reference interpreter. The current VM supports literals, variable declarations and assignment, output, unary and binary operators, short-circuit logical operators, `mun`/`lain` branches, `salila` and `keur` loops, list and dictionary literals, nested indexing, list/dictionary indexed assignment, built-in calls, user-defined functions, positional parameters, `balikeun`, recursion, and lexical closures.
 
+The compiler emits an in-memory bytecode program with an explicit format version (currently version 1). The VM validates this version before execution. The `sok bytecode --disassemble file.sok` command prints instruction offsets, opcodes, operands, and the format version without executing the program.
+
 Module imports are not yet supported by the VM. Unsupported AST constructs fail during compilation with an explicit error instead of silently falling back to the interpreter. The prototype VM is implemented in Python and therefore does not yet satisfy the native-runtime or self-hosting goals.
