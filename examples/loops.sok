@@ -1,0 +1,7 @@
+# Conto perulangan salila
+robah angka = 1
+
+salila angka <= 5 {
+    tulis angka
+    angka = angka + 1
+}
