@@ -14,51 +14,26 @@ class SOKTests(unittest.TestCase):
         self.assertEqual(self.run_sok('tulis "Halo"'), ["Halo"])
 
     def test_variables_and_assignment(self):
-        self.assertEqual(
-            self.run_sok("robah x = 4\nx = x * 3\ntulis x"), [12]
-        )
+        self.assertEqual(self.run_sok("robah x = 4\nx = x * 3\ntulis x"), [12])
 
     def test_immutable_binding(self):
         with self.assertRaises(SOKRuntimeError):
             self.run_sok("tetep x = 1\nx = 2")
 
     def test_condition_true(self):
-        self.assertEqual(
-            self.run_sok(
-                'mun 5 > 2 { tulis "enya" } lain { tulis "henteu" }'
-            ),
-            ["enya"],
-        )
+        self.assertEqual(self.run_sok('mun 5 > 2 { tulis "enya" } lain { tulis "henteu" }'), ["enya"])
 
     def test_condition_false(self):
-        self.assertEqual(
-            self.run_sok(
-                'mun 1 > 2 { tulis "enya" } lain { tulis "henteu" }'
-            ),
-            ["henteu"],
-        )
+        self.assertEqual(self.run_sok('mun 1 > 2 { tulis "enya" } lain { tulis "henteu" }'), ["henteu"])
 
     def test_function_and_return(self):
-        self.assertEqual(
-            self.run_sok(
-                "fungsi tambah(a, b) { balikeun a + b }\n"
-                "tulis tambah(3, 4)"
-            ),
-            [7],
-        )
+        self.assertEqual(self.run_sok("fungsi tambah(a, b) { balikeun a + b }\ntulis tambah(3, 4)"), [7])
 
     def test_function_without_return(self):
-        self.assertEqual(
-            self.run_sok("fungsi sapa() { tulis \"hi\" }\ntulis sapa()"),
-            ["hi", None],
-        )
+        self.assertEqual(self.run_sok('fungsi sapa() { tulis "hi" }\ntulis sapa()'), ["hi", None])
 
     def test_function_closure_reads_outer_binding(self):
-        source = (
-            "tetep dasar = 10\n"
-            "fungsi tambahkeun(x) { balikeun dasar + x }\n"
-            "tulis tambahkeun(5)"
-        )
+        source = "tetep dasar = 10\nfungsi tambahkeun(x) { balikeun dasar + x }\ntulis tambahkeun(5)"
         self.assertEqual(self.run_sok(source), [15])
 
     def test_function_argument_count(self):
@@ -74,51 +49,25 @@ class SOKTests(unittest.TestCase):
             self.run_sok("balikeun 3")
 
     def test_assignment_updates_outer_mutable_binding(self):
-        self.assertEqual(
-            self.run_sok(
-                "robah angka = 1\n"
-                "mun leres { angka = 8 }\n"
-                "tulis angka"
-            ),
-            [8],
-        )
+        self.assertEqual(self.run_sok("robah angka = 1\nmun leres { angka = 8 }\ntulis angka"), [8])
 
     def test_if_block_has_local_scope(self):
         with self.assertRaisesRegex(SOKRuntimeError, "teu kapanggih"):
             self.run_sok("mun leres { robah lokal = 8 }\ntulis lokal")
 
     def test_salila_loop_repeats_until_condition_is_false(self):
-        source = (
-            "robah angka = 0\n"
-            "salila angka < 3 {\n"
-            "    tulis angka\n"
-            "    angka = angka + 1\n"
-            "}\n"
-            "tulis angka"
-        )
+        source = "robah angka = 0\nsalila angka < 3 {\n    tulis angka\n    angka = angka + 1\n}\ntulis angka"
         self.assertEqual(self.run_sok(source), [0, 1, 2, 3])
 
     def test_salila_loop_can_run_zero_times(self):
-        self.assertEqual(
-            self.run_sok("salila salah { tulis 99 }\ntulis 1"),
-            [1],
-        )
+        self.assertEqual(self.run_sok("salila salah { tulis 99 }\ntulis 1"), [1])
 
     def test_return_propagates_out_of_salila_loop(self):
-        source = (
-            "fungsi manggihan() {\n"
-            "    robah angka = 0\n"
-            "    salila leres { balikeun angka }\n"
-            "}\n"
-            "tulis manggihan()"
-        )
+        source = "fungsi manggihan() {\n    robah angka = 0\n    salila leres { balikeun angka }\n}\ntulis manggihan()"
         self.assertEqual(self.run_sok(source), [0])
 
     def test_keur_iterates_over_list(self):
-        source = (
-            'tetep buah = ["Apel", "Jeruk", "Mangga"]\n'
-            "keur item dina buah { tulis item }"
-        )
+        source = 'tetep buah = ["Apel", "Jeruk", "Mangga"]\nkeur item dina buah { tulis item }'
         self.assertEqual(self.run_sok(source), ["Apel", "Jeruk", "Mangga"])
 
     def test_keur_iterates_over_string_characters(self):
@@ -140,11 +89,7 @@ class SOKTests(unittest.TestCase):
         self.assertEqual(self.run_sok("keur item dina [] { tulis item }\ntulis 7"), [7])
 
     def test_keur_can_update_outer_mutable_binding(self):
-        source = (
-            "robah total = 0\n"
-            "keur angka dina [1, 2, 3] { total = total + angka }\n"
-            "tulis total"
-        )
+        source = "robah total = 0\nkeur angka dina [1, 2, 3] { total = total + angka }\ntulis total"
         self.assertEqual(self.run_sok(source), [6])
 
     def test_list_literal_and_index(self):
@@ -160,22 +105,47 @@ class SOKTests(unittest.TestCase):
         self.assertEqual(self.run_sok('tulis "SOK"[1]'), ["O"])
 
     def test_index_out_of_range_is_language_error(self):
-        with self.assertRaises(SOKRuntimeError): self.run_sok("tetep angka = [1]\ntulis angka[5]")
+        with self.assertRaises(SOKRuntimeError):
+            self.run_sok("tetep angka = [1]\ntulis angka[5]")
 
     def test_indexing_non_indexable_value_is_language_error(self):
-        with self.assertRaisesRegex(SOKRuntimeError, "Indeks ngan bisa"): self.run_sok("tulis 123[0]")
+        with self.assertRaisesRegex(SOKRuntimeError, "Indeks ngan bisa"):
+            self.run_sok("tulis 123[0]")
 
-    def test_assign_index_on_non_list_is_language_error(self):
-        with self.assertRaisesRegex(SOKRuntimeError, "ngan list"): self.run_sok("tetep angka = 123\nangka[0] = 5")
+    def test_assign_index_on_non_collection_is_language_error(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "ngan list atawa kamus"):
+            self.run_sok("tetep angka = 123\nangka[0] = 5")
+
+    def test_dictionary_literal_and_key_read(self):
+        source = 'tetep jalma = {"ngaran": "Ridwan", "umur": 24}\ntulis jalma["ngaran"]\ntulis jalma["umur"]'
+        self.assertEqual(self.run_sok(source), ["Ridwan", 24])
+
+    def test_empty_dictionary(self):
+        self.assertEqual(self.run_sok("tetep data = {}\ntulis data"), [{}])
+
+    def test_dictionary_key_assignment(self):
+        self.assertEqual(self.run_sok('robah jalma = {"ngaran": "A"}\njalma["ngaran"] = "B"\ntulis jalma["ngaran"]'), ["B"])
+
+    def test_nested_dictionary_and_list(self):
+        source = 'tetep data = {"profil": {"ngaran": "SOK"}, "angka": [4, 5]}\ntulis data["profil"]["ngaran"]\ntulis data["angka"][1]'
+        self.assertEqual(self.run_sok(source), ["SOK", 5])
+
+    def test_dictionary_missing_key_is_language_error(self):
+        with self.assertRaises(SOKRuntimeError):
+            self.run_sok('tetep data = {"a": 1}\ntulis data["teu aya"]')
+
+    def test_dictionary_rejects_unhashable_key(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "Konci kamus"):
+            self.run_sok('tetep data = {[1, 2]: "teu valid"}')
+
+    def test_dictionary_duplicate_key_uses_last_value(self):
+        self.assertEqual(self.run_sok('tetep data = {"a": 1, "a": 2}\ntulis data["a"]'), [2])
 
     def test_precedence(self):
         self.assertEqual(self.run_sok("tulis 2 + 3 * 4"), [14])
 
     def test_boolean_and_null(self):
-        self.assertEqual(
-            self.run_sok("tulis leres\ntulis salah\ntulis kosong"),
-            [True, False, None],
-        )
+        self.assertEqual(self.run_sok("tulis leres\ntulis salah\ntulis kosong"), [True, False, None])
 
     def test_unary_type_error_is_language_error(self):
         with self.assertRaises(SOKRuntimeError):
