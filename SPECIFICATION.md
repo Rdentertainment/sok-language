@@ -169,7 +169,7 @@ Run `sok` or `python -m sok` without a source-file argument to start an interact
 
 ## 16. Errors
 
-The interpreter reports useful messages for lexical, syntax, and runtime errors. Error wording is not yet a stable API.
+Lexical errors and syntax errors report a one-based source line and column. The location points to the unexpected character, the opening quote of an unterminated string, or the token where parsing could not continue. Runtime errors currently report the cause but do not yet carry source locations. Error wording is not a stable API.
 
 ## 17. Compatibility
 
