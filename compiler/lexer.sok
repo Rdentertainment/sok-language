@@ -121,39 +121,41 @@ fungsi scan(sumber) {
             robah ditutup = salah
             indeks = indeks + 1
             kolom = kolom + 1
-            salila indeks < jumlah {
+            salila indeks < jumlah jeung teu ditutup {
                 robah ayeuna = sumber[indeks]
                 mun ayeuna == kutip {
                     leksim = leksim + ayeuna
                     indeks = indeks + 1
                     kolom = kolom + 1
                     ditutup = leres
-                    eureun
-                }
-                leksim = leksim + ayeuna
-                indeks = indeks + 1
-                kolom = kolom + 1
-                mun ayeuna == "\\" {
-                    mun indeks >= jumlah {
-                        eureun
-                    }
-                    robah kabur = sumber[indeks]
-                    leksim = leksim + kabur
-                    indeks = indeks + 1
-                    mun kabur == "n" {
-                        nilai = nilai + "\n"
-                    } lain mun kabur == "t" {
-                        nilai = nilai + "\t"
-                    } lain mun kabur == "r" {
-                        nilai = nilai + "\r"
-                    } lain {
-                        nilai = nilai + kabur
-                    }
                 } lain {
-                    nilai = nilai + ayeuna
-                    mun ayeuna == "\n" {
-                        garis = garis + 1
-                        kolom = 1
+                    leksim = leksim + ayeuna
+                    indeks = indeks + 1
+                    kolom = kolom + 1
+                    mun ayeuna == "\\" {
+                        mun indeks < jumlah {
+                            robah kabur = sumber[indeks]
+                            leksim = leksim + kabur
+                            indeks = indeks + 1
+                            kolom = kolom + 1
+                            mun kabur == "n" {
+                                nilai = nilai + "\n"
+                            } lain mun kabur == "t" {
+                                nilai = nilai + "\t"
+                            } lain mun kabur == "r" {
+                                nilai = nilai + "\r"
+                            } lain {
+                                nilai = nilai + kabur
+                            }
+                        } lain {
+                            indeks = jumlah
+                        }
+                    } lain {
+                        nilai = nilai + ayeuna
+                        mun ayeuna == "\n" {
+                            garis = garis + 1
+                            kolom = 1
+                        }
                     }
                 }
             }
