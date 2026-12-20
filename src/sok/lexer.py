@@ -4,6 +4,7 @@ from dataclasses import dataclass
 KEYWORDS = {
     "tulis": "TULIS", "tetep": "TETEP", "robah": "ROBAH",
     "mun": "MUN", "lain": "LAIN", "salila": "SALILA", "keur": "KEUR", "dina": "DINA", "fungsi": "FUNGSI",
+    "paké": "IMPORT",
     "balikeun": "BALIKEUN", "leres": "TRUE",
     "salah": "FALSE", "kosong": "NULL",
     "jeung": "JEUNG", "atawa": "ATAWA", "teu": "TEU",
