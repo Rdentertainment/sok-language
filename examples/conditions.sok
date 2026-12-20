@@ -1,0 +1,6 @@
+robah umur = 24
+mun umur >= 18 {
+    tulis "Geus dewasa"
+} lain {
+    tulis "Can dewasa"
+}
