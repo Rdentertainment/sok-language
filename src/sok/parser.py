@@ -157,13 +157,16 @@ class Parser:
             return Node("list", (items,))
         if t.kind == "{":
             pairs = []
+            self.separators()
             if not self.check("}"):
                 while True:
                     key = self.expression()
                     self.expect(":", "Expected ':' between dictionary key and value")
                     value = self.expression()
                     pairs.append((key, value))
+                    self.separators()
                     if not self.match(","): break
+                    self.separators()
                     if self.check("}"): break
             self.expect("}")
             return Node("dict", (pairs,))
