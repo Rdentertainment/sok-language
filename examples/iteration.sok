@@ -1,0 +1,12 @@
+# Conto iterasi keur unggal item dina list
+tetep buah = ["Apel", "Jeruk", "Mangga"]
+
+keur item dina buah {
+    tulis item
+}
+
+robah total = 0
+keur angka dina [10, 20, 30] {
+    total = total + angka
+}
+tulis total
