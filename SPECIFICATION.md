@@ -140,7 +140,7 @@ tulis leutikkeun("SOK")
 tulis potong("apel,jeruk", ",")
 
 robah buah = ["apel"]
-tambahkeun(buah, "jeruk")
+asupkeun(buah, "jeruk")
 tulis cabut(buah, 0)
 ```
 
