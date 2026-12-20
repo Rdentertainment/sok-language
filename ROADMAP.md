@@ -20,7 +20,7 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 
 ## 0.4 — Python bytecode VM
 - [x] Stack-based bytecode compiler and VM
-- [x] Control flow, loops, collections, built-ins, functions, recursion and closures
+- [x] Control flow, collections, built-ins, functions, recursion and closures
 - [x] Source-aware diagnostics, versioning, disassembly and differential conformance
 - [ ] Expand semantic parity and malformed-bytecode coverage
 
@@ -59,7 +59,11 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 - [ ] First tagged release with documented Python/native capability matrix
 
 ## 0.8 — Self-hosting
+- [x] Audit current compiler architecture and define a staged bootstrap chain and lexer acceptance contract
 - [ ] Implement a meaningful part of the SOK compiler front-end in SOK
+- [ ] Implement a SOK lexer and differential tests against the Python reference lexer
+- [ ] Implement a SOK parser and AST conformance fixtures
+- [ ] Implement semantic analysis and bytecode generation in SOK
 - [ ] Bootstrap compiler stages using the trusted native runtime
 - [ ] Verify reproducible self-compilation and document the bootstrap chain
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Define the SOK self-hosting bootstrap architecture, lexer token contract, known compatibility risks, and evidence-based acceptance gates; reserve the `compiler/` workspace for compiler components written in SOK.
 - Add `stdlib/angka.sok` with pure-SOK parity helpers, factorial, prime testing, and Fibonacci sequence generation; extend the native standard-library CLI example to exercise the module.
 - Fix native VM iterator stack checks to respect the active call frame's stack base, allowing loop-using functions inside nested call expressions.
 - Add `stdlib/koleksi.sok` with list copy, reverse, and concatenation operations, covered by the native standard-library example.
