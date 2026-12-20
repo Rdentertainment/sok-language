@@ -88,6 +88,158 @@ static bool name_constant(SokRuntime *runtime, const SokBytecodeProgram *program
     return constant_to_value(runtime, &program->constants[index], out);
 }
 
+
+static bool normalize_index(SokValue index_value, size_t length, size_t *out) {
+    double raw;
+    double normalized;
+    if (out == NULL || !sok_value_as_number(index_value, &raw) ||
+        !isfinite(raw) || floor(raw) != raw)
+        return false;
+    normalized = raw < 0.0 ? raw + (double)length : raw;
+    if (normalized < 0.0 || normalized >= (double)length)
+        return false;
+    *out = (size_t)normalized;
+    return true;
+}
+
+static size_t utf8_width(const unsigned char *bytes, size_t remaining) {
+    unsigned char first = bytes[0];
+    size_t width = first < 0x80U ? 1U :
+                   (first >= 0xC2U && first <= 0xDFU) ? 2U :
+                   (first >= 0xE0U && first <= 0xEFU) ? 3U :
+                   (first >= 0xF0U && first <= 0xF4U) ? 4U : 1U;
+    if (width > remaining) return 1U;
+    for (size_t i = 1U; i < width; i++)
+        if ((bytes[i] & 0xC0U) != 0x80U) return 1U;
+    return width;
+}
+
+static bool string_codepoint_at(SokValue string_value, size_t index,
+                                const char **bytes, size_t *length) {
+    const char *source = NULL;
+    size_t source_length = 0U, position = 0U, current = 0U;
+    if (!sok_value_as_string(string_value, &source, &source_length))
+        return false;
+    while (position < source_length) {
+        size_t width = utf8_width((const unsigned char *)source + position,
+                                  source_length - position);
+        if (current == index) {
+            *bytes = source + position;
+            *length = width;
+            return true;
+        }
+        position += width;
+        current++;
+    }
+    return false;
+}
+
+static SokVMExecutionCode build_list(SokRuntime *runtime, SokVMStack *stack,
+                                     size_t count, SokValue *out) {
+    SokValue list = sok_list_new(runtime);
+    size_t root_depth = sok_root_depth(runtime);
+    if (sok_value_type(list) != SOK_VALUE_OBJECT)
+        return SOK_VM_OUT_OF_MEMORY;
+    if (!sok_root_push(runtime, list)) return SOK_VM_OUT_OF_MEMORY;
+    for (size_t i = 0U; i < count; i++) {
+        SokValue item;
+        if (!stack_pop(stack, &item) ||
+            !sok_list_append(runtime, list, item)) {
+            (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_depth);
+            return SOK_VM_OUT_OF_MEMORY;
+        }
+    }
+    /* Stack order is source order; reverse the values popped from the top. */
+    for (size_t i = 0U; i < count / 2U; i++) {
+        SokValue left, right;
+        (void)sok_list_get(runtime, list, i, &left);
+        (void)sok_list_get(runtime, list, count - i - 1U, &right);
+        (void)sok_list_set(runtime, list, i, right);
+        (void)sok_list_set(runtime, list, count - i - 1U, left);
+    }
+    *out = list;
+    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_depth);
+    return SOK_VM_OK;
+}
+
+static SokVMExecutionCode build_dictionary(SokRuntime *runtime,
+                                           SokVMStack *stack,
+                                           size_t count, SokValue *out) {
+    SokValue dictionary = sok_dictionary_new(runtime);
+    size_t root_depth = sok_root_depth(runtime);
+    if (sok_value_type(dictionary) != SOK_VALUE_OBJECT)
+        return SOK_VM_OUT_OF_MEMORY;
+    if (!sok_root_push(runtime, dictionary)) return SOK_VM_OUT_OF_MEMORY;
+    for (size_t i = 0U; i < count; i++) {
+        SokValue value, key;
+        if (!stack_pop(stack, &value) || !stack_pop(stack, &key)) {
+            (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_depth);
+            return SOK_VM_STACK_UNDERFLOW;
+        }
+        if (!sok_dictionary_set(runtime, dictionary, key, value)) {
+            (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_depth);
+            return SOK_VM_TYPE_ERROR;
+        }
+    }
+    *out = dictionary;
+    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_depth);
+    return SOK_VM_OK;
+}
+
+static SokVMExecutionCode get_index(SokRuntime *runtime, SokValue target,
+                                    SokValue index, SokValue *out) {
+    double raw;
+    size_t normalized;
+    if (sok_object_type(target) == SOK_OBJECT_LIST) {
+        size_t length = sok_list_length(runtime, target);
+        if (!normalize_index(index, length, &normalized))
+            return SOK_VM_INDEX_ERROR;
+        return sok_list_get(runtime, target, normalized, out)
+            ? SOK_VM_OK : SOK_VM_INDEX_ERROR;
+    }
+    if (sok_object_type(target) == SOK_OBJECT_DICTIONARY)
+        return sok_dictionary_get(runtime, target, index, out)
+            ? SOK_VM_OK : SOK_VM_KEY_ERROR;
+    if (sok_object_type(target) == SOK_OBJECT_STRING) {
+        const char *character;
+        size_t character_length;
+        const char *all_bytes;
+        size_t byte_length, codepoints = 0U, position = 0U;
+        if (!sok_value_as_number(index, &raw) || !isfinite(raw) ||
+            floor(raw) != raw ||
+            !sok_value_as_string(target, &all_bytes, &byte_length))
+            return SOK_VM_TYPE_ERROR;
+        while (position < byte_length) {
+            position += utf8_width((const unsigned char *)all_bytes + position,
+                                   byte_length - position);
+            codepoints++;
+        }
+        if (!normalize_index(index, codepoints, &normalized) ||
+            !string_codepoint_at(target, normalized, &character, &character_length))
+            return SOK_VM_INDEX_ERROR;
+        *out = sok_string(runtime, character, character_length);
+        return sok_value_type(*out) == SOK_VALUE_OBJECT
+            ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    }
+    return SOK_VM_TYPE_ERROR;
+}
+
+static SokVMExecutionCode store_index(SokRuntime *runtime, SokValue target,
+                                      SokValue index, SokValue value) {
+    size_t normalized;
+    if (sok_object_type(target) == SOK_OBJECT_LIST) {
+        size_t length = sok_list_length(runtime, target);
+        if (!normalize_index(index, length, &normalized))
+            return SOK_VM_INDEX_ERROR;
+        return sok_list_set(runtime, target, normalized, value)
+            ? SOK_VM_OK : SOK_VM_INDEX_ERROR;
+    }
+    if (sok_object_type(target) == SOK_OBJECT_DICTIONARY)
+        return sok_dictionary_set(runtime, target, index, value)
+            ? SOK_VM_OK : SOK_VM_TYPE_ERROR;
+    return SOK_VM_TYPE_ERROR;
+}
+
 static bool string_compare(SokValue left, SokValue right, int *comparison) {
     const char *left_bytes = NULL, *right_bytes = NULL;
     size_t left_length = 0U, right_length = 0U;
@@ -413,6 +565,66 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
             }
             if (!stack_push(&stack, value)) {
                 result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            break;
+        }
+
+        case SOK_BC_BUILD_LIST: {
+            SokVMExecutionCode code = build_list(runtime, &stack,
+                                                 (size_t)instruction->a, &value);
+            if (code != SOK_VM_OK) {
+                result = vm_result(code, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (!stack_push(&stack, value)) {
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            break;
+        }
+        case SOK_BC_BUILD_DICT: {
+            SokVMExecutionCode code = build_dictionary(runtime, &stack,
+                                                       (size_t)instruction->a, &value);
+            if (code != SOK_VM_OK) {
+                result = vm_result(code, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (!stack_push(&stack, value)) {
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            break;
+        }
+        case SOK_BC_GET_INDEX: {
+            SokValue index, target;
+            SokVMExecutionCode code;
+            if (!stack_pop(&stack, &index) || !stack_pop(&stack, &target)) {
+                result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            code = get_index(runtime, target, index, &value);
+            if (code != SOK_VM_OK) {
+                result = vm_result(code, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (!stack_push(&stack, value)) {
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            break;
+        }
+        case SOK_BC_STORE_INDEX: {
+            SokValue stored, index, target;
+            SokVMExecutionCode code;
+            if (!stack_pop(&stack, &stored) || !stack_pop(&stack, &index) ||
+                !stack_pop(&stack, &target)) {
+                result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            code = store_index(runtime, target, index, stored);
+            if (code != SOK_VM_OK) {
+                result = vm_result(code, offset, SOK_BC_VALID);
                 goto finished;
             }
             break;
