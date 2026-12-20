@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add user-defined functions, positional parameters, return values, recursion, and lexical closures to the experimental bytecode VM.
 - Expand the experimental bytecode VM with `salila` and `keur` loops, list/dictionary literals, nested indexing, indexed assignment, and built-in function calls.
 - Add automated tests for VM loops, collections, mutability, and built-ins.
 - Add an experimental stack-based bytecode compiler and Python-hosted virtual machine.

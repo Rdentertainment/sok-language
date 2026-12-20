@@ -94,9 +94,66 @@ class BytecodeVMTests(unittest.TestCase):
         with self.assertRaises(BytecodeRuntimeError):
             self.execute('keur item dina 12 { tulis item }')
 
-    def test_unsupported_construct_is_explicit(self):
-        with self.assertRaises(BytecodeCompileError):
-            Compiler().compile('fungsi tambah(a, b) { balikeun a + b }')
+    def test_function_parameters_and_return(self):
+        self.assertEqual(
+            self.execute(
+                'fungsi tambah(a, b) { balikeun a + b }\n'
+                'tulis tambah(10, 20)'
+            ),
+            [30],
+        )
+
+    def test_nested_function_calls(self):
+        self.assertEqual(
+            self.execute(
+                'fungsi tambah(a, b) { balikeun a + b }\n'
+                'fungsi kali_dua(nilai) { balikeun tambah(nilai, nilai) }\n'
+                'tulis kali_dua(8)'
+            ),
+            [16],
+        )
+
+    def test_recursive_function(self):
+        self.assertEqual(
+            self.execute(
+                'fungsi faktorial(n) {\n'
+                '    mun n <= 1 { balikeun 1 }\n'
+                '    balikeun n * faktorial(n - 1)\n'
+                '}\n'
+                'tulis faktorial(6)'
+            ),
+            [720],
+        )
+
+    def test_closure_keeps_lexical_binding(self):
+        self.assertEqual(
+            self.execute(
+                'fungsi jieun_tambah(angka) {\n'
+                '    fungsi tambah_nilai(tambahan) { balikeun angka + tambahan }\n'
+                '    balikeun tambah_nilai\n'
+                '}\n'
+                'tetep tambah_lima = jieun_tambah(5)\n'
+                'tulis tambah_lima(7)'
+            ),
+            [12],
+        )
+
+    def test_function_argument_count_is_checked(self):
+        with self.assertRaises(BytecodeRuntimeError):
+            self.execute(
+                'fungsi tambah(a, b) { balikeun a + b }\n'
+                'tulis tambah(1)'
+            )
+
+    def test_return_outside_function_fails(self):
+        with self.assertRaises(BytecodeRuntimeError):
+            self.execute('balikeun 1')
+
+    def test_documented_bytecode_functions_example_runs(self):
+        example = Path(__file__).parent.parent / "examples" / "bytecode_functions.sok"
+        output = []
+        run(example.read_text(encoding="utf-8"), output.append)
+        self.assertEqual(output, [120, 12])
 
     def test_documented_bytecode_example_runs(self):
         example = Path(__file__).parent.parent / "examples" / "bytecode_vm.sok"

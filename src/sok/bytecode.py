@@ -24,10 +24,16 @@ class Binding:
 @dataclass
 class Frame:
     scopes: list
+    parent: object = None
 
     @classmethod
-    def create(cls):
-        return cls([{}])
+    def create(cls, parent=None):
+        return cls([{}], parent)
+
+    def capture(self):
+        # Keep references to lexical scope dictionaries so closures retain
+        # bindings after the declaring block exits.
+        return Frame(list(self.scopes), self.parent)
 
     def define(self, name, value, mutable):
         if name in self.scopes[-1]:
@@ -38,6 +44,8 @@ class Frame:
         for scope in reversed(self.scopes):
             if name in scope:
                 return scope[name]
+        if self.parent is not None:
+            return self.parent.find(name)
         raise BytecodeRuntimeError(f"Variabel '{name}' teu kapanggih")
 
     def assign(self, name, value):
@@ -45,6 +53,15 @@ class Frame:
         if not binding.mutable:
             raise BytecodeRuntimeError(f"'{name}' teu bisa dirobah sabab make tetep")
         binding.value = value
+
+
+@dataclass
+class VMFunction:
+    name: str
+    params: list
+    start: int
+    end: int
+    closure: Frame
 
 
 _BUILTINS = {
@@ -135,6 +152,26 @@ class Compiler:
             self.emit("EXIT_SCOPE")
             self.emit("JUMP", start)
             self.patch(next_item, len(self.code))
+        elif kind == "function":
+            name, params, body = values
+            skip_body = self.emit("JUMP", None)
+            start = len(self.code)
+            self.emit("ENTER_SCOPE")
+            self.statement(body)
+            self.emit("EXIT_SCOPE")
+            self.emit("CONST", None)
+            self.emit("RETURN")
+            end = len(self.code)
+            self.patch(skip_body, end)
+            self.emit("MAKE_FUNCTION", name, list(params), start, end)
+            self.emit("DEFINE", name, False)
+        elif kind == "return":
+            expression = values[0]
+            if expression is None:
+                self.emit("CONST", None)
+            else:
+                self.expression(expression)
+            self.emit("RETURN")
         else:
             raise BytecodeCompileError(
                 f"VM prototype can compile statement '{kind}' yeti can"
@@ -183,13 +220,10 @@ class Compiler:
             self.emit("GET_INDEX")
         elif kind == "call":
             callee, args = values
-            if callee.kind != "variable" or callee.values[0] not in _BUILTINS:
-                raise BytecodeCompileError(
-                    "VM prototype ayeuna ngan ngarojong panggero fungsi bawaan"
-                )
+            self.expression(callee)
             for argument in args:
                 self.expression(argument)
-            self.emit("CALL_BUILTIN", callee.values[0], len(args))
+            self.emit("CALL", len(args))
         else:
             raise BytecodeCompileError(
                 f"VM prototype can compile expression '{kind}' yeti can"
@@ -208,6 +242,7 @@ class VirtualMachine:
         stack = []
         frame = Frame.create()
         iterators = []
+        calls = []
         builtin_runtime = Interpreter(output=self.output)
         ip = 0
         while ip < len(code):
@@ -230,6 +265,9 @@ class VirtualMachine:
                             raise
                 elif op == "DEFINE":
                     frame.define(args[0], stack.pop(), args[1])
+                elif op == "MAKE_FUNCTION":
+                    name, params, start, end = args
+                    stack.append(VMFunction(name, params, start, end, frame.capture()))
                 elif op == "STORE":
                     frame.assign(args[0], stack.pop())
                 elif op == "PRINT":
@@ -320,14 +358,37 @@ class VirtualMachine:
                     else:
                         frame.scopes.append({})
                         frame.define(name, item, False)
-                elif op == "CALL_BUILTIN":
-                    name, count = args
+                elif op == "CALL":
+                    count = args[0]
                     call_args = stack[-count:] if count else []
                     if count:
                         del stack[-count:]
-                    stack.append(
-                        builtin_runtime.call_builtin(BuiltinFunction(name), call_args)
-                    )
+                    callee = stack.pop()
+                    if isinstance(callee, BuiltinFunction):
+                        stack.append(builtin_runtime.call_builtin(callee, call_args))
+                    elif isinstance(callee, VMFunction):
+                        if len(call_args) != len(callee.params):
+                            raise BytecodeRuntimeError(
+                                f"Butuh {len(callee.params)} argumen, narima {len(call_args)}"
+                            )
+                        base = len(stack)
+                        calls.append((ip, frame, base, len(iterators), callee))
+                        frame = Frame.create(callee.closure)
+                        for param, value in zip(callee.params, call_args):
+                            frame.define(param, value, True)
+                        ip = callee.start
+                    else:
+                        raise BytecodeRuntimeError("Nu bisa ditelepon lain fungsi")
+                elif op == "RETURN":
+                    if not calls:
+                        raise BytecodeRuntimeError("'balikeun' ngan bisa dipake di jero fungsi")
+                    value = stack.pop()
+                    return_ip, previous_frame, stack_base, iterator_depth, _function = calls.pop()
+                    del stack[stack_base:]
+                    del iterators[iterator_depth:]
+                    frame = previous_frame
+                    stack.append(value)
+                    ip = return_ip
                 else:
                     raise BytecodeRuntimeError(f"opcode teu dipikawanoh: {op}")
             except BytecodeRuntimeError:

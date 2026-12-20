@@ -1,0 +1,18 @@
+# Conto fungsi, parameter, return, rekursi, jeung closure dina VM SOK.
+fungsi faktorial(n) {
+    mun n <= 1 {
+        balikeun 1
+    }
+    balikeun n * faktorial(n - 1)
+}
+
+fungsi jieun_tambah(angka) {
+    fungsi tambah_nilai(tambahan) {
+        balikeun angka + tambahan
+    }
+    balikeun tambah_nilai
+}
+
+tetep tambah_lima = jieun_tambah(5)
+tulis faktorial(5)
+tulis tambah_lima(7)
