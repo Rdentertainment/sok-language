@@ -3,10 +3,11 @@ CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic -Werror -O2
 CPPFLAGS ?= -Iinclude
 BUILD_DIR := build
 TEST_BIN := $(BUILD_DIR)/test_value
+BYTECODE_TEST_BIN := $(BUILD_DIR)/test_bytecode
 
 .PHONY: all test clean
 
-all: $(TEST_BIN)
+all: $(TEST_BIN) $(BYTECODE_TEST_BIN)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -14,8 +15,12 @@ $(BUILD_DIR):
 $(TEST_BIN): src/sok_value.c tests/test_value.c include/sok_value.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c tests/test_value.c -o $(TEST_BIN)
 
-test: $(TEST_BIN)
+$(BYTECODE_TEST_BIN): src/sok_bytecode.c tests/test_bytecode.c include/sok_bytecode.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c tests/test_bytecode.c -o $(BYTECODE_TEST_BIN)
+
+test: $(TEST_BIN) $(BYTECODE_TEST_BIN)
 	./$(TEST_BIN)
+	./$(BYTECODE_TEST_BIN)
 
 clean:
 	rm -rf $(BUILD_DIR)
