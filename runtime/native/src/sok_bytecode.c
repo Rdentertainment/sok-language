@@ -376,8 +376,11 @@ SokBytecodeImage *sok_bytecode_image_new(const SokBytecodeProgram *source) {
     }
 
     SokBytecodeConstant *constants = (SokBytecodeConstant *)target->constants;
+    for (size_t i = 0U; i < source->constant_count; i++)
+        if (constants[i].type == SOK_BC_STRING)
+            constants[i].as.string.bytes = NULL;
     for (size_t i = 0U; i < source->constant_count; i++) {
-        if (constants[i].type == SOK_BC_STRING) {
+        if (source->constants[i].type == SOK_BC_STRING) {
             size_t length = source->constants[i].as.string.length;
             char *bytes;
             if (length == SIZE_MAX) { image_destroy(image); return NULL; }
@@ -392,6 +395,8 @@ SokBytecodeImage *sok_bytecode_image_new(const SokBytecodeProgram *source) {
 
     SokBytecodePrototype *prototypes =
         (SokBytecodePrototype *)target->prototypes;
+    for (size_t i = 0U; i < source->prototype_count; i++)
+        prototypes[i].parameter_constants = NULL;
     for (size_t i = 0U; i < source->prototype_count; i++) {
         size_t count = source->prototypes[i].parameter_count;
         uint32_t *parameters = (uint32_t *)image_array_copy(
@@ -405,6 +410,8 @@ SokBytecodeImage *sok_bytecode_image_new(const SokBytecodeProgram *source) {
 
     SokBytecodeSourceLocation *locations =
         (SokBytecodeSourceLocation *)target->source_map;
+    for (size_t i = 0U; i < source->source_map_count; i++)
+        locations[i].source_line = NULL;
     for (size_t i = 0U; i < source->source_map_count; i++) {
         size_t length = source->source_map[i].source_line_length;
         if (source->source_map[i].source_line != NULL) {
