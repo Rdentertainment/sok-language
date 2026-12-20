@@ -1,0 +1,13 @@
+fungsi gabungkeun(daftar, pamisah) {
+    robah hasil = ""
+    robah kahiji = leres
+    keur item dina daftar {
+        mun kahiji {
+            kahiji = salah
+        } lain {
+            hasil = hasil + pamisah
+        }
+        hasil = hasil + kana_teks(item)
+    }
+    balikeun hasil
+}

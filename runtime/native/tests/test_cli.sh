@@ -40,3 +40,19 @@ if "$binary" run --stdlib "$(dirname "$stdlib_dir")/not-a-directory" "$stdlib_ma
   echo "invalid standard library directory unexpectedly succeeded" >&2
   exit 1
 fi
+
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
+mkdir -p "$tmp_dir/project" "$tmp_dir/stdlib"
+printf 'tulis "outside"\\n' > "$tmp_dir/outside.sok"
+printf 'paké kabur\\n' > "$tmp_dir/project/main.sok"
+ln -s "$tmp_dir/outside.sok" "$tmp_dir/project/kabur.sok"
+if "$binary" run "$tmp_dir/project/main.sok" >/dev/null 2>&1; then
+  echo "project symlink escape unexpectedly succeeded" >&2
+  exit 1
+fi
+ln -s "$tmp_dir/outside.sok" "$tmp_dir/stdlib/kabur.sok"
+if "$binary" run --stdlib "$tmp_dir/stdlib" "$tmp_dir/project/main.sok" >/dev/null 2>&1; then
+  echo "standard library symlink escape unexpectedly succeeded" >&2
+  exit 1
+fi
