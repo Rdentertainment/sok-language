@@ -28,7 +28,7 @@ This document defines the initial language contract. It is a draft and may evolv
 | `kosong` | Null value |
 | `jeung` | Logical AND (short-circuit) |
 | `atawa` | Logical OR (short-circuit) |
-| `teu` | Logical NOT |
+| `teu` | Logical NOT |\n| `paké` | Import a local `.sok` module |
 
 ## 3. Variables
 
@@ -182,11 +182,11 @@ Braces delimit blocks. Newlines are not significant to the parser; statements ar
 
 Run `sok` or `python -m sok` without a source-file argument to start an interactive session. Each submission runs in the same interpreter environment, so variables and functions remain available between submissions. Open parentheses, brackets, braces, and quoted strings can continue across lines. Enter `keluar` or `exit` on an empty prompt to leave the shell. EOF exits the shell; an unfinished multiline submission is reported as an input error.
 
-## 16. Errors
+## 16. Modules\n\nThe `paké` statement imports a module from a sibling `.sok` file relative to the source file that contains the import. The module name is one identifier (for example, `paké matematika` loads `matematika.sok`). All declarations made at the module's top level are made available in the importing scope; there is no namespace alias syntax in this initial version.\n\nA module is evaluated once per `Interpreter` instance and cached by its resolved file path. Re-importing it in the same scope is idempotent. Exported bindings are shared, including mutable bindings. If an imported name conflicts with an existing local name, the import fails rather than silently overwriting it. Circular imports are rejected with a runtime error.\n\nFor safety, the resolved module path must remain inside the directory containing the entry-point source file. Symlinks that resolve outside that directory are rejected. Modules are UTF-8 text files. In the REPL, module lookup starts from the current working directory.\n\n```sok\n# matematika.sok\nfungsi tambah(a, b) {\n    balikeun a + b\n}\n\n# main.sok\npaké matematika\ntulis tambah(10, 20)\n```\n\n## 17. Errors
 
 Lexical, syntax, and runtime errors report a one-based source line and column. Lexical locations point to the unexpected character or the opening quote of an unterminated string. Syntax locations point to the token where parsing could not continue. Runtime locations point to the innermost AST node associated with the failing operation; for compound expressions this currently may be the final token consumed while parsing that node. Runtime diagnostics include the source line and a caret indicator beneath the reported column. Error wording is not a stable API.
 
-## 17. Conformance tests
+## 18. Conformance tests
 
 The language-level conformance suite lives in `tests/conformance/`. It executes complete SOK programs through the reference interpreter and checks their observable output and selected error behavior against this specification. These tests complement unit tests: they validate documented language behavior as a whole rather than individual implementation methods.
 
@@ -198,6 +198,6 @@ python -m unittest discover -s tests -v
 
 A behavior is not considered covered merely because a parser or interpreter unit test passes; the conformance suite should exercise the corresponding construct in a complete program. Coverage will expand as the grammar and standard library become more stable.
 
-## 18. Compatibility
+## 19. Compatibility
 
 Until version 1.0, breaking changes are allowed and must be recorded in the changelog. The specification takes precedence over examples when they disagree.

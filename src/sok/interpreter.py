@@ -1,5 +1,6 @@
 """Tree-walking interpreter for the SOK language."""
 from dataclasses import dataclass
+from pathlib import Path
 from .parser import Node, parse
 
 
@@ -49,9 +50,7 @@ class Environment:
     def assign(self, name, value):
         binding = self.find(name)
         if not binding.mutable:
-            raise SOKRuntimeError(
-                f"'{name}' teu bisa dirobah sabab make tetep"
-            )
+            raise SOKRuntimeError(f"'{name}' teu bisa dirobah sabab make tetep")
         binding.value = value
 
 
@@ -77,6 +76,10 @@ class Interpreter:
         self.global_env = Environment()
         for name in ("panjang", "konci", "nilai", "jinis", "asupkeun", "cabut", "gedekeun", "leutikkeun", "potong"):
             self.global_env.define(name, BuiltinFunction(name), False)
+        self.module_root = Path.cwd().resolve()
+        self.current_source_path = None
+        self.module_cache = {}
+        self.module_loading = []
 
     def call_builtin(self, function, args):
         name = function.name
@@ -84,7 +87,7 @@ class Interpreter:
             if len(args) != 2:
                 raise SOKRuntimeError("'asupkeun' butuh 2 argumen")
             if not isinstance(args[0], list):
-                raise SOKRuntimeError("'tambahkeun' argumen kahiji kudu list")
+                raise SOKRuntimeError("'asupkeun' argumen kahiji kudu list")
             args[0].append(args[1])
             return None
         if name == "cabut":
@@ -130,31 +133,70 @@ class Interpreter:
             if len(args) != 1:
                 raise SOKRuntimeError("'jinis' butuh 1 argumen")
             value = args[0]
-            if isinstance(value, bool):
-                return "boolean"
-            if value is None:
-                return "kosong"
-            if isinstance(value, (int, float)):
-                return "angka"
-            if isinstance(value, str):
-                return "teks"
-            if isinstance(value, list):
-                return "list"
-            if isinstance(value, dict):
-                return "kamus"
-            if isinstance(value, (Function, BuiltinFunction)):
-                return "fungsi"
+            if isinstance(value, bool): return "boolean"
+            if value is None: return "kosong"
+            if isinstance(value, (int, float)): return "angka"
+            if isinstance(value, str): return "teks"
+            if isinstance(value, list): return "list"
+            if isinstance(value, dict): return "kamus"
+            if isinstance(value, (Function, BuiltinFunction)): return "fungsi"
             return "teu dipikawanoh"
 
-    def run(self, source):
+    def run(self, source, source_path=None):
         self.source_lines = source.splitlines()
+        if source_path is not None:
+            path = Path(source_path).resolve()
+            self.module_root = path.parent
+            previous_path = self.current_source_path
+            self.current_source_path = path
+        else:
+            previous_path = self.current_source_path
+            self.current_source_path = self.current_source_path or (self.module_root / "<repl>")
         tree = parse(source)
         try:
-            self.execute(tree, self.global_env)
-        except ReturnSignal as exc:
-            raise SOKRuntimeError(
-                "'balikeun' ngan bisa dipake di jero fungsi"
-            ) from exc
+            try:
+                self.execute(tree, self.global_env)
+            except ReturnSignal as exc:
+                raise SOKRuntimeError("'balikeun' ngan bisa dipake di jero fungsi") from exc
+        finally:
+            self.current_source_path = previous_path
+
+    def import_module(self, name, env):
+        if self.current_source_path is None:
+            raise SOKRuntimeError("Teu bisa nangtukeun lokasi file pikeun modul")
+        candidate = (self.current_source_path.parent / f"{name}.sok").resolve()
+        try:
+            candidate.relative_to(self.module_root)
+        except ValueError as exc:
+            raise SOKRuntimeError("Lokasi modul kaluar tina diréktori proyék") from exc
+        if candidate in self.module_loading:
+            chain = " -> ".join(path.stem for path in self.module_loading + [candidate])
+            raise SOKRuntimeError(f"Siklus impor modul kapanggih: {chain}")
+        module_env = self.module_cache.get(candidate)
+        if module_env is None:
+            try:
+                source = candidate.read_text(encoding="utf-8")
+            except OSError as exc:
+                raise SOKRuntimeError(f"Modul '{name}' teu kapanggih atawa teu bisa dibaca") from exc
+            module_env = Environment(self.global_env)
+            self.module_loading.append(candidate)
+            previous_path = self.current_source_path
+            self.current_source_path = candidate
+            try:
+                tree = parse(source)
+                self.execute(tree, module_env)
+            finally:
+                self.current_source_path = previous_path
+                self.module_loading.pop()
+            self.module_cache[candidate] = module_env
+        conflicts = {
+            key for key, binding in module_env.values.items()
+            if key in env.values and env.values[key] is not binding
+        }
+        if conflicts:
+            names = ", ".join(sorted(conflicts))
+            raise SOKRuntimeError(f"Ngaran ti modul '{name}' bentrok: {names}")
+        env.values.update(module_env.values)
 
     def execute(self, node, env):
         try:
@@ -170,6 +212,8 @@ class Interpreter:
         if kind == "block":
             for statement in values[0]:
                 self.execute(statement, env)
+        elif kind == "import":
+            self.import_module(values[0], env)
         elif kind == "print":
             self.output(self.evaluate(values[0], env))
         elif kind == "expression":
@@ -212,9 +256,7 @@ class Interpreter:
             env.define(name, Function(params, body, env), False)
         elif kind == "return":
             expression = values[0]
-            raise ReturnSignal(
-                None if expression is None else self.evaluate(expression, env)
-            )
+            raise ReturnSignal(None if expression is None else self.evaluate(expression, env))
         else:
             raise SOKRuntimeError(f"Unknown statement: {kind}")
 
@@ -270,16 +312,11 @@ class Interpreter:
                 return bool(left) or bool(self.evaluate(values[2], env))
             right = self.evaluate(values[2], env)
             operations = {
-                "+": lambda: left + right,
-                "-": lambda: left - right,
-                "*": lambda: left * right,
-                "/": lambda: left / right,
-                "%": lambda: left % right,
-                "==": lambda: left == right,
-                "!=": lambda: left != right,
-                "<": lambda: left < right,
-                "<=": lambda: left <= right,
-                ">": lambda: left > right,
+                "+": lambda: left + right, "-": lambda: left - right,
+                "*": lambda: left * right, "/": lambda: left / right,
+                "%": lambda: left % right, "==": lambda: left == right,
+                "!=": lambda: left != right, "<": lambda: left < right,
+                "<=": lambda: left <= right, ">": lambda: left > right,
                 ">=": lambda: left >= right,
             }
             try:
@@ -294,9 +331,7 @@ class Interpreter:
             if not isinstance(callee, Function):
                 raise SOKRuntimeError("Nu bisa ditelepon lain fungsi")
             if len(args) != len(callee.params):
-                raise SOKRuntimeError(
-                    f"Butuh {len(callee.params)} argumen, narima {len(args)}"
-                )
+                raise SOKRuntimeError(f"Butuh {len(callee.params)} argumen, narima {len(args)}")
             local = Environment(callee.closure)
             for name, value in zip(callee.params, args):
                 local.define(name, value, True)

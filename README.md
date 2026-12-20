@@ -37,7 +37,7 @@ tulis hasil
 
 ## Current implementation
 
-The interpreter supports variables, arithmetic, strings, comparisons, logical operators (`jeung`, `atawa`, `teu`), conditionals, user-defined functions, built-in functions (`panjang`, `konci`, `nilai`, `jinis`, `asupkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`), return values, lists, dictionaries, indexing and indexed assignment, `salila` loops, `keur` iteration, and output. Lexical and syntax diagnostics include source line and column locations. Runtime errors also show the relevant source line and a caret pointing to the reported column. See `examples/` for runnable programs. The language is experimental; syntax and semantics may change before 1.0.
+The interpreter supports file-based modules with `paké`, variables, arithmetic, strings, comparisons, logical operators (`jeung`, `atawa`, `teu`), conditionals, user-defined functions, built-in functions (`panjang`, `konci`, `nilai`, `jinis`, `asupkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`), return values, lists, dictionaries, indexing and indexed assignment, `salila` loops, `keur` iteration, and output. Lexical and syntax diagnostics include source line and column locations. Runtime errors also show the relevant source line and a caret pointing to the reported column. See `examples/` for runnable programs. The language is experimental; syntax and semantics may change before 1.0.
 
 ## Run
 
@@ -50,7 +50,7 @@ python -m pip install -e .
 sok examples/hello.sok
 ```
 
-Start the interactive shell (REPL) by running `sok` without a file argument, or use `python -m sok`. Enter `keluar` or `exit` to leave the shell. Multiline blocks are supported.
+Start the interactive shell (REPL) by running `sok` without a file argument, or use `python -m sok`. Enter `keluar` or `exit` to leave the shell. Multiline blocks are supported. For modules, place `nama_modul.sok` beside the importing file and write `paké nama_modul`; see `examples/modules/`.
 
 Run the test suite:
 

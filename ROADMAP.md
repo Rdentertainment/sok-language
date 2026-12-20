@@ -23,7 +23,7 @@
 ## 0.3 — Developer experience
 - [ ] Formatter
 - [ ] Language server / editor support
-- [ ] Package and module system design
+- [x] Initial local module system (`paké`, path confinement, caching, cycle detection)
 - [ ] Standard library documentation
 - [x] Initial language-level conformance test suite
 
