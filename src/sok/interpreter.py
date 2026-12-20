@@ -46,6 +46,11 @@ class Function:
     closure: Environment
 
 
+@dataclass(frozen=True)
+class BuiltinFunction:
+    name: str
+
+
 class ReturnSignal(Exception):
     """Internal control-flow signal; never exposed as a user error."""
 
@@ -54,6 +59,43 @@ class Interpreter:
     def __init__(self, output=print):
         self.output = output
         self.global_env = Environment()
+        for name in ("panjang", "konci", "nilai", "jinis"):
+            self.global_env.define(name, BuiltinFunction(name), False)
+
+    def call_builtin(self, function, args):
+        name = function.name
+        if name == "panjang":
+            if len(args) != 1:
+                raise SOKRuntimeError("'panjang' butuh 1 argumen")
+            value = args[0]
+            if not isinstance(value, (str, list, dict)):
+                raise SOKRuntimeError("'panjang' ngan narima teks, list, atawa kamus")
+            return len(value)
+        if name in ("konci", "nilai"):
+            if len(args) != 1:
+                raise SOKRuntimeError(f"'{name}' butuh 1 argumen")
+            if not isinstance(args[0], dict):
+                raise SOKRuntimeError(f"'{name}' ngan narima kamus")
+            return list(args[0].keys() if name == "konci" else args[0].values())
+        if name == "jinis":
+            if len(args) != 1:
+                raise SOKRuntimeError("'jinis' butuh 1 argumen")
+            value = args[0]
+            if isinstance(value, bool):
+                return "boolean"
+            if value is None:
+                return "kosong"
+            if isinstance(value, (int, float)):
+                return "angka"
+            if isinstance(value, str):
+                return "teks"
+            if isinstance(value, list):
+                return "list"
+            if isinstance(value, dict):
+                return "kamus"
+            if isinstance(value, (Function, BuiltinFunction)):
+                return "fungsi"
+            return "teu dipikawanoh"
 
     def run(self, source):
         tree = parse(source)
@@ -175,6 +217,8 @@ class Interpreter:
         if kind == "call":
             callee = self.evaluate(values[0], env)
             args = [self.evaluate(arg, env) for arg in values[1]]
+            if isinstance(callee, BuiltinFunction):
+                return self.call_builtin(callee, args)
             if not isinstance(callee, Function):
                 raise SOKRuntimeError("Nu bisa ditelepon lain fungsi")
             if len(args) != len(callee.params):
