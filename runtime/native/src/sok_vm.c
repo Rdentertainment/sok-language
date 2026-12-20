@@ -5,6 +5,11 @@
 #include <string.h>
 
 typedef struct {
+    SokValue iterable;
+    size_t index;
+} SokVMIterator;
+
+typedef struct {
     SokRuntime *runtime;
     SokValue *values;
     size_t count;
@@ -393,6 +398,8 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
     size_t ip = 0U, root_base = 0U, environment_root = 0U;
     SokValue environment = sok_null();
     size_t vm_root_count = 0U;
+    SokVMIterator *iterators = NULL;
+    size_t iterator_count = 0U, iterator_capacity = 0U;
 
     if (runtime == NULL || program == NULL)
         return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_INVALID_ARGUMENT);
@@ -644,6 +651,110 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
             }
             break;
         }
+
+        case SOK_BC_ITER_START: {
+            SokValue iterable;
+            if (!stack_pop(&stack, &iterable) || stack.count != 0U) {
+                result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (sok_object_type(iterable) != SOK_OBJECT_LIST &&
+                sok_object_type(iterable) != SOK_OBJECT_STRING) {
+                result = vm_result(SOK_VM_TYPE_ERROR, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (iterator_count == iterator_capacity) {
+                size_t capacity = iterator_capacity == 0U ? 8U : iterator_capacity * 2U;
+                SokVMIterator *grown;
+                if (capacity < iterator_capacity ||
+                    capacity > SOK_VM_DEFAULT_MAX_STACK ||
+                    capacity > SIZE_MAX / sizeof(SokVMIterator)) {
+                    result = vm_result(SOK_VM_STACK_LIMIT, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                grown = (SokVMIterator *)realloc(iterators,
+                                                 capacity * sizeof(SokVMIterator));
+                if (grown == NULL) {
+                    result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                iterators = grown;
+                iterator_capacity = capacity;
+            }
+            if (!sok_root_push(runtime, iterable)) {
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            iterators[iterator_count].iterable = iterable;
+            iterators[iterator_count].index = 0U;
+            iterator_count++;
+            break;
+        }
+        case SOK_BC_ITER_NEXT: {
+            SokVMIterator *iterator;
+            size_t length;
+            if (iterator_count == 0U || stack.count != 0U) {
+                result = vm_result(SOK_VM_SCOPE_ERROR, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            iterator = &iterators[iterator_count - 1U];
+            if (sok_object_type(iterator->iterable) == SOK_OBJECT_LIST) {
+                length = sok_list_length(runtime, iterator->iterable);
+            } else {
+                const char *bytes = NULL;
+                size_t byte_length = 0U, position = 0U;
+                if (!sok_value_as_string(iterator->iterable, &bytes, &byte_length)) {
+                    result = vm_result(SOK_VM_TYPE_ERROR, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                length = 0U;
+                while (position < byte_length) {
+                    position += utf8_width((const unsigned char *)bytes + position,
+                                           byte_length - position);
+                    length++;
+                }
+            }
+            if (iterator->index >= length) {
+                if (!sok_root_pop(runtime, 1U)) {
+                    result = vm_result(SOK_VM_SCOPE_ERROR, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                iterator_count--;
+                ip = (size_t)instruction->b;
+                break;
+            }
+            {
+                SokValue index_value = sok_number((double)iterator->index);
+                SokValue item = sok_null();
+                SokValue name = sok_null();
+                SokValue child;
+                SokVMExecutionCode code = get_index(runtime, iterator->iterable,
+                                                   index_value, &item);
+                if (code != SOK_VM_OK) {
+                    result = vm_result(code, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                if (!name_constant(runtime, program, instruction->a, &name)) {
+                    result = vm_result(SOK_VM_INVALID_BYTECODE, offset,
+                                       SOK_BC_INVALID_CONSTANT);
+                    goto finished;
+                }
+                child = sok_environment_new(runtime, environment);
+                if (sok_value_type(child) != SOK_VALUE_OBJECT ||
+                    !sok_root_set(runtime, environment_root, child)) {
+                    result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                environment = child;
+                if (!sok_environment_define_binding(runtime, environment, name,
+                                                    item, false)) {
+                    result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                iterator->index++;
+            }
+            break;
+        }
         case SOK_BC_JUMP:
             ip = (size_t)instruction->a;
             break;
@@ -671,8 +782,13 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
 finished:
     if (stack.rooted_count != 0U)
         (void)sok_root_pop(runtime, stack.rooted_count);
+    while (iterator_count != 0U) {
+        (void)sok_root_pop(runtime, 1U);
+        iterator_count--;
+    }
     if (vm_root_count != 0U)
         (void)sok_root_pop(runtime, vm_root_count);
+    free(iterators);
     free(stack.values);
     return result;
 }
