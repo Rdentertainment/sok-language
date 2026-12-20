@@ -15,11 +15,17 @@ class ParseError(Exception):
 class Node:
     kind: str
     values: tuple = ()
+    line: int | None = None
+    column: int | None = None
 
 class Parser:
     def __init__(self, tokens):
         self.tokens = tokens
         self.i = 0
+
+    def make_node(self, kind, values=()):
+        token = self.tokens[max(0, self.i - 1)]
+        return self.make_node(kind, values, token.line, token.column)
 
     def peek(self): return self.tokens[self.i]
     def check(self, *kinds): return self.peek().kind in kinds
@@ -41,10 +47,10 @@ class Parser:
         while not self.check("EOF"):
             statements.append(self.statement())
             self.separators()
-        return Node("block", (statements,))
+        return self.make_node("block", (statements,))
 
     def statement(self):
-        if self.match("TULIS"): return Node("print", (self.expression(),))
+        if self.match("TULIS"): return self.make_node("print", (self.expression(),))
         if self.match("TETEP"): return self.declaration(False)
         if self.match("ROBAH"): return self.declaration(True)
         if self.match("MUN"):
@@ -52,15 +58,15 @@ class Parser:
             then = self.block()
             self.separators()
             other = self.block() if self.match("LAIN") else None
-            return Node("if", (condition, then, other))
+            return self.make_node("if", (condition, then, other))
         if self.match("SALILA"):
             condition = self.expression()
-            return Node("while", (condition, self.block()))
+            return self.make_node("while", (condition, self.block()))
         if self.match("KEUR"):
             name = self.expect("IDENT", "Expected iteration variable").value
             self.expect("DINA", "Expected 'dina' after iteration variable")
             iterable = self.expression()
-            return Node("for", (name, iterable, self.block()))
+            return self.make_node("for", (name, iterable, self.block()))
         if self.match("FUNGSI"):
             name = self.expect("IDENT", "Expected function name").value
             self.expect("(")
@@ -69,28 +75,28 @@ class Parser:
                 params.append(self.expect("IDENT").value)
                 while self.match(","): params.append(self.expect("IDENT").value)
             self.expect(")")
-            return Node("function", (name, params, self.block()))
+            return self.make_node("function", (name, params, self.block()))
         if self.match("BALIKEUN"):
-            return Node("return", (None if self.check("NEWLINE", "}", "EOF") else self.expression(),))
+            return self.make_node("return", (None if self.check("NEWLINE", "}", "EOF") else self.expression(),))
         if self.check("IDENT"):
             if self.tokens[self.i + 1].kind == "=":
                 name = self.take().value
                 self.take()
-                return Node("assign", (name, self.expression()))
+                return self.make_node("assign", (name, self.expression()))
             if self.tokens[self.i + 1].kind == "[":
                 saved = self.i
                 target = self.expression()
                 if self.match("="):
                     if target.kind != "index":
                         raise ParseError("target assignment teu valid", self.tokens[saved])
-                    return Node("index_assign", (target.values[0], target.values[1], self.expression()))
+                    return self.make_node("index_assign", (target.values[0], target.values[1], self.expression()))
                 self.i = saved
-        return Node("expression", (self.expression(),))
+        return self.make_node("expression", (self.expression(),))
 
     def declaration(self, mutable):
         name = self.expect("IDENT", "Expected variable name").value
         self.expect("=", "Expected '=' after variable name")
-        return Node("declare", (name, self.expression(), mutable))
+        return self.make_node("declare", (name, self.expression(), mutable))
 
     def block(self):
         self.expect("{", "Expected '{' to start block")
@@ -100,33 +106,33 @@ class Parser:
             statements.append(self.statement())
             self.separators()
         self.expect("}", "Expected '}' to close block")
-        return Node("block", (statements,))
+        return self.make_node("block", (statements,))
 
     def expression(self): return self.equality()
     def equality(self):
         node = self.comparison()
         while self.check("==", "!="):
-            op = self.take().kind; node = Node("binary", (node, op, self.comparison()))
+            op = self.take().kind; node = self.make_node("binary", (node, op, self.comparison()))
         return node
     def comparison(self):
         node = self.term()
         while self.check("<", "<=", ">", ">="):
-            op = self.take().kind; node = Node("binary", (node, op, self.term()))
+            op = self.take().kind; node = self.make_node("binary", (node, op, self.term()))
         return node
     def term(self):
         node = self.factor()
         while self.check("+", "-"):
-            op = self.take().kind; node = Node("binary", (node, op, self.factor()))
+            op = self.take().kind; node = self.make_node("binary", (node, op, self.factor()))
         return node
     def factor(self):
         node = self.unary()
         while self.check("*", "/", "%"):
-            op = self.take().kind; node = Node("binary", (node, op, self.unary()))
+            op = self.take().kind; node = self.make_node("binary", (node, op, self.unary()))
         return node
     def unary(self):
         if self.check("-", "!"):
             op = self.take().kind
-            return Node("unary", (op, self.unary()))
+            return self.make_node("unary", (op, self.unary()))
         return self.call()
     def call(self):
         node = self.primary()
@@ -137,21 +143,21 @@ class Parser:
                     args.append(self.expression())
                     while self.match(","): args.append(self.expression())
                 self.expect(")")
-                node = Node("call", (node, args))
+                node = self.make_node("call", (node, args))
             elif self.match("["):
                 index = self.expression()
                 self.expect("]")
-                node = Node("index", (node, index))
+                node = self.make_node("index", (node, index))
             else:
                 break
         return node
     def primary(self):
         t = self.take()
-        if t.kind in ("NUMBER", "STRING"): return Node("literal", (t.value,))
-        if t.kind == "TRUE": return Node("literal", (True,))
-        if t.kind == "FALSE": return Node("literal", (False,))
-        if t.kind == "NULL": return Node("literal", (None,))
-        if t.kind == "IDENT": return Node("variable", (t.value,))
+        if t.kind in ("NUMBER", "STRING"): return self.make_node("literal", (t.value,))
+        if t.kind == "TRUE": return self.make_node("literal", (True,))
+        if t.kind == "FALSE": return self.make_node("literal", (False,))
+        if t.kind == "NULL": return self.make_node("literal", (None,))
+        if t.kind == "IDENT": return self.make_node("variable", (t.value,))
         if t.kind == "[":
             items = []
             if not self.check("]"):
@@ -160,7 +166,7 @@ class Parser:
                     if self.check("]"): break
                     items.append(self.expression())
             self.expect("]")
-            return Node("list", (items,))
+            return self.make_node("list", (items,))
         if t.kind == "{":
             pairs = []
             self.separators()
@@ -175,7 +181,7 @@ class Parser:
                     self.separators()
                     if self.check("}"): break
             self.expect("}")
-            return Node("dict", (pairs,))
+            return self.make_node("dict", (pairs,))
         if t.kind == "(":
             node = self.expression(); self.expect(")"); return node
         raise ParseError(f"Expected expression, got {t.kind}", t)
