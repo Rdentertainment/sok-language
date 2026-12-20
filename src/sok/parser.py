@@ -47,6 +47,9 @@ class Parser:
             self.separators()
             other = self.block() if self.match("LAIN") else None
             return Node("if", (condition, then, other))
+        if self.match("SALILA"):
+            condition = self.expression()
+            return Node("while", (condition, self.block()))
         if self.match("FUNGSI"):
             name = self.expect("IDENT", "Expected function name").value
             self.expect("(")
