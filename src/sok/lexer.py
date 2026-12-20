@@ -71,12 +71,12 @@ class Lexer:
                 word = self.source[start:self.i]
                 out.append(Token(KEYWORDS.get(word, "IDENT"), word, line, col))
                 continue
-            if ch in "'\"":
+            if ch in "'\\"":
                 quote = self._advance()
                 chars = []
                 while self.i < len(self.source) and self._peek() != quote:
                     current = self._advance()
-                    if current == "\\":
+                    if current == "\\\\":
                         if self.i >= len(self.source): break
                         escaped = self._advance()
                         chars.append({"n":"\n", "t":"\t", "r":"\r"}.get(escaped, escaped))
@@ -91,7 +91,7 @@ class Lexer:
             if two in ("==", "!=", "<=", ">="):
                 self._advance(); self._advance()
                 out.append(Token(two, two, line, col)); continue
-            if ch in "+-*/%(){}[],=<>!":
+            if ch in "+-*/%(){}[],=<>!:": 
                 self._advance()
                 out.append(Token(ch, ch, line, col)); continue
             raise LexerError(f"Unexpected character {ch!r} at {line}:{col}")
