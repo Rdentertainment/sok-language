@@ -74,6 +74,8 @@ static SokBytecodeValidationResult analyze_entry(
             return result(SOK_BC_INVALID_CONTROL_FLOW, ip);
 
         switch (in->opcode) {
+        case SOK_BC_IMPORT:
+            break;
         case SOK_BC_HALT:
             if (region != SOK_MAIN_REGION || depth != 0U)
                 return result(SOK_BC_INVALID_CONTROL_FLOW, ip);
@@ -251,6 +253,9 @@ SokBytecodeValidationResult sok_bytecode_validate(const SokBytecodeProgram *prog
         case SOK_BC_GET_INDEX: case SOK_BC_STORE_INDEX: case SOK_BC_ITER_START:
         case SOK_BC_RETURN:
             valid = instruction->a == 0U && instruction->b == 0U;
+            break;
+        case SOK_BC_IMPORT:
+            valid = string_constant(program, instruction->a) && instruction->b == 0U;
             break;
         case SOK_BC_CONST:
             valid = (size_t)instruction->a < program->constant_count &&
