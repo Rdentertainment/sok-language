@@ -122,7 +122,7 @@ class SOKConformanceTests(unittest.TestCase):
             self.run_program("tulis canAya")
 
     def test_division_by_zero_is_a_language_runtime_error(self):
-        with self.assertRaisesRegex(SOKRuntimeError, "nol"):
+        with self.assertRaisesRegex(SOKRuntimeError, "division by zero"):
             self.run_program("tulis 10 / 0")
 
 
