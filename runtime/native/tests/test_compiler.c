@@ -39,7 +39,7 @@ int main(void){
  assert(length==3U&&memcmp(bytes,"SOK",3U)==0);
  assert(sok_root_depth(runtime)==0U);(void)sok_gc_collect(runtime);assert(sok_runtime_object_count(runtime)==0U);
  sok_runtime_destroy(runtime);sok_native_program_destroy(p);sok_token_array_destroy(&tokens);
- const char*import_source="paké demo\\n";
+ const char*import_source="paké demo\n";
  SokTokenArray import_tokens={0};SokNativeProgram*import_compiled=compile(import_source,&import_tokens);
  const SokBytecodeProgram*import_bc=sok_native_program_bytecode(import_compiled);
  assert(import_bc&&import_bc->instruction_count==2U);
