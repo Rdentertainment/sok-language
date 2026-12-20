@@ -39,7 +39,8 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 - [ ] Full dictionary display and key/value builtin parity
 
 ## 0.6 — Native compatibility and hardening
-- [ ] Build a differential conformance suite that runs the same programs on the Python and native engines
+- [x] Initial differential suite runs shared programs on Python and native runtimes
+- [ ] Expand differential coverage to errors, modules, Unicode and edge cases
 - [ ] Close documented differences in numbers, strings, dictionaries, built-ins and error behavior
 - [ ] Add malformed-bytecode, allocation-failure, GC-root and adversarial stress tests
 - [ ] Add supported-platform CI and reproducible native build instructions
