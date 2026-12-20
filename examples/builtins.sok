@@ -1,0 +1,14 @@
+# Fungsi bawaan dina SOK
+
+tulis panjang("Halo dunya!")
+tulis panjang([10, 20, 30])
+
+tetep profil = {
+    "ngaran": "KEVO",
+    "umur": 24,
+    "kota": "Palembang"
+}
+
+tulis konci(profil)
+tulis nilai(profil)
+tulis jinis(profil)
