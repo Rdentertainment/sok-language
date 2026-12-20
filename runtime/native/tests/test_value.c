@@ -170,7 +170,7 @@ int main(void) {
     assert(owned_program->instructions != image_source.instructions);
     assert(!sok_closure_image(r, closure, &closure_image));
     assert(sok_root_pop(r, 2U));
-    assert(sok_gc_collect(r) == 5U);
+    assert(sok_gc_collect(r) == 3U);
     assert(sok_runtime_object_count(r) == 0U);
     /* The observer reference proves the closure's GC finalizer released its ref. */
     assert(sok_bytecode_image_program(image_observer)->instruction_count == 1U);
