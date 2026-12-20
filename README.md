@@ -50,7 +50,7 @@ python -m pip install -e .
 sok examples/hello.sok
 ```
 
-Start the interactive shell (REPL) by running `sok` without a file argument, or use `python -m sok`. Enter `keluar` or `exit` to leave the shell. Multiline blocks are supported. For modules, place `nama_modul.sok` beside the importing file and write `paké nama_modul`; see `examples/modules/`.
+Format a source file in place with `sok format examples/hello.sok`. Use `sok format --check examples/hello.sok` in CI to verify formatting without changing the file, or `sok format --stdout examples/hello.sok` to preview the result. The initial formatter normalizes brace-based indentation and trailing whitespace while preserving comments and string contents.\n\nStart the interactive shell (REPL) by running `sok` without a file argument, or use `python -m sok`. Enter `keluar` or `exit` to leave the shell. Multiline blocks are supported. For modules, place `nama_modul.sok` beside the importing file and write `paké nama_modul`; see `examples/modules/`.
 
 Run the test suite:
 
