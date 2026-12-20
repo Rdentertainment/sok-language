@@ -1045,7 +1045,10 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
 
         case SOK_BC_ITER_START: {
             SokValue iterable;
-            if (!stack_pop(&stack, &iterable) || stack.count != 0U) {
+            size_t frame_stack_base = call_count == 0U
+                ? 0U : calls[call_count - 1U].stack_base;
+            if (!stack_pop(&stack, &iterable) ||
+                stack.count != frame_stack_base) {
                 result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
                 goto finished;
             }
@@ -1084,7 +1087,9 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
         case SOK_BC_ITER_NEXT: {
             SokVMIterator *iterator;
             size_t length;
-            if (iterator_count == 0U || stack.count != 0U) {
+            size_t frame_stack_base = call_count == 0U
+                ? 0U : calls[call_count - 1U].stack_base;
+            if (iterator_count == 0U || stack.count != frame_stack_base) {
                 result = vm_result(SOK_VM_SCOPE_ERROR, offset, SOK_BC_VALID);
                 goto finished;
             }
