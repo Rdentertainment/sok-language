@@ -120,6 +120,8 @@ static bool name_constant(SokRuntime *runtime, const SokBytecodeProgram *program
 
 
 
+static size_t utf8_width(const unsigned char *bytes, size_t remaining);
+
 enum {
     SOK_BUILTIN_PANJANG = 1,
     SOK_BUILTIN_ASUPKEUN,
@@ -223,8 +225,18 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         if (count != 2U) return SOK_VM_ARITY_ERROR;
         if (!sok_value_as_string(args[0], &bytes, &length) ||
             !sok_value_as_string(args[1], &other, &other_length)) return SOK_VM_TYPE_ERROR;
-        *out = sok_bool(other_length == 0U ||
-            (other_length <= length && memmem(bytes, length, other, other_length) != NULL));
+        {
+            bool found = other_length == 0U;
+            if (!found && other_length <= length) {
+                for (size_t i = 0U; i <= length - other_length; i++) {
+                    if (memcmp(bytes + i, other, other_length) == 0) {
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            *out = sok_bool(found);
+        }
         return SOK_VM_OK;
     case SOK_BUILTIN_KANA_TEKS: {
         char buffer[64];
