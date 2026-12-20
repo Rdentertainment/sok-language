@@ -1,0 +1,6 @@
+paké matematika
+paké teks
+paké koleksi
+tulis rata_rata([2, 4, 6])
+tulis gabungkeun(["SOK", "basa"], " ")
+tulis balikkeun_daptar([1, 2, 3])
