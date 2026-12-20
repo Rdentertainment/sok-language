@@ -30,7 +30,7 @@
 - [x] User-defined functions, positional parameters and return values
 - [x] Recursive calls and lexical closures
 - [ ] Module imports and VM-native diagnostics
-- [ ] Bytecode format/versioning and disassembly tools
+- [x] Bytecode format versioning and disassembly tools
 
 ## 0.5 — Native runtime
 - [ ] Specify stable value representation and memory ownership
