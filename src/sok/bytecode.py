@@ -24,6 +24,7 @@ class BytecodeProgram:
 
     version: int
     instructions: tuple
+    source_map: tuple = ()
 
 
 def disassemble(program):
@@ -102,9 +103,16 @@ class Compiler:
 
     def __init__(self):
         self.code = []
+        self.source_map = []
+        self.current_node = None
 
     def emit(self, op, *args):
         self.code.append((op, *args))
+        node = self.current_node
+        self.source_map.append(
+            (node.line, node.column, node.source_line)
+            if node is not None else None
+        )
         return len(self.code) - 1
 
     def patch(self, index, target):
@@ -118,14 +126,17 @@ class Compiler:
     def compile_program(self, source):
         """Compile source into a versioned bytecode program."""
         self.code = []
+        self.source_map = []
         self.statement(parse(source))
         self.emit("HALT")
         return BytecodeProgram(
             BYTECODE_FORMAT_VERSION,
             tuple(self.code),
+            tuple(self.source_map),
         )
 
     def statement(self, node):
+        self.current_node = node
         kind, values = node.kind, node.values
         if kind == "block":
             for child in values[0]:
@@ -211,6 +222,7 @@ class Compiler:
             )
 
     def expression(self, node):
+        self.current_node = node
         kind, values = node.kind, node.values
         if kind == "literal":
             self.emit("CONST", values[0])
@@ -269,17 +281,39 @@ class VirtualMachine:
     def __init__(self, output=print):
         self.output = output
 
+    @staticmethod
+    def _attach_source_location(error, source_map, offset):
+        if offset is None or offset >= len(source_map):
+            return
+        location = source_map[offset]
+        if location is None:
+            return
+        line, column, source_line = location
+        if line is None or column is None:
+            return
+        error.line = line
+        error.column = column
+        error.source_line = source_line
+        if source_line is not None:
+            pointer = " " * max(column - 1, 0) + "^"
+            error.args = (
+                f"{error} at line {line}, column {column}\n"
+                f"{source_line}\n{pointer}",
+            )
+
     def run(self, code):
         from .interpreter import BuiltinFunction, Interpreter
 
+        source_map = ()
         if isinstance(code, BytecodeProgram):
             if code.version != BYTECODE_FORMAT_VERSION:
                 raise BytecodeRuntimeError(
                     f"Versi bytecode {code.version} teu dirojong; "
                     f"versi ayeuna {BYTECODE_FORMAT_VERSION}"
                 )
+            source_map = code.source_map
             code = code.instructions
-        if not isinstance(code, (list, tuple)):
+        if not isinstance(code, (list, tuple)): 
             raise BytecodeRuntimeError("Program bytecode kudu mangrupa runtuyan instruksi")
 
         stack = []
@@ -288,7 +322,9 @@ class VirtualMachine:
         calls = []
         builtin_runtime = Interpreter(output=self.output)
         ip = 0
+        current_offset = None
         while ip < len(code):
+            current_offset = ip
             instruction = code[ip]
             op, args = instruction[0], instruction[1:]
             ip += 1
@@ -434,14 +470,17 @@ class VirtualMachine:
                     ip = return_ip
                 else:
                     raise BytecodeRuntimeError(f"opcode teu dipikawanoh: {op}")
-            except BytecodeRuntimeError:
+            except BytecodeRuntimeError as exc:
+                self._attach_source_location(exc, source_map, current_offset)
                 raise
             except Exception as exc:
                 from .interpreter import SOKRuntimeError
-                if isinstance(exc, SOKRuntimeError):
-                    raise BytecodeRuntimeError(str(exc)) from exc
-                if isinstance(exc, (ArithmeticError, TypeError, IndexError, KeyError)):
-                    raise BytecodeRuntimeError(str(exc)) from exc
+                if isinstance(exc, SOKRuntimeError) or isinstance(
+                    exc, (ArithmeticError, TypeError, IndexError, KeyError)
+                ):
+                    error = BytecodeRuntimeError(str(exc))
+                    self._attach_source_location(error, source_map, current_offset)
+                    raise error from exc
                 raise
         return None
 

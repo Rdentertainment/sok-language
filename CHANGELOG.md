@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add source maps to versioned bytecode programs and include source line, column, and caret context in VM runtime errors.
 - Add versioned in-memory bytecode programs, VM format-version validation, and a disassembler available through `sok bytecode --disassemble`.
 - Add user-defined functions, positional parameters, return values, recursion, and lexical closures to the experimental bytecode VM.
 - Expand the experimental bytecode VM with `salila` and `keur` loops, list/dictionary literals, nested indexing, indexed assignment, and built-in function calls.
