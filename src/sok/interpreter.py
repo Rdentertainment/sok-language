@@ -83,6 +83,10 @@ class Interpreter:
             branch = then_branch if self.evaluate(condition, env) else else_branch
             if branch is not None:
                 self.execute(branch, Environment(env))
+        elif kind == "while":
+            condition, body = values
+            while self.evaluate(condition, env):
+                self.execute(body, Environment(env))
         elif kind == "function":
             name, params, body = values
             env.define(name, Function(params, body, env), False)
