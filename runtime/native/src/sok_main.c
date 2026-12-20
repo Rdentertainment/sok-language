@@ -174,7 +174,7 @@ static bool resolve_module_path(ModuleLoader *loader, const char *name,
     }
     if (!realpath(candidate, resolved)) {
         (void)snprintf(loader->error, sizeof(loader->error),
-                       "module '%.*s' not found at '%s'", (int)name_length, name, candidate);
+                       "module '%.100s' not found at '%.300s'", name, candidate);
         return false;
     }
     struct stat info;
@@ -185,7 +185,7 @@ static bool resolve_module_path(ModuleLoader *loader, const char *name,
     }
     if (!path_inside_root(loader->root_path, resolved)) {
         (void)snprintf(loader->error, sizeof(loader->error),
-                       "module path escapes project root: '%s'", resolved);
+                       "module path escapes project root");
         return false;
     }
     return true;
@@ -200,7 +200,7 @@ static bool module_import(void *context, SokRuntime *runtime,
     for (size_t i = 0U; i < loader->loading_count; i++) {
         if (strcmp(loader->loading[i], resolved) == 0) {
             (void)snprintf(loader->error, sizeof(loader->error),
-                           "cyclic module import detected: '%s'", resolved);
+                           "cyclic module import detected");
             return false;
         }
     }
@@ -236,19 +236,16 @@ static bool module_import(void *context, SokRuntime *runtime,
         (void)snprintf(loader->error, sizeof(loader->error), "cannot allocate module environment");
         goto failed;
     }
-    bool rooted = true;
     if (!sok_list_append(runtime, loader->cache_roots, module_environment)) {
         (void)sok_root_pop(runtime, 1U);
         (void)snprintf(loader->error, sizeof(loader->error), "cannot retain module environment");
         goto failed;
     }
     (void)sok_root_pop(runtime, 1U);
-    rooted = false;
-    (void)rooted;
 
     SokNativeProgram *program = NULL;
     if (!compile_source(resolved, &program)) {
-        (void)snprintf(loader->error, sizeof(loader->error), "failed to compile module '%s'", resolved);
+        (void)snprintf(loader->error, sizeof(loader->error), "failed to compile imported module");
         goto failed;
     }
     char previous_path[PATH_MAX];
@@ -262,7 +259,7 @@ static bool module_import(void *context, SokRuntime *runtime,
     if (execution.code != SOK_VM_OK) {
         if (loader->error[0] == '\0')
             (void)snprintf(loader->error, sizeof(loader->error),
-                           "module '%s' failed: %s", resolved, vm_error(execution.code));
+                           "imported module failed: %s", vm_error(execution.code));
         goto failed;
     }
     if (!grow_array((void **)&loader->cache, &loader->cache_capacity,
