@@ -5,12 +5,13 @@
 - [x] Lexer and token model
 - [x] Parser and expression evaluation
 - [x] Variables, output, conditions, functions and return
-- [ ] Expand automated tests and edge-case coverage
+- [x] Expand automated tests and edge-case coverage
 - [ ] Publish first tagged release
 
 ## 0.2 — Language usability
-- [x] `salila` while loops\n- [ ] `keur` iteration loops (after collection types)
-- [ ] Lists and dictionaries
+- [x] `salila` while loops
+- [x] `keur` iteration loops
+- [x] Lists and dictionaries
 - [ ] String and collection built-ins
 - [ ] Better diagnostics with line and column spans
 - [ ] Interactive REPL
