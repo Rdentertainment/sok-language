@@ -26,6 +26,8 @@ PROGRAMS = (
     ("list mutation and indexing", "robah data = [1, 2]\ndata[0] = 7\ntulis data[0]\ntulis panjang(data)", ["7", "2"]),
     ("functions and return", "fungsi tambah(a, b) { balikeun a + b }\ntulis tambah(4, 5)", ["9"]),
     ("recursion", "fungsi faktorial(n) { mun n <= 1 { balikeun 1 }\nbalikeun n * faktorial(n - 1) }\ntulis faktorial(5)", ["120"]),
+    ("UTF-8 string length", 'tulis panjang("Sunda 🌍")', ["7"]),
+    ("UTF-8 string iteration", 'keur hurup dina "é🌍" { tulis hurup }', ["é", "🌍"]),
     ("string and collection builtins", 'tulis gedekeun("sok")\ntulis mutlak(-9)\ntulis panjang("SOK")\ntulis panjang([1, 2])', ["SOK", "9", "3", "2"]),
 )
 
@@ -63,17 +65,20 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
         if not NATIVE_BIN.is_file():
             raise RuntimeError("native SOK executable was not produced")
 
-    def run_native(self, source):
+    def run_native_result(self, source):
         with tempfile.TemporaryDirectory(prefix="sok-native-conformance-") as directory:
             program = Path(directory) / "case.sok"
             program.write_text(source + "\n", encoding="utf-8")
-            result = subprocess.run(
+            return subprocess.run(
                 [str(NATIVE_BIN), "run", str(program)],
                 check=False,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
             )
+
+    def run_native(self, source):
+        result = self.run_native_result(source)
         self.assertEqual(
             result.returncode,
             0,
@@ -86,6 +91,18 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
         output = []
         Interpreter(output=lambda value: output.append(reference_text(value))).run(source)
         return output
+
+    def test_native_reports_lexical_syntax_and_runtime_errors(self):
+        cases = (
+            ("lexical", "tulis @", 65, "SOK lexical error"),
+            ("syntax", "tulis (", 65, "SOK syntax error"),
+            ("runtime", "tulis 1 / 0", 70, "SOK runtime error"),
+        )
+        for name, source, status, diagnostic in cases:
+            with self.subTest(error=name):
+                result = self.run_native_result(source)
+                self.assertEqual(result.returncode, status)
+                self.assertIn(diagnostic, result.stderr)
 
     def test_native_matches_reference_interpreter(self):
         for name, source, expected in PROGRAMS:
