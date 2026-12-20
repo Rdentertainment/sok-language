@@ -394,6 +394,68 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+
+    const SokBytecodeConstant builtin_constants[] = {
+        { .type = SOK_BC_NUMBER, .as.number = 10.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 20.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 30.0 },
+        { .type = SOK_BC_STRING, .as.string = { "values", 6U } },
+        { .type = SOK_BC_STRING, .as.string = { "panjang", 7U } },
+        { .type = SOK_BC_STRING, .as.string = { "asupkeun", 8U } },
+        { .type = SOK_BC_STRING, .as.string = { "gedekeun", 8U } },
+        { .type = SOK_BC_STRING, .as.string = { "aya", 3U } },
+        { .type = SOK_BC_STRING, .as.string = { "jinis", 5U } },
+        { .type = SOK_BC_STRING, .as.string = { "halo", 4U } },
+        { .type = SOK_BC_STRING, .as.string = { "AL", 2U } },
+        { .type = SOK_BC_STRING, .as.string = { "l", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "éx", 3U } },
+        { .type = SOK_BC_STRING, .as.string = { "kana_teks", 9U } },
+        { .type = SOK_BC_BOOL, .as.boolean = true }
+    };
+    const SokBytecodeInstruction builtin_code[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_BUILD_LIST, 2U, 0U }, { SOK_BC_DEFINE, 3U, 1U },
+        { SOK_BC_LOAD, 4U, 0U }, { SOK_BC_LOAD, 3U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 5U, 0U }, { SOK_BC_LOAD, 3U, 0U },
+        { SOK_BC_CONST, 2U, 0U }, { SOK_BC_CALL, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_LOAD, 4U, 0U }, { SOK_BC_LOAD, 3U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 6U, 0U }, { SOK_BC_CONST, 9U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 9U, 0U },
+        { SOK_BC_CONST, 11U, 0U }, { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 8U, 0U }, { SOK_BC_LOAD, 3U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 13U, 0U }, { SOK_BC_CONST, 14U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 4U, 0U }, { SOK_BC_CONST, 12U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation builtin_locations[39] = {{0}};
+    const SokBytecodeProgram builtin_program = {
+        SOK_BYTECODE_FORMAT_VERSION, builtin_constants, 15U,
+        builtin_code, 39U, NULL, 0U, builtin_locations, 39U
+    };
+    OutputBuffer builtin_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, &builtin_program, capture, &builtin_output);
+    assert(result.code == SOK_VM_OK && builtin_output.count == 7U);
+    assert(sok_value_as_number(builtin_output.values[0], &number) && number == 2.0);
+    assert(sok_value_as_number(builtin_output.values[1], &number) && number == 3.0);
+    assert(sok_value_as_string(builtin_output.values[2], &bytes, &length));
+    assert(length == 4U && memcmp(bytes, "HALO", 4U) == 0);
+    assert(sok_value_as_bool(builtin_output.values[3], &boolean) && boolean);
+    assert(sok_value_as_string(builtin_output.values[4], &bytes, &length));
+    assert(length == 4U && memcmp(bytes, "list", 4U) == 0);
+    assert(sok_value_as_string(builtin_output.values[5], &bytes, &length));
+    assert(length == 5U && memcmp(bytes, "leres", 5U) == 0);
+    assert(sok_value_as_number(builtin_output.values[6], &number) && number == 2.0);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }

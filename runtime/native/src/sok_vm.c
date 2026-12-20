@@ -1,6 +1,7 @@
 #include "sok_vm.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -117,6 +118,158 @@ static bool name_constant(SokRuntime *runtime, const SokBytecodeProgram *program
     return constant_to_value(runtime, &program->constants[index], out);
 }
 
+
+
+static size_t utf8_width(const unsigned char *bytes, size_t remaining);
+
+enum {
+    SOK_BUILTIN_PANJANG = 1,
+    SOK_BUILTIN_ASUPKEUN,
+    SOK_BUILTIN_MUTLAK,
+    SOK_BUILTIN_BULEUDKEUN,
+    SOK_BUILTIN_HANDAP,
+    SOK_BUILTIN_LUHUR,
+    SOK_BUILTIN_GEDEKEUN,
+    SOK_BUILTIN_LEUTIKKEUN,
+    SOK_BUILTIN_AYA,
+    SOK_BUILTIN_KANA_TEKS,
+    SOK_BUILTIN_JINIS
+};
+#define SOK_BUILTIN_FUNCTION_BASE (SIZE_MAX - 64U)
+
+static size_t builtin_id(const char *name, size_t length) {
+#define BUILTIN_NAME(text, id) if (length == sizeof(text)-1U && memcmp(name,text,sizeof(text)-1U)==0) return id
+    BUILTIN_NAME("panjang", SOK_BUILTIN_PANJANG);
+    BUILTIN_NAME("asupkeun", SOK_BUILTIN_ASUPKEUN);
+    BUILTIN_NAME("mutlak", SOK_BUILTIN_MUTLAK);
+    BUILTIN_NAME("buleudkeun", SOK_BUILTIN_BULEUDKEUN);
+    BUILTIN_NAME("handap", SOK_BUILTIN_HANDAP);
+    BUILTIN_NAME("luhur", SOK_BUILTIN_LUHUR);
+    BUILTIN_NAME("gedekeun", SOK_BUILTIN_GEDEKEUN);
+    BUILTIN_NAME("leutikkeun", SOK_BUILTIN_LEUTIKKEUN);
+    BUILTIN_NAME("aya", SOK_BUILTIN_AYA);
+    BUILTIN_NAME("kana_teks", SOK_BUILTIN_KANA_TEKS);
+    BUILTIN_NAME("jinis", SOK_BUILTIN_JINIS);
+#undef BUILTIN_NAME
+    return 0U;
+}
+
+static bool make_builtin(SokRuntime *runtime, SokValue environment,
+                         SokValue name, SokValue *out) {
+    const char *bytes = NULL;
+    size_t length = 0U, id;
+    if (!sok_value_as_string(name, &bytes, &length)) return false;
+    id = builtin_id(bytes, length);
+    if (id == 0U) return false;
+    *out = sok_closure_new(runtime, SOK_BUILTIN_FUNCTION_BASE + id, environment);
+    return sok_value_type(*out) == SOK_VALUE_OBJECT;
+}
+
+static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
+                                       const SokValue *args, size_t count,
+                                       SokValue *out) {
+    double number;
+    const char *bytes = NULL, *other = NULL;
+    size_t length = 0U, other_length = 0U;
+    *out = sok_null();
+    switch (id) {
+    case SOK_BUILTIN_PANJANG:
+        if (count != 1U) return SOK_VM_ARITY_ERROR;
+        if (sok_value_as_string(args[0], &bytes, &length)) {
+            size_t pos = 0U, chars = 0U;
+            while (pos < length) {
+                pos += utf8_width((const unsigned char *)bytes + pos, length - pos);
+                chars++;
+            }
+            *out = sok_number((double)chars); return SOK_VM_OK;
+        }
+        if (sok_object_type(args[0]) == SOK_OBJECT_LIST) {
+            *out = sok_number((double)sok_list_length(runtime, args[0])); return SOK_VM_OK;
+        }
+        if (sok_object_type(args[0]) == SOK_OBJECT_DICTIONARY) {
+            *out = sok_number((double)sok_dictionary_length(runtime, args[0])); return SOK_VM_OK;
+        }
+        return SOK_VM_TYPE_ERROR;
+    case SOK_BUILTIN_ASUPKEUN:
+        if (count != 2U) return SOK_VM_ARITY_ERROR;
+        if (sok_object_type(args[0]) != SOK_OBJECT_LIST) return SOK_VM_TYPE_ERROR;
+        return sok_list_append(runtime, args[0], args[1]) ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    case SOK_BUILTIN_MUTLAK:
+    case SOK_BUILTIN_BULEUDKEUN:
+    case SOK_BUILTIN_HANDAP:
+    case SOK_BUILTIN_LUHUR:
+        if (count != 1U) return SOK_VM_ARITY_ERROR;
+        if (!sok_value_as_number(args[0], &number)) return SOK_VM_TYPE_ERROR;
+        if (!isfinite(number)) return SOK_VM_ARITHMETIC_ERROR;
+        if (id == SOK_BUILTIN_MUTLAK) number = fabs(number);
+        else if (id == SOK_BUILTIN_HANDAP) number = floor(number);
+        else if (id == SOK_BUILTIN_LUHUR) number = ceil(number);
+        else number = number >= 0.0 ? floor(number + 0.5) : ceil(number - 0.5);
+        *out = sok_number(number); return SOK_VM_OK;
+    case SOK_BUILTIN_GEDEKEUN:
+    case SOK_BUILTIN_LEUTIKKEUN: {
+        if (count != 1U) return SOK_VM_ARITY_ERROR;
+        if (!sok_value_as_string(args[0], &bytes, &length)) return SOK_VM_TYPE_ERROR;
+        char *copy = length == 0U ? NULL : (char *)malloc(length);
+        if (length != 0U && copy == NULL) return SOK_VM_OUT_OF_MEMORY;
+        for (size_t i = 0U; i < length; i++) {
+            unsigned char ch = (unsigned char)bytes[i];
+            copy[i] = (char)(id == SOK_BUILTIN_GEDEKEUN && ch >= 'a' && ch <= 'z'
+                ? ch - ('a' - 'A') : id == SOK_BUILTIN_LEUTIKKEUN && ch >= 'A' && ch <= 'Z'
+                ? ch + ('a' - 'A') : ch);
+        }
+        *out = sok_string(runtime, copy, length); free(copy);
+        return sok_value_type(*out) == SOK_VALUE_OBJECT ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    }
+    case SOK_BUILTIN_AYA:
+        if (count != 2U) return SOK_VM_ARITY_ERROR;
+        if (!sok_value_as_string(args[0], &bytes, &length) ||
+            !sok_value_as_string(args[1], &other, &other_length)) return SOK_VM_TYPE_ERROR;
+        {
+            bool found = other_length == 0U;
+            if (!found && other_length <= length) {
+                for (size_t i = 0U; i <= length - other_length; i++) {
+                    if (memcmp(bytes + i, other, other_length) == 0) {
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            *out = sok_bool(found);
+        }
+        return SOK_VM_OK;
+    case SOK_BUILTIN_KANA_TEKS: {
+        char buffer[64];
+        if (count != 1U) return SOK_VM_ARITY_ERROR;
+        if (args[0].type == SOK_VALUE_NULL) { *out = sok_string(runtime, "kosong", 6U); }
+        else if (args[0].type == SOK_VALUE_BOOL) {
+            const char *word = args[0].as.boolean ? "leres" : "salah";
+            *out = sok_string(runtime, word, strlen(word));
+        } else if (args[0].type == SOK_VALUE_NUMBER) {
+            int n = snprintf(buffer, sizeof(buffer), "%.15g", args[0].as.number);
+            if (n < 0 || (size_t)n >= sizeof(buffer)) return SOK_VM_ARITHMETIC_ERROR;
+            *out = sok_string(runtime, buffer, (size_t)n);
+        } else if (sok_value_as_string(args[0], &bytes, &length)) {
+            *out = sok_string(runtime, bytes, length);
+        } else return SOK_VM_TYPE_ERROR;
+        return sok_value_type(*out) == SOK_VALUE_OBJECT ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    }
+    case SOK_BUILTIN_JINIS: {
+        const char *type = "teu dipikawanoh";
+        if (count != 1U) return SOK_VM_ARITY_ERROR;
+        if (args[0].type == SOK_VALUE_NULL) type = "kosong";
+        else if (args[0].type == SOK_VALUE_BOOL) type = "boolean";
+        else if (args[0].type == SOK_VALUE_NUMBER) type = "angka";
+        else if (sok_value_as_string(args[0], &bytes, &length)) type = "teks";
+        else if (sok_object_type(args[0]) == SOK_OBJECT_LIST) type = "list";
+        else if (sok_object_type(args[0]) == SOK_OBJECT_DICTIONARY) type = "kamus";
+        else if (sok_object_type(args[0]) == SOK_OBJECT_CLOSURE) type = "fungsi";
+        *out = sok_string(runtime, type, strlen(type));
+        return sok_value_type(*out) == SOK_VALUE_OBJECT ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    }
+    default: return SOK_VM_TYPE_ERROR;
+    }
+}
 
 static bool normalize_index(SokValue index_value, size_t length, size_t *out) {
     double raw;
@@ -496,7 +649,8 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
                 goto finished;
             }
             if (instruction->opcode == SOK_BC_LOAD) {
-                if (!sok_environment_get(runtime, environment, name, &value)) {
+                if (!sok_environment_get(runtime, environment, name, &value) &&
+                    !make_builtin(runtime, environment, name, &value)) {
                     result = vm_result(SOK_VM_NAME_ERROR, offset, SOK_BC_VALID);
                     goto finished;
                 }
@@ -831,6 +985,23 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
                 free(arguments);
                 result = vm_result(SOK_VM_TYPE_ERROR, offset, SOK_BC_VALID);
                 goto finished;
+            }
+            if (function_id >= SOK_BUILTIN_FUNCTION_BASE &&
+                function_id < SOK_BUILTIN_FUNCTION_BASE + 64U) {
+                SokValue builtin_result = sok_null();
+                size_t id = function_id - SOK_BUILTIN_FUNCTION_BASE;
+                SokVMExecutionCode builtin_code =
+                    builtin_call(runtime, id, arguments, argument_count, &builtin_result);
+                free(arguments);
+                if (builtin_code != SOK_VM_OK) {
+                    result = vm_result(builtin_code, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                if (!stack_push(&stack, builtin_result)) {
+                    result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                break;
             }
             if (function_id >= program->prototype_count) {
                 free(arguments);
