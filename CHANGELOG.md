@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show the relevant source line and caret indicator with runtime errors.
+
 - Add source line and column locations to runtime errors, including undefined variables and failing arithmetic operations.
 
 - Add line and column diagnostics for unknown characters, unterminated strings, and syntax errors.
