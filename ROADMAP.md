@@ -9,7 +9,7 @@
 - [ ] Publish first tagged release
 
 ## 0.2 — Language usability
-- [ ] Loops
+- [x] `salila` while loops\n- [ ] `keur` iteration loops (after collection types)
 - [ ] Lists and dictionaries
 - [ ] String and collection built-ins
 - [ ] Better diagnostics with line and column spans
