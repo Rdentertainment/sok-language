@@ -259,6 +259,19 @@ class SOKDiagnosticTests(unittest.TestCase):
         self.assertEqual((caught.exception.line, caught.exception.column), (2, 10))
         self.assertIn("line 2, column 10", str(caught.exception))
 
+    def test_runtime_undefined_variable_reports_exact_location(self):
+        with self.assertRaises(SOKRuntimeError) as caught:
+            Interpreter().run("tulis 1\\ntulis teu_aya")
+        self.assertEqual((caught.exception.line, caught.exception.column), (2, 7))
+        self.assertIn("line 2, column 7", str(caught.exception))
+
+    def test_runtime_division_by_zero_reports_operator_location(self):
+        with self.assertRaises(SOKRuntimeError) as caught:
+            Interpreter().run("tulis 10 / 0")
+        self.assertEqual((caught.exception.line, caught.exception.column), (1, 12))
+        self.assertIn("division by zero", str(caught.exception))
+
+
 class SOKREPLTests(unittest.TestCase):
     def run_session(self, lines):
         pending = iter(lines)
@@ -292,7 +305,7 @@ class SOKREPLTests(unittest.TestCase):
         output, errors = self.run_session([
             "tulis teu_aya", 'tulis "masih jalan"', "exit"
         ])
-        self.assertEqual(errors, ["SOK error: Variabel 'teu_aya' teu kapanggih"])
+        self.assertEqual(errors, ["SOK runtime error at line 1, column 7: Variabel 'teu_aya' teu kapanggih"])
         self.assertIn("masih jalan", output)
 
     def test_repl_eof_with_incomplete_input_reports_error(self):
