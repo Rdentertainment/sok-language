@@ -1,6 +1,7 @@
 #include "sok_value.h"
 #include <assert.h>
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 int main(void) {
     SokRuntime *r = sok_runtime_new(); assert(r != NULL);
@@ -22,7 +23,7 @@ int main(void) {
     assert(sok_runtime_object_count(r) == 0 && sok_gc_collect(r) == 0);
 
     SokValue dict = sok_dictionary_new(r); assert(sok_root_push(r, dict));
-    SokValue k1 = sok_string(r, "alpha", 5), k2 = sok_string(r, "alpha", 5);
+    SokValue k1 = sok_string(r, "alpha", 5), k2 = sok_string(r, "alpha", 5); assert(sok_root_push(r, k2));
     SokValue value = sok_string(r, "kept", 4);
     assert(sok_dictionary_set(r, dict, k1, value));
     assert(sok_dictionary_get(r, dict, k2, &got) && sok_value_as_string(got, &bytes, &len) && len == 4);
@@ -35,12 +36,12 @@ int main(void) {
         assert(sok_dictionary_set(r, dict, key_value, sok_number((double)i)));
     }
     assert(sok_dictionary_length(r, dict) == 41);
-    assert(sok_gc_collect(r) == 0);
+    assert(sok_gc_collect(r) == 1);
     assert(sok_dictionary_get(r, dict, k1, &got) && sok_value_as_number(got, &d) && d == 7);
     assert(sok_dictionary_get(r, dict, k2, &got) && sok_value_as_number(got, &d) && d == 7);
     assert(sok_dictionary_set(r, dict, sok_string(r, "self", 4), dict));
     assert(sok_gc_collect(r) == 0);
-    assert(sok_root_pop(r, 1)); assert(sok_gc_collect(r) == 43);
+    assert(sok_root_pop(r, 2)); assert(sok_gc_collect(r) == 44);
     assert(sok_runtime_object_count(r) == 0);
 
     assert(!sok_dictionary_set(r, dict, sok_number(1), n));
