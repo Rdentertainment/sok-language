@@ -58,28 +58,32 @@ class Lexer:
             line, col = self.line, self.column
             if ch.isdigit():
                 start = self.i
-                while self._peek().isdigit(): self._advance()
+                while self._peek().isdigit():
+                    self._advance()
                 if self._peek() == "." and self._peek(1).isdigit():
                     self._advance()
-                    while self._peek().isdigit(): self._advance()
+                    while self._peek().isdigit():
+                        self._advance()
                 raw = self.source[start:self.i]
                 out.append(Token("NUMBER", float(raw) if "." in raw else int(raw), line, col))
                 continue
             if ch.isalpha() or ch == "_":
                 start = self.i
-                while self._peek().isalnum() or self._peek() == "_": self._advance()
+                while self._peek().isalnum() or self._peek() == "_":
+                    self._advance()
                 word = self.source[start:self.i]
                 out.append(Token(KEYWORDS.get(word, "IDENT"), word, line, col))
                 continue
-            if ch in "'\\"":
+            if ch == "'" or ch == '"':
                 quote = self._advance()
                 chars = []
                 while self.i < len(self.source) and self._peek() != quote:
                     current = self._advance()
-                    if current == "\\\\":
-                        if self.i >= len(self.source): break
+                    if current == "\\":
+                        if self.i >= len(self.source):
+                            break
                         escaped = self._advance()
-                        chars.append({"n":"\n", "t":"\t", "r":"\r"}.get(escaped, escaped))
+                        chars.append({"n": "\n", "t": "\t", "r": "\r"}.get(escaped, escaped))
                     else:
                         chars.append(current)
                 if self._peek() != quote:
@@ -89,11 +93,14 @@ class Lexer:
                 continue
             two = ch + self._peek(1)
             if two in ("==", "!=", "<=", ">="):
-                self._advance(); self._advance()
-                out.append(Token(two, two, line, col)); continue
-            if ch in "+-*/%(){}[],=<>!:": 
                 self._advance()
-                out.append(Token(ch, ch, line, col)); continue
+                self._advance()
+                out.append(Token(two, two, line, col))
+                continue
+            if ch in "+-*/%(){}[],=<>!:":
+                self._advance()
+                out.append(Token(ch, ch, line, col))
+                continue
             raise LexerError(f"Unexpected character {ch!r} at {line}:{col}")
         out.append(Token("EOF", None, self.line, self.column))
         return out
