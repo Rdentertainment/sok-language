@@ -259,18 +259,18 @@ tulis 1 jeung "enya" """
 
 
     def test_math_builtins(self):
-        source = "tulis mutlak(-4.5)\\ntulis buleudkeun(2.5)\\ntulis buleudkeun(-2.5)\\ntulis handap(3.9)\\ntulis luhur(3.1)"
+        source = "tulis mutlak(-4.5)\ntulis buleudkeun(2.5)\ntulis buleudkeun(-2.5)\ntulis handap(3.9)\ntulis luhur(3.1)"
         self.assertEqual(self.run_sok(source), [4.5, 3, -3, 3, 4])
 
     def test_list_extreme_builtins(self):
-        self.assertEqual(self.run_sok("tulis pangluhurna([3, 9, 2])\\ntulis panghandapna([3, 9, 2])"), [9, 2])
+        self.assertEqual(self.run_sok("tulis pangluhurna([3, 9, 2])\ntulis panghandapna([3, 9, 2])"), [9, 2])
 
     def test_text_standard_builtins(self):
-        source = 'tulis rapihkeun("  SOK  ")\\ntulis ganti("halo dunya", "dunya", "SOK")\\ntulis aya("halo dunya", "dunya")\\ntulis aya("halo", "xyz")'
+        source = 'tulis rapihkeun("  SOK  ")\ntulis ganti("halo dunya", "dunya", "SOK")\ntulis aya("halo dunya", "dunya")\ntulis aya("halo", "xyz")'
         self.assertEqual(self.run_sok(source), ["SOK", "halo SOK", True, False])
 
     def test_type_conversion_builtins(self):
-        source = 'tulis kana_teks(24)\\ntulis kana_teks(leres)\\ntulis kana_teks(kosong)\\ntulis kana_angka("12")\\ntulis kana_angka("3.5")'
+        source = 'tulis kana_teks(24)\ntulis kana_teks(leres)\ntulis kana_teks(kosong)\ntulis kana_angka("12")\ntulis kana_angka("3.5")'
         self.assertEqual(self.run_sok(source), ["24", "leres", "kosong", 12, 3.5])
 
     def test_math_builtins_reject_boolean(self):
