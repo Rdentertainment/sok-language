@@ -178,7 +178,12 @@ class SOKTests(unittest.TestCase):
             self.run_sok("panjang = 10")
 
     def test_sundanese_logical_operators(self):
-        source = "tulis leres jeung leres\ntulis leres jeung salah\ntulis salah atawa leres\ntulis salah atawa salah\ntulis teu leres\ntulis teu salah"
+        source = """tulis leres jeung leres
+tulis leres jeung salah
+tulis salah atawa leres
+tulis salah atawa salah
+tulis teu leres
+tulis teu salah"""
         self.assertEqual(self.run_sok(source), [True, False, True, False, False, True])
 
     def test_logical_operator_precedence(self):
@@ -192,7 +197,9 @@ tulis leres atawa gagal()"""
         self.assertEqual(self.run_sok(source), [False, True])
 
     def test_logical_operators_use_truthiness_and_return_booleans(self):
-        self.assertEqual(self.run_sok('tulis 0 atawa "enya"\ntulis 1 jeung "enya"'), [True, True])
+        source = """tulis 0 atawa "enya"
+tulis 1 jeung "enya" """
+        self.assertEqual(self.run_sok(source), [True, True])
 
     def test_precedence(self):
         self.assertEqual(self.run_sok("tulis 2 + 3 * 4"), [14])
