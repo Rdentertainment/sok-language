@@ -59,11 +59,44 @@ class Interpreter:
     def __init__(self, output=print):
         self.output = output
         self.global_env = Environment()
-        for name in ("panjang", "konci", "nilai", "jinis"):
+        for name in ("panjang", "konci", "nilai", "jinis", "tambahkeun", "cabut", "gedekeun", "leutikkeun", "potong"):
             self.global_env.define(name, BuiltinFunction(name), False)
 
     def call_builtin(self, function, args):
         name = function.name
+        if name == "tambahkeun":
+            if len(args) != 2:
+                raise SOKRuntimeError("'tambahkeun' butuh 2 argumen")
+            if not isinstance(args[0], list):
+                raise SOKRuntimeError("'tambahkeun' argumen kahiji kudu list")
+            args[0].append(args[1])
+            return None
+        if name == "cabut":
+            if len(args) != 2:
+                raise SOKRuntimeError("'cabut' butuh 2 argumen")
+            if not isinstance(args[0], list):
+                raise SOKRuntimeError("'cabut' argumen kahiji kudu list")
+            if not isinstance(args[1], int) or isinstance(args[1], bool):
+                raise SOKRuntimeError("'cabut' indeks kudu angka bulat")
+            try:
+                return args[0].pop(args[1])
+            except IndexError as exc:
+                raise SOKRuntimeError("Indeks 'cabut' di luar jangkauan") from exc
+        if name in ("gedekeun", "leutikkeun"):
+            if len(args) != 1:
+                raise SOKRuntimeError(f"'{name}' butuh 1 argumen")
+            if not isinstance(args[0], str):
+                raise SOKRuntimeError(f"'{name}' ngan narima teks")
+            return args[0].upper() if name == "gedekeun" else args[0].lower()
+        if name == "potong":
+            if len(args) != 2:
+                raise SOKRuntimeError("'potong' butuh 2 argumen")
+            if not all(isinstance(value, str) for value in args):
+                raise SOKRuntimeError("'potong' ngan narima dua teks")
+            try:
+                return args[0].split(args[1])
+            except ValueError as exc:
+                raise SOKRuntimeError(str(exc)) from exc
         if name == "panjang":
             if len(args) != 1:
                 raise SOKRuntimeError("'panjang' butuh 1 argumen")
