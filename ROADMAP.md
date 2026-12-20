@@ -1,0 +1,36 @@
+# SOK Roadmap
+
+## 0.1 — Interpreter foundation
+- [x] Public repository and initial language documentation
+- [x] Lexer and token model
+- [x] Parser and expression evaluation
+- [x] Variables, output, conditions, functions and return
+- [ ] Expand automated tests and edge-case coverage
+- [ ] Publish first tagged release
+
+## 0.2 — Language usability
+- [ ] Loops
+- [ ] Lists and dictionaries
+- [ ] String and collection built-ins
+- [ ] Better diagnostics with line and column spans
+- [ ] Interactive REPL
+
+## 0.3 — Developer experience
+- [ ] Formatter
+- [ ] Language server / editor support
+- [ ] Package and module system design
+- [ ] Standard library documentation
+
+## 0.5 — Runtime maturity
+- [ ] Stable AST and runtime interfaces
+- [ ] Performance benchmarks
+- [ ] Security review for file and process APIs
+- [ ] Cross-platform release workflow
+
+## 1.0 — Stable language
+- [ ] Freeze core syntax and semantics
+- [ ] Versioned specification
+- [ ] Installable CLI packages
+- [ ] Complete documentation and conformance tests
+
+Compiler and bytecode work will be considered only after the interpreter and language semantics are stable.
