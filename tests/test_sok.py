@@ -270,6 +270,8 @@ class SOKDiagnosticTests(unittest.TestCase):
             Interpreter().run("tulis 10 / 0")
         self.assertEqual((caught.exception.line, caught.exception.column), (1, 12))
         self.assertIn("division by zero", str(caught.exception))
+        self.assertIn("tulis 10 / 0", str(caught.exception))
+        self.assertIn("           ^", str(caught.exception))
 
 
 class SOKREPLTests(unittest.TestCase):
