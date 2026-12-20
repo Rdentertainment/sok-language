@@ -48,8 +48,6 @@ check_output "CLI smoke" "$smoke_expected" "$binary" run "$smoke"
 check_output "CLI module" "$modules_expected" "$binary" run "$modules"
 check_output "CLI standard library" "$stdlib_expected" "$binary" run --stdlib "$stdlib_dir" "$stdlib_main"
 check_output "CLI local shadowing" "$shadow_expected" "$binary" run --stdlib "$stdlib_dir" "$shadow_main"
-
-# Exercise the repository standard library, including its nested imports and pure-SOK collection helpers.
 check_output "CLI shipped standard library" "$stdlib_demo_expected" "$binary" run --stdlib "$stdlib_root" "$stdlib_demo"
 check_output "CLI collection copy" "$salin_expected" "$binary" run --stdlib "$stdlib_root" "$salin_demo"
 check_output "CLI collection reverse" "$balik_expected" "$binary" run --stdlib "$stdlib_root" "$balik_demo"
@@ -61,6 +59,7 @@ check_output "CLI repeated math calls with all modules imported" "$math_sequence
 check_output "CLI nested user function then builtin" "$nested_builtin_expected" "$binary" run --stdlib "$stdlib_root" "$nested_builtin_demo"
 check_output "SOK-written lexer" "$self_hosting_lexer_expected" "$binary" run --stdlib "$(dirname "$self_hosting_lexer")/../compiler" "$self_hosting_lexer"
 python3 ../../tests/test_sok_written_lexer.py ./build/sok ../../compiler
+check_output "SOK-written expression parser" ../../examples/self_hosting_parser.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_parser.sok
 
 if "$binary" run "$(dirname "$modules")/missing_import.sok" >/dev/null 2>&1; then
   echo "missing module unexpectedly succeeded" >&2
