@@ -9,10 +9,11 @@ VM_TEST_BIN := $(BUILD_DIR)/test_vm
 LEXER_TEST_BIN := $(BUILD_DIR)/test_lexer
 PARSER_TEST_BIN := $(BUILD_DIR)/test_parser
 COMPILER_TEST_BIN := $(BUILD_DIR)/test_compiler
+SOK_BIN := $(BUILD_DIR)/sok
 
 .PHONY: all test clean
 
-all: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN)
+all: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -36,13 +37,17 @@ $(PARSER_TEST_BIN): src/sok_lexer.c src/sok_parser.c tests/test_parser.c include
 $(COMPILER_TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c tests/test_compiler.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c tests/test_compiler.c -o $(COMPILER_TEST_BIN) $(LDLIBS)
 
-test: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN)
+$(SOK_BIN): src/sok_value.c src/sok_bytecode.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_main.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_main.c -o $(SOK_BIN) $(LDLIBS)
+
+test: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN)
 	./$(TEST_BIN)
 	./$(BYTECODE_TEST_BIN)
 	./$(VM_TEST_BIN)
 	./$(LEXER_TEST_BIN)
 	./$(PARSER_TEST_BIN)
 	./$(COMPILER_TEST_BIN)
+	sh tests/test_cli.sh ./$(SOK_BIN) tests/fixtures/cli_smoke.sok tests/fixtures/cli_smoke.expected
 
 clean:
 	rm -rf $(BUILD_DIR)
