@@ -12,32 +12,39 @@
 - [x] `salila` while loops
 - [x] `keur` iteration loops
 - [x] Lists and dictionaries
-- [x] Initial string and collection built-ins (`panjang`, `konci`, `nilai`, `jinis`)
-- [x] List mutation and basic text built-ins (`asupkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`)
-- [x] Line and column diagnostics for lexical and syntax errors
-- [x] Runtime error source locations
-- [x] Highlighted source-line excerpts with caret indicators
-- [x] Interactive REPL (persistent session and multiline blocks)
+- [x] Initial string and collection built-ins
+- [x] Source diagnostics and interactive REPL
 - [x] Sundanese logical operators with precedence and short-circuit evaluation
 
 ## 0.3 — Developer experience
-- [x] Initial conservative source formatter (indentation, whitespace, comments and strings preserved)
-- [x] Initial Language Server Protocol server (diagnostics, completion, hover)
-- [x] Initial local module system (`paké`, path confinement, caching, cycle detection)
-- [x] Initial standard library: math, text, and type conversion built-ins\n- [x] Standard library documentation
-- [x] Initial language-level conformance test suite
+- [x] Conservative source formatter
+- [x] Initial Language Server Protocol server
+- [x] Local module system (`paké`)
+- [x] Standard library and language-level conformance tests
 
-## 0.5 — Runtime maturity
-- [ ] Stable AST and runtime interfaces
-- [ ] Performance benchmarks
-- [ ] Security review for file and process APIs
-- [ ] Cross-platform release workflow
-- [ ] Expand conformance coverage for every documented grammar and error rule
+## 0.4 — Bytecode VM prototype
+- [x] Define an initial stack-based instruction format
+- [x] Compile literals, variables, assignments, output, unary/binary expressions
+- [x] Compile short-circuit logical expressions
+- [x] Compile conditional branches and scoped branch execution
+- [x] Add an experimental `sok bytecode` command
+- [ ] Expand VM coverage to functions, loops, collections, and built-ins
+- [ ] Add bytecode format/versioning and disassembly tools
+
+## 0.5 — Native runtime
+- [ ] Specify stable value representation and memory ownership
+- [ ] Implement native VM core in C
+- [ ] Implement native runtime errors and diagnostics
+- [ ] Build cross-platform native executable
+- [ ] Add benchmarks against the reference interpreter
+
+## 0.8 — Self-hosting
+- [ ] Implement compiler front-end in SOK
+- [ ] Bootstrap compiler using reference/native toolchain
+- [ ] Compile the SOK compiler with itself and verify reproducibility
 
 ## 1.0 — Stable language
 - [ ] Freeze core syntax and semantics
 - [ ] Versioned specification
-- [ ] Installable CLI packages
+- [ ] Installable CLI packages for supported platforms
 - [ ] Complete documentation and conformance tests
-
-Compiler and bytecode work will be considered only after the interpreter and language semantics are stable.

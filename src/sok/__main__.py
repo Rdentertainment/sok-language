@@ -1,9 +1,10 @@
-"""Command-line entry point for SOK files, formatting, LSP, and the interactive shell."""
+"""Command-line entry point for SOK files, bytecode, formatting, LSP, and the shell."""
 import argparse
 import sys
 from pathlib import Path
 from .formatter import format_source
 from .interpreter import Interpreter
+
 
 def _delimiters_open(source):
     pairs = {"(": ")", "[": "]", "{": "}"}
@@ -26,6 +27,7 @@ def _delimiters_open(source):
             i += 1
     return bool(stack) or quote is not None
 
+
 def run_repl(input_fn=input, output_fn=print, error_fn=None):
     if error_fn is None:
         error_fn = lambda message: print(message, file=sys.stderr)
@@ -46,6 +48,7 @@ def run_repl(input_fn=input, output_fn=print, error_fn=None):
         except Exception as exc: error_fn(f"SOK error: {exc}")
         buffer.clear()
     return 0
+
 
 def _format_command(argv):
     parser = argparse.ArgumentParser(prog="sok format", description="Rapihkeun kode sumber SOK")
@@ -74,9 +77,28 @@ def _format_command(argv):
         print(f"SOK format error: {exc}", file=sys.stderr)
         return 1
 
+
+def _bytecode_command(argv):
+    parser = argparse.ArgumentParser(
+        prog="sok bytecode",
+        description="Compile and run the experimental SOK bytecode VM subset",
+    )
+    parser.add_argument("file")
+    args = parser.parse_args(argv)
+    path = Path(args.file)
+    try:
+        from .bytecode import run
+        run(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, Exception) as exc:
+        print(f"SOK bytecode error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "format": return _format_command(argv[1:])
+    if argv and argv[0] == "bytecode": return _bytecode_command(argv[1:])
     if argv and argv[0] == "lsp":
         from .lsp import serve
         return serve()
@@ -92,6 +114,7 @@ def main(argv=None):
         print(f"SOK error: {exc}", file=sys.stderr)
         return 1
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

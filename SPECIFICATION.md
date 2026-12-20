@@ -237,3 +237,10 @@ Until version 1.0, breaking changes are allowed and must be recorded in the chan
 ## 20. Language server
 
 The reference package provides an initial Language Server Protocol (LSP) server through `sok lsp` and the `sok-lsp` console command. It uses standard input/output JSON-RPC framing and supports document open/change/close notifications, lexical and syntax diagnostics, keyword and built-in completion, and hover descriptions. The initial implementation uses full-document synchronization. It does not yet provide semantic symbol completion, rename, go-to-definition, formatting, or code actions.
+
+## 21. Experimental bytecode VM subset
+
+The package includes an experimental stack-based bytecode compiler and virtual machine, invoked with `sok bytecode file.sok`. This execution path is separate from the reference interpreter and currently supports literal values, variable declaration and assignment, output, unary and binary operators, short-circuit logical operators, and `mun`/`lain` conditional branches.
+
+The VM does not yet support functions, return, loops, lists, dictionaries, indexing, modules, or built-in functions. Unsupported AST constructs fail during compilation with an explicit error instead of silently falling back to the interpreter. The prototype VM is implemented in Python and therefore does not yet satisfy the native-runtime or self-hosting goals.
+
