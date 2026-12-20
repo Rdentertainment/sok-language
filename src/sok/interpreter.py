@@ -6,6 +6,17 @@ from .parser import Node, parse
 class SOKRuntimeError(Exception):
     """An error raised while executing a valid SOK program."""
 
+    def __init__(self, message, line=None, column=None):
+        self.message = message
+        self.line = line
+        self.column = column
+        super().__init__(message)
+
+    def __str__(self):
+        if self.line is not None and self.column is not None:
+            return f"SOK runtime error at line {self.line}, column {self.column}: {self.message}"
+        return f"SOK runtime error: {self.message}"
+
 
 @dataclass
 class Binding:
@@ -140,6 +151,14 @@ class Interpreter:
             ) from exc
 
     def execute(self, node, env):
+        try:
+            return self._execute(node, env)
+        except SOKRuntimeError as exc:
+            if exc.line is None:
+                exc.line, exc.column = node.line, node.column
+            raise
+
+    def _execute(self, node, env):
         kind, values = node.kind, node.values
         if kind == "block":
             for statement in values[0]:
@@ -193,6 +212,14 @@ class Interpreter:
             raise SOKRuntimeError(f"Unknown statement: {kind}")
 
     def evaluate(self, node, env):
+        try:
+            return self._evaluate(node, env)
+        except SOKRuntimeError as exc:
+            if exc.line is None:
+                exc.line, exc.column = node.line, node.column
+            raise
+
+    def _evaluate(self, node, env):
         kind, values = node.kind, node.values
         if kind == "literal":
             return values[0]
