@@ -12,8 +12,9 @@ typedef enum {
  SOK_AST_RETURN, SOK_AST_EXPRESSION, SOK_AST_LITERAL, SOK_AST_VARIABLE,
  SOK_AST_UNARY, SOK_AST_BINARY, SOK_AST_CALL, SOK_AST_INDEX, SOK_AST_LIST, SOK_AST_DICT
 } SokAstKind;
+typedef enum { SOK_AST_LITERAL_NULL=0, SOK_AST_LITERAL_BOOL, SOK_AST_LITERAL_NUMBER, SOK_AST_LITERAL_STRING } SokAstLiteralKind;
 typedef struct SokAstNode {
- SokAstKind kind; size_t line, column; char *text; double number; bool boolean, mutable_binding;
+ SokAstKind kind; SokAstLiteralKind literal_kind; size_t line, column; char *text; double number; bool boolean, mutable_binding;
  struct SokAstNode **children; size_t child_count, child_capacity;
 } SokAstNode;
 typedef enum { SOK_PARSE_OK=0, SOK_PARSE_INVALID_ARGUMENT, SOK_PARSE_OUT_OF_MEMORY, SOK_PARSE_UNEXPECTED_TOKEN, SOK_PARSE_EXPECTED_TOKEN } SokParseCode;
