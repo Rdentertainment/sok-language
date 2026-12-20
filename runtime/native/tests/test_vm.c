@@ -507,10 +507,10 @@ int main(void) {
         { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_HALT, 0U, 0U }
     };
-    const SokBytecodeSourceLocation more_builtin_locations[45] = {{0}};
+    const SokBytecodeSourceLocation more_builtin_locations[46] = {{0}};
     const SokBytecodeProgram more_builtin_program = {
         SOK_BYTECODE_FORMAT_VERSION, more_builtin_constants, 21U,
-        more_builtin_code, 45U, NULL, 0U, more_builtin_locations, 45U
+        more_builtin_code, 46U, NULL, 0U, more_builtin_locations, 46U
     };
     OutputBuffer more_builtin_output = {{{0}}, 0U};
     result = sok_vm_execute(runtime, &more_builtin_program, capture, &more_builtin_output);
