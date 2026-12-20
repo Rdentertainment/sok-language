@@ -6,10 +6,11 @@ BUILD_DIR := build
 TEST_BIN := $(BUILD_DIR)/test_value
 BYTECODE_TEST_BIN := $(BUILD_DIR)/test_bytecode
 VM_TEST_BIN := $(BUILD_DIR)/test_vm
+LEXER_TEST_BIN := $(BUILD_DIR)/test_lexer
 
 .PHONY: all test clean
 
-all: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN)
+all: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -23,10 +24,15 @@ $(BYTECODE_TEST_BIN): src/sok_bytecode.c tests/test_bytecode.c include/sok_bytec
 $(VM_TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_vm.c tests/test_vm.c include/sok_value.h include/sok_bytecode.h include/sok_vm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_vm.c tests/test_vm.c -o $(VM_TEST_BIN) $(LDLIBS)
 
-test: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN)
+
+$(LEXER_TEST_BIN): src/sok_lexer.c tests/test_lexer.c include/sok_lexer.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_lexer.c tests/test_lexer.c -o $(LEXER_TEST_BIN)
+
+test: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN)
 	./$(TEST_BIN)
 	./$(BYTECODE_TEST_BIN)
 	./$(VM_TEST_BIN)
+	./$(LEXER_TEST_BIN)
 
 clean:
 	rm -rf $(BUILD_DIR)

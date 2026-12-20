@@ -1,0 +1,56 @@
+#include "sok_lexer.h"
+
+#include <assert.h>
+#include <stdbool.h>
+#include <string.h>
+
+int main(void) {
+    const char source[] =
+        "tulis \"Halo\\nSOK\" # comment\n"
+        "tetep umur = 24\n"
+        "mun umur >= 18 { tulis leres } lain { tulis salah }\n"
+        "paké modul\n"
+        "tulis 'é'";
+    SokTokenArray tokens = {0};
+    SokLexResult result = sok_lex(source, sizeof(source) - 1U, &tokens);
+    assert(result.code == SOK_LEX_OK);
+    assert(tokens.count > 20U);
+    assert(tokens.items[0].kind == SOK_TOKEN_TULIS);
+    assert(tokens.items[1].kind == SOK_TOKEN_STRING);
+    assert(tokens.items[1].string_length == 8U);
+    assert(memcmp(tokens.items[1].string_value, "Halo\nSOK", 8U) == 0);
+    assert(tokens.items[2].kind == SOK_TOKEN_NEWLINE);
+    assert(tokens.items[3].kind == SOK_TOKEN_TETEP);
+    assert(tokens.items[4].kind == SOK_TOKEN_IDENT);
+    assert(tokens.items[5].kind == SOK_TOKEN_EQUAL);
+    assert(tokens.items[6].kind == SOK_TOKEN_NUMBER);
+    assert(tokens.items[6].number == 24.0);
+    bool saw_greater_equal = false, saw_import = false, saw_utf8_string = false;
+    for (size_t i = 0U; i < tokens.count; i++) {
+        if (tokens.items[i].kind == SOK_TOKEN_GREATER_EQUAL) saw_greater_equal = true;
+        if (tokens.items[i].kind == SOK_TOKEN_IMPORT) saw_import = true;
+        if (tokens.items[i].kind == SOK_TOKEN_STRING &&
+            tokens.items[i].string_length == 2U &&
+            memcmp(tokens.items[i].string_value, "é", 2U) == 0)
+            saw_utf8_string = true;
+    }
+    assert(saw_greater_equal && saw_import && saw_utf8_string);
+    assert(tokens.items[tokens.count - 1U].kind == SOK_TOKEN_EOF);
+    assert(tokens.items[0].line == 1U && tokens.items[0].column == 1U);
+    sok_token_array_destroy(&tokens);
+
+    result = sok_lex("\"unterminated", 13U, &tokens);
+    assert(result.code == SOK_LEX_UNTERMINATED_STRING);
+    assert(tokens.items == NULL && tokens.count == 0U);
+
+    result = sok_lex("@", 1U, &tokens);
+    assert(result.code == SOK_LEX_INVALID_CHARACTER);
+    assert(tokens.items == NULL && tokens.count == 0U);
+
+    result = sok_lex("12.5", 4U, &tokens);
+    assert(result.code == SOK_LEX_OK && tokens.count == 2U);
+    assert(tokens.items[0].kind == SOK_TOKEN_NUMBER &&
+           tokens.items[0].number == 12.5);
+    sok_token_array_destroy(&tokens);
+    return 0;
+}
