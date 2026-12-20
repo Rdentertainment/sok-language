@@ -269,6 +269,24 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
             }
             break;
         }
+        case SOK_BC_JUMP:
+            ip = (size_t)instruction->a;
+            break;
+        case SOK_BC_JUMP_IF_FALSE:
+        case SOK_BC_JUMP_IF_TRUE: {
+            bool truthy;
+            if (!stack_pop(&stack, &value)) {
+                result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (!value_truthy(value, &truthy)) {
+                result = vm_result(SOK_VM_TYPE_ERROR, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (truthy == (instruction->opcode == SOK_BC_JUMP_IF_TRUE))
+                ip = (size_t)instruction->a;
+            break;
+        }
         default:
             result = vm_result(SOK_VM_INVALID_OPCODE, offset, SOK_BC_VALID);
             goto finished;
