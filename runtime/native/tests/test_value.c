@@ -40,9 +40,28 @@ int main(void) {
     assert(sok_value_as_string(binary_string, &string_bytes, &string_length));
     assert(string_length == sizeof(binary));
     assert(memcmp(string_bytes, binary, sizeof(binary)) == 0);
+    assert(sok_runtime_object_count(runtime) == 2U);
+
+    /* A rooted object survives collection; an unrooted object is reclaimed. */
+    assert(sok_root_push(runtime, string));
+    assert(sok_gc_collect(runtime) == 1U);
+    assert(sok_runtime_object_count(runtime) == 1U);
+    assert(sok_value_as_string(string, &string_bytes, &string_length));
+    assert(string_length == 3U);
+
+    /* Roots can be popped and the formerly-live object is then collectible. */
+    assert(!sok_root_pop(runtime, 2U));
+    assert(sok_root_pop(runtime, 1U));
+    assert(sok_gc_collect(runtime) == 1U);
+    assert(sok_runtime_object_count(runtime) == 0U);
+    assert(sok_gc_collect(runtime) == 0U);
 
     assert(sok_value_type(sok_string(NULL, text, 3U)) == SOK_VALUE_NULL);
     assert(sok_value_type(sok_string(runtime, NULL, 1U)) == SOK_VALUE_NULL);
+    assert(!sok_root_push(NULL, null_value));
+    assert(!sok_root_pop(NULL, 0U));
+    assert(sok_gc_collect(NULL) == 0U);
+    assert(sok_runtime_object_count(NULL) == 0U);
 
     sok_runtime_destroy(runtime);
     return 0;
