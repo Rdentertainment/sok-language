@@ -10,6 +10,7 @@ typedef struct { bool occupied; uint64_t hash; SokValue key; SokValue value; } S
 typedef struct { SokObject base; size_t length; size_t capacity; SokDictionaryEntry *entries; } SokDictionaryObject;
 typedef struct { SokObject base; SokValue parent; SokValue bindings; } SokEnvironmentObject;
 typedef struct { SokObject base; size_t function_id; SokValue environment; } SokClosureObject;
+typedef struct { SokObject base; SokValue value; bool mutable; } SokBindingObject;
 struct SokRuntime { SokObject *objects; size_t object_count; SokValue *roots; size_t root_count; size_t root_capacity; };
 
 static SokValue make_value(SokValueType type) { SokValue value = {0}; value.type = type; return value; }
@@ -179,19 +180,47 @@ SokValue sok_environment_new(SokRuntime *runtime, SokValue parent) {
     value.as.object = &environment->base;
     return value;
 }
-bool sok_environment_define(SokRuntime *runtime, SokValue value,
-                            SokValue name, SokValue item) {
+static SokBindingObject *owned_binding(SokRuntime *runtime, SokValue value) {
+    if (runtime == NULL || value.type != SOK_VALUE_OBJECT) return NULL;
+    SokObject *object = find_object(runtime, value.as.object);
+    return object != NULL && object->type == SOK_OBJECT_BINDING
+        ? (SokBindingObject *)object : NULL;
+}
+
+bool sok_environment_define_binding(SokRuntime *runtime, SokValue value,
+                                    SokValue name, SokValue item, bool is_mutable) {
     SokEnvironmentObject *environment = owned_environment(runtime, value);
     if (environment == NULL) return false;
-    return sok_dictionary_set(runtime, environment->bindings, name, item);
+    SokBindingObject *binding = (SokBindingObject *)calloc(1, sizeof(*binding));
+    if (binding == NULL) return false;
+    binding->base.type = SOK_OBJECT_BINDING;
+    binding->value = item;
+    binding->mutable = is_mutable;
+    if (!link_object(runtime, &binding->base)) {
+        free(binding);
+        return false;
+    }
+    SokValue binding_value = make_value(SOK_VALUE_OBJECT);
+    binding_value.as.object = &binding->base;
+    return sok_dictionary_set(runtime, environment->bindings, name, binding_value);
+}
+
+bool sok_environment_define(SokRuntime *runtime, SokValue value,
+                            SokValue name, SokValue item) {
+    return sok_environment_define_binding(runtime, value, name, item, true);
 }
 bool sok_environment_get(SokRuntime *runtime, SokValue value,
                          SokValue name, SokValue *out) {
     if (out == NULL) return false;
     SokEnvironmentObject *environment = owned_environment(runtime, value);
     while (environment != NULL) {
-        if (sok_dictionary_get(runtime, environment->bindings, name, out))
+        SokValue stored = sok_null();
+        if (sok_dictionary_get(runtime, environment->bindings, name, &stored)) {
+            SokBindingObject *binding = owned_binding(runtime, stored);
+            if (binding == NULL) return false;
+            *out = binding->value;
             return true;
+        }
         if (environment->parent.type == SOK_VALUE_NULL) return false;
         environment = owned_environment(runtime, environment->parent);
     }
@@ -202,8 +231,12 @@ bool sok_environment_assign(SokRuntime *runtime, SokValue value,
     SokEnvironmentObject *environment = owned_environment(runtime, value);
     while (environment != NULL) {
         SokValue existing = sok_null();
-        if (sok_dictionary_get(runtime, environment->bindings, name, &existing))
-            return sok_dictionary_set(runtime, environment->bindings, name, item);
+        if (sok_dictionary_get(runtime, environment->bindings, name, &existing)) {
+            SokBindingObject *binding = owned_binding(runtime, existing);
+            if (binding == NULL || !binding->mutable) return false;
+            binding->value = item;
+            return true;
+        }
         if (environment->parent.type == SOK_VALUE_NULL) return false;
         environment = owned_environment(runtime, environment->parent);
     }
@@ -304,6 +337,9 @@ size_t sok_gc_collect(SokRuntime *runtime) {
         } else if (object->type == SOK_OBJECT_CLOSURE) {
             SokClosureObject *closure = (SokClosureObject *)object;
             mark_value(runtime, closure->environment, &gray);
+        } else if (object->type == SOK_OBJECT_BINDING) {
+            SokBindingObject *binding = (SokBindingObject *)object;
+            mark_value(runtime, binding->value, &gray);
         }
     }
 
