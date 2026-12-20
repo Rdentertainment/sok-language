@@ -57,6 +57,10 @@ class Parser:
         return self.make_node("block", (statements,))
 
     def statement(self):
+        if self.match("IMPORT"):
+            token = self.tokens[self.i - 1]
+            name = self.expect("IDENT", "Sanggeus 'paké' kudu aya ngaran modul")
+            return self.make_node("import", (name.value,), token)
         if self.match("TULIS"): return self.make_node("print", (self.expression(),))
         if self.match("TETEP"): return self.declaration(False)
         if self.match("ROBAH"): return self.declaration(True)
