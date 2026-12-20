@@ -1,0 +1,8 @@
+tetep ngaran = "SOK"
+tulis "Halo " + ngaran
+fungsi tambah(a, b) {
+    balikeun a + b
+}
+tulis tambah(20, 22)
+tetep angka = [1, 2, 3]
+tulis angka[1]
