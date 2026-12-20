@@ -1,6 +1,6 @@
-# SOK Native Runtime Contract (Draft)
+# SOK Native Runtime Contract
 
-**Status:** design contract; not an implementation guarantee.  
+**Status:** implementation contract; completed features are identified separately from planned features.  
 **Target:** SOK 0.5 native runtime, initially C11.  
 **Compatibility rule:** the Python reference interpreter remains the semantic oracle until the native runtime passes the shared conformance suite.
 
@@ -19,7 +19,7 @@ Use a tagged value representation. Every runtime value carries a tag and exactly
 - `SOK_NUMBER`: numeric value; the initial native implementation uses IEEE-754 binary64.
 - `SOK_OBJECT`: pointer to a heap object with a validated object-kind header.
 
-Heap object kinds in the first implementation:
+Heap object kinds planned for the runtime:
 
 - UTF-8 string (byte length plus owned byte buffer; embedded NUL is valid).
 - List (ordered growable array of values).
@@ -31,19 +31,25 @@ Booleans are not numbers. Null, booleans, and numbers are immediate values and a
 
 The C representation is private to the runtime. Public embedding APIs must use opaque handles or documented constructors/accessors rather than exposing internal struct layout.
 
+**Implemented today:** tagged null/bool/number/object values and owned string objects. Other object kinds remain planned.
+
 ## 3. Memory management and ownership
 
-Use a non-moving mark-and-sweep garbage collector for the first native release. This avoids reference-count cycles between lists, dictionaries, closures, and captured environments.
+The first collector is a non-moving, explicit mark-and-sweep collector. It currently manages string objects; graph traversal for lists, dictionaries, functions, and environments must be added when those object kinds exist.
 
-The collector must:
+The current implementation provides:
 
-1. Mark values reachable from the operand stack, active call frames, global environment, active module environments/cache, temporary compiler/runtime roots, and host-registered roots.
-2. Traverse list elements, dictionary keys and values, function closure references, and environment parent/binding references.
-3. Sweep unmarked heap objects using object-kind-specific destructors.
-4. Never collect an object while it is temporarily held only in a C local variable across an allocation. Native code must use explicit temporary-root scopes or a root-stack API.
-5. Run only at safe allocation points; collection must not observe partially initialized objects.
+- A runtime-owned linked list of allocated objects and an object count.
+- An explicit C root stack through `sok_root_push` and `sok_root_pop`.
+- `sok_gc_collect`, which marks objects referenced by registered roots and sweeps unmarked objects.
+- A full collection is requested explicitly; allocation does not yet trigger collection automatically.
+- Root-stack capacity growth is checked for integer overflow and allocation failure.
 
-All heap allocations go through runtime allocation helpers. Raw `malloc/free` for managed objects is prohibited. The first release may use a simple full-heap mark/sweep; generational or incremental collection is deferred until profiling justifies it.
+Native code must push every managed value it needs to keep alive before a collection can run, then pop the corresponding roots when those values are no longer needed. Root scopes must be balanced. A value not registered as a root may be reclaimed by collection.
+
+As new object kinds are added, marking must recursively traverse list elements, dictionary keys and values, function closure references, and environment parent/binding references. Active VM stacks, call frames, globals, module caches, temporary values, and host-registered values must be represented in the root set before automatic collection is enabled.
+
+All managed allocations must go through runtime allocation helpers. Raw `malloc/free` for managed objects is prohibited. Generational or incremental collection is deferred until profiling justifies it.
 
 ## 4. Environments, bindings, and closures
 
@@ -106,11 +112,12 @@ Module loading is a host/runtime service with an injectable resolver for tests a
 Keep the initial API small and opaque:
 
 - Create/destroy a runtime.
+- Construct/read tagged values through documented functions.
+- Register/unregister temporary managed-value roots.
+- Request a full garbage-collection cycle and inspect object counts for diagnostics/tests.
 - Compile or load a validated program through a separate compiler interface.
 - Execute a program with an output callback and execution limits.
-- Register/unregister host roots when embedding managed values.
 - Read structured runtime errors.
-- Release all runtime-owned resources on shutdown.
 
 No arbitrary native function pointer should be callable from SOK source by default. Host functions must be explicitly registered with declared arity and value-conversion rules.
 
@@ -132,15 +139,18 @@ Do not call the native runtime usable until all gates pass:
 6. Cross-platform CI builds and runs the native test suite.
 7. Benchmarks compare equivalent workloads and disclose compiler flags, hardware, and methodology.
 
+The current string-only collector does not satisfy these acceptance gates.
+
 ## 12. Implementation sequence
 
 1. Freeze the semantic contract and identify any mismatch with the reference interpreter.
-2. Implement tagged values and object allocation/destruction.
-3. Implement root tracking and mark/sweep GC with stress tests.
-4. Implement environments, bindings, closures, and call frames.
-5. Implement a validated instruction representation and execution loop.
-6. Add source maps, errors, built-ins, and module loading.
-7. Run differential conformance and sanitizer suites.
-8. Benchmark only after correctness gates pass.
+2. Implement tagged values and object allocation/destruction. **Initial C11 value and string layer implemented.**
+3. Implement explicit root tracking and a string-only mark/sweep collector. **Initial implementation and unit tests added; collection is manual.**
+4. Add list/dictionary objects and recursive object-graph marking.
+5. Add environments, bindings, closures, and call frames.
+6. Implement a validated instruction representation and execution loop.
+7. Add source maps, errors, built-ins, and module loading.
+8. Run differential conformance and sanitizer suites.
+9. Benchmark only after correctness gates pass.
 
 The Python interpreter remains the reference implementation until the native runtime has demonstrated semantic parity.
