@@ -1,5 +1,7 @@
 # SOK Roadmap
 
+This roadmap distinguishes implemented capabilities from experimental work and compatibility gates. The Python interpreter remains the semantic reference until native conformance is demonstrated.
+
 ## 0.1 — Interpreter foundation
 - [x] Public repository and initial language documentation
 - [x] Lexer, parser, AST, and reference interpreter
@@ -16,29 +18,55 @@
 ## 0.3 — Developer experience
 - [x] Formatter, initial Language Server Protocol server, local modules, standard library
 
-## 0.4 — Bytecode VM prototype
+## 0.4 — Python bytecode VM
 - [x] Stack-based bytecode compiler and VM
 - [x] Control flow, loops, collections, built-ins, functions, recursion and closures
 - [x] Source-aware diagnostics, versioning, disassembly and differential conformance
-- [ ] Module imports
+- [ ] Native module-import parity
 
-## 0.5 — Native runtime
-- [x] Draft native runtime contract
-- [x] C11 tagged values and owned strings
-- [x] Explicit root stack and string mark/sweep GC
-- [x] Native mutable lists and object-graph tracing
-- [x] Native string-key dictionaries and key/value tracing
-- [x] Iterative GC worklist and 20,000-edge deep-graph stress test
-- [x] Native lexical environments with parent lookup and nearest-scope assignment
-- [x] Native closures retaining shared lexical environments
-- [ ] Native VM schema, bytecode validator and diagnostics
-- [ ] Native VM execution core, differential conformance, executable and benchmarks
+## 0.5 — Experimental native C11 runtime
+- [x] Tagged values, owned strings, mutable lists and string-key dictionaries
+- [x] Explicit GC roots, mark/sweep collection and iterative object-graph tracing
+- [x] Lexical environments and closures with shared captured bindings
+- [x] Native lexer, parser and owned AST
+- [x] Native AST-to-bytecode compiler and bytecode validation
+- [x] Native stack VM: functions, closures, collections, indexing, loops and built-ins
+- [x] Standalone `sok run <file.sok>` CLI without Python
+- [x] Strict C11, AddressSanitizer and UndefinedBehaviorSanitizer CI
+- [ ] Full semantic parity with the Python reference implementation
+- [ ] Native module loading (`paké`)
+- [ ] Complete Unicode identifier, casing and numeric compatibility
+- [ ] Full dictionary display and key/value builtin parity
+
+## 0.6 — Native compatibility and hardening
+- [ ] Build a differential conformance suite that runs the same programs on the Python and native engines
+- [ ] Close documented differences in numbers, strings, dictionaries, built-ins and error behavior
+- [ ] Add malformed-bytecode, allocation-failure, GC-root and adversarial stress tests
+- [ ] Add supported-platform CI and reproducible native build instructions
+- [ ] Benchmark startup, execution, memory use and large collection workloads
+- [ ] Implement and test native module loading
+
+## 0.7 — Native developer tooling and distribution
+- [ ] Stable native CLI interface and exit-code contract
+- [ ] Installer/package workflow for supported platforms
+- [ ] Native formatter/LSP integration where technically appropriate
+- [ ] Versioned bytecode format only after its compatibility contract is frozen
+- [ ] First tagged release with documented Python/native capability matrix
 
 ## 0.8 — Self-hosting
-- [ ] Implement compiler front-end in SOK
-- [ ] Bootstrap and verify reproducible self-compilation
+- [ ] Implement a meaningful part of the SOK compiler front-end in SOK
+- [ ] Bootstrap compiler stages using the trusted native runtime
+- [ ] Verify reproducible self-compilation and document the bootstrap chain
 
 ## 1.0 — Stable language
-- [ ] Freeze syntax and semantics
+- [ ] Freeze syntax and language semantics through a public compatibility process
 - [ ] Versioned specification and installable CLI packages
-- [ ] Complete documentation and conformance tests
+- [ ] Complete documentation, conformance tests and release policy
+- [ ] Explicitly document platform, Unicode, numeric and runtime guarantees
+
+## Long-term research
+- [ ] Explore native libraries and safe foreign-function interfaces
+- [ ] Explore systems programming and embedded targets
+- [ ] Explore AI/robotics integrations through explicit libraries and permissioned hardware interfaces
+
+Self-hosting, AI integration and hardware control are goals, not current capabilities. They must not be described as implemented until independently tested.
