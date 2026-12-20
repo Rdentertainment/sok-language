@@ -18,3 +18,21 @@ tulis logika["ast"]["right"]["right"]["operator"]
 robah salah_parse = parse("1 +")
 tulis salah_parse["ast"] == kosong
 tulis salah_parse["error"] != kosong
+
+robah panggero = parse("jumlah(4, 5)")
+tulis panggero["error"] == kosong
+tulis panggero["ast"]["kind"]
+tulis panjang(panggero["ast"]["arguments"])
+
+robah indeks = parse("[10, 20][1]")
+tulis indeks["error"] == kosong
+tulis indeks["ast"]["kind"]
+tulis indeks["ast"]["object"]["kind"]
+tulis indeks["ast"]["object"]["items"][1]["value"]
+
+robah kamus = parse("{\"umur\": 24, \"aktif\": leres}")
+tulis kamus["error"] == kosong
+tulis kamus["ast"]["kind"]
+tulis panjang(kamus["ast"]["pairs"])
+tulis kamus["ast"]["pairs"][0]["key"]["value"]
+tulis kamus["ast"]["pairs"][1]["value"]["value"]
