@@ -8,3 +8,4 @@
 - Add `keur item dina koleksi { ... }` iteration over lists and strings.
 - Add dictionary literals, key lookup, nested values, and key assignment.
 - Convert missing dictionary keys and invalid dictionary keys into SOK runtime errors.
+- Add immutable built-ins: `panjang`, `konci`, `nilai`, and `jinis`.
