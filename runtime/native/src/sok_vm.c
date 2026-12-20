@@ -10,6 +10,30 @@ typedef struct {
 } SokVMIterator;
 
 typedef struct {
+    size_t return_ip;
+    size_t stack_base;
+    size_t iterator_depth;
+    size_t function_end;
+    SokValue previous_environment;
+} SokVMCallFrame;
+
+static bool call_frames_reserve(SokVMCallFrame **frames, size_t *capacity,
+                                size_t count) {
+    if (count < *capacity) return true;
+    if (*capacity >= SOK_VM_DEFAULT_MAX_STACK) return false;
+    size_t next = *capacity == 0U ? 8U : *capacity * 2U;
+    if (next < *capacity || next > SOK_VM_DEFAULT_MAX_STACK)
+        next = SOK_VM_DEFAULT_MAX_STACK;
+    if (next > SIZE_MAX / sizeof(SokVMCallFrame)) return false;
+    SokVMCallFrame *grown =
+        (SokVMCallFrame *)realloc(*frames, next * sizeof(SokVMCallFrame));
+    if (grown == NULL) return false;
+    *frames = grown;
+    *capacity = next;
+    return true;
+}
+
+typedef struct {
     SokRuntime *runtime;
     SokValue *values;
     size_t count;
@@ -400,6 +424,8 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
     size_t vm_root_count = 0U;
     SokVMIterator *iterators = NULL;
     size_t iterator_count = 0U, iterator_capacity = 0U;
+    SokVMCallFrame *calls = NULL;
+    size_t call_count = 0U, call_capacity = 0U;
 
     if (runtime == NULL || program == NULL)
         return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_INVALID_ARGUMENT);
@@ -429,6 +455,10 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
 
     while (ip < program->instruction_count) {
         size_t offset = ip;
+        if (call_count != 0U && ip >= calls[call_count - 1U].function_end) {
+            result = vm_result(SOK_VM_RETURN_ERROR, ip, SOK_BC_VALID);
+            goto finished;
+        }
         const SokBytecodeInstruction *instruction = &program->instructions[ip++];
         SokValue value = sok_null();
 
@@ -447,6 +477,16 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
                 goto finished;
             }
             break;
+
+        case SOK_BC_MAKE_FUNCTION: {
+            value = sok_closure_new(runtime, (size_t)instruction->a, environment);
+            if (sok_value_type(value) != SOK_VALUE_OBJECT ||
+                !stack_push(&stack, value)) {
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            break;
+        }
         case SOK_BC_LOAD:
         case SOK_BC_DEFINE:
         case SOK_BC_STORE: {
@@ -755,6 +795,133 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
             }
             break;
         }
+
+        case SOK_BC_CALL: {
+            size_t argument_count = (size_t)instruction->a;
+            SokValue *arguments = argument_count == 0U ? NULL :
+                (SokValue *)malloc(argument_count * sizeof(SokValue));
+            SokValue callee, captured_environment;
+            size_t function_id;
+            const SokBytecodePrototype *prototype;
+            SokValue call_environment;
+            if (argument_count > SIZE_MAX / sizeof(SokValue) ||
+                (argument_count != 0U && arguments == NULL)) {
+                free(arguments);
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            for (size_t i = argument_count; i > 0U; i--) {
+                if (!stack_pop(&stack, &arguments[i - 1U])) {
+                    free(arguments);
+                    result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+            }
+            if (!stack_pop(&stack, &callee)) {
+                free(arguments);
+                result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (!sok_closure_function_id(runtime, callee, &function_id) ||
+                !sok_closure_environment(runtime, callee, &captured_environment)) {
+                free(arguments);
+                result = vm_result(SOK_VM_TYPE_ERROR, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (function_id >= program->prototype_count) {
+                free(arguments);
+                result = vm_result(SOK_VM_INVALID_BYTECODE, offset,
+                                   SOK_BC_INVALID_PROTOTYPE);
+                goto finished;
+            }
+            prototype = &program->prototypes[function_id];
+            if (argument_count != prototype->parameter_count) {
+                free(arguments);
+                result = vm_result(SOK_VM_ARITY_ERROR, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (call_count >= SOK_VM_DEFAULT_MAX_STACK ||
+                !call_frames_reserve(&calls, &call_capacity, call_count)) {
+                free(arguments);
+                result = vm_result(SOK_VM_CALL_DEPTH, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            {
+                SokValue previous_environment = environment;
+                if (!sok_root_push(runtime, previous_environment)) {
+                    free(arguments);
+                    result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                call_environment = sok_environment_new(runtime, captured_environment);
+                if (sok_value_type(call_environment) != SOK_VALUE_OBJECT ||
+                    !sok_root_set(runtime, environment_root, call_environment)) {
+                    (void)sok_root_pop(runtime, 1U);
+                    free(arguments);
+                    result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                environment = call_environment;
+                for (size_t i = 0U; i < argument_count; i++) {
+                    SokValue parameter_name = sok_null();
+                    if (!name_constant(runtime, program,
+                                       prototype->parameter_constants[i],
+                                       &parameter_name) ||
+                        !sok_environment_define_binding(runtime, environment,
+                                                        parameter_name, arguments[i],
+                                                        true)) {
+                        environment = previous_environment;
+                        (void)sok_root_set(runtime, environment_root, environment);
+                        (void)sok_root_pop(runtime, 1U);
+                        free(arguments);
+                        result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                        goto finished;
+                    }
+                }
+                calls[call_count].return_ip = ip;
+                calls[call_count].stack_base = stack.count;
+                calls[call_count].iterator_depth = iterator_count;
+                calls[call_count].function_end = prototype->end;
+                calls[call_count].previous_environment = previous_environment;
+                call_count++;
+                ip = prototype->start;
+            }
+            free(arguments);
+            break;
+        }
+        case SOK_BC_RETURN: {
+            SokValue return_value;
+            SokVMCallFrame frame;
+            if (call_count == 0U || !stack_pop(&stack, &return_value)) {
+                result = vm_result(SOK_VM_RETURN_ERROR, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            frame = calls[call_count - 1U];
+            if (stack.count != frame.stack_base) {
+                result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            while (iterator_count > frame.iterator_depth) {
+                if (!sok_root_pop(runtime, 1U)) {
+                    result = vm_result(SOK_VM_SCOPE_ERROR, offset, SOK_BC_VALID);
+                    goto finished;
+                }
+                iterator_count--;
+            }
+            environment = frame.previous_environment;
+            if (!sok_root_set(runtime, environment_root, environment) ||
+                !sok_root_pop(runtime, 1U)) {
+                result = vm_result(SOK_VM_SCOPE_ERROR, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            call_count--;
+            ip = frame.return_ip;
+            if (!stack_push(&stack, return_value)) {
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            break;
+        }
         case SOK_BC_JUMP:
             ip = (size_t)instruction->a;
             break;
@@ -780,14 +947,9 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
     }
 
 finished:
-    if (stack.rooted_count != 0U)
-        (void)sok_root_pop(runtime, stack.rooted_count);
-    while (iterator_count != 0U) {
-        (void)sok_root_pop(runtime, 1U);
-        iterator_count--;
-    }
-    if (vm_root_count != 0U)
-        (void)sok_root_pop(runtime, vm_root_count);
+    if (sok_root_depth(runtime) > root_base)
+        (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+    free(calls);
     free(iterators);
     free(stack.values);
     return result;
