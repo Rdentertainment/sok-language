@@ -19,6 +19,8 @@ This document defines the initial language contract. It is a draft and may evolv
 | `mun` | Start an if condition |
 | `lain` | Else branch |
 | `salila` | Repeat a block while a condition is true |
+| `keur` | Iterate over each item in a collection |
+| `dina` | Introduces the collection in a `keur` loop |
 | `fungsi` | Declare a function |
 | `balikeun` | Return a value from a function |
 | `leres` | Boolean true |
@@ -73,7 +75,20 @@ salila angka < 3 {
 }
 ```
 
-## 8. Lists
+## 8. Iteration
+
+The `keur` statement visits each element of a list in order. It can also visit each character of a string.
+
+```sok
+tetep buah = ["Apel", "Jeruk", "Mangga"]
+keur item dina buah {
+    tulis item
+}
+```
+
+The iteration variable is immutable and exists only inside that iteration's block. Each iteration receives its own block scope. Only lists and strings are iterable in this version; other values raise a runtime error. An empty collection runs zero iterations.
+
+## 9. Lists
 
 ```sok
 tetep angka = [10, 20, 30]
@@ -86,7 +101,7 @@ tulis data[1]
 
 Lists are ordered, zero-indexed, and mutable, including when the variable binding itself is declared with `tetep`. `tetep` prevents rebinding the variable; it does not make nested objects immutable. Indexing also supports strings for reading individual characters. Out-of-range and invalid index operations raise runtime errors.
 
-## 9. Functions
+## 10. Functions
 
 ```sok
 fungsi tambah(a, b) {
@@ -97,18 +112,18 @@ tulis tambah(2, 3)
 
 Functions accept positional arguments. Returning without an expression is planned to produce `kosong`.
 
-## 10. Comments
+## 11. Comments
 
 A line beginning with `#` is a comment.
 
-## 11. Blocks and statement endings
+## 12. Blocks and statement endings
 
 Braces delimit blocks. Newlines are not significant to the parser; statements are separated by their grammar and braces. Semicolons are not required.
 
-## 12. Errors
+## 13. Errors
 
 The interpreter should report source location and a useful message for lexical, syntax, and runtime errors. Error wording is not yet a stable API.
 
-## 13. Compatibility
+## 14. Compatibility
 
 Until version 1.0, breaking changes are allowed and must be recorded in the changelog. The specification takes precedence over examples when they disagree.
