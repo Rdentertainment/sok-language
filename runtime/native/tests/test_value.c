@@ -84,7 +84,7 @@ int main(void) {
     assert(!sok_environment_assign(r, local_env, sok_string(r, "missing", 7), n));
     assert(sok_gc_collect(r) == 0U);
     assert(sok_root_pop(r, 4U));
-    assert(sok_gc_collect(r) == 6U);
+    assert(sok_gc_collect(r) == 7U);
     assert(sok_runtime_object_count(r) == 0U);
 
     assert(!sok_dictionary_set(r, dict, sok_number(1), n));
