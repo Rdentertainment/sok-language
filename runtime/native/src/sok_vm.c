@@ -970,7 +970,7 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
                 result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
                 goto finished;
             }
-            binary_code = binary_operation(runtime, program, instruction->a,
+            binary_code = binary_operation(runtime, active_program, instruction->a,
                                            left, right, &value);
             if (binary_code != SOK_VM_OK) {
                 result = vm_result(binary_code, offset, SOK_BC_VALID);
