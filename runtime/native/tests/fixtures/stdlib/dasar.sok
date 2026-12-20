@@ -1,0 +1,3 @@
+fungsi jumlahkeun(a, b) {
+    balikeun a + b
+}

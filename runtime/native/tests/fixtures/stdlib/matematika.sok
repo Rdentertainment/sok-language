@@ -1,0 +1,4 @@
+paké dasar
+fungsi tambah(a, b) {
+    balikeun jumlahkeun(a, b)
+}

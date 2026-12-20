@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an explicit native standard-library search root via `sok run --stdlib DIR file.sok`, with project-local precedence, nested standard-library imports, canonical path confinement, and CLI regression fixtures.
+
 - Correct native runtime documentation to include the implemented `paké` module loader, its cache/cycle/path-confinement behavior, and its current limits.
 - Clarify that math, text, collection, and conversion utilities are built-in functions today; a separately packaged native standard library and configurable search path are future work.
 - Add source maps to versioned bytecode programs and include source line, column, and caret context in VM runtime errors.

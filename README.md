@@ -68,6 +68,7 @@ The native runtime has its own lexer, parser, AST, bytecode compiler, bytecode v
 make -C runtime/native clean test
 make -C runtime/native
 ./runtime/native/build/sok run examples/hello.sok
+./runtime/native/build/sok run --stdlib runtime/native/stdlib examples/hello.sok
 ```
 
 The native CLI supports the implemented language subset, including literals, variables, assignment, arithmetic and comparison, logical expressions, output, conditionals, loops, functions, positional arguments, closures, return values, lists, dictionaries, indexing, indexed assignment, built-ins, and local module imports with `paké`.
@@ -76,7 +77,9 @@ The native CLI supports the implemented language subset, including literals, var
 
 For `paké nama_modul`, the native CLI resolves `nama_modul.sok` relative to the source file containing the import. Resolution is canonicalized and confined to the directory containing the entry-point source file. Successful modules are cached, repeated imports reuse the cached exports, circular imports are rejected, and conflicting exported names fail rather than overwrite existing bindings.
 
-The native loader currently accepts one ASCII identifier as a module name. It is not yet a package manager: there is no registry, dependency solver, package manifest, version resolution, or configurable standard-library search path.
+The native loader currently accepts one ASCII identifier as a module name. By default it resolves sibling modules only. Pass `--stdlib DIR` to enable a second, explicit search root: the importing file's directory is checked first, then `DIR`. Modules imported from the standard library can import sibling standard-library modules. Both roots are canonicalized and enforced after symlink resolution. The standard-library directory is opt-in; there is no implicit global search path.
+
+This is not yet a package manager: there is no registry, dependency solver, package manifest, or version resolution.
 
 ## Compatibility boundary
 
