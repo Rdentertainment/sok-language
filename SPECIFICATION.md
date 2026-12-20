@@ -17,7 +17,8 @@ This document defines the initial language contract. It is a draft and may evolv
 | `tetep` | Declare an immutable binding |
 | `robah` | Declare a mutable binding |
 | `mun` | Start an if condition |
-| `lain` | Else branch |\n| `salila` | Repeat a block while a condition is true |
+| `lain` | Else branch |
+| `salila` | Repeat a block while a condition is true |
 | `fungsi` | Declare a function |
 | `balikeun` | Return a value from a function |
 | `leres` | Boolean true |
@@ -37,13 +38,14 @@ A `tetep` binding cannot be reassigned. A `robah` binding can be reassigned.
 
 ## 4. Types
 
-The initial runtime supports numbers, strings, booleans, and null. Integer and floating-point values use Python numeric representation in the reference interpreter.
+The initial runtime supports numbers, strings, booleans, null, and mutable lists. List elements can contain values of different types. Integer and floating-point values use Python numeric representation in the reference interpreter.
 
 ## 5. Expressions and operators
 
 Arithmetic: `+`, `-`, `*`, `/`, `%`  
 Comparison: `==`, `!=`, `<`, `<=`, `>`, `>=`  
-Unary: `-`, `!`
+Unary: `-`, `!`  
+Collection: list literals `[a, b]`, indexing `data[i]`, and indexed assignment `data[i] = value`
 
 Operator precedence follows conventional arithmetic and comparison rules. Parentheses group expressions.
 
@@ -59,7 +61,20 @@ mun angka > 10 {
 
 Conditions use truthiness in the initial interpreter.
 
-## 7. Loops\n\nThe `salila` statement repeats its block while the condition is truthy. The condition is checked before each iteration. Each iteration has its own block scope, while assignments to visible outer mutable bindings update those bindings.\n\n```sok\nrobah angka = 0\nsalila angka < 3 {\n    tulis angka\n    angka = angka + 1\n}\n```\n\n## 8. Functions
+## 7. Loops\n\nThe `salila` statement repeats its block while the condition is truthy. The condition is checked before each iteration. Each iteration has its own block scope, while assignments to visible outer mutable bindings update those bindings.\n\n```sok\nrobah angka = 0\nsalila angka < 3 {\n    tulis angka\n    angka = angka + 1\n}\n```\n\n## 8. Lists
+
+```sok
+tetep angka = [10, 20, 30]
+tulis angka[0]
+
+robah data = [1, 2, 3]
+data[1] = 99
+tulis data[1]
+```
+
+Lists are ordered, zero-indexed, and mutable, including when the variable binding itself is declared with `tetep`. `tetep` prevents rebinding the variable; it does not make nested objects immutable. Indexing also supports strings for reading individual characters. Out-of-range and invalid index operations raise runtime errors.
+
+## 9. Functions
 
 ```sok
 fungsi tambah(a, b) {
@@ -70,18 +85,18 @@ tulis tambah(2, 3)
 
 Functions accept positional arguments. Returning without an expression is planned to produce `kosong`.
 
-## 9. Comments
+## 10. Comments
 
 A line beginning with `#` is a comment.
 
-## 10. Blocks and statement endings
+## 11. Blocks and statement endings
 
 Braces delimit blocks. Newlines are not significant to the parser; statements are separated by their grammar and braces. Semicolons are not required.
 
-## 11. Errors
+## 12. Errors
 
 The interpreter should report source location and a useful message for lexical, syntax, and runtime errors. Error wording is not yet a stable API.
 
-## 12. Compatibility
+## 13. Compatibility
 
 Until version 1.0, breaking changes are allowed and must be recorded in the changelog. The specification takes precedence over examples when they disagree.
