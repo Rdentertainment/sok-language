@@ -79,7 +79,6 @@ class Parser:
                         raise ParseError("Invalid assignment target")
                     return Node("index_assign", (target.values[0], target.values[1], self.expression()))
                 self.i = saved
-        # Permit standalone calls such as sapa() as expression statements.
         return Node("expression", (self.expression(),))
 
     def declaration(self, mutable):
@@ -156,6 +155,18 @@ class Parser:
                     items.append(self.expression())
             self.expect("]")
             return Node("list", (items,))
+        if t.kind == "{":
+            pairs = []
+            if not self.check("}"):
+                while True:
+                    key = self.expression()
+                    self.expect(":", "Expected ':' between dictionary key and value")
+                    value = self.expression()
+                    pairs.append((key, value))
+                    if not self.match(","): break
+                    if self.check("}"): break
+            self.expect("}")
+            return Node("dict", (pairs,))
         if t.kind == "(":
             node = self.expression(); self.expect(")"); return node
         raise ParseError(f"Expected expression at {t.line}:{t.column}, got {t.kind}")
