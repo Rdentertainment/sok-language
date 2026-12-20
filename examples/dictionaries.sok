@@ -1,0 +1,18 @@
+# Kamus data basajan dina SOK
+
+tetep jalma = {
+    "ngaran": "Ridwan",
+    "umur": 24,
+    "hobi": ["ngoding", "diajar"]
+}
+
+tulis jalma["ngaran"]
+tulis jalma["umur"]
+tulis jalma["hobi"][0]
+
+robah profil = {"kota": "Palembang"}
+profil["kota"] = "Bandung"
+profil["status"] = "keur diajar SOK"
+
+tulis profil["kota"]
+tulis profil["status"]
