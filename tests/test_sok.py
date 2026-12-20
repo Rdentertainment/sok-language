@@ -2,6 +2,7 @@ import unittest
 
 from sok.interpreter import Interpreter, SOKRuntimeError
 from sok.parser import ParseError
+from sok.lexer import Lexer, LexerError
 from sok.__main__ import run_repl
 
 
@@ -231,6 +232,32 @@ class SOKTests(unittest.TestCase):
         with self.assertRaisesRegex(SOKRuntimeError, "teu bisa dirobah"):
             self.run_sok("gedekeun = 1")
 
+
+
+class SOKDiagnosticTests(unittest.TestCase):
+    def test_lexer_unknown_character_reports_exact_location(self):
+        with self.assertRaises(LexerError) as caught:
+            Lexer('tulis 1\\n  @').scan()
+        self.assertEqual((caught.exception.line, caught.exception.column), (2, 3))
+        self.assertIn("line 2, column 3", str(caught.exception))
+
+    def test_lexer_unterminated_string_reports_start_location(self):
+        with self.assertRaises(LexerError) as caught:
+            Lexer('tulis "teu réngsé').scan()
+        self.assertEqual((caught.exception.line, caught.exception.column), (1, 7))
+        self.assertIn("line 1, column 7", str(caught.exception))
+
+    def test_parser_unexpected_token_reports_exact_location(self):
+        with self.assertRaises(ParseError) as caught:
+            Interpreter().run('tulis 1\\n  tulis )')
+        self.assertEqual((caught.exception.line, caught.exception.column), (2, 9))
+        self.assertIn("line 2, column 9", str(caught.exception))
+
+    def test_parser_missing_block_close_reports_eof_location(self):
+        with self.assertRaises(ParseError) as caught:
+            Interpreter().run('mun leres {\\n  tulis 1')
+        self.assertEqual((caught.exception.line, caught.exception.column), (2, 10))
+        self.assertIn("line 2, column 10", str(caught.exception))
 
 class SOKREPLTests(unittest.TestCase):
     def run_session(self, lines):
