@@ -83,13 +83,20 @@ def _bytecode_command(argv):
         prog="sok bytecode",
         description="Compile and run the experimental SOK bytecode VM subset",
     )
+    parser.add_argument("--disassemble", action="store_true",
+                        help="compile and print bytecode without executing it")
     parser.add_argument("file")
     args = parser.parse_args(argv)
     path = Path(args.file)
     try:
-        from .bytecode import run
-        run(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, Exception) as exc:
+        source = path.read_text(encoding="utf-8")
+        from .bytecode import Compiler, VirtualMachine, disassemble
+        program = Compiler().compile_program(source)
+        if args.disassemble:
+            print(disassemble(program))
+        else:
+            VirtualMachine().run(program)
+    except Exception as exc:
         print(f"SOK bytecode error: {exc}", file=sys.stderr)
         return 1
     return 0
