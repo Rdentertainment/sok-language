@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add source line and column locations to runtime errors, including undefined variables and failing arithmetic operations.
+
 - Add line and column diagnostics for unknown characters, unterminated strings, and syntax errors.
 
 - Establish SOK language identity and draft 0.1 specification.
