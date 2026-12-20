@@ -8,6 +8,7 @@ typedef struct { SokObject base; size_t length; char bytes[]; } SokStringObject;
 typedef struct { SokObject base; size_t length; size_t capacity; SokValue *items; } SokListObject;
 typedef struct { bool occupied; uint64_t hash; SokValue key; SokValue value; } SokDictionaryEntry;
 typedef struct { SokObject base; size_t length; size_t capacity; SokDictionaryEntry *entries; } SokDictionaryObject;
+typedef struct { SokObject base; SokValue parent; SokValue bindings; } SokEnvironmentObject;
 struct SokRuntime { SokObject *objects; size_t object_count; SokValue *roots; size_t root_count; size_t root_capacity; };
 
 static SokValue make_value(SokValueType type) { SokValue value = {0}; value.type = type; return value; }
@@ -150,6 +151,63 @@ bool sok_dictionary_get(SokRuntime *runtime, SokValue value, SokValue key, SokVa
 size_t sok_dictionary_length(SokRuntime *runtime, SokValue value) {
     SokDictionaryObject *dict = owned_dictionary(runtime, value); return dict == NULL ? 0U : dict->length;
 }
+
+static SokEnvironmentObject *owned_environment(SokRuntime *runtime, SokValue value) {
+    if (runtime == NULL || value.type != SOK_VALUE_OBJECT) return NULL;
+    SokObject *object = find_object(runtime, value.as.object);
+    return object != NULL && object->type == SOK_OBJECT_ENVIRONMENT
+        ? (SokEnvironmentObject *)object : NULL;
+}
+SokValue sok_environment_new(SokRuntime *runtime, SokValue parent) {
+    if (runtime == NULL) return sok_null();
+    if (parent.type != SOK_VALUE_NULL && owned_environment(runtime, parent) == NULL)
+        return sok_null();
+    SokValue bindings = sok_dictionary_new(runtime);
+    if (bindings.type != SOK_VALUE_OBJECT) return sok_null();
+    SokEnvironmentObject *environment =
+        (SokEnvironmentObject *)calloc(1, sizeof(*environment));
+    if (environment == NULL) return sok_null();
+    environment->base.type = SOK_OBJECT_ENVIRONMENT;
+    environment->parent = parent;
+    environment->bindings = bindings;
+    if (!link_object(runtime, &environment->base)) {
+        free(environment);
+        return sok_null();
+    }
+    SokValue value = make_value(SOK_VALUE_OBJECT);
+    value.as.object = &environment->base;
+    return value;
+}
+bool sok_environment_define(SokRuntime *runtime, SokValue value,
+                            SokValue name, SokValue item) {
+    SokEnvironmentObject *environment = owned_environment(runtime, value);
+    if (environment == NULL) return false;
+    return sok_dictionary_set(runtime, environment->bindings, name, item);
+}
+bool sok_environment_get(SokRuntime *runtime, SokValue value,
+                         SokValue name, SokValue *out) {
+    if (out == NULL) return false;
+    SokEnvironmentObject *environment = owned_environment(runtime, value);
+    while (environment != NULL) {
+        if (sok_dictionary_get(runtime, environment->bindings, name, out))
+            return true;
+        if (environment->parent.type == SOK_VALUE_NULL) return false;
+        environment = owned_environment(runtime, environment->parent);
+    }
+    return false;
+}
+bool sok_environment_assign(SokRuntime *runtime, SokValue value,
+                            SokValue name, SokValue item) {
+    SokEnvironmentObject *environment = owned_environment(runtime, value);
+    while (environment != NULL) {
+        SokValue existing = sok_null();
+        if (sok_dictionary_get(runtime, environment->bindings, name, &existing))
+            return sok_dictionary_set(runtime, environment->bindings, name, item);
+        if (environment->parent.type == SOK_VALUE_NULL) return false;
+        environment = owned_environment(runtime, environment->parent);
+    }
+    return false;
+}
 bool sok_root_push(SokRuntime *runtime, SokValue value) {
     if (runtime == NULL) return false;
     if (runtime->root_count == runtime->root_capacity) {
@@ -199,6 +257,10 @@ size_t sok_gc_collect(SokRuntime *runtime) {
                 mark_value(runtime, dict->entries[i].key, &gray);
                 mark_value(runtime, dict->entries[i].value, &gray);
             }
+        } else if (object->type == SOK_OBJECT_ENVIRONMENT) {
+            SokEnvironmentObject *environment = (SokEnvironmentObject *)object;
+            mark_value(runtime, environment->parent, &gray);
+            mark_value(runtime, environment->bindings, &gray);
         }
     }
 
