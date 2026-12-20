@@ -1,0 +1,14 @@
+paké lexer
+
+robah sumber = "robah angka = 12.5\npaké matematika\ntulis \"halo\""
+robah hasil = scan(sumber)
+
+tulis hasil["error"] == kosong
+tulis panjang(hasil["tokens"])
+keur token dina hasil["tokens"] {
+    tulis token["kind"]
+}
+
+robah sumber_escapes = "tulis 'a\\nb'"
+robah hasil_escapes = scan(sumber_escapes)
+tulis hasil_escapes["tokens"][1]["value"] == "a\nb"
