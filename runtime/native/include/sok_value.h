@@ -42,6 +42,20 @@ SokValue sok_number(double value);
 /* Copies length bytes. Embedded NUL bytes are supported. Returns null on failure. */
 SokValue sok_string(SokRuntime *runtime, const char *bytes, size_t length);
 
+/*
+ * Explicit root stack for values held by native C code across allocations.
+ * Push each managed value before an operation that may collect, then pop the
+ * same number of roots when those values are no longer needed. Pop fails if
+ * count exceeds the current root depth. Root operations do not allocate
+ * managed objects and are safe to use between GC cycles.
+ */
+bool sok_root_push(SokRuntime *runtime, SokValue value);
+bool sok_root_pop(SokRuntime *runtime, size_t count);
+
+/* Performs a full mark-and-sweep cycle and returns the number of objects freed. */
+size_t sok_gc_collect(SokRuntime *runtime);
+size_t sok_runtime_object_count(const SokRuntime *runtime);
+
 SokValueType sok_value_type(SokValue value);
 bool sok_value_as_bool(SokValue value, bool *out);
 bool sok_value_as_number(SokValue value, double *out);
