@@ -67,7 +67,9 @@ int main(void) {
     assert(sok_object_type(local_env) == SOK_OBJECT_ENVIRONMENT);
     assert(sok_root_push(r, local_env));
     SokValue name_x = sok_string(r, "x", 1), name_y = sok_string(r, "y", 1);
-    assert(sok_root_push(r, name_x) && sok_root_push(r, name_y));
+    SokValue name_const = sok_string(r, "fixed", 5);
+    assert(sok_root_push(r, name_x) && sok_root_push(r, name_y) &&
+           sok_root_push(r, name_const));
     assert(sok_environment_define(r, global_env, name_x, sok_number(10)));
     assert(sok_environment_define(r, local_env, name_y, sok_number(20)));
     assert(sok_environment_get(r, local_env, name_x, &got));
@@ -81,12 +83,16 @@ int main(void) {
     assert(sok_environment_get(r, local_env, name_x, &got));
     assert(sok_value_as_number(got, &d) && d == 99);
     assert(sok_environment_assign(r, local_env, name_y, sok_number(21)));
+    assert(sok_environment_define_binding(r, local_env, name_const, sok_number(7), false));
+    assert(!sok_environment_assign(r, local_env, name_const, sok_number(8)));
+    assert(sok_environment_get(r, local_env, name_const, &got));
+    assert(sok_value_as_number(got, &d) && d == 7);
     SokValue missing_name = sok_string(r, "missing", 7);
     assert(sok_root_push(r, missing_name));
     assert(!sok_environment_assign(r, local_env, missing_name, n));
     assert(sok_gc_collect(r) == 0U);
-    assert(sok_root_pop(r, 5U));
-    assert(sok_gc_collect(r) == 7U);
+    assert(sok_root_pop(r, 6U));
+    assert(sok_gc_collect(r) == 12U);
     assert(sok_runtime_object_count(r) == 0U);
 
     /* A closure keeps its lexical environment alive and observes shared mutation. */
@@ -112,7 +118,7 @@ int main(void) {
     assert(sok_value_as_number(got, &d) && d == 2);
     assert(!sok_closure_function_id(r, captured_env, &function_id));
     assert(sok_root_pop(r, 1U));
-    assert(sok_gc_collect(r) == 4U);
+    assert(sok_gc_collect(r) == 5U);
     assert(sok_runtime_object_count(r) == 0U);
 
     assert(!sok_dictionary_set(r, dict, sok_number(1), n));
