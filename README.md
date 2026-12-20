@@ -75,6 +75,20 @@ Run tests:
 python -m unittest discover -s tests -v
 ```
 
+## Experimental native C runtime
+
+SOK also has an experimental native C11 execution path. It includes a native lexer, parser, AST, bytecode compiler, bytecode validator, and stack-based VM. The native executable runs without Python:
+
+```bash
+make -C runtime/native clean test
+make -C runtime/native
+./runtime/native/build/sok run examples/hello.sok
+```
+
+The native CLI command is `sok run <file.sok>`. It currently supports literals, variables, assignment, arithmetic and comparison, logical expressions, `tulis`, `mun` / `lain`, `salila`, `keur` over lists and strings, functions, positional arguments, closures, `balikeun`, list and dictionary literals, indexing, indexed assignment, and the implemented native built-ins.
+
+This path is experimental and is not yet feature-equivalent to the Python reference interpreter. In particular, `paké` module loading is not implemented in the native compiler, numeric values use C `double`, and dictionary values currently have abbreviated CLI display. The native runtime is not self-hosting.
+
 ## Documentation
 
 - [Language specification](SPECIFICATION.md)
