@@ -716,15 +716,16 @@ static SokVMExecutionCode binary_operation(SokRuntime *runtime,
     return SOK_VM_TYPE_ERROR;
 }
 
-SokVMResult sok_vm_execute(SokRuntime *runtime,
+SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
                            const SokBytecodeProgram *program,
+                           SokValue initial_environment,
                            SokVMOutputFn output,
                            void *output_context) {
     SokVMStack stack = { runtime, NULL, 0U, 0U, 0U };
     SokBytecodeValidationResult validation;
     SokVMResult result = vm_result(SOK_VM_OK, 0U, SOK_BC_VALID);
     size_t ip = 0U, root_base = 0U, environment_root = 0U;
-    SokValue environment = sok_null();
+    SokValue environment = initial_environment;
     size_t vm_root_count = 0U;
     SokVMIterator *iterators = NULL;
     size_t iterator_count = 0U, iterator_capacity = 0U;
@@ -740,7 +741,12 @@ SokVMResult sok_vm_execute(SokRuntime *runtime,
                          validation.instruction_offset, validation.code);
 
     root_base = sok_root_depth(runtime);
-    environment = sok_environment_new(runtime, sok_null());
+    if (sok_value_type(environment) == SOK_VALUE_NULL)
+        environment = sok_environment_new(runtime, sok_null());
+    else if (sok_value_type(environment) != SOK_VALUE_OBJECT ||
+             sok_object_type(environment) != SOK_OBJECT_ENVIRONMENT) {
+        return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_VALID);
+    }
     if (sok_value_type(environment) != SOK_VALUE_OBJECT) {
         result = vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
         goto finished;
@@ -1279,4 +1285,12 @@ finished:
     free(iterators);
     free(stack.values);
     return result;
+}
+
+SokVMResult sok_vm_execute(SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokVMOutputFn output,
+                           void *output_context) {
+    return sok_vm_execute_in_environment(runtime, program, sok_null(),
+                                         output, output_context);
 }
