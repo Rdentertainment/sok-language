@@ -27,7 +27,8 @@
 - [x] `salila` and `keur` loops
 - [x] List/dictionary literals, nested indexing and indexed assignment
 - [x] Built-in function calls
-- [ ] User-defined functions, return and closures
+- [x] User-defined functions, positional parameters and return values
+- [x] Recursive calls and lexical closures
 - [ ] Module imports and VM-native diagnostics
 - [ ] Bytecode format/versioning and disassembly tools
 
