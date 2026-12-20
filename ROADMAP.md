@@ -16,7 +16,7 @@
 - [x] List mutation and basic text built-ins (`asupkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`)
 - [x] Line and column diagnostics for lexical and syntax errors
 - [x] Runtime error source locations
-- [ ] Highlighted source snippets
+- [x] Highlighted source-line excerpts with caret indicators
 - [x] Interactive REPL (persistent session and multiline blocks)
 
 ## 0.3 — Developer experience
