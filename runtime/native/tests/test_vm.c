@@ -220,10 +220,10 @@ int main(void) {
         { SOK_BC_GET_INDEX, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_HALT, 0U, 0U }
     };
-    const SokBytecodeSourceLocation collection_locations[37] = {{0}};
+    const SokBytecodeSourceLocation collection_locations[36] = {{0}};
     const SokBytecodeProgram collection_program = {
         SOK_BYTECODE_FORMAT_VERSION, collection_constants, 9U,
-        collection_code, 37U, NULL, 0U, collection_locations, 37U
+        collection_code, 36U, NULL, 0U, collection_locations, 36U
     };
     OutputBuffer collection_output = {{{0}}, 0U};
     result = sok_vm_execute(runtime, &collection_program, capture, &collection_output);
