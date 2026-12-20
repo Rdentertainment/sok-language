@@ -14,7 +14,8 @@
 - [x] Lists and dictionaries
 - [x] Initial string and collection built-ins (`panjang`, `konci`, `nilai`, `jinis`)
 - [x] List mutation and basic text built-ins (`asupkeun`, `cabut`, `gedekeun`, `leutikkeun`, `potong`)
-- [ ] Better diagnostics with line and column spans
+- [x] Line and column diagnostics for lexical and syntax errors
+- [ ] Runtime error source locations and highlighted source snippets
 - [x] Interactive REPL (persistent session and multiline blocks)
 
 ## 0.3 — Developer experience
