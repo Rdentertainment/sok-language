@@ -9,6 +9,7 @@ typedef struct { SokObject base; size_t length; size_t capacity; SokValue *items
 typedef struct { bool occupied; uint64_t hash; SokValue key; SokValue value; } SokDictionaryEntry;
 typedef struct { SokObject base; size_t length; size_t capacity; SokDictionaryEntry *entries; } SokDictionaryObject;
 typedef struct { SokObject base; SokValue parent; SokValue bindings; } SokEnvironmentObject;
+typedef struct { SokObject base; size_t function_id; SokValue environment; } SokClosureObject;
 struct SokRuntime { SokObject *objects; size_t object_count; SokValue *roots; size_t root_count; size_t root_capacity; };
 
 static SokValue make_value(SokValueType type) { SokValue value = {0}; value.type = type; return value; }
@@ -208,6 +209,45 @@ bool sok_environment_assign(SokRuntime *runtime, SokValue value,
     }
     return false;
 }
+static SokClosureObject *owned_closure(SokRuntime *runtime, SokValue value) {
+    if (runtime == NULL || value.type != SOK_VALUE_OBJECT) return NULL;
+    SokObject *object = find_object(runtime, value.as.object);
+    return object != NULL && object->type == SOK_OBJECT_CLOSURE
+        ? (SokClosureObject *)object : NULL;
+}
+SokValue sok_closure_new(SokRuntime *runtime, size_t function_id,
+                         SokValue environment_value) {
+    if (runtime == NULL ||
+        owned_environment(runtime, environment_value) == NULL)
+        return sok_null();
+    SokClosureObject *closure =
+        (SokClosureObject *)calloc(1, sizeof(*closure));
+    if (closure == NULL) return sok_null();
+    closure->base.type = SOK_OBJECT_CLOSURE;
+    closure->function_id = function_id;
+    closure->environment = environment_value;
+    if (!link_object(runtime, &closure->base)) {
+        free(closure);
+        return sok_null();
+    }
+    SokValue value = make_value(SOK_VALUE_OBJECT);
+    value.as.object = &closure->base;
+    return value;
+}
+bool sok_closure_function_id(SokRuntime *runtime, SokValue value,
+                             size_t *out) {
+    SokClosureObject *closure = owned_closure(runtime, value);
+    if (closure == NULL || out == NULL) return false;
+    *out = closure->function_id;
+    return true;
+}
+bool sok_closure_environment(SokRuntime *runtime, SokValue value,
+                             SokValue *out) {
+    SokClosureObject *closure = owned_closure(runtime, value);
+    if (closure == NULL || out == NULL) return false;
+    *out = closure->environment;
+    return true;
+}
 bool sok_root_push(SokRuntime *runtime, SokValue value) {
     if (runtime == NULL) return false;
     if (runtime->root_count == runtime->root_capacity) {
@@ -261,6 +301,9 @@ size_t sok_gc_collect(SokRuntime *runtime) {
             SokEnvironmentObject *environment = (SokEnvironmentObject *)object;
             mark_value(runtime, environment->parent, &gray);
             mark_value(runtime, environment->bindings, &gray);
+        } else if (object->type == SOK_OBJECT_CLOSURE) {
+            SokClosureObject *closure = (SokClosureObject *)object;
+            mark_value(runtime, closure->environment, &gray);
         }
     }
 

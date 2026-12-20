@@ -8,7 +8,7 @@ extern "C" {
 typedef struct SokRuntime SokRuntime;
 typedef struct SokObject SokObject;
 typedef enum { SOK_VALUE_NULL=0, SOK_VALUE_BOOL, SOK_VALUE_NUMBER, SOK_VALUE_OBJECT } SokValueType;
-typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST, SOK_OBJECT_DICTIONARY, SOK_OBJECT_ENVIRONMENT } SokObjectType;
+typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST, SOK_OBJECT_DICTIONARY, SOK_OBJECT_ENVIRONMENT, SOK_OBJECT_CLOSURE } SokObjectType;
 typedef struct { SokValueType type; union { bool boolean; double number; SokObject *object; } as; } SokValue;
 SokRuntime *sok_runtime_new(void);
 void sok_runtime_destroy(SokRuntime *runtime);
@@ -30,6 +30,10 @@ SokValue sok_environment_new(SokRuntime *runtime, SokValue parent);
 bool sok_environment_define(SokRuntime *runtime, SokValue environment, SokValue name, SokValue value);
 bool sok_environment_get(SokRuntime *runtime, SokValue environment, SokValue name, SokValue *out);
 bool sok_environment_assign(SokRuntime *runtime, SokValue environment, SokValue name, SokValue value);
+/* Closures retain a lexical environment and an opaque bytecode function ID. */
+SokValue sok_closure_new(SokRuntime *runtime, size_t function_id, SokValue environment);
+bool sok_closure_function_id(SokRuntime *runtime, SokValue closure, size_t *out);
+bool sok_closure_environment(SokRuntime *runtime, SokValue closure, SokValue *out);
 bool sok_root_push(SokRuntime *runtime, SokValue value);
 bool sok_root_pop(SokRuntime *runtime, size_t count);
 size_t sok_gc_collect(SokRuntime *runtime);
