@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add initial stdio Language Server Protocol server with live diagnostics, keyword and built-in completion, and hover documentation.
+
+
 - Add standard library functions for mathematics, text processing, and type conversion.
 - Add local `.sok` module imports using `paké`. Modules resolve relative to the entry-point directory, export top-level bindings, cache after first execution, reject name collisions and circular imports, and cannot escape the project directory through path traversal or symlinks.
 
