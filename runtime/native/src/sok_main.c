@@ -29,7 +29,7 @@ static char *read_source(const char*path,size_t*length){
  fclose(f);data[got]='\0';*length=got;return data;
 }
 static const char*vm_error(SokVMExecutionCode c){
- static const char*names[]={"ok","invalid argument","invalid bytecode","out of memory","stack limit","stack underflow","type error","invalid opcode","name error","immutable assignment","duplicate binding","scope error","arithmetic error","index error","key error","arity error","return error","call depth"};
+ static const char*names[]={"ok","invalid argument","invalid bytecode","out of memory","stack limit","stack underflow","type error","invalid opcode","name error","immutable assignment","duplicate binding","scope error","arithmetic error","index error","key error","arity error","return error","call depth","module import error"};
  return (size_t)c<sizeof(names)/sizeof(names[0])?names[c]:"unknown VM error";
 }
 static int run_file(const char*path){

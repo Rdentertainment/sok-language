@@ -717,11 +717,14 @@ static SokVMExecutionCode binary_operation(SokRuntime *runtime,
     return SOK_VM_TYPE_ERROR;
 }
 
-SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
+SokVMResult sok_vm_execute_in_environment_with_importer(
+                           SokRuntime *runtime,
                            const SokBytecodeProgram *program,
                            SokValue initial_environment,
                            SokVMOutputFn output,
-                           void *output_context) {
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context) {
     SokVMStack stack = { runtime, NULL, 0U, 0U, 0U };
     SokBytecodeValidationResult validation;
     SokVMResult result = vm_result(SOK_VM_OK, 0U, SOK_BC_VALID);
@@ -782,6 +785,33 @@ SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
         SokValue value = sok_null();
 
         switch (instruction->opcode) {
+        case SOK_BC_IMPORT: {
+            SokValue module_name_value = sok_null();
+            const char *module_name = NULL;
+            size_t module_name_length = 0U;
+            if (importer == NULL ||
+                !name_constant(runtime, active_program, instruction->a,
+                               &module_name_value) ||
+                !sok_value_as_string(module_name_value, &module_name,
+                                     &module_name_length)) {
+                result = vm_result(importer == NULL ? SOK_VM_IMPORT_ERROR
+                                                    : SOK_VM_INVALID_BYTECODE,
+                                   offset, SOK_BC_VALID);
+                goto finished;
+            }
+            if (!sok_root_push(runtime, module_name_value)) {
+                result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            bool imported = importer(importer_context, runtime, module_name,
+                                     module_name_length, environment);
+            (void)sok_root_pop(runtime, 1U);
+            if (!imported) {
+                result = vm_result(SOK_VM_IMPORT_ERROR, offset, SOK_BC_VALID);
+                goto finished;
+            }
+            break;
+        }
         case SOK_BC_HALT:
             goto finished;
         case SOK_BC_CONST:
@@ -1326,6 +1356,15 @@ finished:
     free(iterators);
     free(stack.values);
     return result;
+}
+
+SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context) {
+    return sok_vm_execute_in_environment_with_importer(
+        runtime, program, environment, output, output_context, NULL, NULL);
 }
 
 SokVMResult sok_vm_execute(SokRuntime *runtime,

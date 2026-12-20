@@ -99,7 +99,7 @@ static void statement(Compiler*c,const SokAstNode*n){
   break;}
  case SOK_AST_RETURN:{
   if(n->child_count>1U){fail(c,SOK_COMPILE_INVALID_AST,n);break;}if(n->child_count)expression(c,n->children[0]);else{SokBytecodeConstant v={.type=SOK_BC_NULL};uint32_t ci=add_constant(c,v,n);emit(c,SOK_BC_CONST,ci,0U,n);}emit(c,SOK_BC_RETURN,0U,0U,n);break;}
- case SOK_AST_IMPORT:fail(c,SOK_COMPILE_UNSUPPORTED_NODE,n);break;
+ case SOK_AST_IMPORT:if(!n->text){fail(c,SOK_COMPILE_INVALID_AST,n);break;}emit(c,SOK_BC_IMPORT,add_string(c,n->text,n),0U,n);break;
  default:fail(c,SOK_COMPILE_UNSUPPORTED_NODE,n);break;
  }
 }

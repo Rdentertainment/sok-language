@@ -11,6 +11,19 @@ static void capture(void *context, SokValue value) {
     buffer->values[buffer->count++] = value;
 }
 
+typedef struct { size_t calls; } ImportProbe;
+static bool test_importer(void *context, SokRuntime *runtime,
+                          const char *module_name, size_t module_name_length,
+                          SokValue importing_environment) {
+    ImportProbe *probe = (ImportProbe *)context;
+    assert(module_name_length == 4U && memcmp(module_name, "demo", 4U) == 0);
+    SokValue name = sok_string(runtime, "loaded", 6U);
+    if (sok_value_type(name) != SOK_VALUE_OBJECT) return false;
+    probe->calls++;
+    return sok_environment_define(runtime, importing_environment, name,
+                                  sok_number(42.0));
+}
+
 int main(void) {
     SokRuntime *runtime = sok_runtime_new();
     assert(runtime != NULL);
@@ -621,6 +634,36 @@ int main(void) {
     assert(sok_value_as_number(cross_image_output.values[1], &number) &&
            number == 88.0);
     assert(sok_root_pop(runtime, 1U));
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
+    /* Import bytecode delegates module resolution to a host-provided loader. */
+    const SokBytecodeConstant import_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "demo", 4U } },
+        { .type = SOK_BC_STRING, .as.string = { "loaded", 6U } }
+    };
+    const SokBytecodeInstruction import_code[] = {
+        { SOK_BC_IMPORT, 0U, 0U },
+        { SOK_BC_LOAD, 1U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation import_locations[4] = {{0}};
+    const SokBytecodeProgram import_program = {
+        SOK_BYTECODE_FORMAT_VERSION, import_constants, 2U,
+        import_code, 4U, NULL, 0U, import_locations, 4U
+    };
+    ImportProbe import_probe = {0U};
+    OutputBuffer import_output = {{{0}}, 0U};
+    result = sok_vm_execute_in_environment_with_importer(
+        runtime, &import_program, sok_null(), capture, &import_output,
+        test_importer, &import_probe);
+    assert(result.code == SOK_VM_OK && import_probe.calls == 1U);
+    assert(import_output.count == 1U);
+    assert(sok_value_as_number(import_output.values[0], &number) && number == 42.0);
+    result = sok_vm_execute(runtime, &import_program, NULL, NULL);
+    assert(result.code == SOK_VM_IMPORT_ERROR);
     assert(sok_root_depth(runtime) == 0U);
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);

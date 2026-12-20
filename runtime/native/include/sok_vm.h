@@ -11,6 +11,9 @@ extern "C" {
 #define SOK_VM_DEFAULT_MAX_STACK 65536U
 
 typedef void (*SokVMOutputFn)(void *context, SokValue value);
+typedef bool (*SokVMImportFn)(void *context, SokRuntime *runtime,
+                              const char *module_name, size_t module_name_length,
+                              SokValue importing_environment);
 
 typedef enum {
     SOK_VM_OK = 0,
@@ -30,7 +33,8 @@ typedef enum {
     SOK_VM_KEY_ERROR,
     SOK_VM_ARITY_ERROR,
     SOK_VM_RETURN_ERROR,
-    SOK_VM_CALL_DEPTH
+    SOK_VM_CALL_DEPTH,
+    SOK_VM_IMPORT_ERROR
 } SokVMExecutionCode;
 
 typedef struct {
@@ -41,6 +45,16 @@ typedef struct {
 
 /* Executes in an existing lexical environment. The caller retains ownership and
  * must keep the environment rooted for the duration of the call. */
+SokVMResult sok_vm_execute_in_environment_with_importer(
+                           SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context);
+
+/* Compatibility wrapper; imports fail unless an importer callback is supplied. */
 SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
                            const SokBytecodeProgram *program,
                            SokValue environment,
