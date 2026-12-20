@@ -191,6 +191,16 @@ class BytecodeVMTests(unittest.TestCase):
         self.assertIn("0001  PRINT", listing)
         self.assertIn("0002  HALT", listing)
 
+
+    def test_runtime_errors_include_source_line_and_caret(self):
+        with self.assertRaises(BytecodeRuntimeError) as caught:
+            run('tulis 1\\ntulis 5 / 0')
+        message = str(caught.exception)
+        self.assertIn("line 2", message)
+        self.assertIn("tulis 5 / 0", message)
+        self.assertIn("^", message)
+        self.assertEqual(caught.exception.line, 2)
+
     def test_bytecode_contains_halt(self):
         self.assertEqual(Compiler().compile('tulis 1')[-1], ("HALT",))
 
