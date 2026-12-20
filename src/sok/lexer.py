@@ -1,0 +1,99 @@
+"""Tokenizer for the SOK 0.1 language."""
+from dataclasses import dataclass
+
+KEYWORDS = {
+    "tulis": "TULIS", "tetep": "TETEP", "robah": "ROBAH",
+    "mun": "MUN", "lain": "LAIN", "fungsi": "FUNGSI",
+    "balikeun": "BALIKEUN", "leres": "TRUE",
+    "salah": "FALSE", "kosong": "NULL",
+}
+
+@dataclass(frozen=True)
+class Token:
+    kind: str
+    value: object
+    line: int
+    column: int
+
+class LexerError(Exception):
+    pass
+
+class Lexer:
+    def __init__(self, source: str):
+        self.source = source
+        self.i = 0
+        self.line = 1
+        self.column = 1
+
+    def _advance(self):
+        ch = self.source[self.i]
+        self.i += 1
+        if ch == "\n":
+            self.line += 1
+            self.column = 1
+        else:
+            self.column += 1
+        return ch
+
+    def _peek(self, offset=0):
+        pos = self.i + offset
+        return self.source[pos] if pos < len(self.source) else "\0"
+
+    def scan(self):
+        out = []
+        while self.i < len(self.source):
+            ch = self._peek()
+            if ch in " \r\t":
+                self._advance()
+                continue
+            if ch == "\n":
+                line, col = self.line, self.column
+                self._advance()
+                out.append(Token("NEWLINE", "\n", line, col))
+                continue
+            if ch == "#":
+                while self.i < len(self.source) and self._peek() != "\n":
+                    self._advance()
+                continue
+            line, col = self.line, self.column
+            if ch.isdigit():
+                start = self.i
+                while self._peek().isdigit(): self._advance()
+                if self._peek() == "." and self._peek(1).isdigit():
+                    self._advance()
+                    while self._peek().isdigit(): self._advance()
+                raw = self.source[start:self.i]
+                out.append(Token("NUMBER", float(raw) if "." in raw else int(raw), line, col))
+                continue
+            if ch.isalpha() or ch == "_":
+                start = self.i
+                while self._peek().isalnum() or self._peek() == "_": self._advance()
+                word = self.source[start:self.i]
+                out.append(Token(KEYWORDS.get(word, "IDENT"), word, line, col))
+                continue
+            if ch in "'\"":
+                quote = self._advance()
+                chars = []
+                while self.i < len(self.source) and self._peek() != quote:
+                    current = self._advance()
+                    if current == "\\":
+                        if self.i >= len(self.source): break
+                        escaped = self._advance()
+                        chars.append({"n":"\n", "t":"\t", "r":"\r"}.get(escaped, escaped))
+                    else:
+                        chars.append(current)
+                if self._peek() != quote:
+                    raise LexerError(f"Unterminated string at {line}:{col}")
+                self._advance()
+                out.append(Token("STRING", "".join(chars), line, col))
+                continue
+            two = ch + self._peek(1)
+            if two in ("==", "!=", "<=", ">="):
+                self._advance(); self._advance()
+                out.append(Token(two, two, line, col)); continue
+            if ch in "+-*/%(){}[],=<>!":
+                self._advance()
+                out.append(Token(ch, ch, line, col)); continue
+            raise LexerError(f"Unexpected character {ch!r} at {line}:{col}")
+        out.append(Token("EOF", None, self.line, self.column))
+        return out
