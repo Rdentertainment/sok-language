@@ -47,7 +47,7 @@ test: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER
 	./$(LEXER_TEST_BIN)
 	./$(PARSER_TEST_BIN)
 	./$(COMPILER_TEST_BIN)
-	sh tests/test_cli.sh ./$(SOK_BIN) tests/fixtures/cli_smoke.sok tests/fixtures/cli_smoke.expected
+	sh tests/test_cli.sh ./$(SOK_BIN) tests/fixtures/cli_smoke.sok tests/fixtures/cli_smoke.expected tests/fixtures/modules/main.sok tests/fixtures/modules/main.expected
 
 clean:
 	rm -rf $(BUILD_DIR)
