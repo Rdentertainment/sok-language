@@ -258,6 +258,50 @@ tulis 1 jeung "enya" """
 
 
 
+    def test_math_builtins(self):
+        source = "tulis mutlak(-4.5)\\ntulis buleudkeun(2.5)\\ntulis buleudkeun(-2.5)\\ntulis handap(3.9)\\ntulis luhur(3.1)"
+        self.assertEqual(self.run_sok(source), [4.5, 3, -3, 3, 4])
+
+    def test_list_extreme_builtins(self):
+        self.assertEqual(self.run_sok("tulis pangluhurna([3, 9, 2])\\ntulis panghandapna([3, 9, 2])"), [9, 2])
+
+    def test_text_standard_builtins(self):
+        source = 'tulis rapihkeun("  SOK  ")\\ntulis ganti("halo dunya", "dunya", "SOK")\\ntulis aya("halo dunya", "dunya")\\ntulis aya("halo", "xyz")'
+        self.assertEqual(self.run_sok(source), ["SOK", "halo SOK", True, False])
+
+    def test_type_conversion_builtins(self):
+        source = 'tulis kana_teks(24)\\ntulis kana_teks(leres)\\ntulis kana_teks(kosong)\\ntulis kana_angka("12")\\ntulis kana_angka("3.5")'
+        self.assertEqual(self.run_sok(source), ["24", "leres", "kosong", 12, 3.5])
+
+    def test_math_builtins_reject_boolean(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "ngan narima angka"):
+            self.run_sok("mutlak(leres)")
+
+    def test_extreme_builtins_reject_empty_or_non_numeric_lists(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "teu kosong"):
+            self.run_sok("pangluhurna([])")
+        with self.assertRaisesRegex(SOKRuntimeError, "list angka"):
+            self.run_sok('panghandapna([1, "dua"])')
+
+    def test_text_builtins_validate_argument_types(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "ngan narima teks"):
+            self.run_sok("rapihkeun(12)")
+        with self.assertRaisesRegex(SOKRuntimeError, "tilu teks"):
+            self.run_sok('ganti("a", "a", 1)')
+
+    def test_conversion_builtins_reject_invalid_values(self):
+        with self.assertRaisesRegex(SOKRuntimeError, "teu bisa dirobah"):
+            self.run_sok('kana_angka("lain angka")')
+        with self.assertRaisesRegex(SOKRuntimeError, "ngan narima angka"):
+            self.run_sok("kana_teks([])")
+
+    def test_new_standard_library_names_are_immutable(self):
+        for name in ("mutlak", "buleudkeun", "handap", "luhur", "pangluhurna", "panghandapna", "rapihkeun", "ganti", "aya", "kana_teks", "kana_angka"):
+            with self.subTest(name=name):
+                with self.assertRaises(SOKRuntimeError):
+                    self.run_sok(f"{name} = 1")
+
+
 class SOKDiagnosticTests(unittest.TestCase):
     def test_lexer_unknown_character_reports_exact_location(self):
         with self.assertRaises(LexerError) as caught:
