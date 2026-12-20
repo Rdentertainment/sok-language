@@ -40,16 +40,14 @@ A `tetep` binding cannot be reassigned. A `robah` binding can be reassigned.
 
 ## 4. Types
 
-The initial runtime supports numbers, strings, booleans, null, and mutable lists. List elements can contain values of different types. Integer and floating-point values use Python numeric representation in the reference interpreter.
+The runtime supports numbers, strings, booleans, null, mutable lists, and mutable dictionaries. List and dictionary values may contain values of different types. Integer and floating-point values use Python numeric representation in the reference interpreter.
 
 ## 5. Expressions and operators
 
 Arithmetic: `+`, `-`, `*`, `/`, `%`  
 Comparison: `==`, `!=`, `<`, `<=`, `>`, `>=`  
 Unary: `-`, `!`  
-Collection: list literals `[a, b]`, indexing `data[i]`, and indexed assignment `data[i] = value`
-
-Operator precedence follows conventional arithmetic and comparison rules. Parentheses group expressions.
+Collections: list literals `[a, b]`, dictionary literals `{"key": value}`, and indexing `data[index]`.
 
 ## 6. Conditions
 
@@ -101,7 +99,22 @@ tulis data[1]
 
 Lists are ordered, zero-indexed, and mutable, including when the variable binding itself is declared with `tetep`. `tetep` prevents rebinding the variable; it does not make nested objects immutable. Indexing also supports strings for reading individual characters. Out-of-range and invalid index operations raise runtime errors.
 
-## 10. Functions
+## 10. Dictionaries
+
+```sok
+tetep jalma = {
+    "ngaran": "Ridwan",
+    "umur": 24
+}
+tulis jalma["ngaran"]
+
+robah profil = {"kota": "Bandung"}
+profil["kota"] = "Garut"
+```
+
+Dictionaries store key-value pairs. Keys must be hashable values; strings and numbers are suitable common keys. Reading a missing key raises a runtime error. Assigning an existing key replaces its value, and assigning a new key adds it. If a literal repeats a key, the last value wins. Dictionary values are mutable even when their variable binding uses `tetep`.
+
+## 11. Functions
 
 ```sok
 fungsi tambah(a, b) {
@@ -110,20 +123,20 @@ fungsi tambah(a, b) {
 tulis tambah(2, 3)
 ```
 
-Functions accept positional arguments. Returning without an expression is planned to produce `kosong`.
+Functions accept positional arguments. Returning without an expression produces `kosong`.
 
-## 11. Comments
+## 12. Comments
 
 A line beginning with `#` is a comment.
 
-## 12. Blocks and statement endings
+## 13. Blocks and statement endings
 
 Braces delimit blocks. Newlines are not significant to the parser; statements are separated by their grammar and braces. Semicolons are not required.
 
-## 13. Errors
+## 14. Errors
 
-The interpreter should report source location and a useful message for lexical, syntax, and runtime errors. Error wording is not yet a stable API.
+The interpreter reports useful messages for lexical, syntax, and runtime errors. Error wording is not yet a stable API.
 
-## 14. Compatibility
+## 15. Compatibility
 
 Until version 1.0, breaking changes are allowed and must be recorded in the changelog. The specification takes precedence over examples when they disagree.
