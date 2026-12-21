@@ -259,7 +259,7 @@ SokBytecodeValidationResult sok_bytecode_validate(const SokBytecodeProgram *prog
             break;
         case SOK_BC_CONST:
             valid = (size_t)instruction->a < program->constant_count &&
-                    instruction->b == 0U;
+                    instruction->b <= 1U;
             break;
         case SOK_BC_LOAD: case SOK_BC_STORE: case SOK_BC_BINARY:
             valid = string_constant(program, instruction->a) && instruction->b == 0U;
