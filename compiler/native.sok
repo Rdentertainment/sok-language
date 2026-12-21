@@ -41,6 +41,7 @@ fungsi lower_internal(program, source_lines) {
     }
 
     robah constants = []
+    robah source_instructions = program["instructions"]
     robah source_constants = program["constants"]
     robah i = 0
     salila i < panjang(source_constants) {
@@ -56,7 +57,16 @@ fungsi lower_internal(program, source_lines) {
             added = leres
         }
         mun teu added jeung kind == "angka" {
-            asupkeun(constants, {"type": 2, "value": value})
+            robah number_is_float = salah
+            robah j = 0
+            salila j < panjang(source_instructions) {
+                robah instruction = source_instructions[j]
+                mun instruction["op"] == "CONST" jeung instruction["a"] == i jeung instruction["b"] == 1 {
+                    number_is_float = leres
+                }
+                j = j + 1
+            }
+            asupkeun(constants, {"type": 2, "value": value, "number_is_float": number_is_float})
             added = leres
         }
         mun teu added jeung kind == "teks" {
@@ -71,7 +81,6 @@ fungsi lower_internal(program, source_lines) {
 
     robah instructions = []
     robah source_map = []
-    robah source_instructions = program["instructions"]
     i = 0
     salila i < panjang(source_instructions) {
         robah item = source_instructions[i]

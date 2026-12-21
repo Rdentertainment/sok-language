@@ -96,8 +96,12 @@ bool sok_compiler_descriptor_to_bytecode(SokRuntime *runtime, SokValue descripto
             cs[i].type = SOK_BC_BOOL;
             if (!sok_value_as_bool(value, &cs[i].as.boolean)) goto invalid;
         } else if (type == SOK_BC_NUMBER) {
+            SokValue numeric_kind;
             cs[i].type = SOK_BC_NUMBER;
+            cs[i].number_is_float = false;
             if (!sok_value_as_number(value, &cs[i].as.number)) goto invalid;
+            if (dictionary_field(runtime, item, "number_is_float", &numeric_kind) &&
+                !sok_value_as_bool(numeric_kind, &cs[i].number_is_float)) goto invalid;
         } else if (type == SOK_BC_STRING) {
             cs[i].type = SOK_BC_STRING;
             if (!sok_value_as_string(value, &cs[i].as.string.bytes,

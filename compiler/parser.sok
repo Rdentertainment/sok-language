@@ -36,6 +36,7 @@ fungsi make_literal(token) {
     balikeun {
         "kind": "literal",
         "value": token["value"],
+        "number_is_float": token["number_is_float"],
         "line": token["line"],
         "column": token["column"]
     }

@@ -28,7 +28,7 @@ int main(void) {
     SokRuntime *runtime = sok_runtime_new();
     assert(runtime != NULL);
     const SokBytecodeConstant constants[] = {
-        { .type = SOK_BC_NUMBER, .as.number = 42.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 42.0 },
         { .type = SOK_BC_STRING, .as.string = { "SOK", 3U } },
         { .type = SOK_BC_BOOL, .as.boolean = false },
         { .type = SOK_BC_NUMBER, .as.number = 5.0 },
@@ -68,10 +68,12 @@ int main(void) {
     const char *bytes = NULL;
     size_t length = 0U;
     assert(sok_value_as_number(output.values[0], &number) && number == 42.0);
+    assert(sok_value_is_integer(output.values[0]));
     assert(sok_value_as_string(output.values[1], &bytes, &length));
     assert(length == 3U && memcmp(bytes, "SOK", 3U) == 0);
     assert(sok_value_as_bool(output.values[2], &boolean) && boolean);
     assert(sok_value_as_number(output.values[3], &number) && number == -5.0);
+    assert(sok_value_is_integer(output.values[3]));
     assert(sok_value_as_number(output.values[4], &number) && number == 7.0);
     assert(sok_value_as_number(output.values[5], &number) && number == 7.0);
     assert(sok_value_as_number(output.values[6], &number) && number == 9.0);
@@ -664,6 +666,51 @@ int main(void) {
     assert(sok_value_as_number(import_output.values[0], &number) && number == 42.0);
     result = sok_vm_execute(runtime, &import_program, NULL, NULL);
     assert(result.code == SOK_VM_IMPORT_ERROR);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
+    /* Numeric source kinds survive constants, builtin conversion, and collections. */
+    const SokBytecodeConstant numeric_kind_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "kana_teks", 9U } },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 1.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = true, .as.number = 1.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = true, .as.number = 42.5 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 10.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 20.0 }
+    };
+    const SokBytecodeInstruction numeric_kind_code[] = {
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CONST, 2U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CONST, 3U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 4U, 0U }, { SOK_BC_CONST, 5U, 0U },
+        { SOK_BC_BUILD_LIST, 2U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation numeric_kind_locations[17] = {{0}};
+    const SokBytecodeProgram numeric_kind_program = {
+        SOK_BYTECODE_FORMAT_VERSION, numeric_kind_constants, 6U,
+        numeric_kind_code, 17U, NULL, 0U, numeric_kind_locations, 17U
+    };
+    OutputBuffer numeric_kind_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, &numeric_kind_program, capture,
+                            &numeric_kind_output);
+    assert(result.code == SOK_VM_OK && numeric_kind_output.count == 4U);
+    assert(sok_value_as_string(numeric_kind_output.values[0], &bytes, &length));
+    assert(length == 1U && memcmp(bytes, "1", 1U) == 0);
+    assert(sok_value_as_string(numeric_kind_output.values[1], &bytes, &length));
+    assert(length == 3U && memcmp(bytes, "1.0", 3U) == 0);
+    assert(sok_value_as_string(numeric_kind_output.values[2], &bytes, &length));
+    assert(length == 4U && memcmp(bytes, "42.5", 4U) == 0);
+    SokValue numeric_list = numeric_kind_output.values[3];
+    SokValue numeric_item = sok_null();
+    assert(sok_list_get(runtime, numeric_list, 0U, &numeric_item));
+    assert(sok_value_is_integer(numeric_item));
+    assert(sok_list_get(runtime, numeric_list, 1U, &numeric_item));
+    assert(sok_value_is_integer(numeric_item));
     assert(sok_root_depth(runtime) == 0U);
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);

@@ -31,7 +31,9 @@ fungsi compile_expression(node, state) {
 
     mun jenis == "literal" {
         robah indeks = tambah_konstanta(state, node["value"])
-        emit(state, "CONST", indeks, 0)
+        robah numeric_kind = 0
+        mun node["number_is_float"] { numeric_kind = 1 }
+        emit(state, "CONST", indeks, numeric_kind)
         diolah = leres
     }
     mun teu diolah jeung jenis == "variable" {

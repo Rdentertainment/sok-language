@@ -10,12 +10,15 @@ typedef struct SokObject SokObject;
 typedef struct SokBytecodeImage SokBytecodeImage;
 typedef enum { SOK_VALUE_NULL=0, SOK_VALUE_BOOL, SOK_VALUE_NUMBER, SOK_VALUE_OBJECT } SokValueType;
 typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST, SOK_OBJECT_DICTIONARY, SOK_OBJECT_ENVIRONMENT, SOK_OBJECT_CLOSURE, SOK_OBJECT_BINDING } SokObjectType;
-typedef struct { SokValueType type; union { bool boolean; double number; SokObject *object; } as; } SokValue;
+typedef struct { SokValueType type; bool number_is_float; union { bool boolean; double number; SokObject *object; } as; } SokValue;
 SokRuntime *sok_runtime_new(void);
 void sok_runtime_destroy(SokRuntime *runtime);
 SokValue sok_null(void);
 SokValue sok_bool(bool value);
-SokValue sok_number(double value);
+SokValue sok_number(double value); /* Compatibility constructor: floating-point value. */
+SokValue sok_integer(double value);
+SokValue sok_float(double value);
+bool sok_value_is_integer(SokValue value);
 SokValue sok_string(SokRuntime *runtime, const char *bytes, size_t length);
 SokValue sok_list_new(SokRuntime *runtime);
 bool sok_list_append(SokRuntime *runtime, SokValue list, SokValue value);

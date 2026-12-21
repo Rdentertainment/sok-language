@@ -190,7 +190,7 @@ fungsi operand_valid(item, op) {
     robah b = item["b"]
 
     mun op == "CONST" {
-        balikeun angka_bulat_nonneg(a) jeung operand_nol(b)
+        balikeun angka_bulat_nonneg(a) jeung (b == 0 atawa b == 1)
     }
     mun op == "IMPORT" {
         balikeun jinis(a) == "teks" jeung operand_nol(b)
