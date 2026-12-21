@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Add an initial SOK-written semantic analyzer for lexical bindings, duplicate declarations, immutable assignment, function parameters, loop variables, and return placement.
 - Extend the SOK-written parser with `mun`/`lain` conditionals and `salila`/`keur ... dina` loops.
 
 ## Unreleased

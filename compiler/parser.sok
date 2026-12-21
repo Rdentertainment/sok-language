@@ -361,8 +361,8 @@ fungsi parse_statement(state) {
         advance(state)
         robah ngaran = expect(state, "IDENT", "kudu aya ngaran variabel keur iterasi")
         mun ngaran == kosong { balikeun kosong }
-        robah dina = expect(state, "DINA", "kudu aya kecap 'dina' sanggeus variabel iterasi")
-        mun dina == kosong { balikeun kosong }
+        robah token_dina = expect(state, "DINA", "kudu aya kecap 'dina' sanggeus variabel iterasi")
+        mun token_dina == kosong { balikeun kosong }
         robah iterable = parse_or(state)
         mun state["error"] != kosong { balikeun kosong }
         robah awak = parse_block(state)

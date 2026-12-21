@@ -1,0 +1,209 @@
+# SOK-written semantic analyzer, v1.
+# Checks lexical bindings, duplicate declarations, immutable assignment,
+# function parameters, loop variables, and return placement.
+# It deliberately does not infer types or prove control-flow completeness.
+
+fungsi tambah_error(state, pesen, node) {
+    asupkeun(state["errors"], {
+        "message": pesen,
+        "line": node["line"],
+        "column": node["column"]
+    })
+}
+
+fungsi tambah_binding(state, ngaran, bisa_diubah, node) {
+    robah scopes = state["scopes"]
+    robah ayeuna = scopes[panjang(scopes) - 1]
+    robah tabrakan = salah
+    robah i = 0
+    salila i < panjang(ayeuna) {
+        mun ayeuna[i]["name"] == ngaran { tabrakan = leres }
+        i = i + 1
+    }
+    mun tabrakan {
+        tambah_error(state, "'" + ngaran + "' geus dideklarasikeun dina lingkup ieu", node)
+    } lain {
+        asupkeun(ayeuna, {"name": ngaran, "mutable": bisa_diubah})
+    }
+}
+
+fungsi teang_binding(state, ngaran) {
+    robah scopes = state["scopes"]
+    robah i = panjang(scopes) - 1
+    robah kapanggih = kosong
+    salila i >= 0 jeung kapanggih == kosong {
+        robah scope = scopes[i]
+        robah j = 0
+        salila j < panjang(scope) jeung kapanggih == kosong {
+            mun scope[j]["name"] == ngaran {
+                kapanggih = scope[j]
+            }
+            j = j + 1
+        }
+        i = i - 1
+    }
+    balikeun kapanggih
+}
+
+fungsi analisa_ekspresi(node, state) {
+    mun node == kosong { balikeun }
+    robah jenis = node["kind"]
+
+    mun jenis == "variable" {
+        mun teang_binding(state, node["name"]) == kosong {
+            tambah_error(state, "Variabel '" + node["name"] + "' teu kapanggih", node)
+        }
+    }
+
+    mun jenis == "unary" {
+        analisa_ekspresi(node["operand"], state)
+    }
+
+    mun jenis == "binary" {
+        analisa_ekspresi(node["left"], state)
+        analisa_ekspresi(node["right"], state)
+    }
+
+    mun jenis == "call" {
+        analisa_ekspresi(node["callee"], state)
+        robah argumen = node["arguments"]
+        robah i = 0
+        salila i < panjang(argumen) {
+            analisa_ekspresi(argumen[i], state)
+            i = i + 1
+        }
+    }
+
+    mun jenis == "index" {
+        analisa_ekspresi(node["object"], state)
+        analisa_ekspresi(node["index"], state)
+    }
+
+    mun jenis == "list" {
+        robah item = node["items"]
+        robah i = 0
+        salila i < panjang(item) {
+            analisa_ekspresi(item[i], state)
+            i = i + 1
+        }
+    }
+
+    mun jenis == "dict" {
+        robah pasangan = node["pairs"]
+        robah i = 0
+        salila i < panjang(pasangan) {
+            analisa_ekspresi(pasangan[i]["key"], state)
+            analisa_ekspresi(pasangan[i]["value"], state)
+            i = i + 1
+        }
+    }
+}
+
+fungsi analisa_pernyataan(node, state) {
+    robah jenis = node["kind"]
+
+    mun jenis == "block" {
+        analisa_blok(node, state, salah)
+    }
+
+    mun jenis == "declare" {
+        analisa_ekspresi(node["value"], state)
+        tambah_binding(state, node["name"], node["mutable"], node)
+    }
+
+    mun jenis == "assign" {
+        analisa_ekspresi(node["value"], state)
+        robah binding = teang_binding(state, node["name"])
+        mun binding == kosong {
+            tambah_error(state, "Variabel '" + node["name"] + "' teu kapanggih", node)
+        } lain {
+            mun teu binding["mutable"] {
+                tambah_error(state, "'" + node["name"] + "' teu bisa dirobah sabab make tetep", node)
+            }
+        }
+    }
+
+    mun jenis == "print" atawa jenis == "expression" {
+        robah nilai = node["value"]
+        analisa_ekspresi(nilai, state)
+    }
+
+    mun jenis == "return" {
+        mun state["function_depth"] == 0 {
+            tambah_error(state, "'balikeun' ngan bisa dipake di jero fungsi", node)
+        }
+        analisa_ekspresi(node["value"], state)
+    }
+
+    mun jenis == "if" {
+        analisa_ekspresi(node["condition"], state)
+        asupkeun(state["scopes"], [])
+        analisa_blok(node["then"], state, salah)
+        cabut(state["scopes"], panjang(state["scopes"]) - 1)
+        mun node["else"] != kosong {
+            asupkeun(state["scopes"], [])
+            analisa_blok(node["else"], state, salah)
+            cabut(state["scopes"], panjang(state["scopes"]) - 1)
+        }
+    }
+
+    mun jenis == "while" {
+        analisa_ekspresi(node["condition"], state)
+        asupkeun(state["scopes"], [])
+        analisa_blok(node["body"], state, salah)
+        cabut(state["scopes"], panjang(state["scopes"]) - 1)
+    }
+
+    mun jenis == "for" {
+        analisa_ekspresi(node["iterable"], state)
+        asupkeun(state["scopes"], [])
+        tambah_binding(state, node["name"], salah, node)
+        analisa_blok(node["body"], state, salah)
+        cabut(state["scopes"], panjang(state["scopes"]) - 1)
+    }
+
+    mun jenis == "function" {
+        tambah_binding(state, node["name"], salah, node)
+        asupkeun(state["scopes"], [])
+        robah parameter = node["parameters"]
+        robah i = 0
+        salila i < panjang(parameter) {
+            tambah_binding(state, parameter[i], leres, node)
+            i = i + 1
+        }
+        state["function_depth"] = state["function_depth"] + 1
+        analisa_blok(node["body"], state, salah)
+        state["function_depth"] = state["function_depth"] - 1
+        cabut(state["scopes"], panjang(state["scopes"]) - 1)
+    }
+}
+
+fungsi analisa_blok(blok, state, lingkup_anyar) {
+    mun lingkup_anyar { asupkeun(state["scopes"], []) }
+    robah pernyataan = blok["statements"]
+    robah i = 0
+    salila i < panjang(pernyataan) {
+        analisa_pernyataan(pernyataan[i], state)
+        i = i + 1
+    }
+    mun lingkup_anyar { cabut(state["scopes"], panjang(state["scopes"]) - 1) }
+}
+
+fungsi analyze(ast) {
+    robah state = {
+        "scopes": [[]],
+        "errors": [],
+        "function_depth": 0
+    }
+    robah builtins = ["panjang", "konci", "nilai", "jinis", "asupkeun", "cabut", "gedekeun", "leutikkeun", "potong", "mutlak", "buleudkeun", "handap", "luhur", "pangluhurna", "panghandapna", "rapihkeun", "ganti", "aya", "kana_teks", "kana_angka"]
+    robah i = 0
+    salila i < panjang(builtins) {
+        tambah_binding(state, builtins[i], salah, {"line": 1, "column": 1})
+        i = i + 1
+    }
+    analisa_blok(ast, state, salah)
+    balikeun {
+        "ok": panjang(state["errors"]) == 0,
+        "errors": state["errors"]
+    }
+}
