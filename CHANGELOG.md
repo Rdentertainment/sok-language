@@ -27,3 +27,8 @@
 - Add logical operators `jeung`, `atawa`, and `teu`, including precedence and short-circuit evaluation.
 - Add source locations and caret indicators to lexical, syntax, and runtime diagnostics.
 - Establish SOK language identity, draft specification, Python reference interpreter, examples, and automated tests.
+
+
+## Unreleased
+
+- Added an initial SOK-written program parser for variable declarations, output, return, simple assignment, expression statements, and nested brace-delimited blocks. The existing expression-only `parse(source)` API remains available; use `parse_program(source)` for statements.
