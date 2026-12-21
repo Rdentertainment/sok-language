@@ -294,7 +294,7 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
                     strchr(buffer, '.') == NULL && strchr(buffer, 'e') == NULL &&
                     strchr(buffer, 'E') == NULL) {
                     if ((size_t)n + 2U >= sizeof(buffer)) return SOK_VM_ARITHMETIC_ERROR;
-                    buffer[n++] = '.'; buffer[n++] = '0'; buffer[n] = '\\0';
+                    buffer[n++] = '.'; buffer[n++] = '0'; buffer[n] = '\0';
                 }
             }
             if (n < 0 || (size_t)n >= sizeof(buffer)) return SOK_VM_ARITHMETIC_ERROR;
