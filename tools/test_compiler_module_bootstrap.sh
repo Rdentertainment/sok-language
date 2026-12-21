@@ -10,6 +10,8 @@ binary=$1
 compiler=$2
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
+cp -R "$compiler" "$tmp_dir/compiler"
+compiler="$tmp_dir/compiler"
 
 modules="lexer parser semantic verifier bytecode native pipeline module_interfaces"
 for module in $modules; do
