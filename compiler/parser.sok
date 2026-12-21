@@ -319,6 +319,18 @@ fungsi parse_statement(state) {
     robah token = peek(state)
     robah jenis = token["kind"]
 
+    mun jenis == "IMPORT" {
+        advance(state)
+        robah modul = expect(state, "IDENT", "kudu aya ngaran modul sanggeus 'paké'")
+        mun modul == kosong { balikeun kosong }
+        balikeun {
+            "kind": "import",
+            "name": modul["value"],
+            "line": token["line"],
+            "column": token["column"]
+        }
+    }
+
     mun jenis == "MUN" {
         advance(state)
         robah kaayaan = parse_or(state)
