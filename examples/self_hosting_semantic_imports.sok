@@ -1,7 +1,7 @@
 paké parser
 paké semantic
 
-robah parsed = parse_program("paké parser\ntulis parse_program(\"tulis 1\")\n")
+robah parsed = parse_program("paké parser\npaké lexer\npaké verifier\ntulis parse_program(\"tulis 1\")\ntulis scan(\"tulis 1\")\ntulis verify({})\n")
 tulis parsed["error"] == kosong
 
 robah checked = analyze(parsed["ast"])
