@@ -21,20 +21,27 @@ fungsi compile_expression(node, state) {
         balikeun
     }
     robah jenis = node["kind"]
+    robah diolah = salah
 
     mun jenis == "literal" {
         robah indeks = tambah_konstanta(state, node["value"])
         emit(state, "CONST", indeks, 0)
-    } lain mun jenis == "variable" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "variable" {
         emit(state, "LOAD", node["name"], 0)
-    } lain mun jenis == "unary" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "unary" {
         compile_expression(node["operand"], state)
         mun node["operator"] == "-" {
             emit(state, "NEG", 0, 0)
         } lain {
             emit(state, "NOT", 0, 0)
         }
-    } lain mun jenis == "binary" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "binary" {
         mun node["operator"] == "jeung" atawa node["operator"] == "atawa" {
             compile_expression(node["left"], state)
             emit(state, "TO_BOOL", 0, 0)
@@ -54,7 +61,9 @@ fungsi compile_expression(node, state) {
             compile_expression(node["right"], state)
             emit(state, "BINARY", node["operator"], 0)
         }
-    } lain mun jenis == "list" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "list" {
         robah item = node["items"]
         robah i = 0
         salila i < panjang(item) jeung state["error"] == kosong {
@@ -62,7 +71,9 @@ fungsi compile_expression(node, state) {
             i = i + 1
         }
         emit(state, "BUILD_LIST", panjang(item), 0)
-    } lain mun jenis == "dict" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "dict" {
         robah pasangan = node["pairs"]
         robah i = 0
         salila i < panjang(pasangan) jeung state["error"] == kosong {
@@ -71,11 +82,15 @@ fungsi compile_expression(node, state) {
             i = i + 1
         }
         emit(state, "BUILD_DICT", panjang(pasangan), 0)
-    } lain mun jenis == "index" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "index" {
         compile_expression(node["object"], state)
         compile_expression(node["index"], state)
         emit(state, "GET_INDEX", 0, 0)
-    } lain mun jenis == "call" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "call" {
         compile_expression(node["callee"], state)
         robah argumen = node["arguments"]
         robah i = 0
@@ -84,7 +99,9 @@ fungsi compile_expression(node, state) {
             i = i + 1
         }
         emit(state, "CALL", panjang(argumen), 0)
-    } lain {
+        diolah = leres
+    }
+    mun teu diolah {
         state["error"] = "Ekspresi can dirojong ku generator: " + jenis
     }
 }
@@ -92,6 +109,7 @@ fungsi compile_expression(node, state) {
 fungsi compile_statement(node, state) {
     mun node == kosong { balikeun }
     robah jenis = node["kind"]
+    robah diolah = salah
 
     mun jenis == "block" {
         robah statements = node["statements"]
@@ -100,21 +118,31 @@ fungsi compile_statement(node, state) {
             compile_statement(statements[i], state)
             i = i + 1
         }
-    } lain mun jenis == "print" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "print" {
         compile_expression(node["value"], state)
         emit(state, "PRINT", 0, 0)
-    } lain mun jenis == "expression" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "expression" {
         compile_expression(node["value"], state)
         emit(state, "POP", 0, 0)
-    } lain mun jenis == "declare" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "declare" {
         compile_expression(node["value"], state)
         robah mutable = 0
         mun node["mutable"] { mutable = 1 }
         emit(state, "DEFINE", node["name"], mutable)
-    } lain mun jenis == "assign" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "assign" {
         compile_expression(node["value"], state)
         emit(state, "STORE", node["name"], 0)
-    } lain mun jenis == "return" {
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "return" {
         mun node["value"] == kosong {
             robah indeks = tambah_konstanta(state, kosong)
             emit(state, "CONST", indeks, 0)
@@ -122,7 +150,9 @@ fungsi compile_statement(node, state) {
             compile_expression(node["value"], state)
         }
         emit(state, "RETURN", 0, 0)
-    } lain {
+        diolah = leres
+    }
+    mun teu diolah {
         state["error"] = "Pernyataan can dirojong ku generator: " + jenis
     }
 }
