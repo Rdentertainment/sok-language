@@ -110,8 +110,8 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
         depth = 17
         body = "balikeun 42"
         for index in reversed(range(depth)):
-            body = f"fungsi f{index + 1}() {{ {body} }} balikeun f{index + 1}"
-        source = f"fungsi f0() {{ {body} }}\nrobah f = f0()\n"
+            body = f"fungsi f{index + 1}() {{\n{body}\n}}\nbalikeun f{index + 1}"
+        source = f"fungsi f0() {{\n{body}\n}}\nrobah f = f0()\n"
         source += "f = f()\n" * depth
         source += "tulis f"
         self.assertEqual(self.run_reference(source), ["42"])
