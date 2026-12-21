@@ -14,20 +14,16 @@ fungsi tambah_error(state, pesen, node) {
 fungsi tambah_binding(state, ngaran, bisa_diubah, node) {
     robah scopes = state["scopes"]
     robah ayeuna = scopes[panjang(scopes) - 1]
-    mun aya(ngaran, "") {
-        # no-op: name membership is checked against the current scope below.
-    }
     robah tabrakan = salah
-    robah konci = konci(ayeuna)
     robah i = 0
-    salila i < panjang(konci) {
-        mun konci[i] == ngaran { tabrakan = leres }
+    salila i < panjang(ayeuna) {
+        mun ayeuna[i]["name"] == ngaran { tabrakan = leres }
         i = i + 1
     }
     mun tabrakan {
         tambah_error(state, "'" + ngaran + "' geus dideklarasikeun dina lingkup ieu", node)
     } lain {
-        ayeuna[ngaran] = {"mutable": bisa_diubah}
+        asupkeun(ayeuna, {"name": ngaran, "mutable": bisa_diubah})
     }
 }
 
@@ -37,11 +33,10 @@ fungsi teang_binding(state, ngaran) {
     robah kapanggih = kosong
     salila i >= 0 jeung kapanggih == kosong {
         robah scope = scopes[i]
-        robah konci = konci(scope)
         robah j = 0
-        salila j < panjang(konci) jeung kapanggih == kosong {
-            mun konci[j] == ngaran {
-                kapanggih = scope[ngaran]
+        salila j < panjang(scope) jeung kapanggih == kosong {
+            mun scope[j]["name"] == ngaran {
+                kapanggih = scope[j]
             }
             j = j + 1
         }
@@ -142,7 +137,7 @@ fungsi analisa_pernyataan(node, state) {
 
     mun jenis == "if" {
         analisa_ekspresi(node["condition"], state)
-        asupkeun(state["scopes"], {})
+        asupkeun(state["scopes"], [])
         analisa_blok(node["then"], state, salah)
         cabut(state["scopes"], panjang(state["scopes"]) - 1)
         mun node["else"] != kosong {
@@ -196,7 +191,7 @@ fungsi analisa_blok(blok, state, lingkup_anyar) {
 
 fungsi analyze(ast) {
     robah state = {
-        "scopes": [{}],
+        "scopes": [[]],
         "errors": [],
         "function_depth": 0
     }
