@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct { SokValue values[16]; size_t count; } OutputBuffer;
@@ -711,6 +712,99 @@ int main(void) {
     assert(sok_value_is_integer(numeric_item));
     assert(sok_list_get(runtime, numeric_list, 1U, &numeric_item));
     assert(sok_value_is_integer(numeric_item));
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
+
+    /* Arithmetic must preserve numeric kinds, including after codec round-trip. */
+    const SokBytecodeConstant numeric_arithmetic_constants[] = {
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 7.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 2.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = true, .as.number = 0.5 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 17.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = -5.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 9007199254740991.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 1.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = true, .as.number = 2.0 },
+        { .type = SOK_BC_STRING, .as.string = { "+", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "-", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "*", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "/", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "%", 1U } }
+    };
+    const SokBytecodeInstruction numeric_arithmetic_code[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_BINARY, 8U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 2U, 0U },
+        { SOK_BC_BINARY, 8U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_BINARY, 11U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 3U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_BINARY, 12U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 3U, 0U }, { SOK_BC_NEG, 0U, 0U },
+        { SOK_BC_CONST, 1U, 0U }, { SOK_BC_BINARY, 12U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 3U, 0U }, { SOK_BC_CONST, 4U, 0U },
+        { SOK_BC_BINARY, 12U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_BINARY, 10U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 7U, 0U },
+        { SOK_BC_BINARY, 9U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 5U, 0U }, { SOK_BC_CONST, 6U, 0U },
+        { SOK_BC_BINARY, 8U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_NEG, 0U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation numeric_arithmetic_locations[41] = {{0}};
+    const SokBytecodeProgram numeric_arithmetic_program = {
+        SOK_BYTECODE_FORMAT_VERSION, numeric_arithmetic_constants, 13U,
+        numeric_arithmetic_code, 41U, NULL, 0U,
+        numeric_arithmetic_locations, 41U
+    };
+    uint8_t *numeric_arithmetic_bytes = NULL;
+    size_t numeric_arithmetic_length = 0U;
+    assert(sok_bytecode_encode(&numeric_arithmetic_program,
+                               &numeric_arithmetic_bytes,
+                               &numeric_arithmetic_length).code == SOK_BC_CODEC_OK);
+    SokBytecodeCodecResult numeric_codec_result;
+    SokBytecodeImage *numeric_decoded = sok_bytecode_decode(
+        numeric_arithmetic_bytes, numeric_arithmetic_length,
+        &numeric_codec_result);
+    assert(numeric_decoded != NULL &&
+           numeric_codec_result.code == SOK_BC_CODEC_OK);
+    const SokBytecodeProgram *numeric_roundtrip =
+        sok_bytecode_image_program(numeric_decoded);
+    assert(numeric_roundtrip != NULL);
+    assert(!numeric_roundtrip->constants[0].number_is_float);
+    assert(numeric_roundtrip->constants[2].number_is_float);
+    OutputBuffer numeric_arithmetic_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, numeric_roundtrip, capture,
+                            &numeric_arithmetic_output);
+    assert(result.code == SOK_VM_OK &&
+           numeric_arithmetic_output.count == 10U);
+    const double expected_numeric_values[] = {
+        9.0, 7.5, 3.5, 2.0, 3.0, -3.0, 14.0, 5.0,
+        9007199254740992.0, -7.0
+    };
+    for (size_t i = 0U; i < 10U; i++) {
+        assert(sok_value_as_number(numeric_arithmetic_output.values[i],
+                                   &number));
+        assert(number == expected_numeric_values[i]);
+    }
+    assert(sok_value_is_integer(numeric_arithmetic_output.values[0]));
+    assert(!sok_value_is_integer(numeric_arithmetic_output.values[1]));
+    assert(!sok_value_is_integer(numeric_arithmetic_output.values[2]));
+    assert(sok_value_is_integer(numeric_arithmetic_output.values[3]));
+    assert(sok_value_is_integer(numeric_arithmetic_output.values[4]));
+    assert(sok_value_is_integer(numeric_arithmetic_output.values[5]));
+    assert(sok_value_is_integer(numeric_arithmetic_output.values[6]));
+    assert(!sok_value_is_integer(numeric_arithmetic_output.values[7]));
+    assert(!sok_value_is_integer(numeric_arithmetic_output.values[8]));
+    assert(sok_value_is_integer(numeric_arithmetic_output.values[9]));
+    sok_bytecode_image_release(numeric_decoded);
+    free(numeric_arithmetic_bytes);
     assert(sok_root_depth(runtime) == 0U);
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
