@@ -24,6 +24,8 @@ typedef struct {
     char **loading;
     size_t loading_count, loading_capacity;
     char error[768];
+    SokVMOutputFn output;
+    void *output_context;
 } Loader;
 
 static bool grow(void **items, size_t *capacity, size_t need, size_t item_size) {
@@ -193,7 +195,7 @@ static bool import_module(void *context, SokRuntime *runtime,
     snprintf(loader->current, sizeof(loader->current), "%s", path);
     SokVMResult execution = sok_vm_execute_in_environment_with_importer(
         runtime, sok_bytecode_image_program(image), environment,
-        NULL, NULL, import_module, loader);
+        loader->output, loader->output_context, import_module, loader);
     memcpy(loader->current, previous, sizeof(previous));
     sok_bytecode_image_release(image);
     if (execution.code != SOK_VM_OK) {
@@ -273,6 +275,8 @@ int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
     Loader loader;
     memset(&loader, 0, sizeof(loader));
     loader.runtime = runtime;
+    loader.output = output;
+    loader.output_context = output_context;
     snprintf(loader.root, sizeof(loader.root), "%s", root);
     snprintf(loader.stdlib, sizeof(loader.stdlib), "%s", canonical_stdlib);
     snprintf(loader.current, sizeof(loader.current), "%s", canonical);
