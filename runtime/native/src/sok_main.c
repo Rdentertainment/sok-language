@@ -470,8 +470,10 @@ static bool list_item(SokRuntime *runtime, SokValue list, size_t index,
 static void descriptor_destroy(SokBytecodeProgram *program) {
     if (program == NULL) return;
     SokBytecodePrototype *prototypes = (SokBytecodePrototype *)program->prototypes;
-    for (size_t i = 0U; i < program->prototype_count; i++)
-        free((void *)prototypes[i].parameter_constants);
+    if (prototypes != NULL) {
+        for (size_t i = 0U; i < program->prototype_count; i++)
+            free((void *)prototypes[i].parameter_constants);
+    }
     free((void *)program->constants);
     free((void *)program->instructions);
     free(prototypes);
