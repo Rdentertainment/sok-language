@@ -34,6 +34,14 @@ driver1="$tmp_dir/compile-native-1.sokbc"
 driver2="$tmp_dir/compile-native-2.sokbc"
 driver3="$tmp_dir/compile-native-3.sokbc"
 
+# Build compiler modules as SOKBC beside their sources. The compiler driver
+# should prefer these artifacts and must not invoke the C-host source compiler.
+for module in $modules; do
+    echo "bootstrap bytecode modules: compile $module.sokbc"
+    timeout 180s "$binary" compile-native --compiler "$compiler" \
+        "$compiler/$module.sok" "$compiler/$module.sokbc"
+done
+
 echo "bootstrap driver: build first compiler bytecode with native host"
 timeout 180s "$binary" compile-native --compiler "$compiler" \
     "$compiler/compile_native.sok" "$driver1"
