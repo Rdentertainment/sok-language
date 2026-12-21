@@ -129,7 +129,7 @@ check_output "CLI bytecode execution" "$tmp_dir/hello.expected" "$binary" run-by
 check_output "SOK-written compiler to SOKBC then native VM" "$smoke_expected" "$binary" run-bytecode "$tmp_dir/self-hosted.sokbc"
 
 # Source maps retain the actual source line and the bytecode VM reports it on failure.
-printf 'tulis "aman"\\ntulis [1][2]\\n' > "$tmp_dir/source-map.sok"
+printf 'tulis "aman"\ntulis [1][2]\n' > "$tmp_dir/source-map.sok"
 "$binary" compile-native --compiler ../../compiler "$tmp_dir/source-map.sok" "$tmp_dir/source-map.sokbc"
 if diagnostic="$("$binary" run-bytecode "$tmp_dir/source-map.sokbc" 2>&1)"; then
   echo "out-of-range index unexpectedly succeeded" >&2
@@ -138,7 +138,7 @@ fi
 case "$diagnostic" in
   *"line 2, column "*'tulis [1][2]'*'^'*) ;;
   *)
-    printf 'source-aware runtime diagnostic missing expected location:\\n%s\\n' "$diagnostic" >&2
+    printf 'source-aware runtime diagnostic missing expected location:\n%s\n' "$diagnostic" >&2
     exit 1
     ;;
 esac
