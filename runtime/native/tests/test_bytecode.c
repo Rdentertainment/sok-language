@@ -12,7 +12,8 @@ static SokBytecodeValidationResult validate(const SokBytecodeProgram *program) {
 int main(void) {
     const SokBytecodeConstant constants[] = {
         { .type = SOK_BC_STRING, .as.string = { "name", 4U } },
-        { .type = SOK_BC_NUMBER, .as.number = 42.0 }
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 42.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = true, .as.number = 42.0 }
     };
     const SokBytecodeInstruction code[] = {
         { SOK_BC_CONST, 1U, 0U },
@@ -26,7 +27,7 @@ int main(void) {
     };
     SokBytecodeProgram program = {
         SOK_BYTECODE_FORMAT_VERSION,
-        constants, 2U, code, 3U, NULL, 0U, locations, 3U
+        constants, 3U, code, 3U, NULL, 0U, locations, 3U
     };
     assert(validate(&program).code == SOK_BC_VALID);
 
@@ -40,11 +41,14 @@ int main(void) {
     const SokBytecodeProgram *roundtrip = sok_bytecode_image_program(decoded);
     assert(roundtrip != NULL && roundtrip->version == program.version);
     assert(roundtrip->constant_count == program.constant_count);
+    assert(!roundtrip->constants[1].number_is_float);
+    assert(roundtrip->constants[2].number_is_float);
     assert(roundtrip->instruction_count == program.instruction_count);
     assert(roundtrip->constants[0].type == SOK_BC_STRING);
     assert(roundtrip->constants[0].as.string.length == 4U);
     assert(memcmp(roundtrip->constants[0].as.string.bytes, "name", 4U) == 0);
     assert(roundtrip->constants[1].as.number == 42.0);
+    assert(roundtrip->constants[2].as.number == 42.0);
     assert(roundtrip->instructions[1].opcode == SOK_BC_PRINT);
     assert(roundtrip->source_map[0].line == 1U);
     assert(roundtrip->source_map[0].source_line_length == 8U);
