@@ -28,7 +28,48 @@ def display_value(value: object) -> str:
         return "salah"
     if value is None:
         return "kosong"
-    return str(value).replace("\n", "~n~").replace("\r", "~r~").replace("\t", "~t~")
+    return str(value).replace("\\n", "~n~").replace("\\r", "~r~").replace("\\t", "~t~")
+
+
+def source_lexeme(source: str, token: object, line_starts: list[int]) -> str:
+    """Recover the exact source spelling using the reference token's start position."""
+    if token.kind == "EOF":
+        return ""
+    offset = line_starts[token.line - 1] + token.column - 1
+    if token.kind == "NEWLINE":
+        return source[offset:offset + 1]
+    if token.kind == "STRING":
+        quote = source[offset]
+        end = offset + 1
+        while end < len(source):
+            if source[end] == "\\\\":
+                end += 2
+                continue
+            if source[end] == quote:
+                return source[offset:end + 1]
+            end += 1
+        return source[offset:end]
+    if token.kind == "NUMBER":
+        end = offset
+        while end < len(source) and source[end].isdigit():
+            end += 1
+        if end < len(source) and source[end] == "." and end + 1 < len(source) and source[end + 1].isdigit():
+            end += 1
+            while end < len(source) and source[end].isdigit():
+                end += 1
+        return source[offset:end]
+    if token.kind == "IDENT" or token.kind in {
+        "TULIS", "TETEP", "ROBAH", "MUN", "LAIN", "SALILA", "KEUR",
+        "DINA", "FUNGSI", "IMPORT", "BALIKEUN", "TRUE", "FALSE", "NULL",
+        "JEUNG", "ATAWA", "TEU",
+    }:
+        end = offset
+        while end < len(source) and (source[end].isalnum() or source[end] == "_"):
+            end += 1
+        return source[offset:end]
+    if token.kind in {"==", "!=", "<=", ">="}:
+        return source[offset:offset + 2]
+    return source[offset:offset + 1]
 
 
 def reference_lines(source: str) -> list[str]:
@@ -36,34 +77,41 @@ def reference_lines(source: str) -> list[str]:
         tokens = Lexer(source).scan()
     except LexerError as error:
         return [f"ERROR|{error.line}|{error.column}"]
+    line_starts = [0]
+    line_starts.extend(index + 1 for index, char in enumerate(source) if char == "\\n")
     return [
-        f"{token.kind}|{token.line}|{token.column}|{display_value(token.value)}"
+        f"{token.kind}|{token.line}|{token.column}|{display_value(token.value)}|"
+        f"{display_value(source_lexeme(source, token, line_starts))}"
         for token in tokens
     ]
 
 
 def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: int) -> list[str]:
     program = (
-        "paké lexer\n"
-        f"robah hasil = scan({sok_string(source)})\n"
-        'mun hasil["error"] == kosong {\n'
-        '    keur token dina hasil["tokens"] {\n'
-        '        robah nilai = kana_teks(token["value"])\n'
-        '        robah aman = ""\n'
-        '        robah j = 0\n'
-        '        salila j < panjang(nilai) {\n'
-        '            robah karakter = nilai[j]\n'
-        '            mun karakter == "\\n" { aman = aman + "~n~" }\n'
-        '            mun karakter == "\\r" { aman = aman + "~r~" }\n'
-        '            mun karakter == "\\t" { aman = aman + "~t~" }\n'
-        '            mun karakter != "\\n" jeung karakter != "\\r" jeung karakter != "\\t" { aman = aman + karakter }\n'
-        '            j = j + 1\n'
-        '        }\n'
-        '        tulis token["kind"] + "|" + kana_teks(token["line"]) + "|" + kana_teks(token["column"]) + "|" + aman\n'
-        '    }\n'
-        '} lain {\n'
-        '    tulis "ERROR|" + kana_teks(hasil["error"]["line"]) + "|" + kana_teks(hasil["error"]["column"])\n'
-        '}\n'
+        "paké lexer\\n"
+        f"robah hasil = scan({sok_string(source)})\\n"
+        'mun hasil["error"] == kosong {\\n'
+        '    keur token dina hasil["tokens"] {\\n'
+        '        robah nilai = kana_teks(token["value"])\\n'
+        '        robah leksim = kana_teks(token["lexeme"])\\n'
+        '        tulis token["kind"] + "|" + kana_teks(token["line"]) + "|" + kana_teks(token["column"]) + "|" + amankeun(nilai) + "|" + amankeun(leksim)\\n'
+        '    }\\n'
+        '} lain {\\n'
+        '    tulis "ERROR|" + kana_teks(hasil["error"]["line"]) + "|" + kana_teks(hasil["error"]["column"])\\n'
+        '}\\n'
+        'fungsi amankeun(teks) {\\n'
+        '    robah aman = ""\\n'
+        '    robah j = 0\\n'
+        '    salila j < panjang(teks) {\\n'
+        '        robah karakter = teks[j]\\n'
+        '        mun karakter == "\\\\n" { aman = aman + "~n~" }\\n'
+        '        mun karakter == "\\\\r" { aman = aman + "~r~" }\\n'
+        '        mun karakter == "\\\\t" { aman = aman + "~t~" }\\n'
+        '        mun karakter != "\\\\n" jeung karakter != "\\\\r" jeung karakter != "\\\\t" { aman = aman + karakter }\\n'
+        '        j = j + 1\\n'
+        '    }\\n'
+        '    balikeun aman\\n'
+        '}\\n'
     )
     source_path = directory / ("fixture-" + str(index) + ".sok")
     bytecode_path = directory / ("fixture-" + str(index) + ".sokbc")
