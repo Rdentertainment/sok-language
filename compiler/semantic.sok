@@ -215,7 +215,7 @@ fungsi analisa_blok(blok, state, lingkup_anyar) {
     mun lingkup_anyar { cabut(state["scopes"], panjang(state["scopes"]) - 1) }
 }
 
-fungsi analyze(ast) {
+fungsi analyze_with_bindings(ast, external_bindings) {
     robah state = {
         "scopes": [[]],
         "errors": [],
@@ -227,9 +227,20 @@ fungsi analyze(ast) {
         tambah_binding(state, builtins[i], salah, {"line": 1, "column": 1})
         i = i + 1
     }
+    # Explicit host-provided names are scoped to callers that opt into this API.
+    i = 0
+    salila i < panjang(external_bindings) {
+        tambah_binding(state, external_bindings[i], salah, {"line": 1, "column": 1})
+        i = i + 1
+    }
     analisa_blok(ast, state, salah)
     balikeun {
         "ok": panjang(state["errors"]) == 0,
         "errors": state["errors"]
     }
+}
+
+
+fungsi analyze(ast) {
+    balikeun analyze_with_bindings(ast, [])
 }
