@@ -156,6 +156,21 @@ fungsi compile_statement(node, state) {
         emit(state, "RETURN", 0, 0)
         diolah = leres
     }
+    mun teu diolah jeung jenis == "function" {
+        robah parameter = node["parameters"]
+        robah copied_parameters = []
+        robah i = 0
+        salila i < panjang(parameter) {
+            asupkeun(copied_parameters, parameter[i])
+            i = i + 1
+        }
+        robah prototype_index = panjang(state["prototypes"])
+        asupkeun(state["prototypes"], {"name": node["name"], "parameters": copied_parameters, "start": 0, "end": 0})
+        asupkeun(state["pending"], {"node": node, "prototype_index": prototype_index})
+        emit(state, "MAKE_FUNCTION", prototype_index, 0)
+        emit(state, "DEFINE", node["name"], 0)
+        diolah = leres
+    }
     mun teu diolah jeung jenis == "if" {
         compile_expression(node["condition"], state)
         robah cabang_salah = emit(state, "JUMP_IF_FALSE", 0, 0)
@@ -201,21 +216,45 @@ fungsi compile_statement(node, state) {
     }
 }
 
+fungsi compile_pending_functions(state) {
+    robah next = 0
+    salila next < panjang(state["pending"]) jeung state["error"] == kosong {
+        robah pending = state["pending"][next]
+        robah node = pending["node"]
+        robah prototype_index = pending["prototype_index"]
+        state["prototypes"][prototype_index]["start"] = panjang(state["instructions"])
+        emit(state, "ENTER_SCOPE", 0, 0)
+        compile_statement(node["body"], state)
+        emit(state, "EXIT_SCOPE", 0, 0)
+        robah null_index = tambah_konstanta(state, kosong)
+        emit(state, "CONST", null_index, 0)
+        emit(state, "RETURN", 0, 0)
+        state["prototypes"][prototype_index]["end"] = panjang(state["instructions"])
+        next = next + 1
+    }
+}
+
 fungsi compile(ast) {
     robah state = {
         "constants": [],
         "instructions": [],
+        "prototypes": [],
+        "pending": [],
         "error": kosong
     }
     compile_statement(ast, state)
+    mun state["error"] == kosong {
+        emit(state, "HALT", 0, 0)
+        compile_pending_functions(state)
+    }
     mun state["error"] != kosong {
         balikeun {"ok": salah, "error": state["error"]}
     }
-    emit(state, "HALT", 0, 0)
     balikeun {
         "ok": leres,
         "version": 1,
         "constants": state["constants"],
-        "instructions": state["instructions"]
+        "instructions": state["instructions"],
+        "prototypes": state["prototypes"]
     }
 }
