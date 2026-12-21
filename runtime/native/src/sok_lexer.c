@@ -129,7 +129,9 @@ SokLexResult sok_lex(const char *source, size_t length, SokTokenArray *out) {
         size_t start = lexer.offset, line = lexer.line, column = lexer.column;
         if (isdigit((unsigned char)ch)) {
             while (isdigit((unsigned char)peek(&lexer, 0U))) advance(&lexer);
+            bool number_is_float = false;
             if (peek(&lexer, 0U) == '.' && isdigit((unsigned char)peek(&lexer, 1U))) {
+                number_is_float = true;
                 advance(&lexer);
                 while (isdigit((unsigned char)peek(&lexer, 0U))) advance(&lexer);
             }
@@ -143,7 +145,8 @@ SokLexResult sok_lex(const char *source, size_t length, SokTokenArray *out) {
             free(copy);
             SokToken token = {0};
             token.kind = SOK_TOKEN_NUMBER; token.lexeme = source + start;
-            token.length = n; token.number = number; token.offset = start;
+            token.length = n; token.number = number;
+            token.number_is_float = number_is_float; token.offset = start;
             token.line = line; token.column = column;
             if (!push_token(&lexer, token)) goto oom;
             continue;

@@ -16,6 +16,11 @@ int main(void){
  assert(n->child_count==3U&&n->children[0]->kind==SOK_AST_FUNCTION);
  assert(n->children[0]->child_count==3U&&n->children[1]->children[0]->kind==SOK_AST_CALL);
  sok_ast_destroy(n);sok_token_array_destroy(&t);
+ n=parse_ok("tulis 1\ntulis 1.0\n",&t);
+ assert(n->child_count==2U);
+ assert(!n->children[0]->children[0]->number_is_float);
+ assert(n->children[1]->children[0]->number_is_float);
+ sok_ast_destroy(n);sok_token_array_destroy(&t);
  assert(sok_lex("tulis )",7U,&t).code==SOK_LEX_OK);
  SokParseResult r=sok_parse(&t,&n);assert(r.code!=SOK_PARSE_OK&&n==NULL);
  sok_token_array_destroy(&t);return 0;
