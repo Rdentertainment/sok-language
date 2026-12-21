@@ -1,21 +1,7 @@
 # Run the SOK-written compiler pipeline for source text supplied by the native CLI.
 # The native CLI serializes the resulting descriptor as SOKBC v1 and supplies
-# source_lines so this driver can complete the source map without C parsing logic.
+# source_lines so the SOK-written lowering stage can complete the source map.
 
 paké pipeline
 
-robah native_code = compile_source(source_text)
-
-mun native_code["ok"] {
-    robah locations = native_code["source_map"]
-    robah i = 0
-    salila i < panjang(locations) {
-        robah line_number = locations[i]["line"]
-        mun line_number > 0 {
-            mun line_number <= panjang(source_lines) {
-                locations[i]["source_line"] = source_lines[line_number - 1]
-            }
-        }
-        i = i + 1
-    }
-}
+robah native_code = compile_source_with_lines(source_text, source_lines)
