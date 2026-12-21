@@ -59,5 +59,5 @@ The bootstrap architecture and acceptance gates are defined in [SELF_HOSTING_BOO
 
 - `verifier.sok` validates version 1, supported symbolic opcodes, constant-pool references, exact operand types and shapes, name operands, and control-flow regions. Its optional `prototypes` table carries function names, parameter names, and instruction ranges; each function is analyzed independently, and jumps cannot cross region boundaries.
 - A reachable-instruction worklist propagates operand-stack depth, lexical-scope depth, and active-iterator depth through conditional/unconditional branches and loop edges. It rejects stack underflow, inconsistent merge states, unbalanced scope exits, invalid iterator transitions, and terminal states with live stack/scope/iterator state.
-- The analysis currently covers the version-1 symbolic IR's main entry point. Function prototype regions and serialized native bytecode validation remain future work.
+- The analysis covers the version-1 symbolic IR main entry point and each emitted function prototype region. Serialized native bytecode validation remains future work.
 - The verifier consumes the symbolic IR returned by `compile(ast)`; it does not yet validate a serialized native bytecode image.
