@@ -975,6 +975,7 @@ int main(int argc, char **argv) {
         return compile_native_file(argv[5], argv[6], argv[7], argv[3]);
     fprintf(stderr, "Usage: sok run [--stdlib <directory>] <file.sok>\n"
                     "       sok run-bytecode [--stdlib <directory>] <file.sokbc>\n"
-                    "       sok compile-native --compiler <directory> <source.sok> <output.sokbc>\n");
+                    "       sok compile-native --compiler <directory> <source.sok> <output.sokbc>\n"
+                    "       sok compile-native --driver-bytecode <driver.sokbc> --compiler <directory> <source.sok> <output.sokbc>\n");
     return 64;
 }
