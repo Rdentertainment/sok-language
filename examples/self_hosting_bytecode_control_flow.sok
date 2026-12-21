@@ -1,0 +1,16 @@
+paké parser
+paké bytecode
+
+robah parsed = parse_program("mun leres {\n tulis 1\n} lain {\n tulis 2\n}\nsalila salah {\n tulis 3\n}\nkeur x dina [4] {\n tulis x\n}")
+robah generated = compile(parsed["ast"])
+tulis generated["ok"]
+tulis panjang(generated["instructions"])
+robah i = 0
+salila i < panjang(generated["instructions"]) {
+    tulis generated["instructions"][i]["op"]
+    i = i + 1
+}
+
+robah unsupported = parse_program("fungsi conto() {\n balikeun 1\n}")
+robah rejected = compile(unsupported["ast"])
+tulis rejected["ok"]

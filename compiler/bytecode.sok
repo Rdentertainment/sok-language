@@ -1,5 +1,5 @@
 # Initial SOK-written symbolic bytecode generator.
-# Output is a portable symbolic IR, not yet a serialized native bytecode image.
+# Output is a portable symbolic IR aligned with native VM control-flow conventions; serialization remains separate.
 
 fungsi emit(state, op, a, b) {
     asupkeun(state["instructions"], {"op": op, "a": a, "b": b})
@@ -13,6 +13,10 @@ fungsi tambah_konstanta(state, nilai) {
 
 fungsi patch(state, indeks, target) {
     state["instructions"][indeks]["a"] = target
+}
+
+fungsi patch_b(state, indeks, target) {
+    state["instructions"][indeks]["b"] = target
 }
 
 fungsi compile_expression(node, state) {
@@ -150,6 +154,46 @@ fungsi compile_statement(node, state) {
             compile_expression(node["value"], state)
         }
         emit(state, "RETURN", 0, 0)
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "if" {
+        compile_expression(node["condition"], state)
+        robah cabang_salah = emit(state, "JUMP_IF_FALSE", 0, 0)
+        emit(state, "ENTER_SCOPE", 0, 0)
+        compile_statement(node["then"], state)
+        emit(state, "EXIT_SCOPE", 0, 0)
+        mun node["else"] != kosong {
+            robah tungtung = emit(state, "JUMP", 0, 0)
+            patch(state, cabang_salah, panjang(state["instructions"]))
+            emit(state, "ENTER_SCOPE", 0, 0)
+            compile_statement(node["else"], state)
+            emit(state, "EXIT_SCOPE", 0, 0)
+            patch(state, tungtung, panjang(state["instructions"]))
+        } lain {
+            patch(state, cabang_salah, panjang(state["instructions"]))
+        }
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "while" {
+        robah mimiti = panjang(state["instructions"])
+        compile_expression(node["condition"], state)
+        robah kaluar = emit(state, "JUMP_IF_FALSE", 0, 0)
+        emit(state, "ENTER_SCOPE", 0, 0)
+        compile_statement(node["body"], state)
+        emit(state, "EXIT_SCOPE", 0, 0)
+        emit(state, "JUMP", mimiti, 0)
+        patch(state, kaluar, panjang(state["instructions"]))
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "for" {
+        compile_expression(node["iterable"], state)
+        emit(state, "ITER_START", 0, 0)
+        robah mimiti = panjang(state["instructions"])
+        robah kaluar = emit(state, "ITER_NEXT", node["name"], 0)
+        compile_statement(node["body"], state)
+        emit(state, "EXIT_SCOPE", 0, 0)
+        emit(state, "JUMP", mimiti, 0)
+        patch_b(state, kaluar, panjang(state["instructions"]))
         diolah = leres
     }
     mun teu diolah {
