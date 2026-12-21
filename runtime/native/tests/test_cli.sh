@@ -102,3 +102,30 @@ check_output "SOK-written bytecode verifier" ../../examples/self_hosting_verifie
 
 # Exercises the verifier worklist through native CLI execution.
 check_output "SOK-written bytecode verifier control-flow worklist" ../../examples/self_hosting_verifier.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_verifier.sok
+
+# Build a minimal valid SOKBC v1 program: print "hello", then halt.
+python3 - "$tmp_dir/hello.sokbc" <<'PY'
+import struct
+import sys
+path = sys.argv[1]
+data = bytearray(b"SOKBC\\r\\n\\x1a")
+data += struct.pack("<IIIII", 1, 1, 3, 0, 0)
+data += b"\\x03" + struct.pack("<I", 5) + b"hello"
+data += struct.pack("<III", 1, 0, 0)  # CONST 0
+data += struct.pack("<III", 6, 0, 0)  # PRINT
+data += struct.pack("<III", 0, 0, 0)  # HALT
+with open(path, "wb") as output:
+    output.write(data)
+PY
+printf 'hello' > "$tmp_dir/hello.expected"
+check_output "CLI bytecode execution" "$tmp_dir/hello.expected" "$binary" run-bytecode "$tmp_dir/hello.sokbc"
+printf 'SOKBC' > "$tmp_dir/truncated.sokbc"
+if "$binary" run-bytecode "$tmp_dir/truncated.sokbc" >/dev/null 2>&1; then
+  echo "truncated bytecode unexpectedly succeeded" >&2
+  exit 1
+fi
+printf 'NOTSOKBC' > "$tmp_dir/invalid-magic.sokbc"
+if "$binary" run-bytecode "$tmp_dir/invalid-magic.sokbc" >/dev/null 2>&1; then
+  echo "invalid bytecode magic unexpectedly succeeded" >&2
+  exit 1
+fi
