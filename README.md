@@ -87,6 +87,16 @@ The native runtime is experimental and is not yet feature-equivalent to the Pyth
 
 The language exposes core math, text, collection, and conversion operations as built-ins (for example `mutlak`, `rapihkeun`, and `kana_angka`). The repository also includes an initial pure-SOK native standard library under `stdlib/`. Its modules include `matematika.sok`, `teks.sok`, `koleksi.sok`, and shared helpers in `dasar.sok`. Use `sok run --stdlib stdlib file.sok` to import it. Automatic installation, versioned compatibility guarantees, and package distribution remain future work.
 
+## Editor support
+
+- **Visual Studio Code:** language extension source in [editors/vscode](editors/vscode) registers `.sok`, syntax highlighting, bracket/comment behavior, indentation, and snippets.
+- **Acode (Android):** installable plugin source in [acode-plugin](acode-plugin); package it with `python tools/package_acode.py` to create `dist/sok-language-acode.zip`, then install that ZIP from Acode's plugin manager.
+- **Terminal:** install the standalone native command with `make -C runtime/native install PREFIX=/usr/local`. On Termux, use `make -C runtime/native install PREFIX="$PREFIX"`. The executable is installed as `sok`.
+
+Editor highlighting does not imply full language-server support. The Python implementation currently provides the broader language feature set; the native runtime remains a documented subset and the compiler is not yet self-hosting.
+
+See [editor setup details](editors/README.md).
+
 ## Documentation
 
 - [Language specification](SPECIFICATION.md)
