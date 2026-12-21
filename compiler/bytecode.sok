@@ -1,5 +1,5 @@
 # Initial SOK-written symbolic bytecode generator.
-# Output is a portable symbolic IR, not yet a serialized native bytecode image.
+# Output is a portable symbolic IR aligned with native VM control-flow conventions; serialization remains separate.
 
 fungsi emit(state, op, a, b) {
     asupkeun(state["instructions"], {"op": op, "a": a, "b": b})
