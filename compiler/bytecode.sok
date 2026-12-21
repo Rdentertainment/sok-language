@@ -2,7 +2,7 @@
 # Output is a portable symbolic IR aligned with native VM control-flow conventions; serialization remains separate.
 
 fungsi emit(state, op, a, b) {
-    asupkeun(state["instructions"], {"op": op, "a": a, "b": b})
+    asupkeun(state["instructions"], {"op": op, "a": a, "b": b, "line": state["source_line"], "column": state["source_column"]})
     balikeun panjang(state["instructions"]) - 1
 }
 
@@ -24,6 +24,8 @@ fungsi compile_expression(node, state) {
         state["error"] = "AST ekspresi kosong"
         balikeun
     }
+    state["source_line"] = node["line"]
+    state["source_column"] = node["column"]
     robah jenis = node["kind"]
     robah diolah = salah
 
@@ -112,6 +114,8 @@ fungsi compile_expression(node, state) {
 
 fungsi compile_statement(node, state) {
     mun node == kosong { balikeun }
+    state["source_line"] = node["line"]
+    state["source_column"] = node["column"]
     robah jenis = node["kind"]
     robah diolah = salah
 
@@ -222,6 +226,8 @@ fungsi compile_pending_functions(state) {
         robah pending = state["pending"][next]
         robah node = pending["node"]
         robah prototype_index = pending["prototype_index"]
+        state["source_line"] = node["line"]
+        state["source_column"] = node["column"]
         state["prototypes"][prototype_index]["start"] = panjang(state["instructions"])
         emit(state, "ENTER_SCOPE", 0, 0)
         compile_statement(node["body"], state)
@@ -240,6 +246,8 @@ fungsi compile(ast) {
         "instructions": [],
         "prototypes": [],
         "pending": [],
+        "source_line": 0,
+        "source_column": 0,
         "error": kosong
     }
     compile_statement(ast, state)
