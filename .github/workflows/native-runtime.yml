@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and test with strict C11 warnings
         env:
-          SOK_BOOTSTRAP_MANIFEST_OUTPUT: runtime/native/build/bootstrap-manifest.json
+          SOK_BOOTSTRAP_MANIFEST_OUTPUT: build/bootstrap-manifest.json
         run: make -C runtime/native clean test
       - name: Upload verified bootstrap provenance
         uses: actions/upload-artifact@v4
