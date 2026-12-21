@@ -94,3 +94,5 @@ check_output "SOK-written bytecode generator" ../../examples/self_hosting_byteco
 check_output "SOK-written bytecode control flow" ../../examples/self_hosting_bytecode_control_flow.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_bytecode_control_flow.sok
 
 check_output "SOK-written bytecode verifier" ../../examples/self_hosting_verifier.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_verifier.sok
+
+check_output "SOK-written bytecode verifier control-flow worklist" ../../examples/self_hosting_verifier.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_verifier.sok
