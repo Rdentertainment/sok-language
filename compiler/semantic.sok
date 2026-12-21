@@ -99,11 +99,34 @@ fungsi analisa_ekspresi(node, state) {
     }
 }
 
+# The first bootstrap module interfaces are explicit so imported names
+# participate in ordinary lexical lookup instead of disabling undefined-name checks.
+fungsi ekspor_modul(ngaran) {
+    mun ngaran == "parser" { balikeun ["parse", "parse_program"] }
+    mun ngaran == "semantic" { balikeun ["analyze"] }
+    mun ngaran == "bytecode" { balikeun ["compile"] }
+    mun ngaran == "native" { balikeun ["lower", "lower_with_source"] }
+    balikeun []
+}
+
+fungsi tambah_import_bindings(node, state) {
+    robah ekspor = ekspor_modul(node["name"])
+    robah i = 0
+    salila i < panjang(ekspor) {
+        tambah_binding(state, ekspor[i], salah, node)
+        i = i + 1
+    }
+}
+
 fungsi analisa_pernyataan(node, state) {
     robah jenis = node["kind"]
 
     mun jenis == "block" {
         analisa_blok(node, state, salah)
+    }
+
+    mun jenis == "import" {
+        tambah_import_bindings(node, state)
     }
 
     mun jenis == "declare" {
