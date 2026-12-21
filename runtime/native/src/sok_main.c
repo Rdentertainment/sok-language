@@ -521,6 +521,22 @@ static void print_compiler_diagnostics(SokRuntime *runtime, SokValue descriptor)
             fputs("SOK compiler error: ", stderr);
             fwrite(text, 1U, length, stderr);
             fputc('\n', stderr);
+        } else {
+            SokValue message_value, line_value, column_value;
+            if (dictionary_field(runtime, value, "message", &message_value) &&
+                sok_value_as_string(message_value, &text, &length)) {
+                fputs("SOK compiler parse error", stderr);
+                if (dictionary_field(runtime, value, "line", &line_value) &&
+                    dictionary_field(runtime, value, "column", &column_value)) {
+                    double line = 0.0, column = 0.0;
+                    if (sok_value_as_number(line_value, &line) &&
+                        sok_value_as_number(column_value, &column))
+                        fprintf(stderr, " at %g:%g", line, column);
+                }
+                fputs(": ", stderr);
+                fwrite(text, 1U, length, stderr);
+                fputc('\n', stderr);
+            }
         }
     }
     if (!dictionary_field(runtime, descriptor, "errors", &value) ||
