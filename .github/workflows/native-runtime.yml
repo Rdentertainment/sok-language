@@ -2,6 +2,7 @@ name: Native Runtime
 
 on:
   push:
+    branches: [main]
     paths:
       - "runtime/native/**"
       - ".github/workflows/native-runtime.yml"
