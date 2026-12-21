@@ -90,3 +90,4 @@ if "$binary" run --stdlib "$tmp_dir/stdlib" "$tmp_dir/project/main.sok" >/dev/nu
   exit 1
 fi
 check_output "SOK-written semantic analyzer" ../../examples/self_hosting_semantic.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_semantic.sok
+check_output "SOK-written bytecode generator" ../../examples/self_hosting_bytecode.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_bytecode.sok
