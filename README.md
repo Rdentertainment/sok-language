@@ -73,6 +73,31 @@ make -C runtime/native
 
 The native CLI supports the implemented language subset, including literals, variables, assignment, arithmetic and comparison, logical expressions, output, conditionals, loops, functions, positional arguments, closures, return values, lists, dictionaries, indexing, indexed assignment, built-ins, and local module imports with `paké`.
 
+### Standalone bytecode VM
+
+The native build also produces `sok-vm`, a smaller executable that runs precompiled native SOK bytecode (`.sokbc`) without linking the source lexer, parser, or source compiler:
+
+```bash
+sok-vm program.sokbc
+sok-vm --stdlib ./stdlib-bytecode program.sokbc
+```
+
+The VM loads imported modules as `.sokbc` files only. It resolves sibling modules relative to the importing bytecode file and optionally searches the directory passed to `--stdlib`. It does not fall back to `.sok` source files. This executable runs bytecode; it does not compile source code.
+
+Install both native executables:
+
+```sh
+make -C runtime/native install PREFIX=/usr/local
+```
+
+On Termux:
+
+```sh
+make -C runtime/native install PREFIX="$PREFIX"
+```
+
+This installs `sok` and `sok-vm` into the selected prefix's `bin` directory. Remove both with `make -C runtime/native uninstall PREFIX="$PREFIX"` (or use `PREFIX=/usr/local` on a conventional Linux installation).
+
 ### Native module loading
 
 For `paké nama_modul`, the native CLI resolves `nama_modul.sok` relative to the source file containing the import. Resolution is canonicalized and confined to the directory containing the entry-point source file. Successful modules are cached, repeated imports reuse the cached exports, circular imports are rejected, and conflicting exported names fail rather than overwrite existing bindings.
@@ -91,7 +116,7 @@ The language exposes core math, text, collection, and conversion operations as b
 
 - **Visual Studio Code:** language extension source in [editors/vscode](editors/vscode) registers `.sok`, syntax highlighting, bracket/comment behavior, indentation, and snippets.
 - **Acode (Android):** installable plugin source in [acode-plugin](acode-plugin); package it with `python tools/package_acode.py` to create `dist/sok-language-acode.zip`, then install that ZIP from Acode's plugin manager.
-- **Terminal:** install the standalone native command with `make -C runtime/native install PREFIX=/usr/local`. On Termux, use `make -C runtime/native install PREFIX="$PREFIX"`. The executable is installed as `sok`.
+- **Terminal:** install the standalone native commands with `make -C runtime/native install PREFIX=/usr/local`. On Termux, use `make -C runtime/native install PREFIX="$PREFIX"`. The executables are installed as `sok` and `sok-vm`.
 
 Editor highlighting does not imply full language-server support. The Python implementation currently provides the broader language feature set; the native runtime remains a documented subset and the compiler is not yet self-hosting.
 
