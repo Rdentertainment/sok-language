@@ -305,7 +305,7 @@ int sok_vm_run_bytecode_file_with_callbacks(
                 output, runtime, import_module, &loader);
             if (result.code == SOK_VM_OK && finish != NULL &&
                 !finish(runtime, loader.global, finish_context)) {
-                fputs("sok-vm: result callback failed\\n", stderr);
+                fputs("sok-vm: result callback failed\n", stderr);
                 status = 70;
             }
             if (result.code != SOK_VM_OK) {
