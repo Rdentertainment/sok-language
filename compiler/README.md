@@ -7,6 +7,7 @@ This directory contains compiler components implemented in SOK itself.
 - `lexer.sok`: first bounded SOK-written tokenizer. It returns structured token records and an error value.
 - `parser.sok`: recursive-descent expression and statement parser. It supports literals, operators, calls, indexing, list/dictionary literals, declarations, output, return, assignment, function declarations with parameters, conditionals, while/for loops, and nested blocks. AST nodes use named dictionary fields.
 - `semantic.sok`: initial semantic analyzer for lexical name lookup, duplicate declarations, immutable bindings, mutable function parameters, immutable loop variables, and `balikeun` placement. It returns structured diagnostics as data.
+- `bytecode.sok`: initial symbolic bytecode generator for literals, variables, unary/binary operators, short-circuit boolean operators, collections, indexing, calls, declarations, assignments, output, expression statements, and returns.
 
 Run the smoke fixtures from the repository root:
 
@@ -16,6 +17,7 @@ runtime/native/build/sok run --stdlib compiler examples/self_hosting_lexer.sok
 runtime/native/build/sok run --stdlib compiler examples/self_hosting_parser.sok
 runtime/native/build/sok run --stdlib compiler examples/self_hosting_statements.sok
 runtime/native/build/sok run --stdlib compiler examples/self_hosting_semantic.sok
+runtime/native/build/sok run --stdlib compiler examples/self_hosting_bytecode.sok
 ```
 
 The native CLI test suite runs the compiler-component fixtures through `make -C runtime/native test`.
@@ -35,7 +37,7 @@ The native CLI test suite runs the compiler-component fixtures through `make -C 
 - Its scope rules follow the current interpreter for top-level declarations, function parameters, branch/loop bodies, and immutable iteration variables.
 - It is an initial bootstrap stage, not yet a replacement for runtime checks or the Python reference semantics.
 
-## Lexer boundaries
+## Bytecode generator boundaries\n\n- `compile(ast)` consumes the current dictionary AST and returns a version-1 symbolic instruction list plus a constant pool.\n- The output uses mnemonic op names and string operands; it is an intermediate representation, not yet the native `SokBytecodeProgram` binary/table layout.\n- Control-flow statements, function prototypes/closures, imports, source maps, and native serialization are not implemented in this first pass. Unsupported statement kinds return a structured failure instead of emitting partial output as a successful program.\n- The generator does not yet run the semantic analyzer automatically; callers should analyze the AST before code generation.\n\n## Lexer boundaries
 
 - Identifier classification supports ASCII letters, digits, underscore, and the character `é` needed for the reserved keyword `paké`. It does not yet implement Unicode XID_Start/XID_Continue.
 - Number conversion uses the current `kana_angka` builtin, so it inherits the runtime's numeric representation and range.

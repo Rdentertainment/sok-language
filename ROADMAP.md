@@ -70,7 +70,7 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 - [x] Parse function declarations and parameter lists in SOK
 - [ ] Add AST differential tests against the Python reference parser
 - [x] Implement initial SOK-written semantic analysis for bindings, mutability, scopes, and return placement
-- [ ] Implement bytecode generation in SOK
+- [x] Implement initial SOK-written symbolic bytecode generation for core expressions and simple statements\n- [ ] Implement control-flow, function prototypes, and native bytecode serialization in SOK
 - [ ] Bootstrap compiler stages using the trusted native runtime
 - [ ] Verify reproducible self-compilation and document the bootstrap chain
 
