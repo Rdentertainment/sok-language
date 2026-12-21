@@ -32,7 +32,7 @@ parser_fixture="$tmp_dir/parser-fixture.sokbc"
 parser_output="$tmp_dir/parser-fixture.out"
 "$binary" compile-native --compiler "$compiler" ../../examples/self_hosting_if_separator.sok "$parser_fixture"
 "$binary" run-bytecode --stdlib "$compiler" "$parser_fixture" > "$parser_output"
-printf 'leres\\nleres\\nleres\\nleres\\n' > "$tmp_dir/parser-fixture.expected"
+printf 'leres\\nleres\\nleres\\nleres\\nleres\\nleres\\n' > "$tmp_dir/parser-fixture.expected"
 diff -u "$tmp_dir/parser-fixture.expected" "$parser_output"
 
 echo "bootstrap smoke: compile forward function fixture"
