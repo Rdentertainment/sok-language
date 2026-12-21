@@ -39,7 +39,7 @@ robah rejected_scope = verify(bad_scope)
 tulis rejected_scope["ok"]
 tulis rejected_scope["error"]
 
-robah flow = parse_program("mun leres {\\n tulis 1\\n} lain {\\n tulis 2\\n}\\nsalila salah {\\n tulis 3\\n}\\nkeur x dina [4] {\\n tulis x\\n}")
+robah flow = parse_program("mun leres {\n tulis 1\n} lain {\n tulis 2\n}\nsalila salah {\n tulis 3\n}\nkeur x dina [4] {\n tulis x\n}")
 robah flow_code = compile(flow["ast"])
 robah flow_checked = verify(flow_code)
 tulis flow_checked["ok"]
