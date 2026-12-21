@@ -60,6 +60,7 @@ check_output "CLI nested user function then builtin" "$nested_builtin_expected" 
 check_output "SOK-written lexer" "$self_hosting_lexer_expected" "$binary" run --stdlib "$(dirname "$self_hosting_lexer")/../compiler" "$self_hosting_lexer"
 python3 ../../tests/test_sok_written_lexer.py ./build/sok ../../compiler
 check_output "SOK-written expression parser" ../../examples/self_hosting_parser.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_parser.sok
+check_output "SOK-written statement parser" ../../examples/self_hosting_statements.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_statements.sok
 
 if "$binary" run "$(dirname "$modules")/missing_import.sok" >/dev/null 2>&1; then
   echo "missing module unexpectedly succeeded" >&2

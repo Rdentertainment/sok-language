@@ -1,0 +1,21 @@
+paké parser
+
+robah hasil = parse_program("robah umur = 24\ntulis umur\numur = umur + 1\nbalikeun umur")
+tulis hasil["error"] == kosong
+tulis hasil["ast"]["kind"]
+tulis panjang(hasil["ast"]["statements"])
+tulis hasil["ast"]["statements"][0]["kind"]
+tulis hasil["ast"]["statements"][0]["mutable"]
+tulis hasil["ast"]["statements"][1]["kind"]
+tulis hasil["ast"]["statements"][2]["kind"]
+tulis hasil["ast"]["statements"][3]["kind"]
+tulis hasil["ast"]["statements"][3]["value"] == kosong
+
+robah blok = parse_program("{\nrobah angka = 10\ntulis angka\n}")
+tulis blok["error"] == kosong
+tulis blok["ast"]["statements"][0]["kind"]
+tulis panjang(blok["ast"]["statements"][0]["statements"])
+
+robah gagal = parse_program("robah = 3")
+tulis gagal["ast"] == kosong
+tulis gagal["error"] != kosong
