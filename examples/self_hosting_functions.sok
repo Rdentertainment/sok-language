@@ -1,0 +1,16 @@
+paké parser
+
+robah hasil = parse_program("fungsi tambah(a, b) {\nbalikeun a + b\n}")
+tulis hasil["error"] == kosong
+tulis hasil["ast"]["statements"][0]["kind"]
+tulis hasil["ast"]["statements"][0]["name"]
+tulis panjang(hasil["ast"]["statements"][0]["parameters"])
+tulis hasil["ast"]["statements"][0]["parameters"][0]
+tulis hasil["ast"]["statements"][0]["parameters"][1]
+tulis hasil["ast"]["statements"][0]["body"]["kind"]
+tulis hasil["ast"]["statements"][0]["body"]["statements"][0]["kind"]
+tulis hasil["ast"]["statements"][0]["body"]["statements"][0]["value"]["kind"]
+
+robah gagal = parse_program("fungsi tambah(a,) {}")
+tulis gagal["ast"] == kosong
+tulis gagal["error"] != kosong
