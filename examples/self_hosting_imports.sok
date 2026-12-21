@@ -1,0 +1,27 @@
+paké parser
+paké semantic
+paké bytecode
+paké native
+
+robah parsed = parse_program("paké koleksi\n")
+tulis parsed["error"] == kosong
+tulis parsed["ast"]["statements"][0]["kind"]
+tulis parsed["ast"]["statements"][0]["name"]
+
+robah checked = analyze(parsed["ast"])
+tulis checked["ok"]
+
+robah symbolic = compile(parsed["ast"])
+tulis symbolic["ok"]
+tulis symbolic["instructions"][0]["op"]
+tulis symbolic["instructions"][0]["a"]
+
+robah lowered = lower(symbolic)
+tulis lowered["ok"]
+tulis lowered["instructions"][0]["opcode"] == 26
+robah name_index = lowered["instructions"][0]["a"]
+tulis lowered["constants"][name_index]["value"]
+
+robah invalid = parse_program("paké\n")
+tulis invalid["ast"] == kosong
+tulis invalid["error"] != kosong
