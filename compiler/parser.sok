@@ -1,6 +1,6 @@
-# First SOK-written recursive-descent parser stage.
-# Scope: literals, identifiers, grouping, unary and binary expressions.
-# Calls, indexing, collections, statements and full AST parity are later stages.
+# SOK-written recursive-descent expression parser.
+# Supports literals, variables, grouping, unary/binary operators,
+# calls, indexing, list literals, and dictionary literals.
 
 paké lexer
 
@@ -18,6 +18,18 @@ fungsi advance(state) {
 
 fungsi check(state, jenis) {
     balikeun peek(state)["kind"] == jenis
+}
+
+fungsi expect(state, jenis, pesen) {
+    mun check(state, jenis) {
+        balikeun advance(state)
+    }
+    state["error"] = {
+        "message": pesen,
+        "line": peek(state)["line"],
+        "column": peek(state)["column"]
+    }
+    balikeun kosong
 }
 
 fungsi make_literal(token) {
@@ -69,16 +81,66 @@ fungsi parse_primary(state) {
     mun jenis == "(" {
         advance(state)
         robah hasil = parse_or(state)
-        mun teu check(state, ")") {
-            state["error"] = {
-                "message": "kudu aya kurung tutup",
-                "line": peek(state)["line"],
-                "column": peek(state)["column"]
-            }
-            balikeun kosong
-        }
-        advance(state)
+        mun state["error"] != kosong { balikeun kosong }
+        robah tutup = expect(state, ")", "kudu aya kurung tutup")
+        mun tutup == kosong { balikeun kosong }
         balikeun hasil
+    }
+
+    mun jenis == "[" {
+        advance(state)
+        robah item = []
+        mun teu check(state, "]") {
+            asupkeun(item, parse_or(state))
+            salila state["error"] == kosong jeung check(state, ",") {
+                advance(state)
+                mun teu check(state, "]") {
+                    asupkeun(item, parse_or(state))
+                }
+            }
+        }
+        mun state["error"] != kosong { balikeun kosong }
+        robah tutup = expect(state, "]", "kudu aya kurung siku tutup")
+        mun tutup == kosong { balikeun kosong }
+        balikeun {
+            "kind": "list",
+            "items": item,
+            "line": tutup["line"],
+            "column": tutup["column"]
+        }
+    }
+
+    mun jenis == "{" {
+        advance(state)
+        robah pasangan = []
+        mun teu check(state, "}") {
+            robah konci = parse_or(state)
+            robah titik_dua = expect(state, ":", "kudu aya titik dua dina dictionary")
+            mun titik_dua != kosong {
+                robah nilai = parse_or(state)
+                asupkeun(pasangan, {"key": konci, "value": nilai})
+            }
+            salila state["error"] == kosong jeung check(state, ",") {
+                advance(state)
+                mun teu check(state, "}") {
+                    robah konci_anyar = parse_or(state)
+                    robah titik_dua_anyar = expect(state, ":", "kudu aya titik dua dina dictionary")
+                    mun titik_dua_anyar != kosong {
+                        robah nilai_anyar = parse_or(state)
+                        asupkeun(pasangan, {"key": konci_anyar, "value": nilai_anyar})
+                    }
+                }
+            }
+        }
+        mun state["error"] != kosong { balikeun kosong }
+        robah tutup = expect(state, "}", "kudu aya kurung kurawal tutup")
+        mun tutup == kosong { balikeun kosong }
+        balikeun {
+            "kind": "dict",
+            "pairs": pasangan,
+            "line": tutup["line"],
+            "column": tutup["column"]
+        }
     }
 
     state["error"] = {
@@ -87,6 +149,51 @@ fungsi parse_primary(state) {
         "column": token["column"]
     }
     balikeun kosong
+}
+
+fungsi parse_call(state) {
+    robah node = parse_primary(state)
+    salila state["error"] == kosong jeung (check(state, "(") atawa check(state, "[")) {
+        mun check(state, "(") {
+            advance(state)
+            robah argumen = []
+            mun teu check(state, ")") {
+                asupkeun(argumen, parse_or(state))
+                salila state["error"] == kosong jeung check(state, ",") {
+                    advance(state)
+                    mun teu check(state, ")") {
+                        asupkeun(argumen, parse_or(state))
+                    }
+                }
+            }
+            mun state["error"] != kosong { balikeun kosong }
+            robah tutup = expect(state, ")", "kudu aya kurung tutup dina pamanggilan fungsi")
+            mun tutup != kosong {
+                node = {
+                    "kind": "call",
+                    "callee": node,
+                    "arguments": argumen,
+                    "line": tutup["line"],
+                    "column": tutup["column"]
+                }
+            }
+        } lain {
+            advance(state)
+            robah indeks = parse_or(state)
+            mun state["error"] != kosong { balikeun kosong }
+            robah tutup_indeks = expect(state, "]", "kudu aya kurung siku tutup dina indexing")
+            mun tutup_indeks != kosong {
+                node = {
+                    "kind": "index",
+                    "object": node,
+                    "index": indeks,
+                    "line": tutup_indeks["line"],
+                    "column": tutup_indeks["column"]
+                }
+            }
+        }
+    }
+    balikeun node
 }
 
 fungsi parse_unary(state) {
@@ -104,7 +211,7 @@ fungsi parse_unary(state) {
             "column": operator["column"]
         }
     }
-    balikeun parse_primary(state)
+    balikeun parse_call(state)
 }
 
 fungsi parse_factor(state) {

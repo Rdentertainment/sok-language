@@ -5,7 +5,7 @@ This directory contains compiler components implemented in SOK itself.
 ## Current components
 
 - `lexer.sok`: first bounded SOK-written tokenizer. It returns structured token records and an error value.
-- `parser.sok`: first recursive-descent expression parser. It builds dictionary-shaped AST nodes for literals, variables, grouping, unary operators, and binary operators with the language's precedence levels.
+- `parser.sok`: recursive-descent expression parser for literals, variables, grouping, unary/binary operators, calls, indexing, list literals, and dictionary literals. AST nodes use named dictionary fields.
 
 Run the smoke fixtures from the repository root:
 
@@ -17,14 +17,14 @@ runtime/native/build/sok run --stdlib compiler examples/self_hosting_parser.sok
 
 The native CLI test suite runs both fixtures through `make -C runtime/native test`.
 
-## Parser v1 boundaries
+## Parser boundaries
 
-- This parser handles one expression per input string; it does not yet parse statements or blocks.
-- Function calls, indexing, list/dictionary literals, and full Python-reference AST shape are not implemented yet.
+- Parses one expression per input string; statements, declarations, functions, control flow and blocks are not implemented.
+- AST dictionary schema is an initial SOK-native representation, not yet identical to the Python reference Node dataclass.
 - Syntax errors are returned as data (`error.message`, `error.line`, `error.column`).
-- The AST uses named dictionary fields for now, rather than reproducing the Python parser's Node dataclass exactly.
+- Differential AST tests against the Python parser are still required.
 
-## Lexer v1 boundaries
+## Lexer boundaries
 
 - Identifier classification supports ASCII letters, digits, underscore, and the character `é` needed for the reserved keyword `paké`. It does not yet implement Unicode XID_Start/XID_Continue.
 - Number conversion uses the current `kana_angka` builtin, so it inherits the runtime's numeric representation and range.
