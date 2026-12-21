@@ -169,6 +169,16 @@ bool sok_dictionary_get(SokRuntime *runtime, SokValue value, SokValue key, SokVa
     }
     return false;
 }
+bool sok_dictionary_key_at(SokRuntime *runtime, SokValue value, size_t index, SokValue *out) {
+    SokDictionaryObject *dict = owned_dictionary(runtime, value);
+    if (dict == NULL || out == NULL || index >= dict->length) return false;
+    for (size_t slot = 0U; slot < dict->capacity; slot++) {
+        if (!dict->entries[slot].occupied) continue;
+        if (index == 0U) { *out = dict->entries[slot].key; return true; }
+        index--;
+    }
+    return false;
+}
 size_t sok_dictionary_length(SokRuntime *runtime, SokValue value) {
     SokDictionaryObject *dict = owned_dictionary(runtime, value); return dict == NULL ? 0U : dict->length;
 }

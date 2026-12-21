@@ -5,6 +5,16 @@ fungsi gagal(pesen, indeks) {
     balikeun {"ok": salah, "error": pesen, "instruction": indeks}
 }
 
+fungsi boga_konci(kamus, ngaran) {
+    robah sadaya_konci = konci(kamus)
+    robah i = 0
+    salila i < panjang(sadaya_konci) {
+        mun sadaya_konci[i] == ngaran { balikeun leres }
+        i = i + 1
+    }
+    balikeun salah
+}
+
 fungsi opcode_dikenal(op) {
     balikeun op == "HALT" atawa op == "CONST" atawa op == "LOAD" atawa op == "DEFINE" atawa op == "STORE" atawa op == "PRINT" atawa op == "POP" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "DUP" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" atawa op == "JUMP" atawa op == "BINARY" atawa op == "BUILD_LIST" atawa op == "BUILD_DICT" atawa op == "GET_INDEX" atawa op == "STORE_INDEX" atawa op == "ITER_START" atawa op == "ITER_NEXT" atawa op == "CALL" atawa op == "RETURN" atawa op == "MAKE_FUNCTION"
 }
@@ -235,7 +245,8 @@ fungsi verify(program) {
     robah instruksi = program["instructions"]
     robah jumlah = panjang(instruksi)
     mun jumlah == 0 { balikeun gagal("Program teu boga instruksi", -1) }
-    robah prototypes = program["prototypes"]
+    robah prototypes = []
+    mun boga_konci(program, "prototypes") { prototypes = program["prototypes"] }
     mun prototypes == kosong { prototypes = [] }
     mun jinis(prototypes) != "list" { balikeun gagal("Tabel prototype teu valid", -1) }
 

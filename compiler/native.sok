@@ -1,0 +1,120 @@
+paké verifier
+
+# Lower verified symbolic bytecode into the native C ABI descriptor.
+# This module does not write binary files or execute native code.
+
+fungsi opcodes_native() {
+    balikeun ["HALT", "CONST", "LOAD", "DEFINE", "STORE", "MAKE_FUNCTION", "PRINT", "POP", "ENTER_SCOPE", "EXIT_SCOPE", "DUP", "TO_BOOL", "NOT", "NEG", "JUMP_IF_FALSE", "JUMP_IF_TRUE", "JUMP", "BINARY", "BUILD_LIST", "BUILD_DICT", "GET_INDEX", "STORE_INDEX", "ITER_START", "ITER_NEXT", "CALL", "RETURN", "IMPORT"]
+}
+
+fungsi opcode_id(nami) {
+    robah daftar = opcodes_native()
+    robah i = 0
+    salila i < panjang(daftar) {
+        mun daftar[i] == nami { balikeun i }
+        i = i + 1
+    }
+    balikeun -1
+}
+
+fungsi cari_string(konstanta, teks) {
+    robah i = 0
+    salila i < panjang(konstanta) {
+        mun konstanta[i]["type"] == 3 jeung konstanta[i]["value"] == teks { balikeun i }
+        i = i + 1
+    }
+    balikeun -1
+}
+
+fungsi tambah_string(konstanta, teks) {
+    robah aya = cari_string(konstanta, teks)
+    mun aya >= 0 { balikeun aya }
+    asupkeun(konstanta, {"type": 3, "value": teks})
+    balikeun panjang(konstanta) - 1
+}
+
+fungsi lower(program) {
+    robah checked = verify(program)
+    mun teu checked["ok"] {
+        balikeun {"ok": salah, "error": "Bytecode simbolik teu valid: " + checked["error"]}
+    }
+
+    robah constants = []
+    robah source_constants = program["constants"]
+    robah i = 0
+    salila i < panjang(source_constants) {
+        robah value = source_constants[i]
+        robah kind = jinis(value)
+        robah added = salah
+        mun kind == "kosong" {
+            asupkeun(constants, {"type": 0, "value": kosong})
+            added = leres
+        }
+        mun teu added jeung kind == "boolean" {
+            asupkeun(constants, {"type": 1, "value": value})
+            added = leres
+        }
+        mun teu added jeung kind == "angka" {
+            asupkeun(constants, {"type": 2, "value": value})
+            added = leres
+        }
+        mun teu added jeung kind == "teks" {
+            asupkeun(constants, {"type": 3, "value": value})
+            added = leres
+        }
+        mun teu added {
+            balikeun {"ok": salah, "error": "Tipe konstanta teu dirojong ku ABI native"}
+        }
+        i = i + 1
+    }
+
+    robah instructions = []
+    robah source_instructions = program["instructions"]
+    i = 0
+    salila i < panjang(source_instructions) {
+        robah item = source_instructions[i]
+        robah op = item["op"]
+        robah id = opcode_id(op)
+        mun id < 0 { balikeun {"ok": salah, "error": "Opcode teu boga ID native: " + op} }
+        robah a = item["a"]
+        robah b = item["b"]
+        mun op == "LOAD" atawa op == "DEFINE" atawa op == "STORE" atawa op == "BINARY" {
+            a = tambah_string(constants, a)
+        }
+        mun op == "ITER_NEXT" {
+            a = tambah_string(constants, a)
+        }
+        asupkeun(instructions, {"opcode": id, "a": a, "b": b})
+        i = i + 1
+    }
+
+    robah prototypes = []
+    robah source_prototypes = program["prototypes"]
+    i = 0
+    salila i < panjang(source_prototypes) {
+        robah proto = source_prototypes[i]
+        robah name_index = tambah_string(constants, proto["name"])
+        robah parameters = []
+        robah j = 0
+        salila j < panjang(proto["parameters"]) {
+            asupkeun(parameters, tambah_string(constants, proto["parameters"][j]))
+            j = j + 1
+        }
+        asupkeun(prototypes, {
+            "name_constant": name_index,
+            "parameter_constants": parameters,
+            "parameter_count": panjang(parameters),
+            "start": proto["start"],
+            "end": proto["end"]
+        })
+        i = i + 1
+    }
+
+    balikeun {
+        "ok": leres,
+        "version": 1,
+        "constants": constants,
+        "instructions": instructions,
+        "prototypes": prototypes
+    }
+}

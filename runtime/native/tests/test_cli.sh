@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+# Keep SOK-written function compiler diagnostics covered by the native CLI workflow.
 binary="$1"
 smoke="$2"
 smoke_expected="$3"
@@ -36,7 +37,10 @@ check_output() {
   label="$1"
   expected_file="$2"
   shift 2
-  actual="$("$@")"
+  if ! actual="$("$@" 2>&1)"; then
+    printf "%s execution failed:\\n%s\\n" "$label" "$actual" >&2
+    exit 1
+  fi
   expected="$(cat "$expected_file")"
   if [ "$actual" != "$expected" ]; then
     printf '%s output mismatch\nExpected:\n%s\nActual:\n%s\n' "$label" "$expected" "$actual" >&2
@@ -91,6 +95,7 @@ if "$binary" run --stdlib "$tmp_dir/stdlib" "$tmp_dir/project/main.sok" >/dev/nu
 fi
 check_output "SOK-written semantic analyzer" ../../examples/self_hosting_semantic.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_semantic.sok
 check_output "SOK-written bytecode generator" ../../examples/self_hosting_bytecode.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_bytecode.sok
+check_output "SOK-written native bytecode lowering" ../../examples/self_hosting_native_lowering.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_native_lowering.sok
 check_output "SOK-written bytecode control flow" ../../examples/self_hosting_bytecode_control_flow.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_bytecode_control_flow.sok
 
 check_output "SOK-written bytecode verifier" ../../examples/self_hosting_verifier.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_verifier.sok
