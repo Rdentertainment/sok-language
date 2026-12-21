@@ -29,6 +29,9 @@ typedef struct {
     char error[768];
 } ModuleLoader;
 
+static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
+                                         SokVMResult result);
+
 static void print_value(SokRuntime *runtime, SokValue value, unsigned depth) {
     if (depth > 8U) { fputs("…", stdout); return; }
     if (value.type == SOK_VALUE_NULL) { fputs("kosong", stdout); return; }
