@@ -48,7 +48,7 @@ class BootstrapManifestTests(unittest.TestCase):
                 (self.compiler / f"{module}.sokbc").write_bytes(bytecode)
             (self.stage2 / f"{module}.sokbc").write_bytes(bytecode)
 
-        driver = b"compiler-driver-bytecode\\n"
+        driver = b"bytecode:compile_native\\n"
         self.stage2_driver.write_bytes(driver)
         self.stage3_driver.write_bytes(driver)
 
