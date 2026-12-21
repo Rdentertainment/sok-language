@@ -19,6 +19,14 @@ done
 "$host_binary" compile-native --compiler "$compiler_dir" \
     "$compiler_dir/compile_native.sok" "$compiler_dir/compile_native.sokbc"
 
+# Every compiler module must also be reproducible through the standalone VM,
+# not only the top-level driver. Existing host artifacts provide the baseline.
+for module in lexer parser semantic verifier bytecode native pipeline module_interfaces; do
+    "$vm_compiler" "$compiler_dir/compile_native.sokbc" \
+        "$compiler_dir/$module.sok" "$compiler_dir/$module.vm.sokbc"
+    cmp "$compiler_dir/$module.sokbc" "$compiler_dir/$module.vm.sokbc"
+done
+
 "$vm_compiler" "$compiler_dir/compile_native.sokbc" \
     "$source_file" "$tmp_dir/output.sokbc"
 actual="$("$host_binary" run-bytecode "$tmp_dir/output.sokbc")"
