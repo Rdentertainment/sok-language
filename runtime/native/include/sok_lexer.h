@@ -1,6 +1,7 @@
 #ifndef SOK_LEXER_H
 #define SOK_LEXER_H
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #ifdef __cplusplus
@@ -27,6 +28,7 @@ typedef struct {
     const char *lexeme;
     size_t length;
     double number;
+    bool number_is_float;
     char *string_value;
     size_t string_length;
     size_t offset;
