@@ -37,7 +37,15 @@ The native CLI test suite runs the compiler-component fixtures through `make -C 
 - Its scope rules follow the current interpreter for top-level declarations, function parameters, branch/loop bodies, and immutable iteration variables.
 - It is an initial bootstrap stage, not yet a replacement for runtime checks or the Python reference semantics.
 
-## Bytecode generator boundaries\n\n- `compile(ast)` consumes the current dictionary AST and returns a version-1 symbolic instruction list plus a constant pool.\n- The output uses mnemonic op names and string operands; it is an intermediate representation, not yet the native `SokBytecodeProgram` binary/table layout.\n- Control-flow statements, function prototypes/closures, imports, source maps, and native serialization are not implemented in this first pass. Unsupported statement kinds return a structured failure instead of emitting partial output as a successful program.\n- The generator does not yet run the semantic analyzer automatically; callers should analyze the AST before code generation.\n\n## Lexer boundaries
+## Bytecode generator boundaries
+
+- `compile(ast)` consumes the dictionary AST and returns a version-1 symbolic instruction list plus a constant pool.
+- Conditional and loop instructions now follow the native VM contract: `JUMP_IF_FALSE` consumes its condition; `ITER_START` initializes iteration; `ITER_NEXT` binds the next item and stores its exit target in operand `b`.
+- `ENTER_SCOPE` / `EXIT_SCOPE` preserve lexical scope boundaries for branches and loop bodies.
+- The output is still symbolic IR, not a serialized native `SokBytecodeProgram`. Function prototypes/closures, imports, source maps, a verifier, and native serialization are not implemented.
+- The generator does not automatically run semantic analysis; callers should analyze the AST before code generation.
+
+## Lexer boundaries
 
 - Identifier classification supports ASCII letters, digits, underscore, and the character `é` needed for the reserved keyword `paké`. It does not yet implement Unicode XID_Start/XID_Continue.
 - Number conversion uses the current `kana_angka` builtin, so it inherits the runtime's numeric representation and range.
