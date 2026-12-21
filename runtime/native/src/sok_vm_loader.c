@@ -1,0 +1,316 @@
+#define _XOPEN_SOURCE 700
+#include "sok_vm_loader.h"
+#include <errno.h>
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#ifndef PATH_MAX
+#define PATH_MAX 4096
+#endif
+
+typedef struct { char *path; SokValue environment; } CacheEntry;
+typedef struct {
+    SokRuntime *runtime;
+    char root[PATH_MAX];
+    char stdlib[PATH_MAX];
+    char current[PATH_MAX];
+    SokValue global;
+    SokValue roots;
+    CacheEntry *cache;
+    size_t cache_count, cache_capacity;
+    char **loading;
+    size_t loading_count, loading_capacity;
+    char error[768];
+    SokVMOutputFn output;
+    void *output_context;
+} Loader;
+
+static bool grow(void **items, size_t *capacity, size_t need, size_t item_size) {
+    if (need <= *capacity) return true;
+    size_t next = *capacity ? *capacity : 8U;
+    while (next < need) {
+        if (next > SIZE_MAX / 2U) { next = need; break; }
+        next *= 2U;
+    }
+    if (item_size == 0U || next > SIZE_MAX / item_size) return false;
+    void *memory = realloc(*items, next * item_size);
+    if (!memory) return false;
+    *items = memory; *capacity = next; return true;
+}
+static char *read_bytes(const char *path, size_t *length) {
+    FILE *file = fopen(path, "rb");
+    if (!file) return NULL;
+    if (fseek(file, 0, SEEK_END) != 0) { fclose(file); return NULL; }
+    long size = ftell(file);
+    if (size < 0 || (unsigned long)size > SIZE_MAX ||
+        fseek(file, 0, SEEK_SET) != 0) { fclose(file); return NULL; }
+    char *bytes = malloc((size_t)size ? (size_t)size : 1U);
+    if (!bytes) { fclose(file); return NULL; }
+    size_t count = fread(bytes, 1U, (size_t)size, file);
+    bool failed = count != (size_t)size || ferror(file);
+    fclose(file);
+    if (failed) { free(bytes); return NULL; }
+    *length = count;
+    return bytes;
+}
+static bool inside(const char *root, const char *path) {
+    size_t n = strlen(root);
+    if (n == 1U && root[0] == '/') return path[0] == '/';
+    return strncmp(root, path, n) == 0 && (path[n] == '\0' || path[n] == '/');
+}
+static bool valid_name(const char *name, size_t length) {
+    if (!length || !((name[0] >= 'a' && name[0] <= 'z') ||
+        (name[0] >= 'A' && name[0] <= 'Z') || name[0] == '_')) return false;
+    for (size_t i = 1U; i < length; i++) {
+        char c = name[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '_')) return false;
+    }
+    return true;
+}
+static bool resolve_in(Loader *loader, const char *directory,
+                       const char *name, size_t length, bool project,
+                       char resolved[PATH_MAX]) {
+    char candidate[PATH_MAX];
+    int n = snprintf(candidate, sizeof(candidate), "%s/%.*s.sokbc",
+                     directory, (int)length, name);
+    if (n < 0 || (size_t)n >= sizeof(candidate)) {
+        snprintf(loader->error, sizeof(loader->error), "module path is too long");
+        return false;
+    }
+    if (!realpath(candidate, resolved)) {
+        if (errno != ENOENT && errno != ENOTDIR)
+            snprintf(loader->error, sizeof(loader->error),
+                     "cannot resolve module '%.100s': %s", name, strerror(errno));
+        return false;
+    }
+    struct stat info;
+    if (stat(resolved, &info) != 0 || !S_ISREG(info.st_mode)) {
+        snprintf(loader->error, sizeof(loader->error),
+                 "module '%.100s' is not a regular file", name);
+        return false;
+    }
+    if ((project && inside(loader->root, resolved)) ||
+        (loader->stdlib[0] && inside(loader->stdlib, resolved))) return true;
+    snprintf(loader->error, sizeof(loader->error), "module path escapes configured roots");
+    return false;
+}
+static bool resolve_module(Loader *loader, const char *name, size_t length,
+                           char resolved[PATH_MAX]) {
+    if (!valid_name(name, length)) {
+        snprintf(loader->error, sizeof(loader->error),
+                 "invalid module name (only ASCII identifiers are allowed)");
+        return false;
+    }
+    char directory[PATH_MAX];
+    const char *slash = strrchr(loader->current, '/');
+    size_t n = slash ? (size_t)(slash - loader->current) : 1U;
+    if (n >= sizeof(directory)) {
+        snprintf(loader->error, sizeof(loader->error), "module directory path is too long");
+        return false;
+    }
+    if (slash) { memcpy(directory, loader->current, n); directory[n] = '\0'; }
+    else strcpy(directory, ".");
+    if (resolve_in(loader, directory, name, length, true, resolved)) return true;
+    if (loader->error[0]) return false;
+    if (loader->stdlib[0] &&
+        resolve_in(loader, loader->stdlib, name, length, false, resolved)) return true;
+    if (loader->error[0]) return false;
+    snprintf(loader->error, sizeof(loader->error),
+             "bytecode-only mode: module '%.100s' has no .sokbc artifact in configured roots",
+             name);
+    return false;
+}
+static void loader_destroy(Loader *loader) {
+    for (size_t i = 0; i < loader->cache_count; i++) free(loader->cache[i].path);
+    for (size_t i = 0; i < loader->loading_count; i++) free(loader->loading[i]);
+    free(loader->cache); free(loader->loading);
+}
+static bool import_module(void *context, SokRuntime *runtime,
+                          const char *name, size_t name_length,
+                          SokValue importing_environment) {
+    Loader *loader = context;
+    char path[PATH_MAX];
+    if (!resolve_module(loader, name, name_length, path)) return false;
+    for (size_t i = 0; i < loader->loading_count; i++) {
+        if (strcmp(loader->loading[i], path) == 0) {
+            snprintf(loader->error, sizeof(loader->error), "cyclic module import detected");
+            return false;
+        }
+    }
+    for (size_t i = 0; i < loader->cache_count; i++) {
+        if (strcmp(loader->cache[i].path, path) == 0) {
+            SokEnvironmentImportResult imported = sok_environment_import_bindings(
+                runtime, importing_environment, loader->cache[i].environment);
+            if (imported != SOK_ENVIRONMENT_IMPORT_OK)
+                snprintf(loader->error, sizeof(loader->error),
+                         imported == SOK_ENVIRONMENT_IMPORT_CONFLICT
+                         ? "module export conflicts with an existing local binding"
+                         : "cannot import cached module bindings");
+            return imported == SOK_ENVIRONMENT_IMPORT_OK;
+        }
+    }
+    if (!grow((void **)&loader->loading, &loader->loading_capacity,
+              loader->loading_count + 1U, sizeof(*loader->loading))) {
+        snprintf(loader->error, sizeof(loader->error), "out of memory tracking imports");
+        return false;
+    }
+    char *active = strdup(path);
+    if (!active) { snprintf(loader->error, sizeof(loader->error), "out of memory"); return false; }
+    loader->loading[loader->loading_count++] = active;
+
+    SokValue environment = sok_environment_new(runtime, loader->global);
+    if (sok_value_type(environment) != SOK_VALUE_OBJECT || !sok_root_push(runtime, environment)) {
+        snprintf(loader->error, sizeof(loader->error), "cannot allocate module environment");
+        goto failed;
+    }
+    if (!sok_list_append(runtime, loader->roots, environment)) {
+        (void)sok_root_pop(runtime, 1U);
+        snprintf(loader->error, sizeof(loader->error), "cannot retain module environment");
+        goto failed;
+    }
+    (void)sok_root_pop(runtime, 1U);
+
+    size_t length = 0U;
+    char *bytes = read_bytes(path, &length);
+    if (!bytes) {
+        snprintf(loader->error, sizeof(loader->error), "cannot read bytecode module: %s",
+                 strerror(errno));
+        goto failed;
+    }
+    SokBytecodeCodecResult decoded = {SOK_BC_CODEC_INVALID_ARGUMENT, 0U};
+    SokBytecodeImage *image = sok_bytecode_decode((const uint8_t *)bytes, length, &decoded);
+    free(bytes);
+    if (!image) {
+        snprintf(loader->error, sizeof(loader->error),
+                 "invalid bytecode module at byte %zu (codec error %d)",
+                 decoded.offset, (int)decoded.code);
+        goto failed;
+    }
+    char previous[PATH_MAX];
+    memcpy(previous, loader->current, sizeof(previous));
+    snprintf(loader->current, sizeof(loader->current), "%s", path);
+    SokVMResult execution = sok_vm_execute_in_environment_with_importer(
+        runtime, sok_bytecode_image_program(image), environment,
+        loader->output, loader->output_context, import_module, loader);
+    memcpy(loader->current, previous, sizeof(previous));
+    sok_bytecode_image_release(image);
+    if (execution.code != SOK_VM_OK) {
+        if (!loader->error[0])
+            snprintf(loader->error, sizeof(loader->error),
+                     "imported module failed at instruction %zu (VM code %d)",
+                     execution.instruction_offset, (int)execution.code);
+        goto failed;
+    }
+    if (!grow((void **)&loader->cache, &loader->cache_capacity,
+              loader->cache_count + 1U, sizeof(*loader->cache))) {
+        snprintf(loader->error, sizeof(loader->error), "out of memory caching module");
+        goto failed;
+    }
+    char *cached = strdup(path);
+    if (!cached) { snprintf(loader->error, sizeof(loader->error), "out of memory"); goto failed; }
+    loader->cache[loader->cache_count++] = (CacheEntry){cached, environment};
+    SokEnvironmentImportResult imported = sok_environment_import_bindings(
+        runtime, importing_environment, environment);
+    if (imported != SOK_ENVIRONMENT_IMPORT_OK) {
+        loader->cache_count--;
+        free(cached);
+        snprintf(loader->error, sizeof(loader->error),
+                 imported == SOK_ENVIRONMENT_IMPORT_CONFLICT
+                 ? "module export conflicts with an existing local binding"
+                 : "cannot import module bindings");
+        goto failed;
+    }
+    free(loader->loading[--loader->loading_count]);
+    return true;
+failed:
+    free(loader->loading[--loader->loading_count]);
+    return false;
+}
+int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
+                             SokVMOutputFn output) {
+    if (!path || !*path) return 64;
+    char canonical[PATH_MAX], root[PATH_MAX], canonical_stdlib[PATH_MAX] = "";
+    if (!realpath(path, canonical)) {
+        fprintf(stderr, "sok-vm: cannot resolve '%s': %s\n", path, strerror(errno));
+        return 66;
+    }
+    if (stdlib_path) {
+        struct stat info;
+        if (!realpath(stdlib_path, canonical_stdlib) ||
+            stat(canonical_stdlib, &info) != 0 || !S_ISDIR(info.st_mode)) {
+            fprintf(stderr, "sok-vm: invalid standard library directory '%s'\n", stdlib_path);
+            return 64;
+        }
+    }
+    snprintf(root, sizeof(root), "%s", canonical);
+    char *last = strrchr(root, '/');
+    if (!last) strcpy(root, ".");
+    else if (last == root) last[1] = '\0';
+    else *last = '\0';
+
+    size_t length = 0U;
+    char *bytes = read_bytes(canonical, &length);
+    if (!bytes) {
+        fprintf(stderr, "sok-vm: cannot read '%s': %s\n", canonical, strerror(errno));
+        return 66;
+    }
+    SokBytecodeCodecResult decoded = {SOK_BC_CODEC_INVALID_ARGUMENT, 0U};
+    SokBytecodeImage *image = sok_bytecode_decode((const uint8_t *)bytes, length, &decoded);
+    free(bytes);
+    if (!image) {
+        fprintf(stderr, "sok-vm: invalid SOKBC at byte %zu (codec error %d)\n",
+                decoded.offset, (int)decoded.code);
+        return 65;
+    }
+    SokRuntime *runtime = sok_runtime_new();
+    if (!runtime) {
+        fputs("sok-vm: cannot initialize runtime\n", stderr);
+        sok_bytecode_image_release(image);
+        return 70;
+    }
+    Loader loader;
+    memset(&loader, 0, sizeof(loader));
+    loader.runtime = runtime;
+    loader.output = output;
+    loader.output_context = runtime;
+    snprintf(loader.root, sizeof(loader.root), "%s", root);
+    snprintf(loader.stdlib, sizeof(loader.stdlib), "%s", canonical_stdlib);
+    snprintf(loader.current, sizeof(loader.current), "%s", canonical);
+    size_t root_base = sok_root_depth(runtime);
+    int status = 0;
+    loader.global = sok_environment_new(runtime, sok_null());
+    if (sok_value_type(loader.global) != SOK_VALUE_OBJECT ||
+        !sok_root_push(runtime, loader.global)) {
+        fputs("sok-vm: cannot initialize global environment\n", stderr);
+        status = 70;
+    } else {
+        loader.roots = sok_list_new(runtime);
+        if (sok_value_type(loader.roots) != SOK_VALUE_OBJECT ||
+            !sok_root_push(runtime, loader.roots)) {
+            fputs("sok-vm: cannot initialize module roots\n", stderr);
+            status = 70;
+        } else {
+            SokVMResult result = sok_vm_execute_in_environment_with_importer(
+                runtime, sok_bytecode_image_program(image), loader.global,
+                output, runtime, import_module, &loader);
+            if (result.code != SOK_VM_OK) {
+                if (loader.error[0])
+                    fprintf(stderr, "sok-vm: import error: %s\n", loader.error);
+                else
+                    fprintf(stderr, "sok-vm: runtime error at instruction %zu (code %d)\n",
+                            result.instruction_offset, (int)result.code);
+                status = 70;
+            }
+        }
+    }
+    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+    (void)sok_gc_collect(runtime);
+    loader_destroy(&loader);
+    sok_runtime_destroy(runtime);
+    sok_bytecode_image_release(image);
+    return status;
+}
