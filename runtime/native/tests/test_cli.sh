@@ -119,7 +119,7 @@ for _ in range(3):
 with open(path, "wb") as output:
     output.write(data)
 PY
-printf 'hello\\n' > "$tmp_dir/hello.expected"
+printf 'hello\n' > "$tmp_dir/hello.expected"
 check_output "CLI bytecode execution" "$tmp_dir/hello.expected" "$binary" run-bytecode "$tmp_dir/hello.sokbc"
 
 # Round-trip a function prototype and CALL through the binary codec/VM path.
@@ -148,7 +148,7 @@ for _ in instructions:
 with open(path, "wb") as output:
     output.write(data)
 PY
-printf '12\\n' > "$tmp_dir/function.expected"
+printf '12\n' > "$tmp_dir/function.expected"
 check_output "CLI bytecode function prototype execution" "$tmp_dir/function.expected" "$binary" run-bytecode "$tmp_dir/function.sokbc"
 printf 'SOKBC' > "$tmp_dir/truncated.sokbc"
 if "$binary" run-bytecode "$tmp_dir/truncated.sokbc" >/dev/null 2>&1; then
