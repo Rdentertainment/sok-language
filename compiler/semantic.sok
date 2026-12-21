@@ -137,6 +137,11 @@ fungsi analisa_pernyataan(node, state) {
         }
     }
 
+    mun jenis == "index_assign" {
+        analisa_ekspresi(node["target"], state)
+        analisa_ekspresi(node["value"], state)
+    }
+
     mun jenis == "print" atawa jenis == "expression" {
         robah nilai = node["value"]
         analisa_ekspresi(nilai, state)
