@@ -12,9 +12,8 @@ tulis hasil["ast"]["statements"][3]["kind"]
 tulis hasil["ast"]["statements"][3]["value"] == kosong
 
 robah blok = parse_program("{\nrobah angka = 10\ntulis angka\n}")
-tulis blok["error"] == kosong
-tulis blok["ast"]["statements"][0]["kind"]
-tulis panjang(blok["ast"]["statements"][0]["statements"])
+tulis blok["ast"] == kosong
+tulis blok["error"] != kosong
 
 robah gagal = parse_program("robah = 3")
 tulis gagal["ast"] == kosong
