@@ -141,7 +141,7 @@ fungsi analisa_pernyataan(node, state) {
         analisa_blok(node["then"], state, salah)
         cabut(state["scopes"], panjang(state["scopes"]) - 1)
         mun node["else"] != kosong {
-            asupkeun(state["scopes"], {})
+            asupkeun(state["scopes"], [])
             analisa_blok(node["else"], state, salah)
             cabut(state["scopes"], panjang(state["scopes"]) - 1)
         }
@@ -149,14 +149,14 @@ fungsi analisa_pernyataan(node, state) {
 
     mun jenis == "while" {
         analisa_ekspresi(node["condition"], state)
-        asupkeun(state["scopes"], {})
+        asupkeun(state["scopes"], [])
         analisa_blok(node["body"], state, salah)
         cabut(state["scopes"], panjang(state["scopes"]) - 1)
     }
 
     mun jenis == "for" {
         analisa_ekspresi(node["iterable"], state)
-        asupkeun(state["scopes"], {})
+        asupkeun(state["scopes"], [])
         tambah_binding(state, node["name"], salah, node)
         analisa_blok(node["body"], state, salah)
         cabut(state["scopes"], panjang(state["scopes"]) - 1)
@@ -164,7 +164,7 @@ fungsi analisa_pernyataan(node, state) {
 
     mun jenis == "function" {
         tambah_binding(state, node["name"], salah, node)
-        asupkeun(state["scopes"], {})
+        asupkeun(state["scopes"], [])
         robah parameter = node["parameters"]
         robah i = 0
         salila i < panjang(parameter) {
@@ -179,7 +179,7 @@ fungsi analisa_pernyataan(node, state) {
 }
 
 fungsi analisa_blok(blok, state, lingkup_anyar) {
-    mun lingkup_anyar { asupkeun(state["scopes"], {}) }
+    mun lingkup_anyar { asupkeun(state["scopes"], []) }
     robah pernyataan = blok["statements"]
     robah i = 0
     salila i < panjang(pernyataan) {
