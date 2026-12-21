@@ -25,6 +25,7 @@ typedef struct {
     size_t loading_count, loading_capacity;
     char error[768];
     SokVMOutputFn output;
+    void *output_context;
 } Loader;
 
 static bool grow(void **items, size_t *capacity, size_t need, size_t item_size) {
