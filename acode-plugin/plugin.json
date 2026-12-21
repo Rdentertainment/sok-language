@@ -1,0 +1,7 @@
+{
+  "id":"dev.kevo.sok-language","name":"SOK Language","version":"0.1.0",
+  "main":"main.js","readme":"README.md","minVersionCode":954,
+  "license":"MIT","keywords":["SOK","Sunda","programming language","syntax highlighting"],
+  "repository":"https://github.com/Rdentertainment/sok-language",
+  "author":{"name":"Rdentertainment","github":"Rdentertainment"}
+}
