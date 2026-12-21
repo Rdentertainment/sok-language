@@ -177,7 +177,6 @@ fungsi analisa_pernyataan(node, state) {
     }
 
     mun jenis == "function" {
-        tambah_binding(state, node["name"], salah, node)
         asupkeun(state["scopes"], [])
         robah parameter = node["parameters"]
         robah i = 0
@@ -195,7 +194,15 @@ fungsi analisa_pernyataan(node, state) {
 fungsi analisa_blok(blok, state, lingkup_anyar) {
     mun lingkup_anyar { asupkeun(state["scopes"], []) }
     robah pernyataan = blok["statements"]
+    # Hoist function names before checking bodies so forward calls resolve.
     robah i = 0
+    salila i < panjang(pernyataan) {
+        mun pernyataan[i]["kind"] == "function" {
+            tambah_binding(state, pernyataan[i]["name"], salah, pernyataan[i])
+        }
+        i = i + 1
+    }
+    i = 0
     salila i < panjang(pernyataan) {
         analisa_pernyataan(pernyataan[i], state)
         i = i + 1
