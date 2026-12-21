@@ -28,7 +28,7 @@ def display_value(value: object) -> str:
         return "salah"
     if value is None:
         return "kosong"
-    return str(value)
+    return str(value).replace("\n", "~n~").replace("\r", "~r~").replace("\t", "~t~")
 
 
 def reference_lines(source: str) -> list[str]:
@@ -48,11 +48,22 @@ def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: 
         f"robah hasil = scan({sok_string(source)})\n"
         'mun hasil["error"] == kosong {\n'
         '    keur token dina hasil["tokens"] {\n'
-        '        tulis token["kind"] + "|" + kana_teks(token["line"]) + "|" + kana_teks(token["column"]) + "|" + kana_teks(token["value"])\n'
-        "    }\n"
-        "} lain {\n"
+        '        robah nilai = kana_teks(token["value"])\n'
+        '        robah aman = ""\n'
+        '        robah j = 0\n'
+        '        salila j < panjang(nilai) {\n'
+        '            robah karakter = nilai[j]\n'
+        '            mun karakter == "\\n" { aman = aman + "~n~" }\n'
+        '            mun karakter == "\\r" { aman = aman + "~r~" }\n'
+        '            mun karakter == "\\t" { aman = aman + "~t~" }\n'
+        '            mun karakter != "\\n" jeung karakter != "\\r" jeung karakter != "\\t" { aman = aman + karakter }\n'
+        '            j = j + 1\n'
+        '        }\n'
+        '        tulis token["kind"] + "|" + kana_teks(token["line"]) + "|" + kana_teks(token["column"]) + "|" + aman\n'
+        '    }\n'
+        '} lain {\n'
         '    tulis "ERROR|" + kana_teks(hasil["error"]["line"]) + "|" + kana_teks(hasil["error"]["column"])\n'
-        "}\n"
+        '}\n'
     )
     source_path = directory / ("fixture-" + str(index) + ".sok")
     bytecode_path = directory / ("fixture-" + str(index) + ".sokbc")
