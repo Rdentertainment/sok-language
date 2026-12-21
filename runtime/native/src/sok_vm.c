@@ -457,9 +457,9 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         }
         size_t syntax_start = 0U;
         while (syntax_start < length &&
-               (bytes[syntax_start] == ' ' || bytes[syntax_start] == '\\t' ||
-                bytes[syntax_start] == '\\n' || bytes[syntax_start] == '\\r' ||
-                bytes[syntax_start] == '\\f' || bytes[syntax_start] == '\\v'))
+               (bytes[syntax_start] == ' ' || bytes[syntax_start] == \${ch} ||
+                bytes[syntax_start] == \${ch} || bytes[syntax_start] == \${ch} ||
+                bytes[syntax_start] == \${ch} || bytes[syntax_start] == \${ch}))
             syntax_start++;
         if (syntax_start < length &&
             (bytes[syntax_start] == '+' || bytes[syntax_start] == '-'))
