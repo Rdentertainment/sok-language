@@ -495,8 +495,8 @@ static int run_bytecode_file(const char *path, const char *stdlib_directory) {
 }
 
 static bool dictionary_field(SokRuntime *runtime, SokValue dictionary,
-                             const char *name, SokValue *out) {    SokValue key = sok_string(runtime, name, strlen(name));
-    if (sok_value_type(key) != SOK_VALUE_OBJECT) return false;    return sok_dictionary_get(runtime, dictionary, key, out);
+                             const char *name, SokValue *out) {\n    SokValue key = sok_string(runtime, name, strlen(name));
+    if (sok_value_type(key) != SOK_VALUE_OBJECT) return false;\n    return sok_dictionary_get(runtime, dictionary, key, out);
 }
 
 static void print_compiler_diagnostics(SokRuntime *runtime, SokValue descriptor) {
@@ -743,7 +743,7 @@ static bool provide_source_lines(SokRuntime *runtime, SokValue environment,
         goto failed;
     bool defined = sok_environment_define(runtime, environment, name, lines);
     (void)sok_root_pop(runtime, 1U);
-    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);    return defined;
+    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);\n    return defined;
 
 failed:    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
     return false;
