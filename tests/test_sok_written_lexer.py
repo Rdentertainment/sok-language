@@ -57,7 +57,7 @@ def main() -> int:
     fixtures = [
         "",
         'robah total = 12.5\npaké matematika\ntulis "halo"\na == b != c <= d >= e # comment\n',
-        "tulis 'a\\nb'\ntulis \\"escaped\\\\quote\\"\n",
+        'tulis \'a\\nb\'\ntulis "escaped\\\\quote"\n',
         'tulis "é"\r\ntulis 42\r\n',
         "tulis @",
         "tulis 'string teu ditutup",
