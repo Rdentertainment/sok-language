@@ -10,8 +10,10 @@ LEXER_TEST_BIN := $(BUILD_DIR)/test_lexer
 PARSER_TEST_BIN := $(BUILD_DIR)/test_parser
 COMPILER_TEST_BIN := $(BUILD_DIR)/test_compiler
 SOK_BIN := $(BUILD_DIR)/sok
+PREFIX ?= /usr/local
+BINDIR ?= $(PREFIX)/bin
 
-.PHONY: all test clean
+.PHONY: all test install uninstall clean
 
 all: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN)
 
@@ -48,6 +50,13 @@ test: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER
 	./$(PARSER_TEST_BIN)
 	./$(COMPILER_TEST_BIN)
 	sh tests/test_cli.sh ./$(SOK_BIN) tests/fixtures/cli_smoke.sok tests/fixtures/cli_smoke.expected tests/fixtures/modules/main.sok tests/fixtures/modules/main.expected tests/fixtures/stdlib_project/main.sok tests/fixtures/stdlib_project/main.expected tests/fixtures/stdlib tests/fixtures/stdlib_shadow/main.sok tests/fixtures/stdlib_shadow/main.expected ../../examples/stdlib_demo.sok ../../examples/stdlib_demo.expected ../../stdlib ../../examples/stdlib_salin.sok ../../examples/stdlib_salin.expected ../../examples/stdlib_balik.sok ../../examples/stdlib_balik.expected ../../examples/stdlib_gabung.sok ../../examples/stdlib_gabung.expected ../../examples/stdlib_math_koleksi.sok ../../examples/stdlib_math_koleksi.expected ../../examples/stdlib_text_koleksi.sok ../../examples/stdlib_text_koleksi.expected ../../examples/stdlib_all_modules.sok ../../examples/stdlib_all_modules.expected ../../examples/stdlib_math_sequence.sok ../../examples/stdlib_math_sequence.expected ../../examples/stdlib_koleksi_nested_builtin.sok ../../examples/stdlib_koleksi_nested_builtin.expected ../../examples/self_hosting_lexer.sok ../../examples/self_hosting_lexer.expected
+
+install: $(SOK_BIN)
+	install -d $(DESTDIR)$(BINDIR)
+	install -m 755 $(SOK_BIN) $(DESTDIR)$(BINDIR)/sok
+
+uninstall:
+	rm -f $(DESTDIR)$(BINDIR)/sok
 
 clean:
 	rm -rf $(BUILD_DIR)
