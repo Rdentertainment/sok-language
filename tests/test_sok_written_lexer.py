@@ -28,7 +28,7 @@ def display_value(value: object) -> str:
         return "salah"
     if value is None:
         return "kosong"
-    return str(value).replace("\\n", "~n~").replace("\\r", "~r~").replace("\\t", "~t~")
+    return str(value).replace("\n", "~n~").replace("\r", "~r~").replace("\t", "~t~")
 
 
 def source_lexeme(source: str, token: object, line_starts: list[int]) -> str:
@@ -42,7 +42,7 @@ def source_lexeme(source: str, token: object, line_starts: list[int]) -> str:
         quote = source[offset]
         end = offset + 1
         while end < len(source):
-            if source[end] == "\\\\":
+            if source[end] == "\\":
                 end += 2
                 continue
             if source[end] == quote:
@@ -78,7 +78,7 @@ def reference_lines(source: str) -> list[str]:
     except LexerError as error:
         return [f"ERROR|{error.line}|{error.column}"]
     line_starts = [0]
-    line_starts.extend(index + 1 for index, char in enumerate(source) if char == "\\n")
+    line_starts.extend(index + 1 for index, char in enumerate(source) if char == "\n")
     return [
         f"{token.kind}|{token.line}|{token.column}|{display_value(token.value)}|"
         f"{display_value(source_lexeme(source, token, line_starts))}"
@@ -93,10 +93,10 @@ def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: 
         '    robah j = 0\\n'
         '    salila j < panjang(teks) {\\n'
         '        robah karakter = teks[j]\\n'
-        '        mun karakter == "\\\\n" { aman = aman + "~n~" }\\n'
-        '        mun karakter == "\\\\r" { aman = aman + "~r~" }\\n'
-        '        mun karakter == "\\\\t" { aman = aman + "~t~" }\\n'
-        '        mun karakter != "\\\\n" jeung karakter != "\\\\r" jeung karakter != "\\\\t" { aman = aman + karakter }\\n'
+        '        mun karakter == "\\n" { aman = aman + "~n~" }\\n'
+        '        mun karakter == "\\r" { aman = aman + "~r~" }\\n'
+        '        mun karakter == "\\t" { aman = aman + "~t~" }\\n'
+        '        mun karakter != "\\n" jeung karakter != "\\r" jeung karakter != "\\t" { aman = aman + karakter }\\n'
         '        j = j + 1\\n'
         '    }\\n'
         '    balikeun aman\\n'
