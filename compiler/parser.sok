@@ -312,3 +312,117 @@ fungsi parse(sumber) {
     }
     balikeun {"ast": ast, "error": kosong}
 }
+
+
+# Statement parser: declarations, output, return, assignment, and blocks.
+fungsi parse_statement(state) {
+    robah token = peek(state)
+    robah jenis = token["kind"]
+
+    mun jenis == "TULIS" {
+        advance(state)
+        robah nilai = parse_or(state)
+        mun state["error"] != kosong { balikeun kosong }
+        balikeun {"kind": "print", "value": nilai, "line": token["line"], "column": token["column"]}
+    }
+
+    mun jenis == "ROBAH" atawa jenis == "TETEP" {
+        advance(state)
+        robah ngaran = expect(state, "IDENT", "kudu aya ngaran variabel")
+        mun ngaran == kosong { balikeun kosong }
+        robah sarua = expect(state, "=", "kudu aya tanda = sanggeus ngaran variabel")
+        mun sarua == kosong { balikeun kosong }
+        robah nilai = parse_or(state)
+        mun state["error"] != kosong { balikeun kosong }
+        balikeun {
+            "kind": "declare",
+            "name": ngaran["value"],
+            "value": nilai,
+            "mutable": jenis == "ROBAH",
+            "line": token["line"],
+            "column": token["column"]
+        }
+    }
+
+    mun jenis == "BALIKEUN" {
+        advance(state)
+        robah nilai = kosong
+        mun teu check(state, "NEWLINE") jeung teu check(state, "EOF") jeung teu check(state, "}") {
+            nilai = parse_or(state)
+        }
+        mun state["error"] != kosong { balikeun kosong }
+        balikeun {"kind": "return", "value": nilai, "line": token["line"], "column": token["column"]}
+    }
+
+    mun jenis == "IDENT" jeung state["index"] + 1 < panjang(state["tokens"]) jeung state["tokens"][state["index"] + 1]["kind"] == "=" {
+        robah ngaran = advance(state)
+        advance(state)
+        robah nilai = parse_or(state)
+        mun state["error"] != kosong { balikeun kosong }
+        balikeun {"kind": "assign", "name": ngaran["value"], "value": nilai, "line": ngaran["line"], "column": ngaran["column"]}
+    }
+
+    robah nilai = parse_or(state)
+    mun state["error"] != kosong { balikeun kosong }
+    balikeun {"kind": "expression", "value": nilai, "line": token["line"], "column": token["column"]}
+}
+
+fungsi skip_newlines(state) {
+    salila check(state, "NEWLINE") {
+        advance(state)
+    }
+}
+
+fungsi parse_block(state) {
+    robah mimiti = expect(state, "{", "kudu aya kurung kurawal buka pikeun blok")
+    mun mimiti == kosong { balikeun kosong }
+    robah pernyataan = []
+    skip_newlines(state)
+    salila state["error"] == kosong jeung teu check(state, "}") jeung teu check(state, "EOF") {
+        robah item = parse_statement(state)
+        mun state["error"] == kosong { asupkeun(pernyataan, item) }
+        mun check(state, "NEWLINE") { skip_newlines(state) }
+        lain mun state["error"] == kosong jeung teu check(state, "}") {
+            state["error"] = {
+                "message": "kudu aya garis anyar antara pernyataan",
+                "line": peek(state)["line"],
+                "column": peek(state)["column"]
+            }
+        }
+    }
+    mun state["error"] != kosong { balikeun kosong }
+    robah tutup = expect(state, "}", "kudu aya kurung kurawal tutup pikeun blok")
+    mun tutup == kosong { balikeun kosong }
+    balikeun {"kind": "block", "statements": pernyataan, "line": mimiti["line"], "column": mimiti["column"]}
+}
+
+fungsi parse_program(sumber) {
+    robah hasil_lexer = scan(sumber)
+    mun hasil_lexer["error"] != kosong {
+        balikeun {"ast": kosong, "error": hasil_lexer["error"]}
+    }
+    robah state = {"tokens": hasil_lexer["tokens"], "index": 0, "error": kosong}
+    robah pernyataan = []
+    skip_newlines(state)
+    salila state["error"] == kosong jeung teu check(state, "EOF") {
+        robah item = kosong
+        mun check(state, "{") {
+            item = parse_block(state)
+        } lain {
+            item = parse_statement(state)
+        }
+        mun state["error"] == kosong { asupkeun(pernyataan, item) }
+        mun check(state, "NEWLINE") { skip_newlines(state) }
+        lain mun state["error"] == kosong jeung teu check(state, "EOF") {
+            state["error"] = {
+                "message": "kudu aya garis anyar antara pernyataan",
+                "line": peek(state)["line"],
+                "column": peek(state)["column"]
+            }
+        }
+    }
+    mun state["error"] != kosong {
+        balikeun {"ast": kosong, "error": state["error"]}
+    }
+    balikeun {"ast": {"kind": "block", "statements": pernyataan, "line": 1, "column": 1}, "error": kosong}
+}
