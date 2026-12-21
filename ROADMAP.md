@@ -64,8 +64,10 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 - [x] Implement first bounded SOK-written lexer and native CLI smoke fixture
 - [x] Implement expression parser for operators, calls, indexing and collection literals
 - [ ] Expand lexer differential tests against the Python reference lexer
-- [ ] Extend parser to functions and control flow
+- [x] Extend parser to function declarations and parameters
+- [ ] Extend parser to conditional statements and loops
 - [x] Implement initial SOK-written statement parser for declarations, output, return, assignment, expression statements and blocks
+- [x] Parse function declarations and parameter lists in SOK
 - [ ] Add AST differential tests against the Python reference parser
 - [ ] Implement semantic analysis and bytecode generation in SOK
 - [ ] Bootstrap compiler stages using the trusted native runtime
