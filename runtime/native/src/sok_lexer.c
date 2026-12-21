@@ -18,18 +18,6 @@ static SokLexResult lex_result(SokLexCode code, size_t offset,
     return result;
 }
 
-static size_t utf8_width(const unsigned char *bytes, size_t remaining) {
-    unsigned char first = bytes[0];
-    size_t width = first < 0x80U ? 1U :
-        (first >= 0xC2U && first <= 0xDFU) ? 2U :
-        (first >= 0xE0U && first <= 0xEFU) ? 3U :
-        (first >= 0xF0U && first <= 0xF4U) ? 4U : 1U;
-    if (width > remaining) return 1U;
-    for (size_t i = 1U; i < width; i++)
-        if ((bytes[i] & 0xC0U) != 0x80U) return 1U;
-    return width;
-}
-
 static char peek(const Lexer *lexer, size_t ahead) {
     return ahead < lexer->length - lexer->offset
         ? lexer->source[lexer->offset + ahead] : '\0';
