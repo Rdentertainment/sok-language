@@ -28,7 +28,7 @@ int main(void) {
     SokRuntime *runtime = sok_runtime_new();
     assert(runtime != NULL);
     const SokBytecodeConstant constants[] = {
-        { .type = SOK_BC_NUMBER, .as.number = 42.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 42.0 },
         { .type = SOK_BC_STRING, .as.string = { "SOK", 3U } },
         { .type = SOK_BC_BOOL, .as.boolean = false },
         { .type = SOK_BC_NUMBER, .as.number = 5.0 },
@@ -68,10 +68,12 @@ int main(void) {
     const char *bytes = NULL;
     size_t length = 0U;
     assert(sok_value_as_number(output.values[0], &number) && number == 42.0);
+    assert(sok_value_is_integer(output.values[0]));
     assert(sok_value_as_string(output.values[1], &bytes, &length));
     assert(length == 3U && memcmp(bytes, "SOK", 3U) == 0);
     assert(sok_value_as_bool(output.values[2], &boolean) && boolean);
     assert(sok_value_as_number(output.values[3], &number) && number == -5.0);
+    assert(sok_value_is_integer(output.values[3]));
     assert(sok_value_as_number(output.values[4], &number) && number == 7.0);
     assert(sok_value_as_number(output.values[5], &number) && number == 7.0);
     assert(sok_value_as_number(output.values[6], &number) && number == 9.0);
