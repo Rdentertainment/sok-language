@@ -1,6 +1,7 @@
 # Run the SOK-written compiler pipeline for source text supplied by the native CLI.
-# The native CLI serializes the resulting descriptor as SOKBC v1.
+# The native CLI serializes the resulting descriptor as SOKBC v1 and supplies
+# source_lines so the SOK-written lowering stage can complete the source map.
 
 paké pipeline
 
-robah native_code = compile_source(source_text)
+robah native_code = compile_source_with_lines(source_text, source_lines)

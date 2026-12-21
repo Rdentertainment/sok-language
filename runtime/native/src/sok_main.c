@@ -29,6 +29,9 @@ typedef struct {
     char error[768];
 } ModuleLoader;
 
+static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
+                                         SokVMResult result);
+
 static void print_value(SokRuntime *runtime, SokValue value, unsigned depth) {
     if (depth > 8U) { fputs("…", stdout); return; }
     if (value.type == SOK_VALUE_NULL) { fputs("kosong", stdout); return; }
@@ -432,10 +435,8 @@ static int run_bytecode_file(const char *path) {
     }
     const SokBytecodeProgram *program = sok_bytecode_image_program(image);
     SokVMResult result = sok_vm_execute(runtime, program, output_value, runtime);
-    if (result.code != SOK_VM_OK) {
-        fprintf(stderr, "SOK bytecode runtime error at instruction %zu: %s\n",
-                result.instruction_offset, vm_error(result.code));
-    }
+    if (result.code != SOK_VM_OK)
+        print_bytecode_runtime_error(program, result);
     (void)sok_gc_collect(runtime);
     sok_runtime_destroy(runtime);
     sok_bytecode_image_release(image);
@@ -608,6 +609,68 @@ static bool write_bytecode_file(const char *path, const uint8_t *bytes, size_t l
     if (fclose(file) != 0) ok = false;
     return ok;
 }
+static bool provide_source_lines(SokRuntime *runtime, SokValue environment,
+                                   const char *source, size_t length) {
+    size_t root_base = sok_root_depth(runtime);
+    SokValue lines = sok_list_new(runtime);
+    if (sok_value_type(lines) != SOK_VALUE_OBJECT || !sok_root_push(runtime, lines))
+        goto failed;
+
+    size_t start = 0U;
+    for (size_t i = 0U; i <= length; i++) {
+        if (i != length && source[i] != '\n') continue;
+        size_t end = i;
+        if (end > start && source[end - 1U] == '\r') end--;
+        SokValue line = sok_string(runtime, source + start, end - start);
+        if (sok_value_type(line) != SOK_VALUE_OBJECT || !sok_root_push(runtime, line))
+            goto failed;
+        bool appended = sok_list_append(runtime, lines, line);
+        (void)sok_root_pop(runtime, 1U);
+        if (!appended) goto failed;
+        start = i + 1U;
+    }
+
+    SokValue name = sok_string(runtime, "source_lines", 12U);
+    if (sok_value_type(name) != SOK_VALUE_OBJECT || !sok_root_push(runtime, name))
+        goto failed;
+    bool defined = sok_environment_define(runtime, environment, name, lines);
+    (void)sok_root_pop(runtime, 1U);
+    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+    return defined;
+
+failed:
+    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+    return false;
+}
+
+static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
+                                         SokVMResult result) {
+    if (result.instruction_offset < program->source_map_count) {
+        const SokBytecodeSourceLocation *location =
+            &program->source_map[result.instruction_offset];
+        if (location->line > 0U && location->column > 0U &&
+            location->source_line != NULL) {
+            fprintf(stderr,
+                    "SOK bytecode runtime error at line %u, column %u "
+                    "(instruction %zu): %s\n",
+                    location->line, location->column, result.instruction_offset,
+                    vm_error(result.code));
+            fputs("  ", stderr);
+            if (location->source_line_length > 0U)
+                fwrite(location->source_line, 1U, location->source_line_length, stderr);
+            fputc('\n', stderr);
+            fputs("  ", stderr);
+            size_t spaces = (size_t)location->column - 1U;
+            if (spaces > 200U) spaces = 200U;
+            for (size_t i = 0U; i < spaces; i++) fputc(' ', stderr);
+            fputs("^\n", stderr);
+            return;
+        }
+    }
+    fprintf(stderr, "SOK bytecode runtime error at instruction %zu: %s\n",
+            result.instruction_offset, vm_error(result.code));
+}
+
 static int compile_native_file(const char *compiler_directory,
                                const char *source_path, const char *output_path) {
     char compiler_root[PATH_MAX], source_canonical[PATH_MAX], driver_path[PATH_MAX];
@@ -674,8 +737,6 @@ static int compile_native_file(const char *compiler_directory,
         goto cleanup;
     }
     SokValue source_value = sok_string(runtime, source, source_length);
-    free(source);
-    source = NULL;
     if (sok_value_type(source_value) != SOK_VALUE_OBJECT ||
         !sok_root_push(runtime, source_value)) {
         fputs("SOK: cannot root source text for SOK compiler\n", stderr);
@@ -689,6 +750,12 @@ static int compile_native_file(const char *compiler_directory,
         fputs("SOK: cannot provide source text to SOK compiler\n", stderr);
         goto cleanup;
     }
+    if (!provide_source_lines(runtime, loader.global_environment, source, source_length)) {
+        fputs("SOK: cannot provide source lines to SOK compiler\n", stderr);
+        goto cleanup;
+    }
+    free(source);
+    source = NULL;
     (void)sok_root_pop(runtime, 2U);
     SokVMResult execution = sok_vm_execute_in_environment_with_importer(
         runtime, sok_native_program_bytecode(driver_program),

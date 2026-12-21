@@ -2,7 +2,7 @@ paké verifier
 
 # Lower verified symbolic bytecode into the native C ABI descriptor.
 # Instruction line/column positions are copied from symbolic IR.
-# Source text is not attached yet; binary serialization is handled by the native CLI.
+# Source-line text is attached by compile_native.sok; binary serialization stays in the native CLI.
 
 fungsi opcodes_native() {
     balikeun ["HALT", "CONST", "LOAD", "DEFINE", "STORE", "MAKE_FUNCTION", "PRINT", "POP", "ENTER_SCOPE", "EXIT_SCOPE", "DUP", "TO_BOOL", "NOT", "NEG", "JUMP_IF_FALSE", "JUMP_IF_TRUE", "JUMP", "BINARY", "BUILD_LIST", "BUILD_DICT", "GET_INDEX", "STORE_INDEX", "ITER_START", "ITER_NEXT", "CALL", "RETURN", "IMPORT"]
@@ -34,7 +34,7 @@ fungsi tambah_string(konstanta, teks) {
     balikeun panjang(konstanta) - 1
 }
 
-fungsi lower(program) {
+fungsi lower_internal(program, source_lines) {
     robah checked = verify(program)
     mun teu checked["ok"] {
         balikeun {"ok": salah, "error": "Bytecode simbolik teu valid: " + checked["error"]}
@@ -87,7 +87,13 @@ fungsi lower(program) {
             a = tambah_string(constants, a)
         }
         asupkeun(instructions, {"opcode": id, "a": a, "b": b})
-        asupkeun(source_map, {"line": item["line"], "column": item["column"], "source_line": kosong})
+        robah source_line = kosong
+        mun item["line"] > 0 {
+            mun item["line"] <= panjang(source_lines) {
+                source_line = source_lines[item["line"] - 1]
+            }
+        }
+        asupkeun(source_map, {"line": item["line"], "column": item["column"], "source_line": source_line})
         i = i + 1
     }
 
@@ -121,4 +127,13 @@ fungsi lower(program) {
         "prototypes": prototypes,
         "source_map": source_map
     }
+}
+
+
+fungsi lower(program) {
+    balikeun lower_internal(program, [])
+}
+
+fungsi lower_with_source(program, source_lines) {
+    balikeun lower_internal(program, source_lines)
 }
