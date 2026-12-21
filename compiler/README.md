@@ -7,7 +7,7 @@ This directory contains compiler components implemented in SOK itself.
 - `lexer.sok`: first bounded SOK-written tokenizer. It returns structured token records and an error value.
 - `parser.sok`: recursive-descent expression and statement parser. It supports literals, operators, calls, indexing, list/dictionary literals, declarations, output, return, assignment, function declarations with parameters, conditionals, while/for loops, and nested blocks. AST nodes use named dictionary fields.
 - `semantic.sok`: initial semantic analyzer for lexical name lookup, duplicate declarations, immutable bindings, mutable function parameters, immutable loop variables, and `balikeun` placement. It returns structured diagnostics as data.
-- `bytecode.sok`: initial symbolic bytecode generator for literals, variables, unary/binary operators, short-circuit boolean operators, collections, indexing, calls, declarations, assignments, output, expression statements, and returns.
+- `bytecode.sok`: initial symbolic bytecode generator for literals, variables, unary/binary operators, short-circuit boolean operators, collections, indexing, calls, declarations, assignments, output, expression statements, returns, `mun` branches, `salila` loops, and `keur ... dina` iteration.
 
 Run the smoke fixtures from the repository root:
 
