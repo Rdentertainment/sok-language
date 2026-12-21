@@ -299,7 +299,7 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
                 if ((size_t)n + 2U >= sizeof(buffer)) return SOK_VM_ARITHMETIC_ERROR;
                 buffer[n++] = '.';
                 buffer[n++] = '0';
-                buffer[n] = '\\0';
+                buffer[n] = '\0';
             }
             *out = sok_string(runtime, buffer, (size_t)n);
         } else if (sok_value_as_string(args[0], &bytes, &length)) {
