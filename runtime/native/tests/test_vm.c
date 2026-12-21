@@ -778,6 +778,27 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+    /* Embedded NUL bytes must not make strtod accept only a valid prefix. */
+    const SokBytecodeConstant embedded_nul_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "kana_angka", 10U } },
+        { .type = SOK_BC_STRING, .as.string = { "1\\0junk", 6U } }
+    };
+    const SokBytecodeInstruction embedded_nul_code[] = {
+        { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation embedded_nul_locations[4] = {{0}};
+    const SokBytecodeProgram embedded_nul_program = {
+        SOK_BYTECODE_FORMAT_VERSION, embedded_nul_constants, 2U,
+        embedded_nul_code, 4U, NULL, 0U, embedded_nul_locations, 4U
+    };
+    result = sok_vm_execute(runtime, &embedded_nul_program, NULL, NULL);
+    assert(result.code == SOK_VM_ARITHMETIC_ERROR);
+    assert(result.instruction_offset == 2U);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
 
     /* Arithmetic must preserve numeric kinds, including after codec round-trip. */
     const SokBytecodeConstant numeric_arithmetic_constants[] = {
