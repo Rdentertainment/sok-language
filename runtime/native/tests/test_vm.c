@@ -742,7 +742,7 @@ int main(void) {
         { SOK_BC_BINARY, 8U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
         { SOK_BC_BINARY, 11U, 0U }, { SOK_BC_PRINT, 0U, 0U },
-        { SOK_BC_CONST, 3U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_CONST, 3U, 0U }, { SOK_BC_CONST, 13U, 0U },
         { SOK_BC_BINARY, 12U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_CONST, 3U, 0U }, { SOK_BC_NEG, 0U, 0U },
         { SOK_BC_CONST, 13U, 0U }, { SOK_BC_BINARY, 12U, 0U },
