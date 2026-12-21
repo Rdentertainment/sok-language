@@ -14,6 +14,9 @@ int main(void) {
     assert(sok_value_as_string(s, &bytes, &len) && len == 3 && !memcmp(bytes, "SOK", 3));
     assert(sok_value_as_string(binary, &bytes, &len) && len == 3 && !memcmp(bytes, "A\0B", 3));
     assert(sok_root_push(r, s)); assert(sok_gc_collect(r) == 1); assert(sok_root_pop(r, 1)); assert(sok_gc_collect(r) == 1);
+    SokValue stale_object = sok_list_new(r);
+    assert(sok_gc_collect(r) == 1U);
+    assert(sok_list_length(r, stale_object) == 0U);
 
     SokValue parent = sok_list_new(r), child = sok_list_new(r), nested = sok_string(r, "nested", 6), got = sok_null();
     assert(sok_root_push(r, parent)); assert(sok_list_append(r, parent, child)); assert(sok_list_append(r, child, nested));
@@ -67,6 +70,25 @@ int main(void) {
     assert(sok_runtime_object_count(r) == 20001U);
     assert(sok_root_pop(r, 1U));
     assert(sok_gc_collect(r) == 20001U);
+    assert(sok_runtime_object_count(r) == 0U);
+
+    /* Reuse and rehash the object index after a large collection. */
+    SokValue registry_probe = sok_list_new(r);
+    assert(sok_root_push(r, registry_probe));
+    for (size_t i = 0U; i < 6000U; i++) {
+        char text[32];
+        int length = snprintf(text, sizeof(text), "registry-%zu", i);
+        assert(length > 0 && (size_t)length < sizeof(text));
+        assert(sok_list_append(r, registry_probe, sok_string(r, text, (size_t)length)));
+    }
+    for (size_t i = 0U; i < 6000U; i++) {
+        assert(sok_list_get(r, registry_probe, i, &got));
+        assert(sok_value_as_string(got, &bytes, &len));
+        assert(len > 9U && memcmp(bytes, "registry-", 9U) == 0);
+    }
+    assert(sok_gc_collect(r) == 0U);
+    assert(sok_root_pop(r, 1U));
+    assert(sok_gc_collect(r) == 6001U);
     assert(sok_runtime_object_count(r) == 0U);
 
     /* Lexical environments: shadowing, parent lookup, and nearest assignment. */
