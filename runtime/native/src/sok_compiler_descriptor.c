@@ -159,6 +159,6 @@ bool sok_compiler_descriptor_to_bytecode(SokRuntime *runtime, SokValue descripto
     return true;
 
 invalid:
-    descriptor_destroy(program);
+    sok_compiler_descriptor_destroy(program);
     return false;
 }
