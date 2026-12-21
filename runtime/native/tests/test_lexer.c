@@ -58,6 +58,26 @@ int main(void) {
     assert(result.line == 1U && result.column == 6U);
     assert(tokens.items == NULL && tokens.count == 0U);
 
+    /* CRLF separators and physical newlines inside strings preserve source positions. */
+    const char newline_positions[] = "tulis 1\r\ntulis 'a\nb' tulis 2";
+    result = sok_lex(newline_positions, sizeof(newline_positions) - 1U, &tokens);
+    assert(result.code == SOK_LEX_OK && tokens.count == 8U);
+    assert(tokens.items[2].kind == SOK_TOKEN_NEWLINE &&
+           tokens.items[2].line == 1U && tokens.items[2].column == 9U);
+    assert(tokens.items[3].kind == SOK_TOKEN_TULIS &&
+           tokens.items[3].line == 2U && tokens.items[3].column == 1U);
+    assert(tokens.items[4].kind == SOK_TOKEN_STRING &&
+           tokens.items[4].line == 2U && tokens.items[4].column == 7U);
+    assert(tokens.items[4].string_length == 3U &&
+           memcmp(tokens.items[4].string_value, "a\nb", 3U) == 0);
+    assert(tokens.items[5].kind == SOK_TOKEN_TULIS &&
+           tokens.items[5].line == 3U && tokens.items[5].column == 4U);
+    assert(tokens.items[6].kind == SOK_TOKEN_NUMBER &&
+           tokens.items[6].line == 3U && tokens.items[6].column == 10U);
+    assert(tokens.items[7].kind == SOK_TOKEN_EOF &&
+           tokens.items[7].line == 3U && tokens.items[7].column == 11U);
+    sok_token_array_destroy(&tokens);
+
     result = sok_lex("\"unterminated", 13U, &tokens);
     assert(result.code == SOK_LEX_UNTERMINATED_STRING);
     assert(tokens.items == NULL && tokens.count == 0U);
