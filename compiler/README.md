@@ -39,7 +39,7 @@ The native CLI test suite runs the compiler-component fixtures through `make -C 
 
 ## Bytecode generator boundaries
 
-- `compile(ast)` consumes the dictionary AST and returns a version-1 symbolic instruction list plus a constant pool.
+- `compile(ast)` consumes the dictionary AST and returns a version-1 symbolic instruction list plus a constant pool. Import statements emit `IMPORT` with the module name as a string operand; the verifier checks that operand and native lowering interns it into the constant pool.
 - Conditional and loop instructions now follow the native VM contract: `JUMP_IF_FALSE` consumes its condition; `ITER_START` initializes iteration; `ITER_NEXT` binds the next item and stores its exit target in operand `b`.
 - `ENTER_SCOPE` / `EXIT_SCOPE` preserve lexical scope boundaries for branches and loop bodies.
 - Function declarations emit `MAKE_FUNCTION` and prototype metadata with parameter names and contiguous instruction ranges. Function bodies are emitted after the main program's `HALT`.
@@ -72,7 +72,7 @@ The bootstrap architecture and acceptance gates are defined in [SELF_HOSTING_BOO
 - `compiler/compile_native.sok` runs the source-aware SOK-written end-to-end pipeline using source text and a 1-based source-line table injected by the native CLI. The pipeline passes that table into `lower_with_source`, which fills each source-map entry's `source_line` during lowering. `sok compile-native --compiler compiler input.sok output.sokbc` converts its descriptor into `SokBytecodeProgram`, validates/encodes it with the native C codec, and writes SOKBC v1. The resulting file can be executed in a separate process with `sok run-bytecode output.sokbc`.
 - When bytecode execution fails at an instruction with a complete source-map entry, `sok run-bytecode` reports the source line and column, prints the original source line, and places a caret below the recorded column. Bytecode without source text retains the instruction-offset-only diagnostic.
 - The CLI bridge is C orchestration around SOK-written parsing, semantic analysis, symbolic code generation, verification, and lowering. The CLI and binary codec are still native C; this is not yet a fully self-hosted compiler or a replacement for the Python development toolchain.
-- The current pipeline supports only syntax and runtime operations implemented by all SOK compiler stages and the native VM. Imported modules in the source program are not bundled into the bytecode output.
+- The current pipeline supports only syntax and runtime operations implemented by all SOK compiler stages and the native VM. Imported module names are emitted into bytecode, but imported module exports are not resolved by the SOK semantic analyzer, and `run-bytecode` does not yet provide a module importer. Imported modules are not bundled into the bytecode output.
 
 
 ## Native compilation CLI

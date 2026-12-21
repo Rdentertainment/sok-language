@@ -64,6 +64,7 @@ check_output "CLI nested user function then builtin" "$nested_builtin_expected" 
 check_output "SOK-written lexer" "$self_hosting_lexer_expected" "$binary" run --stdlib "$(dirname "$self_hosting_lexer")/../compiler" "$self_hosting_lexer"
 python3 ../../tests/test_sok_written_lexer.py ./build/sok ../../compiler
 check_output "SOK-written expression parser" ../../examples/self_hosting_parser.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_parser.sok
+check_output "SOK-written import parser and bytecode lowering" ../../examples/self_hosting_imports.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_imports.sok
 check_output "SOK-written statement parser" ../../examples/self_hosting_statements.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_statements.sok
 check_output "SOK-written function parser" ../../examples/self_hosting_functions.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_functions.sok
 check_output "SOK-written control-flow parser" ../../examples/self_hosting_control_flow.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_control_flow.sok
