@@ -20,7 +20,7 @@ static SokAstNode *block(Parser*p);
 static SokAstNode *binary(Parser*p,SokAstNode*left,const char*op,SokAstNode*right,const SokToken*t){(void)op;SokAstNode*n=node(p,SOK_AST_BINARY,t);if(n){n->text=copy_bytes(t->lexeme,t->length);if(!n->text||!add(p,n,left)||!add(p,n,right)){sok_ast_destroy(n);return NULL;}}return n;}
 static SokAstNode *primary(Parser*p){
  const SokToken*t=take(p); SokAstNode*n=NULL;
- if(t->kind==SOK_TOKEN_NUMBER){n=node(p,SOK_AST_LITERAL,t);if(n){n->number=t->number;n->literal_kind=SOK_AST_LITERAL_NUMBER;}}
+ if(t->kind==SOK_TOKEN_NUMBER){n=node(p,SOK_AST_LITERAL,t);if(n){n->number=t->number;n->number_is_float=t->number_is_float;n->literal_kind=SOK_AST_LITERAL_NUMBER;}}
  else if(t->kind==SOK_TOKEN_STRING){n=node(p,SOK_AST_LITERAL,t);if(n){n->literal_kind=SOK_AST_LITERAL_STRING;n->text=copy_bytes(t->string_value?t->string_value:"",t->string_length);if(!n->text){sok_ast_destroy(n);fail(p,SOK_PARSE_OUT_OF_MEMORY,SOK_TOKEN_EOF);return NULL;}}}
  else if(t->kind==SOK_TOKEN_TRUE||t->kind==SOK_TOKEN_FALSE||t->kind==SOK_TOKEN_NULL){n=node(p,SOK_AST_LITERAL,t);if(n){n->literal_kind=t->kind==SOK_TOKEN_NULL?SOK_AST_LITERAL_NULL:SOK_AST_LITERAL_BOOL;n->boolean=t->kind==SOK_TOKEN_TRUE;n->text=copy_bytes(t->kind==SOK_TOKEN_NULL?"null":"bool",4U);if(!n->text){sok_ast_destroy(n);fail(p,SOK_PARSE_OUT_OF_MEMORY,SOK_TOKEN_EOF);return NULL;}}}
  else if(t->kind==SOK_TOKEN_IDENT){n=node(p,SOK_AST_VARIABLE,t);if(n){n->text=copy_bytes(t->lexeme,t->length);if(!n->text){sok_ast_destroy(n);fail(p,SOK_PARSE_OUT_OF_MEMORY,SOK_TOKEN_EOF);return NULL;}}}
