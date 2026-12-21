@@ -126,8 +126,18 @@ fungsi compile_statement(node, state) {
     mun teu diolah jeung jenis == "block" {
         robah statements = node["statements"]
         robah i = 0
+        # Register every function in this lexical block before compiling calls.
         salila i < panjang(statements) jeung state["error"] == kosong {
-            compile_statement(statements[i], state)
+            mun statements[i]["kind"] == "function" {
+                compile_statement(statements[i], state)
+            }
+            i = i + 1
+        }
+        i = 0
+        salila i < panjang(statements) jeung state["error"] == kosong {
+            mun statements[i]["kind"] != "function" {
+                compile_statement(statements[i], state)
+            }
             i = i + 1
         }
         diolah = leres
