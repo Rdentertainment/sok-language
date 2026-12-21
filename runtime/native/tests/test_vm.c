@@ -668,6 +668,35 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+    /* kana_teks preserves Python-style float spelling for integral doubles. */
+    const SokBytecodeConstant float_text_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "kana_teks", 9U } },
+        { .type = SOK_BC_NUMBER, .as.number = 1.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 42.5 }
+    };
+    const SokBytecodeInstruction float_text_code[] = {
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CONST, 2U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation float_text_locations[9] = {{0}};
+    const SokBytecodeProgram float_text_program = {
+        SOK_BYTECODE_FORMAT_VERSION, float_text_constants, 3U,
+        float_text_code, 9U, NULL, 0U, float_text_locations, 9U
+    };
+    OutputBuffer float_text_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, &float_text_program, capture, &float_text_output);
+    assert(result.code == SOK_VM_OK && float_text_output.count == 2U);
+    assert(sok_value_as_string(float_text_output.values[0], &bytes, &length));
+    assert(length == 3U && memcmp(bytes, "1.0", 3U) == 0);
+    assert(sok_value_as_string(float_text_output.values[1], &bytes, &length));
+    assert(length == 4U && memcmp(bytes, "42.5", 4U) == 0);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }
