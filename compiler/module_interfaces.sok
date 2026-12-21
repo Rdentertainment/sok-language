@@ -4,11 +4,11 @@
 
 fungsi module_exports(ngaran) {
     mun ngaran == "lexer" { balikeun ["digit", "awal_identifier", "lanjut_identifier", "tambah_token", "hasil_error", "scan"] }
-    mun ngaran == "parser" { balikeun ["peek", "advance", "check", "expect", "make_literal", "make_variable", "make_binary", "parse_primary", "parse_unary", "parse_factor", "parse_term", "parse_comparison", "parse_equality", "parse_and", "parse_or", "parse_expression", "parse", "parse_statement", "parse_block", "parse_program"] }
-    mun ngaran == "semantic" { balikeun ["tambah_error", "tambah_binding", "teang_binding", "analisa_ekspresi", "module_exports", "tambah_import_bindings", "analisa_pernyataan", "analisa_blok", "analyze"] }
-    mun ngaran == "verifier" { balikeun ["error_result", "is_integer", "operand_valid", "verify"] }
-    mun ngaran == "bytecode" { balikeun ["add_constant", "emit", "compile_expression", "compile_statement", "compile"] }
-    mun ngaran == "native" { balikeun ["opcode_id", "constant_descriptor", "lower", "lower_with_source"] }
+    mun ngaran == "parser" { balikeun ["peek", "advance", "check", "expect", "make_literal", "make_variable", "make_binary", "parse_primary", "parse_call", "parse_unary", "parse_factor", "parse_term", "parse_comparison", "parse_equality", "parse_and", "parse_or", "parse", "parse_statement", "skip_newlines", "parse_block", "parse_program"] }
+    mun ngaran == "semantic" { balikeun ["tambah_error", "tambah_binding", "teang_binding", "analisa_ekspresi", "tambah_import_bindings", "analisa_pernyataan", "analisa_blok", "analyze"] }
+    mun ngaran == "verifier" { balikeun ["gagal", "boga_konci", "opcode_dikenal", "target_luncat", "target_valid", "sebar", "analisa_alur", "angka_bulat_nonneg", "operand_nol", "operand_valid", "prototype_valid", "verify"] }
+    mun ngaran == "bytecode" { balikeun ["emit", "tambah_konstanta", "patch", "patch_b", "compile_expression", "compile_statement", "compile_pending_functions", "compile"] }
+    mun ngaran == "native" { balikeun ["opcodes_native", "opcode_id", "cari_string", "tambah_string", "lower_internal", "lower", "lower_with_source"] }
     mun ngaran == "pipeline" { balikeun ["compile_source_internal", "compile_source", "compile_source_with_lines"] }
     mun ngaran == "module_interfaces" { balikeun ["module_exports"] }
     balikeun []
