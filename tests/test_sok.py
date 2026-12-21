@@ -236,6 +236,10 @@ tulis 1 jeung "enya" """
     def test_parser_preserves_newline_after_if_without_else(self):
         self.assertEqual(self.run_sok("mun leres { tulis 1 }\ntulis 2"), [1, 2])
 
+    def test_parser_accepts_else_on_following_line(self):
+        source = "mun salah { tulis 1 }\n\nlain { tulis 2 }\ntulis 3"
+        self.assertEqual(self.run_sok(source), [2, 3])
+
     def test_asupkeun_appends_to_mutable_list(self):
         source = "robah angka = [1, 2]\nasupkeun(angka, 3)\ntulis angka"
         self.assertEqual(self.run_sok(source), [[1, 2, 3]])
