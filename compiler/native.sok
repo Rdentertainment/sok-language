@@ -80,7 +80,7 @@ fungsi lower_internal(program, source_lines) {
         mun id < 0 { balikeun {"ok": salah, "error": "Opcode teu boga ID native: " + op} }
         robah a = item["a"]
         robah b = item["b"]
-        mun op == "LOAD" atawa op == "DEFINE" atawa op == "STORE" atawa op == "BINARY" {
+        mun op == "LOAD" atawa op == "DEFINE" atawa op == "STORE" atawa op == "BINARY" atawa op == "IMPORT" {
             a = tambah_string(constants, a)
         }
         mun op == "ITER_NEXT" {
