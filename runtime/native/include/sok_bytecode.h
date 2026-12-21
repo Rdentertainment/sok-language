@@ -112,8 +112,32 @@ typedef struct {
     size_t instruction_offset;
 } SokBytecodeValidationResult;
 
-/* Immutable deep-copied bytecode ownership. Images are not thread-safe. */
 typedef struct SokBytecodeImage SokBytecodeImage;
+
+typedef enum {
+    SOK_BC_CODEC_OK = 0,
+    SOK_BC_CODEC_INVALID_ARGUMENT,
+    SOK_BC_CODEC_INVALID_PROGRAM,
+    SOK_BC_CODEC_INVALID_FORMAT,
+    SOK_BC_CODEC_UNSUPPORTED_VERSION,
+    SOK_BC_CODEC_TRUNCATED,
+    SOK_BC_CODEC_TRAILING_DATA,
+    SOK_BC_CODEC_LIMIT_EXCEEDED,
+    SOK_BC_CODEC_OUT_OF_MEMORY
+} SokBytecodeCodecCode;
+
+typedef struct {
+    SokBytecodeCodecCode code;
+    size_t offset;
+} SokBytecodeCodecResult;
+
+/* Version-1 binary codec. Encoded buffers are malloc-owned by the caller. */
+SokBytecodeCodecResult sok_bytecode_encode(
+    const SokBytecodeProgram *program, uint8_t **out_bytes, size_t *out_length);
+SokBytecodeImage *sok_bytecode_decode(
+    const uint8_t *bytes, size_t length, SokBytecodeCodecResult *out_result);
+
+/* Immutable deep-copied bytecode ownership. Images are not thread-safe. */
 SokBytecodeImage *sok_bytecode_image_new(const SokBytecodeProgram *source);
 SokBytecodeImage *sok_bytecode_image_retain(SokBytecodeImage *image);
 void sok_bytecode_image_release(SokBytecodeImage *image);
