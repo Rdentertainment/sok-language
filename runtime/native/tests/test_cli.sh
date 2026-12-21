@@ -117,13 +117,13 @@ check_output "SOK-written bytecode verifier" ../../examples/self_hosting_verifie
 # Exercises the verifier worklist through native CLI execution.
 check_output "SOK-written bytecode verifier control-flow worklist" ../../examples/self_hosting_verifier.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_verifier.sok
 
-# Build a minimal valid SOKBC v1 program: print "hello", then halt.
+# Build a minimal valid SOKBC v2 program: print "hello", then halt.
 python3 - "$tmp_dir/hello.sokbc" <<'PY'
 import struct
 import sys
 path = sys.argv[1]
 data = bytearray(b"SOKBC\r\n\x1a")
-data += struct.pack("<IIIII", 1, 1, 3, 0, 3)
+data += struct.pack("<IIIII", 2, 1, 3, 0, 3)
 data += b"\x03" + struct.pack("<I", 5) + b"hello"
 data += struct.pack("<III", 1, 0, 0)  # CONST 0
 data += struct.pack("<III", 6, 0, 0)  # PRINT
@@ -136,7 +136,7 @@ PY
 printf 'hello\n' > "$tmp_dir/hello.expected"
 check_output "CLI bytecode execution" "$tmp_dir/hello.expected" "$binary" run-bytecode "$tmp_dir/hello.sokbc"
 
-# Compile a source file through the SOK-written pipeline, encode SOKBC v1,
+# Compile a source file through the SOK-written pipeline, encode SOKBC v2,
 # then execute the resulting file in a fresh native VM process.
 "$binary" compile-native --compiler ../../compiler "$smoke" "$tmp_dir/self-hosted.sokbc"
 check_output "SOK-written compiler to SOKBC then native VM" "$smoke_expected" "$binary" run-bytecode "$tmp_dir/self-hosted.sokbc"
@@ -177,7 +177,7 @@ import struct
 import sys
 path = sys.argv[1]
 data = bytearray(b"SOKBC\r\n\x1a")
-data += struct.pack("<IIIII", 1, 6, 15, 1, 15)
+data += struct.pack("<IIIII", 2, 6, 15, 1, 15)
 constants = [(3, b"add"), (3, b"a"), (3, b"b"), (3, b"+")]
 for tag, value in constants:
     data += bytes([tag]) + struct.pack("<I", len(value)) + value
