@@ -164,6 +164,12 @@ fungsi compile_statement(node, state) {
         emit(state, "STORE", node["name"], 0)
         diolah = leres
     }
+    mun teu diolah jeung jenis == "index_assign" {
+        compile_expression(node["target"], state)
+        compile_expression(node["value"], state)
+        emit(state, "STORE_INDEX", 0, 0)
+        diolah = leres
+    }
     mun teu diolah jeung jenis == "return" {
         mun node["value"] == kosong {
             robah indeks = tambah_konstanta(state, kosong)
