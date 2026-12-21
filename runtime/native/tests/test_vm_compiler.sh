@@ -30,7 +30,7 @@ if [ "$actual" != "$expected" ]; then
 fi
 
 # Failed source compilation must not leave a successful-looking output file.
-printf 'tulis [1][99]\n' > "$tmp_dir/invalid.sok"
+printf 'tulis (\n' > "$tmp_dir/invalid.sok"
 if "$vm_compiler" "$compiler_dir/compile_native.sokbc" \
     "$tmp_dir/invalid.sok" "$tmp_dir/invalid.sokbc" >/dev/null 2>&1; then
     echo "VM-hosted compiler unexpectedly accepted invalid source" >&2
