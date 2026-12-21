@@ -119,7 +119,11 @@ fungsi compile_statement(node, state) {
     robah jenis = node["kind"]
     robah diolah = salah
 
-    mun jenis == "block" {
+    mun jenis == "import" {
+        emit(state, "IMPORT", node["name"], 0)
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "block" {
         robah statements = node["statements"]
         robah i = 0
         salila i < panjang(statements) jeung state["error"] == kosong {
