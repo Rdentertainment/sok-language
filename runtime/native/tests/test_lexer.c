@@ -59,5 +59,15 @@ int main(void) {
     assert(tokens.items[1].kind == SOK_TOKEN_NUMBER && tokens.items[1].number_is_float);
     assert(tokens.items[2].kind == SOK_TOKEN_NUMBER && tokens.items[2].number_is_float);
     sok_token_array_destroy(&tokens);
+
+    result = sok_lex("éclair", strlen("éclair"), &tokens);
+    assert(result.code == SOK_LEX_OK && tokens.count == 2U);
+    assert(tokens.items[0].kind == SOK_TOKEN_IDENT);
+    assert(tokens.items[0].length == strlen("éclair"));
+    sok_token_array_destroy(&tokens);
+
+    result = sok_lex("λ", strlen("λ"), &tokens);
+    assert(result.code == SOK_LEX_INVALID_CHARACTER);
+    assert(tokens.items == NULL && tokens.count == 0U);
     return 0;
 }

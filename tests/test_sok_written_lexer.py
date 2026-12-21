@@ -131,6 +131,8 @@ def main() -> int:
         'robah total = 12.5\npaké matematika\ntulis "halo"\na == b != c <= d >= e # comment\n',
         'tulis \'a\\nb\'\ntulis "escaped\\\\quote"\n',
         'tulis "é"\r\ntulis 42\r\n',
+        "tulis éclair",
+        "tulis λ",
         "tulis @",
         "tulis 'string teu ditutup",
         "tulis tetep robah mun lain salila keur dina fungsi paké balikeun leres salah kosong jeung atawa teu",

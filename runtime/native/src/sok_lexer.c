@@ -18,18 +18,6 @@ static SokLexResult lex_result(SokLexCode code, size_t offset,
     return result;
 }
 
-static size_t utf8_width(const unsigned char *bytes, size_t remaining) {
-    unsigned char first = bytes[0];
-    size_t width = first < 0x80U ? 1U :
-        (first >= 0xC2U && first <= 0xDFU) ? 2U :
-        (first >= 0xE0U && first <= 0xEFU) ? 3U :
-        (first >= 0xF0U && first <= 0xF4U) ? 4U : 1U;
-    if (width > remaining) return 1U;
-    for (size_t i = 1U; i < width; i++)
-        if ((bytes[i] & 0xC0U) != 0x80U) return 1U;
-    return width;
-}
-
 static char peek(const Lexer *lexer, size_t ahead) {
     return ahead < lexer->length - lexer->offset
         ? lexer->source[lexer->offset + ahead] : '\0';
@@ -42,12 +30,18 @@ static char advance(Lexer *lexer) {
     return ch;
 }
 
-static bool identifier_start(unsigned char ch) {
-    return ch >= 0x80U || isalpha(ch) || ch == '_';
+static size_t identifier_start_width(const Lexer *lexer) {
+    unsigned char ch = (unsigned char)peek(lexer, 0U);
+    if (ch == (unsigned char)'_' || (ch < 0x80U && isalpha(ch))) return 1U;
+    if (ch == 0xC3U && (unsigned char)peek(lexer, 1U) == 0xA9U) return 2U;
+    return 0U;
 }
 
-static bool identifier_continue(unsigned char ch) {
-    return ch >= 0x80U || isalnum(ch) || ch == '_';
+static size_t identifier_continue_width(const Lexer *lexer) {
+    unsigned char ch = (unsigned char)peek(lexer, 0U);
+    if (ch == (unsigned char)'_' || (ch < 0x80U && isalnum(ch))) return 1U;
+    if (ch == 0xC3U && (unsigned char)peek(lexer, 1U) == 0xA9U) return 2U;
+    return 0U;
 }
 
 static SokTokenKind keyword_kind(const char *word, size_t length) {
@@ -151,12 +145,12 @@ SokLexResult sok_lex(const char *source, size_t length, SokTokenArray *out) {
             if (!push_token(&lexer, token)) goto oom;
             continue;
         }
-        if (identifier_start((unsigned char)ch)) {
-            advance(&lexer);
-            while (lexer.offset < lexer.length &&
-                   identifier_continue((unsigned char)peek(&lexer, 0U))) {
-                size_t width = utf8_width((const unsigned char *)source + lexer.offset,
-                                          lexer.length - lexer.offset);
+        if (identifier_start_width(&lexer) != 0U) {
+            size_t first_width = identifier_start_width(&lexer);
+            for (size_t i = 0U; i < first_width; i++) advance(&lexer);
+            while (lexer.offset < lexer.length) {
+                size_t width = identifier_continue_width(&lexer);
+                if (width == 0U) break;
                 for (size_t i = 0U; i < width; i++) advance(&lexer);
             }
             size_t n = lexer.offset - start;
