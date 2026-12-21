@@ -34,7 +34,7 @@ The native CLI test suite runs the compiler-component fixtures through `make -C 
 
 - The analyzer consumes the dictionary-shaped AST returned by `parse_program(source)`.
 - It checks lexical bindings and selected static errors; it does not infer expression types, validate call arity, or prove that every control-flow path returns.
-- The initial module interface table recognizes the SOK compiler modules `lexer`, `parser`, `semantic`, `verifier`, `bytecode`, and `native`, registering their exported function names when a matching `paké` statement is analyzed. This is an explicit bootstrap manifest, not yet dynamic export discovery for arbitrary modules.
+- Imported compiler symbols are resolved through `module_interfaces.sok`. The generated interface table is derived from top-level `fungsi` declarations in compiler modules; regenerate it with `python tools/generate_compiler_interfaces.py` and validate it with `python tools/generate_compiler_interfaces.py --check`. This removes the hand-maintained function-name list, but module discovery is still bounded to the compiler modules listed by the generator; it is not yet general dynamic export discovery for arbitrary project modules.
 - Its scope rules follow the current interpreter for top-level declarations, function parameters, branch/loop bodies, and immutable iteration variables.
 - It is an initial bootstrap stage, not yet a replacement for runtime checks or the Python reference semantics.
 
