@@ -27,6 +27,7 @@ typedef struct {
     char **loading;
     size_t loading_count, loading_capacity;
     char error[768];
+    bool bytecode_modules_only;
 } ModuleLoader;
 
 static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
@@ -218,20 +219,26 @@ static bool resolve_module_path(ModuleLoader *loader, const char *name,
     if (resolve_module_candidate(loader, directory, name, name_length,
                                  ".sokbc", true, resolved)) return true;
     if (loader->error[0] != '\0') return false;
-    if (resolve_module_candidate(loader, directory, name, name_length,
-                                 ".sok", true, resolved)) return true;
-    if (loader->error[0] != '\0') return false;
+    if (!loader->bytecode_modules_only) {
+        if (resolve_module_candidate(loader, directory, name, name_length,
+                                     ".sok", true, resolved)) return true;
+        if (loader->error[0] != '\0') return false;
+    }
 
     if (loader->stdlib_path[0] != '\0') {
         if (resolve_module_candidate(loader, loader->stdlib_path, name, name_length,
                                      ".sokbc", false, resolved)) return true;
         if (loader->error[0] != '\0') return false;
-        if (resolve_module_candidate(loader, loader->stdlib_path, name, name_length,
-                                     ".sok", false, resolved)) return true;
-        if (loader->error[0] != '\0') return false;
+        if (!loader->bytecode_modules_only) {
+            if (resolve_module_candidate(loader, loader->stdlib_path, name, name_length,
+                                         ".sok", false, resolved)) return true;
+            if (loader->error[0] != '\0') return false;
+        }
     }
     (void)snprintf(loader->error, sizeof(loader->error),
-                   "module '%.100s' not found in local directory or standard library", name);
+                   loader->bytecode_modules_only
+                   ? "bytecode-only mode: module '%.100s' has no .sokbc artifact in configured roots"
+                   : "module '%.100s' not found in local directory or standard library", name);
     return false;
 }
 static bool module_import(void *context, SokRuntime *runtime,
@@ -820,7 +827,8 @@ static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
 
 static int compile_native_file(const char *compiler_directory,
                                const char *source_path, const char *output_path,
-                               const char *driver_bytecode_path) {
+                               const char *driver_bytecode_path,
+                               bool bytecode_modules_only) {
     char compiler_root[PATH_MAX], source_canonical[PATH_MAX], driver_path[PATH_MAX];
     char driver_canonical[PATH_MAX], driver_bytecode_canonical[PATH_MAX] = "";
     struct stat info;
@@ -899,6 +907,7 @@ static int compile_native_file(const char *compiler_directory,
     ModuleLoader loader;
     memset(&loader, 0, sizeof(loader));
     loader.runtime = runtime;
+    loader.bytecode_modules_only = bytecode_modules_only;
     (void)snprintf(loader.root_path, sizeof(loader.root_path), "%s", compiler_root);
     (void)snprintf(loader.current_source_path, sizeof(loader.current_source_path),
                    "%s", driver_canonical);
@@ -1004,14 +1013,20 @@ int main(int argc, char **argv) {
         return run_bytecode_file(argv[4], argv[3]);
     if (argc == 6 && strcmp(argv[1], "compile-native") == 0 &&
         strcmp(argv[2], "--compiler") == 0)
-        return compile_native_file(argv[3], argv[4], argv[5], NULL);
+        return compile_native_file(argv[3], argv[4], argv[5], NULL, false);
     if (argc == 8 && strcmp(argv[1], "compile-native") == 0 &&
         strcmp(argv[2], "--driver-bytecode") == 0 &&
         strcmp(argv[4], "--compiler") == 0)
-        return compile_native_file(argv[5], argv[6], argv[7], argv[3]);
+        return compile_native_file(argv[5], argv[6], argv[7], argv[3], false);
+    if (argc == 9 && strcmp(argv[1], "compile-native") == 0 &&
+        strcmp(argv[2], "--driver-bytecode") == 0 &&
+        strcmp(argv[4], "--bytecode-modules-only") == 0 &&
+        strcmp(argv[5], "--compiler") == 0)
+        return compile_native_file(argv[6], argv[7], argv[8], argv[3], true);
     fprintf(stderr, "Usage: sok run [--stdlib <directory>] <file.sok>\n"
                     "       sok run-bytecode [--stdlib <directory>] <file.sokbc>\n"
                     "       sok compile-native --compiler <directory> <source.sok> <output.sokbc>\n"
-                    "       sok compile-native --driver-bytecode <driver.sokbc> --compiler <directory> <source.sok> <output.sokbc>\n");
+                    "       sok compile-native --driver-bytecode <driver.sokbc> --compiler <directory> <source.sok> <output.sokbc>\n"
+                    "       sok compile-native --driver-bytecode <driver.sokbc> --bytecode-modules-only --compiler <directory> <source.sok> <output.sokbc>\n");
     return 64;
 }
