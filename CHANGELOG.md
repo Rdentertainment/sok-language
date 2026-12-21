@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## Unreleased\n- Add an initial SOK-written symbolic bytecode generator for core expressions and simple statements.
 - Add an initial SOK-written semantic analyzer for lexical bindings, duplicate declarations, immutable assignment, function parameters, loop variables, and return placement.
 - Extend the SOK-written parser with `mun`/`lain` conditionals and `salila`/`keur ... dina` loops.
 
