@@ -117,7 +117,7 @@ data += struct.pack("<III", 0, 0, 0)  # HALT
 with open(path, "wb") as output:
     output.write(data)
 PY
-printf 'hello' > "$tmp_dir/hello.expected"
+printf 'hello\\n' > "$tmp_dir/hello.expected"
 check_output "CLI bytecode execution" "$tmp_dir/hello.expected" "$binary" run-bytecode "$tmp_dir/hello.sokbc"
 printf 'SOKBC' > "$tmp_dir/truncated.sokbc"
 if "$binary" run-bytecode "$tmp_dir/truncated.sokbc" >/dev/null 2>&1; then
