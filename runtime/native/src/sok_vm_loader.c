@@ -25,7 +25,6 @@ typedef struct {
     size_t loading_count, loading_capacity;
     char error[768];
     SokVMOutputFn output;
-    void *output_context;
 } Loader;
 
 static bool grow(void **items, size_t *capacity, size_t need, size_t item_size) {
@@ -231,7 +230,7 @@ failed:
     return false;
 }
 int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
-                             SokVMOutputFn output, void *output_context) {
+                             SokVMOutputFn output) {
     if (!path || !*path) return 64;
     char canonical[PATH_MAX], root[PATH_MAX], canonical_stdlib[PATH_MAX] = "";
     if (!realpath(path, canonical)) {
@@ -276,7 +275,7 @@ int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
     memset(&loader, 0, sizeof(loader));
     loader.runtime = runtime;
     loader.output = output;
-    loader.output_context = output_context;
+    loader.output_context = runtime;
     snprintf(loader.root, sizeof(loader.root), "%s", root);
     snprintf(loader.stdlib, sizeof(loader.stdlib), "%s", canonical_stdlib);
     snprintf(loader.current, sizeof(loader.current), "%s", canonical);
@@ -296,7 +295,7 @@ int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
         } else {
             SokVMResult result = sok_vm_execute_in_environment_with_importer(
                 runtime, sok_bytecode_image_program(image), loader.global,
-                output, output_context, import_module, &loader);
+                output, runtime, import_module, &loader);
             if (result.code != SOK_VM_OK) {
                 if (loader.error[0])
                     fprintf(stderr, "sok-vm: import error: %s\n", loader.error);
