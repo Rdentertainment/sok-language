@@ -1,9 +1,0 @@
-paké parser
-
-robah parsed = parse_program("mun leres { robah angka = 1 }\ntulis 2\n")
-tulis parsed["error"] == kosong
-tulis panjang(parsed["ast"]["statements"]) == 2
-
-robah with_else = parse_program("mun leres { robah angka = 1 }\nlain { robah angka = 2 }\ntulis 3\n")
-tulis with_else["error"] == kosong
-tulis panjang(with_else["ast"]["statements"]) == 2
