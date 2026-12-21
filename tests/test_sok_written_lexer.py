@@ -1,5 +1,6 @@
 """Differential checks for the SOK-written lexer against the Python reference lexer."""
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -28,35 +29,30 @@ def reference_lines(source: str) -> list[str]:
     return [f"{token.kind}|{token.line}|{token.column}" for token in tokens]
 
 
-def native_lines(binary: Path, stdlib: Path, source: str) -> list[str]:
+def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: int) -> list[str]:
     program = (
-        "paké lexer\n"
-        f"robah hasil = scan({sok_string(source)})\n"
-        'mun hasil["error"] == kosong {\n'
-        '    keur token dina hasil["tokens"] {\n'
-        '        tulis token["kind"] + "|" + kana_teks(token["line"]) + "|" + kana_teks(token["column"])\n'
-        "    }\n"
-        "} lain {\n"
-        '    tulis "ERROR|" + kana_teks(hasil["error"]["line"]) + "|" + kana_teks(hasil["error"]["column"])\n'
-        "}\n"
+        "paké lexer\\n"
+        f"robah hasil = scan({sok_string(source)})\\n"
+        'mun hasil["error"] == kosong {\\n'
+        '    keur token dina hasil["tokens"] {\\n'
+        '        tulis token["kind"] + "|" + kana_teks(token["line"]) + "|" + kana_teks(token["column"])\\n'
+        "    }\\n"
+        "} lain {\\n"
+        '    tulis "ERROR|" + kana_teks(hasil["error"]["line"]) + "|" + kana_teks(hasil["error"]["column"])\\n'
+        "}\\n"
     )
-    with tempfile.TemporaryDirectory(prefix="sok-lexer-diff-") as directory:
-        source_path = Path(directory) / "main.sok"
-        source_path.write_text(program, encoding="utf-8")
-        completed = subprocess.run(
-            [str(binary), "run", "--stdlib", str(stdlib), str(source_path)],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        return completed.stdout.splitlines()
-
+    source_path = directory / ("fixture-" + str(index) + ".sok")
+    bytecode_path = directory / ("fixture-" + str(index) + ".sokbc")
+    source_path.write_text(program, encoding="utf-8")
+    subprocess.run([str(binary), "compile-native", "--compiler", str(compiler), str(source_path), str(bytecode_path)], check=True, capture_output=True, text=True)
+    completed = subprocess.run([str(binary), "run-bytecode", "--stdlib", str(compiler), str(bytecode_path)], check=True, capture_output=True, text=True)
+    return completed.stdout.splitlines()
 
 def main() -> int:
     if len(sys.argv) != 3:
-        raise SystemExit("usage: test_sok_written_lexer.py NATIVE_SOK COMPILER_STDLIB")
+        raise SystemExit("usage: test_sok_written_lexer.py NATIVE_SOK COMPILER_SOURCE")
     binary = Path(sys.argv[1]).resolve()
-    stdlib = Path(sys.argv[2]).resolve()
+    compiler_source = Path(sys.argv[2]).resolve()
     fixtures = [
         'robah total = 12.5\npaké matematika\ntulis "halo"\na == b != c <= d >= e # comment\n',
         "tulis 'a\\nb'\ntulis \"escaped\\\\quote\"\n",
@@ -64,16 +60,22 @@ def main() -> int:
         "tulis @",
         "tulis 'string teu ditutup",
     ]
-    for index, source in enumerate(fixtures, start=1):
-        expected = reference_lines(source)
-        actual = native_lines(binary, stdlib, source)
-        if actual != expected:
-            print(f"fixture {index} mismatch", file=sys.stderr)
-            print(f"source: {source!r}", file=sys.stderr)
-            print(f"expected: {expected!r}", file=sys.stderr)
-            print(f"actual:   {actual!r}", file=sys.stderr)
-            return 1
-    print(f"SOK-written lexer differential tests passed ({len(fixtures)} fixtures)")
+    with tempfile.TemporaryDirectory(prefix="sok-lexer-vm-diff-") as temporary:
+        directory = Path(temporary)
+        compiler = directory / "compiler"
+        shutil.copytree(compiler_source, compiler)
+        # The standalone bytecode VM has no source-module fallback.
+        subprocess.run([str(binary), "compile-native", "--compiler", str(compiler), str(compiler / "lexer.sok"), str(compiler / "lexer.sokbc")], check=True, capture_output=True, text=True)
+        for index, source in enumerate(fixtures, start=1):
+            expected = reference_lines(source)
+            actual = vm_lines(binary, compiler, directory, source, index)
+            if actual != expected:
+                print(f"fixture {index} mismatch", file=sys.stderr)
+                print(f"source: {source!r}", file=sys.stderr)
+                print(f"expected: {expected!r}", file=sys.stderr)
+                print(f"actual:   {actual!r}", file=sys.stderr)
+                return 1
+    print(f"SOK-written lexer bytecode-VM differential tests passed ({len(fixtures)} fixtures)")
     return 0
 
 
