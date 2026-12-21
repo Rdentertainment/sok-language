@@ -1,5 +1,5 @@
 #!/bin/sh
-set -eu
+set -eux
 binary="$1"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
