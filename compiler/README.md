@@ -6,6 +6,7 @@ This directory contains compiler components implemented in SOK itself.
 
 - `lexer.sok`: first bounded SOK-written tokenizer. It returns structured token records and an error value.
 - `parser.sok`: recursive-descent expression and statement parser. It supports literals, operators, calls, indexing, list/dictionary literals, declarations, output, return, assignment, function declarations with parameters, conditionals, while/for loops, and nested blocks. AST nodes use named dictionary fields.
+- `semantic.sok`: initial semantic analyzer for lexical name lookup, duplicate declarations, immutable bindings, mutable function parameters, immutable loop variables, and `balikeun` placement. It returns structured diagnostics as data.
 
 Run the smoke fixtures from the repository root:
 
@@ -14,9 +15,10 @@ make -C runtime/native
 runtime/native/build/sok run --stdlib compiler examples/self_hosting_lexer.sok
 runtime/native/build/sok run --stdlib compiler examples/self_hosting_parser.sok
 runtime/native/build/sok run --stdlib compiler examples/self_hosting_statements.sok
+runtime/native/build/sok run --stdlib compiler examples/self_hosting_semantic.sok
 ```
 
-The native CLI test suite runs all three fixtures through `make -C runtime/native test`.
+The native CLI test suite runs the compiler-component fixtures through `make -C runtime/native test`.
 
 ## Parser boundaries
 
@@ -25,6 +27,13 @@ The native CLI test suite runs all three fixtures through `make -C runtime/nativ
 - AST dictionary schema is an initial SOK-native representation, not yet identical to the Python reference Node dataclass.
 - Syntax errors are returned as data (`error.message`, `error.line`, `error.column`).
 - Differential AST tests against the Python parser are still required.
+
+## Semantic analyzer boundaries
+
+- The analyzer consumes the dictionary-shaped AST returned by `parse_program(source)`.
+- It checks lexical bindings and selected static errors; it does not infer expression types, validate call arity, resolve imported module exports, or prove that every control-flow path returns.
+- Its scope rules follow the current interpreter for top-level declarations, function parameters, branch/loop bodies, and immutable iteration variables.
+- It is an initial bootstrap stage, not yet a replacement for runtime checks or the Python reference semantics.
 
 ## Lexer boundaries
 
