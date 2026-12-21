@@ -129,6 +129,21 @@ check_output "CLI bytecode execution" "$tmp_dir/hello.expected" "$binary" run-by
 "$binary" compile-native --compiler ../../compiler "$smoke" "$tmp_dir/self-hosted.sokbc"
 check_output "SOK-written compiler to SOKBC then native VM" "$smoke_expected" "$binary" run-bytecode "$tmp_dir/self-hosted.sokbc"
 
+# Bytecode IMPORT instructions use the same confined, cached module loader as source execution.
+mkdir -p "$tmp_dir/bytecode-imports"
+printf 'paké helper\ntulis "main"\n' > "$tmp_dir/bytecode-imports/main.sok"
+printf 'paké leaf\ntulis "helper"\n' > "$tmp_dir/bytecode-imports/helper.sok"
+printf 'tulis "leaf"\n' > "$tmp_dir/bytecode-imports/leaf.sok"
+"$binary" compile-native --compiler ../../compiler "$tmp_dir/bytecode-imports/main.sok" "$tmp_dir/bytecode-imports/main.sokbc"
+printf 'leaf\nhelper\nmain\n' > "$tmp_dir/bytecode-imports.expected"
+check_output "SOKBC nested local module imports" "$tmp_dir/bytecode-imports.expected" "$binary" run-bytecode "$tmp_dir/bytecode-imports/main.sokbc"
+
+mkdir -p "$tmp_dir/bytecode-stdlib"
+printf 'paké teks\ntulis "stdlib-loaded"\n' > "$tmp_dir/bytecode-stdlib/main.sok"
+"$binary" compile-native --compiler ../../compiler "$tmp_dir/bytecode-stdlib/main.sok" "$tmp_dir/bytecode-stdlib/main.sokbc"
+printf 'stdlib-loaded\n' > "$tmp_dir/bytecode-stdlib.expected"
+check_output "SOKBC standard library module import" "$tmp_dir/bytecode-stdlib.expected" "$binary" run-bytecode --stdlib ../../stdlib "$tmp_dir/bytecode-stdlib/main.sokbc"
+
 # Source maps retain the actual source line and the bytecode VM reports it on failure.
 printf 'tulis "aman"\ntulis [1][2]\n' > "$tmp_dir/source-map.sok"
 "$binary" compile-native --compiler ../../compiler "$tmp_dir/source-map.sok" "$tmp_dir/source-map.sokbc"
