@@ -84,7 +84,26 @@ sok-vm --stdlib ./stdlib-bytecode program.sokbc
 
 The VM loads imported modules as `.sokbc` files only. It resolves sibling modules relative to the importing bytecode file and optionally searches the directory passed to `--stdlib`. It does not fall back to `.sok` source files. This executable runs bytecode; it does not compile source code.
 
-Install both native executables:
+The build also provides `sok-compile-vm`. It runs the SOK-written `compiler/compile_native.sok` driver as bytecode inside the standalone VM, supplies source bindings, converts the returned compiler descriptor through the native ABI bridge, and writes a `.sokbc` file:
+
+```bash
+# First build compiler modules and the driver as bytecode using the native host.
+for module in lexer parser semantic verifier bytecode native pipeline module_interfaces; do
+  ./runtime/native/build/sok compile-native --compiler ./compiler \
+    "./compiler/$module.sok" "./compiler/$module.sokbc"
+done
+./runtime/native/build/sok compile-native --compiler ./compiler \
+  ./compiler/compile_native.sok ./compiler/compile_native.sokbc
+
+# Then compile source using the bytecode-hosted compiler driver.
+./runtime/native/build/sok-compile-vm \
+  ./compiler/compile_native.sokbc examples/hello.sok /tmp/hello.sokbc
+./runtime/native/build/sok-vm /tmp/hello.sokbc
+```
+
+Imported compiler modules must already have matching `.sokbc` artifacts beside the driver. The VM-hosted compiler does not fall back to compiler source files. The native executable still provides the VM, bytecode codec, descriptor bridge, and runtime services; this is a compiler-bootstrap milestone, not complete self-hosting.
+
+Install the native executables:
 
 ```sh
 make -C runtime/native install PREFIX=/usr/local
@@ -96,7 +115,7 @@ On Termux:
 make -C runtime/native install PREFIX="$PREFIX"
 ```
 
-This installs `sok` and `sok-vm` into the selected prefix's `bin` directory. Remove both with `make -C runtime/native uninstall PREFIX="$PREFIX"` (or use `PREFIX=/usr/local` on a conventional Linux installation).
+This installs `sok`, `sok-vm`, and `sok-compile-vm` into the selected prefix's `bin` directory. Remove them with `make -C runtime/native uninstall PREFIX="$PREFIX"` (or use `PREFIX=/usr/local` on a conventional Linux installation).
 
 ### Native module loading
 
