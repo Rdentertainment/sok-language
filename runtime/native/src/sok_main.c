@@ -467,6 +467,9 @@ static bool list_item(SokRuntime *runtime, SokValue list, size_t index,
                       SokValue *out) {
     return sok_list_get(runtime, list, index, out);
 }
+static bool allocation_size_valid(size_t count, size_t item_size) {
+    return item_size != 0U && count <= SIZE_MAX / item_size;
+}
 static void descriptor_destroy(SokBytecodeProgram *program) {
     if (program == NULL) return;
     SokBytecodePrototype *prototypes = (SokBytecodePrototype *)program->prototypes;
@@ -564,7 +567,8 @@ static bool descriptor_to_bytecode(SokRuntime *runtime, SokValue descriptor,
             !dictionary_field(runtime, item, "parameter_constants", &params) ||
             sok_object_type(params) != SOK_OBJECT_LIST ||
             sok_list_length(runtime, params) != (size_t)count ||
-            (size_t)count > SIZE_MAX / sizeof(uint32_t)) goto invalid;
+            (uint32_t)(size_t)count != count ||
+            !allocation_size_valid((size_t)count, sizeof(uint32_t))) goto invalid;
         ps[i].parameter_count = count;
         ps[i].start = start;
         ps[i].end = end;
@@ -670,7 +674,6 @@ static int compile_native_file(const char *compiler_directory,
         goto cleanup;
     }
     SokValue source_value = sok_string(runtime, source, source_length);
-    SokValue source_name = sok_string(runtime, "source_text", 11U);
     free(source);
     source = NULL;
     if (sok_value_type(source_value) != SOK_VALUE_OBJECT ||
