@@ -502,6 +502,50 @@ static bool dictionary_field(SokRuntime *runtime, SokValue dictionary,
     if (sok_value_type(key) != SOK_VALUE_OBJECT) return false;
     return sok_dictionary_get(runtime, dictionary, key, out);
 }
+
+static void print_compiler_diagnostics(SokRuntime *runtime, SokValue descriptor) {
+    SokValue value;
+    if (dictionary_field(runtime, descriptor, "stage", &value)) {
+        const char *text = NULL;
+        size_t length = 0U;
+        if (sok_value_as_string(value, &text, &length)) {
+            fputs("SOK compiler stage: ", stderr);
+            fwrite(text, 1U, length, stderr);
+            fputc('\n', stderr);
+        }
+    }
+    if (dictionary_field(runtime, descriptor, "error", &value)) {
+        const char *text = NULL;
+        size_t length = 0U;
+        if (sok_value_as_string(value, &text, &length)) {
+            fputs("SOK compiler error: ", stderr);
+            fwrite(text, 1U, length, stderr);
+            fputc('\n', stderr);
+        }
+    }
+    if (!dictionary_field(runtime, descriptor, "errors", &value) ||
+        sok_object_type(value) != SOK_OBJECT_LIST) return;
+    size_t count = sok_list_length(runtime, value);
+    for (size_t i = 0U; i < count; i++) {
+        SokValue item, message_value, line_value, column_value;
+        if (!sok_list_get(runtime, value, i, &item) ||
+            !dictionary_field(runtime, item, "message", &message_value)) continue;
+        const char *message = NULL;
+        size_t message_length = 0U;
+        if (!sok_value_as_string(message_value, &message, &message_length)) continue;
+        fputs("SOK compiler diagnostic", stderr);
+        if (dictionary_field(runtime, item, "line", &line_value) &&
+            dictionary_field(runtime, item, "column", &column_value)) {
+            double line = 0.0, column = 0.0;
+            if (sok_value_as_number(line_value, &line) &&
+                sok_value_as_number(column_value, &column))
+                fprintf(stderr, " at %g:%g", line, column);
+        }
+        fputs(": ", stderr);
+        fwrite(message, 1U, message_length, stderr);
+        fputc('\n', stderr);
+    }
+}
 static bool number_u32(SokValue value, uint32_t *out) {
     double number = 0.0;
     if (!sok_value_as_number(value, &number) || !isfinite(number) ||
@@ -829,6 +873,7 @@ static int compile_native_file(const char *compiler_directory,
     }
     SokBytecodeProgram program;
     if (!descriptor_to_bytecode(runtime, descriptor, &program)) {
+        print_compiler_diagnostics(runtime, descriptor);
         fputs("SOK: SOK-written compiler rejected the source or returned an invalid descriptor\n",
               stderr);
         goto cleanup;
