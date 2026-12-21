@@ -8,10 +8,12 @@ static bool prepare_environment(SokRuntime *runtime, SokValue environment,
                                 void *context) {
     (void)context;
     SokValue name = sok_string(runtime, "injected_value", 14U);
-    SokValue value = sok_string(runtime, "binding-ready", 13U);
     if (sok_value_type(name) != SOK_VALUE_OBJECT ||
-        sok_value_type(value) != SOK_VALUE_OBJECT ||
-        !sok_root_push(runtime, name) || !sok_root_push(runtime, value)) {
+        !sok_root_push(runtime, name)) return false;
+    SokValue value = sok_string(runtime, "binding-ready", 13U);
+    if (sok_value_type(value) != SOK_VALUE_OBJECT ||
+        !sok_root_push(runtime, value)) {
+        (void)sok_root_pop(runtime, 1U);
         return false;
     }
     bool ok = sok_environment_define(runtime, environment, name, value);
