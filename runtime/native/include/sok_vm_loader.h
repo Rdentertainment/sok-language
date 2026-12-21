@@ -9,6 +9,9 @@
 typedef bool (*SokVMPrepareEnvironmentFn)(SokRuntime *runtime,
                                           SokValue environment,
                                           void *context);
+typedef bool (*SokVMFinishEnvironmentFn)(SokRuntime *runtime,
+                                         SokValue environment,
+                                         void *context);
 
 /* Source input used by sok_vm_bind_source_environment. The source bytes remain
  * owned by the caller and need only remain valid during the callback. */
@@ -26,6 +29,10 @@ bool sok_vm_bind_source_environment(SokRuntime *runtime, SokValue environment,
  * must be .sokbc files located beside the importing module or in stdlib_path. */
 int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
                              SokVMOutputFn output);
+int sok_vm_run_bytecode_file_with_callbacks(
+    const char *path, const char *stdlib_path, SokVMOutputFn output,
+    SokVMPrepareEnvironmentFn prepare, void *prepare_context,
+    SokVMFinishEnvironmentFn finish, void *finish_context);
 int sok_vm_run_bytecode_file_with_environment(
     const char *path, const char *stdlib_path, SokVMOutputFn output,
     SokVMPrepareEnvironmentFn prepare, void *prepare_context);
