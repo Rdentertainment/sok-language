@@ -38,8 +38,8 @@ write_program(root / "stdlib-main.sokbc", ["shared", "stdlib-root"],
               [(26, 0, 0), (1, 1, 0), (6, 0, 0), (0, 0, 0)])
 
 # A source-only sibling must not be accepted as a bytecode module.
-(root / "source-only.sok").write_text('tulis "should-not-run"\n', encoding="utf-8")
-write_program(root / "source-main.sokbc", ["source-only"], [(26, 0, 0), (0, 0, 0)])
+(root / "source_only.sok").write_text('tulis "should-not-run"\n', encoding="utf-8")
+write_program(root / "source-main.sokbc", ["source_only"], [(26, 0, 0), (0, 0, 0)])
 
 # Symlinks cannot escape the configured project root.
 outside = root.parent / "outside.sokbc"
