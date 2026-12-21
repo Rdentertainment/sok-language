@@ -92,7 +92,7 @@ SokBytecodeCodecResult sok_bytecode_encode(const SokBytecodeProgram *p,uint8_t *
         ok=put_u8(&w,(uint8_t)c->type);
         if(!ok) break;
         if(c->type==SOK_BC_BOOL) ok=put_u8(&w,c->as.boolean?1U:0U);
-        else if(c->type==SOK_BC_NUMBER) { uint64_t bits; memcpy(&bits,&c->as.number,8U); ok=put_u64(&w,bits); }
+        else if(c->type==SOK_BC_NUMBER) { uint64_t bits; memcpy(&bits,&c->as.number,8U); ok=put_u64(&w,bits) && put_u8(&w,c->number_is_float?1U:0U); }
         else if(c->type==SOK_BC_STRING) ok=put_u32(&w,(uint32_t)c->as.string.length) &&
             put_bytes(&w,c->as.string.bytes,c->as.string.length);
     }
@@ -158,6 +158,10 @@ SokBytecodeImage *sok_bytecode_decode(const uint8_t *bytes,size_t length,SokByte
         } else if(type==SOK_BC_NUMBER) {
             uint64_t bits; if(!get_u64(&r,&bits)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
             memcpy(&constants[i].as.number,&bits,8U);
+            uint8_t number_is_float;
+            if(!get_u8(&r,&number_is_float)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
+            if(number_is_float>1U) { result=codec_result(SOK_BC_CODEC_INVALID_FORMAT,r.offset-1U); goto cleanup; }
+            constants[i].number_is_float=number_is_float!=0U;
         } else if(type==SOK_BC_STRING) {
             uint32_t n; if(!get_u32(&r,&n)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
             if(n>r.length-r.offset) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
