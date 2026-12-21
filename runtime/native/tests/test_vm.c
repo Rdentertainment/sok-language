@@ -606,7 +606,9 @@ int main(void) {
     result = sok_vm_execute(runtime, &more_builtin_program, capture, &more_builtin_output);
     assert(result.code == SOK_VM_OK && more_builtin_output.count == 8U);
     assert(sok_value_as_number(more_builtin_output.values[0], &number) && number == 9.0);
+    assert(sok_value_is_integer(more_builtin_output.values[0]));
     assert(sok_value_as_number(more_builtin_output.values[1], &number) && number == 3.0);
+    assert(sok_value_is_integer(more_builtin_output.values[1]));
     assert(sok_value_as_number(more_builtin_output.values[2], &number) && number == 9.0);
     assert(sok_value_as_number(more_builtin_output.values[3], &number) && number == 2.0);
     assert(sok_value_as_string(more_builtin_output.values[4], &bytes, &length));
