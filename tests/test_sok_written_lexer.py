@@ -31,15 +31,15 @@ def reference_lines(source: str) -> list[str]:
 
 def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: int) -> list[str]:
     program = (
-        "paké lexer\\n"
-        f"robah hasil = scan({sok_string(source)})\\n"
-        'mun hasil["error"] == kosong {\\n'
-        '    keur token dina hasil["tokens"] {\\n'
-        '        tulis token["kind"] + "|" + kana_teks(token["line"]) + "|" + kana_teks(token["column"])\\n'
-        "    }\\n"
-        "} lain {\\n"
-        '    tulis "ERROR|" + kana_teks(hasil["error"]["line"]) + "|" + kana_teks(hasil["error"]["column"])\\n'
-        "}\\n"
+        "paké lexer\n"
+        f"robah hasil = scan({sok_string(source)})\n"
+        'mun hasil["error"] == kosong {\n'
+        '    keur token dina hasil["tokens"] {\n'
+        '        tulis token["kind"] + "|" + kana_teks(token["line"]) + "|" + kana_teks(token["column"])\n'
+        "    }\n"
+        "} lain {\n"
+        '    tulis "ERROR|" + kana_teks(hasil["error"]["line"]) + "|" + kana_teks(hasil["error"]["column"])\n'
+        "}\n"
     )
     source_path = directory / ("fixture-" + str(index) + ".sok")
     bytecode_path = directory / ("fixture-" + str(index) + ".sokbc")
