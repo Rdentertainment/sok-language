@@ -2,6 +2,8 @@
 
 #include <assert.h>
 #include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
 
 static SokBytecodeValidationResult validate(const SokBytecodeProgram *program) {
     return sok_bytecode_validate(program);
