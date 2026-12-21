@@ -19,3 +19,6 @@ tulis native_code["prototypes"][0]["parameter_constants"][0]
 tulis native_code["prototypes"][0]["parameter_constants"][1]
 tulis native_code["prototypes"][0]["start"]
 tulis native_code["prototypes"][0]["end"]
+tulis panjang(native_code["source_map"])
+tulis native_code["source_map"][0]["line"]
+tulis native_code["source_map"][0]["column"]
