@@ -48,7 +48,7 @@ $(SOK_VM_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_vm_main.c -o $(SOK_VM_BIN) $(LDLIBS)
 
 $(SOK_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_main.c -o $(SOK_BIN) $(LDLIBS)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c -o $(SOK_BIN) $(LDLIBS)
 
 check-compiler-interfaces:
 	python -m unittest discover -s ../../tests -p 'test_compiler_interfaces.py'
