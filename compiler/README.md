@@ -43,7 +43,7 @@ The native CLI test suite runs the compiler-component fixtures through `make -C 
 - Conditional and loop instructions now follow the native VM contract: `JUMP_IF_FALSE` consumes its condition; `ITER_START` initializes iteration; `ITER_NEXT` binds the next item and stores its exit target in operand `b`.
 - `ENTER_SCOPE` / `EXIT_SCOPE` preserve lexical scope boundaries for branches and loop bodies.
 - Function declarations emit `MAKE_FUNCTION` and prototype metadata with parameter names and contiguous instruction ranges. Function bodies are emitted after the main program's `HALT`.
-- The output is still symbolic IR, not a serialized native `SokBytecodeProgram`. Imports, source maps, and native serialization are not implemented.
+- Every emitted symbolic instruction carries the originating AST node's line and column. Instructions synthesized without a direct AST node use the nearest enclosing node location; the terminal `HALT` remains at 0, 0.
 - The generator does not automatically run semantic analysis; callers should analyze the AST before code generation.
 
 ## Lexer boundaries
@@ -67,6 +67,6 @@ The bootstrap architecture and acceptance gates are defined in [SELF_HOSTING_BOO
 ## Native ABI lowering boundaries
 
 - `native.sok` lowers verified symbolic IR into the native C ABI's structured descriptor: numeric opcode IDs, typed constants, interned string references, and prototype constant indices.
-- The descriptor is still an in-memory SOK dictionary/list structure. It now includes one `source_map` record per instruction, satisfying the native ABI table shape. Source positions are explicitly unknown (`line=0`, `column=0`, no source text) until the SOK generator propagates AST locations; these placeholders must not be presented as real diagnostics.
+- The descriptor is still an in-memory SOK dictionary/list structure. It includes one `source_map` record per instruction and copies line/column coordinates from the symbolic instruction. The source text field remains null; synthetic instructions without an AST origin inherit the nearest enclosing node location, while terminal `HALT` uses 0, 0.
 - The native C runtime now has a version-1 byte-buffer encoder/decoder documented in `runtime/native/BYTECODE_FORMAT.md`. The decoder creates a validated, deep-copied bytecode image.
 - The SOK-written compiler is not yet connected to that codec; file I/O, CLI bytecode loading, and native VM handoff remain separate integration tasks.
