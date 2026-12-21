@@ -1,0 +1,45 @@
+paké parser
+paké bytecode
+paké verifier
+
+robah parsed = parse_program("tulis 7")
+robah generated = compile(parsed["ast"])
+robah checked = verify(generated)
+tulis checked["ok"]
+tulis checked["instruction_count"]
+
+robah bad_constant = {
+    "version": 1,
+    "constants": [],
+    "instructions": [
+        {"op": "CONST", "a": 4, "b": 0},
+        {"op": "HALT", "a": 0, "b": 0}
+    ]
+}
+robah rejected_constant = verify(bad_constant)
+tulis rejected_constant["ok"]
+tulis rejected_constant["error"]
+
+robah bad_target = {
+    "version": 1,
+    "constants": [],
+    "instructions": [
+        {"op": "JUMP", "a": 99, "b": 0},
+        {"op": "HALT", "a": 0, "b": 0}
+    ]
+}
+robah rejected_target = verify(bad_target)
+tulis rejected_target["ok"]
+tulis rejected_target["error"]
+
+robah bad_opcode = {
+    "version": 1,
+    "constants": [],
+    "instructions": [
+        {"op": "MAGIC", "a": 0, "b": 0},
+        {"op": "HALT", "a": 0, "b": 0}
+    ]
+}
+robah rejected_opcode = verify(bad_opcode)
+tulis rejected_opcode["ok"]
+tulis rejected_opcode["error"]
