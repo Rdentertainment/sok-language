@@ -731,7 +731,8 @@ int main(void) {
         { .type = SOK_BC_STRING, .as.string = { "-", 1U } },
         { .type = SOK_BC_STRING, .as.string = { "*", 1U } },
         { .type = SOK_BC_STRING, .as.string = { "/", 1U } },
-        { .type = SOK_BC_STRING, .as.string = { "%", 1U } }
+        { .type = SOK_BC_STRING, .as.string = { "%", 1U } },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 5.0 }
     };
     const SokBytecodeInstruction numeric_arithmetic_code[] = {
         { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
@@ -743,7 +744,7 @@ int main(void) {
         { SOK_BC_CONST, 3U, 0U }, { SOK_BC_CONST, 1U, 0U },
         { SOK_BC_BINARY, 12U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_CONST, 3U, 0U }, { SOK_BC_NEG, 0U, 0U },
-        { SOK_BC_CONST, 1U, 0U }, { SOK_BC_BINARY, 12U, 0U },
+        { SOK_BC_CONST, 13U, 0U }, { SOK_BC_BINARY, 12U, 0U },
         { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_CONST, 3U, 0U }, { SOK_BC_CONST, 4U, 0U },
         { SOK_BC_BINARY, 12U, 0U }, { SOK_BC_PRINT, 0U, 0U },
@@ -759,7 +760,7 @@ int main(void) {
     };
     const SokBytecodeSourceLocation numeric_arithmetic_locations[41] = {{0}};
     const SokBytecodeProgram numeric_arithmetic_program = {
-        SOK_BYTECODE_FORMAT_VERSION, numeric_arithmetic_constants, 13U,
+        SOK_BYTECODE_FORMAT_VERSION, numeric_arithmetic_constants, 14U,
         numeric_arithmetic_code, 41U, NULL, 0U,
         numeric_arithmetic_locations, 41U
     };
