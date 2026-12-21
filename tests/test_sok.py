@@ -219,6 +219,23 @@ tulis 1 jeung "enya" """
         with self.assertRaises(ParseError):
             self.run_sok("tulis )")
 
+    def test_parser_rejects_adjacent_top_level_statements(self):
+        with self.assertRaises(ParseError):
+            self.run_sok("tulis 1 tulis 2")
+
+    def test_parser_rejects_adjacent_statements_inside_block(self):
+        with self.assertRaises(ParseError):
+            self.run_sok("mun leres { tulis 1 tulis 2 }")
+
+    def test_parser_allows_single_statement_on_one_line_block(self):
+        self.assertEqual(self.run_sok("mun leres { tulis 1 }"), [1])
+
+    def test_parser_allows_newline_separated_block_statements(self):
+        self.assertEqual(self.run_sok("mun leres {\\n tulis 1\\n tulis 2\\n}"), [1, 2])
+
+    def test_parser_preserves_newline_after_if_without_else(self):
+        self.assertEqual(self.run_sok("mun leres { tulis 1 }\\ntulis 2"), [1, 2])
+
     def test_asupkeun_appends_to_mutable_list(self):
         source = "robah angka = [1, 2]\nasupkeun(angka, 3)\ntulis angka"
         self.assertEqual(self.run_sok(source), [[1, 2, 3]])
