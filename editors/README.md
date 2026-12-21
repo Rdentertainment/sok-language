@@ -10,8 +10,10 @@ Use `acode-plugin/`. Package its `plugin.json`, `main.js`, and `README.md` at th
 
 ## Native terminal installation
 
+Build and test the native tools, then install both executables:
+
 ```sh
-make -C runtime/native
+make -C runtime/native clean test
 make -C runtime/native install PREFIX=/usr/local
 sok run examples/hello.sok
 ```
@@ -19,9 +21,28 @@ sok run examples/hello.sok
 On Termux:
 
 ```sh
-make -C runtime/native
+make -C runtime/native clean test
 make -C runtime/native install PREFIX="$PREFIX"
 sok run examples/hello.sok
 ```
 
-The native CLI implements a documented subset; use the Python CLI for the broader reference implementation.
+The installation provides two commands:
+
+- `sok`: native source CLI; accepts `.sok` source files.
+- `sok-vm`: standalone bytecode VM; accepts precompiled native `.sokbc` files and optional `--stdlib DIR` for bytecode module lookup.
+
+Example:
+
+```sh
+sok-vm --stdlib ./stdlib-bytecode program.sokbc
+```
+
+The bytecode VM does not compile source files and resolves imported modules from `.sokbc` artifacts only. The native CLI implements a documented subset; use the Python CLI for the broader reference implementation.
+
+Uninstall both native commands with:
+
+```sh
+make -C runtime/native uninstall PREFIX=/usr/local
+```
+
+Use `PREFIX="$PREFIX"` on Termux.
