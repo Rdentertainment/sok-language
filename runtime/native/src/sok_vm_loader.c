@@ -296,7 +296,7 @@ int sok_vm_run_bytecode_file_with_environment(
             status = 70;
         } else if (prepare != NULL &&
                    !prepare(runtime, loader.global, prepare_context)) {
-            fputs("sok-vm: failed to initialize root environment\\n", stderr);
+            fputs("sok-vm: failed to initialize root environment\n", stderr);
             status = 70;
         } else {
             SokVMResult result = sok_vm_execute_in_environment_with_importer(
