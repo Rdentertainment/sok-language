@@ -184,6 +184,13 @@ static bool make_builtin(SokRuntime *runtime, SokValue environment,
     return sok_value_type(*out) == SOK_VALUE_OBJECT;
 }
 
+static SokValue builtin_numeric_result(double number, bool prefer_integer) {
+    if (prefer_integer && isfinite(number) && floor(number) == number &&
+        fabs(number) <= 9007199254740991.0)
+        return sok_integer(number);
+    return sok_float(number);
+}
+
 static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
                                        const SokValue *args, size_t count,
                                        SokValue *out) {
@@ -240,11 +247,15 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         if (count != 1U) return SOK_VM_ARITY_ERROR;
         if (!sok_value_as_number(args[0], &number)) return SOK_VM_TYPE_ERROR;
         if (!isfinite(number)) return SOK_VM_ARITHMETIC_ERROR;
-        if (id == SOK_BUILTIN_MUTLAK) number = fabs(number);
-        else if (id == SOK_BUILTIN_HANDAP) number = floor(number);
-        else if (id == SOK_BUILTIN_LUHUR) number = ceil(number);
-        else number = number >= 0.0 ? floor(number + 0.5) : ceil(number - 0.5);
-        *out = sok_number(number); return SOK_VM_OK;
+        {
+            bool preserve_integer = sok_value_is_integer(args[0]);
+            if (id == SOK_BUILTIN_MUTLAK) number = fabs(number);
+            else if (id == SOK_BUILTIN_HANDAP) { number = floor(number); preserve_integer = true; }
+            else if (id == SOK_BUILTIN_LUHUR) { number = ceil(number); preserve_integer = true; }
+            else { number = number >= 0.0 ? floor(number + 0.5) : ceil(number - 0.5); preserve_integer = true; }
+            *out = builtin_numeric_result(number, preserve_integer);
+        }
+        return SOK_VM_OK;
     case SOK_BUILTIN_GEDEKEUN:
     case SOK_BUILTIN_LEUTIKKEUN: {
         if (count != 1U) return SOK_VM_ARITY_ERROR;
@@ -318,21 +329,27 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
     case SOK_BUILTIN_PANGHANDAP: {
         size_t length;
         double current, best;
-        SokValue list = args[0], first_item;
+        SokValue list = args[0], first_item, best_item;
         if (count != 1U) return SOK_VM_ARITY_ERROR;
         if (sok_object_type(list) != SOK_OBJECT_LIST) return SOK_VM_TYPE_ERROR;
         length = sok_list_length(runtime, list);
         if (length == 0U || !sok_list_get(runtime, list, 0U, &first_item))
             return SOK_VM_TYPE_ERROR;
         if (!sok_value_as_number(first_item, &best)) return SOK_VM_TYPE_ERROR;
+        best_item = first_item;
+        if (!isfinite(best)) return SOK_VM_ARITHMETIC_ERROR;
         for (size_t i = 1U; i < length; i++) {
             SokValue item;
             if (!sok_list_get(runtime, list, i, &item) ||
                 !sok_value_as_number(item, &current)) return SOK_VM_TYPE_ERROR;
+            if (!isfinite(current)) return SOK_VM_ARITHMETIC_ERROR;
             if ((id == SOK_BUILTIN_PANGTINU && current > best) ||
-                (id == SOK_BUILTIN_PANGHANDAP && current < best)) best = current;
+                (id == SOK_BUILTIN_PANGHANDAP && current < best)) {
+                best = current;
+                best_item = item;
+            }
         }
-        *out = sok_number(best); return SOK_VM_OK;
+        *out = best_item; return SOK_VM_OK;
     }
     case SOK_BUILTIN_RAPIHKEUN: {
         size_t first = 0U, last;
