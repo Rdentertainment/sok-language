@@ -1,4 +1,5 @@
 # SOK-written semantic analyzer, v1.
+paké module_interfaces
 # Checks lexical bindings, duplicate declarations, immutable assignment,
 # function parameters, loop variables, and return placement.
 # It deliberately does not infer types or prove control-flow completeness.
@@ -99,20 +100,8 @@ fungsi analisa_ekspresi(node, state) {
     }
 }
 
-# The first bootstrap module interfaces are explicit so imported names
-# participate in ordinary lexical lookup instead of disabling undefined-name checks.
-fungsi ekspor_modul(ngaran) {
-    mun ngaran == "lexer" { balikeun ["scan"] }
-    mun ngaran == "parser" { balikeun ["parse", "parse_program"] }
-    mun ngaran == "semantic" { balikeun ["analyze"] }
-    mun ngaran == "verifier" { balikeun ["verify"] }
-    mun ngaran == "bytecode" { balikeun ["compile"] }
-    mun ngaran == "native" { balikeun ["lower", "lower_with_source"] }
-    balikeun []
-}
-
 fungsi tambah_import_bindings(node, state) {
-    robah ekspor = ekspor_modul(node["name"])
+    robah ekspor = module_exports(node["name"])
     robah i = 0
     salila i < panjang(ekspor) {
         tambah_binding(state, ekspor[i], salah, node)
