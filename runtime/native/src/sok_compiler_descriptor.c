@@ -48,6 +48,7 @@ bool sok_compiler_descriptor_to_bytecode(SokRuntime *runtime, SokValue descripto
                                    SokBytecodeProgram *program) {
     SokValue ok_value, constants, instructions, prototypes, source_map;
     uint32_t version;
+    if (runtime == NULL || program == NULL) return false;
     memset(program, 0, sizeof(*program));
     if (!dictionary_field(runtime, descriptor, "ok", &ok_value) ||
         ok_value.type != SOK_VALUE_BOOL || !ok_value.as.boolean ||
@@ -159,6 +160,6 @@ bool sok_compiler_descriptor_to_bytecode(SokRuntime *runtime, SokValue descripto
     return true;
 
 invalid:
-    descriptor_destroy(program);
+    sok_compiler_descriptor_destroy(program);
     return false;
 }
