@@ -43,7 +43,7 @@ The native CLI test suite runs the compiler-component fixtures through `make -C 
 - Conditional and loop instructions now follow the native VM contract: `JUMP_IF_FALSE` consumes its condition; `ITER_START` initializes iteration; `ITER_NEXT` binds the next item and stores its exit target in operand `b`.
 - `ENTER_SCOPE` / `EXIT_SCOPE` preserve lexical scope boundaries for branches and loop bodies.
 - Function declarations emit `MAKE_FUNCTION` and prototype metadata with parameter names and contiguous instruction ranges. Function bodies are emitted after the main program's `HALT`.
-- Every emitted symbolic instruction carries the originating AST node's line and column. Instructions synthesized without a direct AST node use the nearest enclosing node location; the terminal `HALT` remains at 0, 0.
+- Every emitted symbolic instruction carries the originating AST node's line and column. Instructions emitted after recursive expression traversal may inherit the last visited child node's location; the terminal `HALT` remains at 0, 0.
 - The generator does not automatically run semantic analysis; callers should analyze the AST before code generation.
 
 ## Lexer boundaries
@@ -67,6 +67,21 @@ The bootstrap architecture and acceptance gates are defined in [SELF_HOSTING_BOO
 ## Native ABI lowering boundaries
 
 - `native.sok` lowers verified symbolic IR into the native C ABI's structured descriptor: numeric opcode IDs, typed constants, interned string references, and prototype constant indices.
-- The descriptor is still an in-memory SOK dictionary/list structure. It includes one `source_map` record per instruction and copies line/column coordinates from the symbolic instruction. The source text field remains null; synthetic instructions without an AST origin inherit the nearest enclosing node location, while terminal `HALT` uses 0, 0.
+- The descriptor is still an in-memory SOK dictionary/list structure. It includes one `source_map` record per instruction and copies line/column coordinates from the symbolic instruction. The source text field remains null. Instructions emitted after recursive expression traversal may inherit the last visited child node's location; terminal `HALT` uses 0, 0.
 - The native C runtime now has a version-1 byte-buffer encoder/decoder documented in `runtime/native/BYTECODE_FORMAT.md`. The decoder creates a validated, deep-copied bytecode image.
-- The SOK-written compiler is not yet connected to that codec; file I/O, CLI bytecode loading, and native VM handoff remain separate integration tasks.
+- `compiler/compile_native.sok` runs the SOK-written end-to-end pipeline using source text injected by the native CLI. `sok compile-native --compiler compiler input.sok output.sokbc` converts its descriptor into `SokBytecodeProgram`, validates/encodes it with the native C codec, and writes SOKBC v1. The resulting file can be executed in a separate process with `sok run-bytecode output.sokbc`.
+- The CLI bridge is C orchestration around SOK-written parsing, semantic analysis, symbolic code generation, verification, and lowering. The CLI and binary codec are still native C; this is not yet a fully self-hosted compiler or a replacement for the Python development toolchain.
+- The current pipeline supports only syntax and runtime operations implemented by all SOK compiler stages and the native VM. Imported modules in the source program are not bundled into the bytecode output.
+
+
+## Native compilation CLI
+
+From the repository root after building the native runtime:
+
+```sh
+make -C runtime/native
+runtime/native/build/sok compile-native --compiler compiler examples/hello.sok build/hello.sokbc
+runtime/native/build/sok run-bytecode build/hello.sokbc
+```
+
+The compiler directory must contain `compile_native.sok` and the SOK-written compiler modules. The source is parsed and compiled by `pipeline.sok`; C only hosts that pipeline, converts its validated descriptor to the native ABI structure, and invokes the SOKBC v1 encoder.
