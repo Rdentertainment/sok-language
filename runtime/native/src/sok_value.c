@@ -12,15 +12,106 @@ typedef struct { SokObject base; size_t length; size_t capacity; SokDictionaryEn
 typedef struct { SokObject base; SokValue parent; SokValue bindings; } SokEnvironmentObject;
 typedef struct { SokObject base; size_t function_id; SokValue environment; SokBytecodeImage *image; } SokClosureObject;
 typedef struct { SokObject base; SokValue value; bool mutable; } SokBindingObject;
-struct SokRuntime { SokObject *objects; size_t object_count; SokValue *roots; size_t root_count; size_t root_capacity; };
+struct SokRuntime {
+    SokObject *objects;
+    size_t object_count;
+    SokObject **object_index;
+    size_t object_index_capacity;
+    size_t object_index_count;
+    size_t object_index_tombstones;
+    SokValue *roots;
+    size_t root_count;
+    size_t root_capacity;
+};
 
-static SokValue make_value(SokValueType type) { SokValue value = {0}; value.type = type; return value; }
+#define SOK_OBJECT_INDEX_TOMBSTONE ((SokObject *)(uintptr_t)1U)
+
+static size_t object_pointer_hash(const SokObject *object) {
+    uintptr_t value = (uintptr_t)object;
+    value >>= 3U;
+    value ^= value >> 16U;
+    value *= (uintptr_t)UINT32_C(0x9e3779b1);
+    value ^= value >> 13U;
+    return (size_t)value;
+}
+
+static bool object_index_resize(SokRuntime *runtime, size_t capacity) {
+    if (capacity < 64U || (capacity & (capacity - 1U)) != 0U ||
+        capacity > SIZE_MAX / sizeof(*runtime->object_index)) return false;
+    SokObject **slots = (SokObject **)calloc(capacity, sizeof(*slots));
+    if (slots == NULL) return false;
+    for (size_t i = 0U; i < runtime->object_index_capacity; i++) {
+        SokObject *object = runtime->object_index[i];
+        if (object == NULL || object == SOK_OBJECT_INDEX_TOMBSTONE) continue;
+        size_t slot = object_pointer_hash(object) & (capacity - 1U);
+        while (slots[slot] != NULL) slot = (slot + 1U) & (capacity - 1U);
+        slots[slot] = object;
+    }
+    free(runtime->object_index);
+    runtime->object_index = slots;
+    runtime->object_index_capacity = capacity;
+    runtime->object_index_tombstones = 0U;
+    return true;
+}
+
 static SokObject *find_object(SokRuntime *runtime, const SokObject *candidate) {
-    if (runtime == NULL || candidate == NULL) return NULL;
-    for (SokObject *object = runtime->objects; object != NULL; object = object->next)
-        if (object == candidate) return object;
+    if (runtime == NULL || candidate == NULL || runtime->object_index_capacity == 0U)
+        return NULL;
+    size_t slot = object_pointer_hash(candidate) & (runtime->object_index_capacity - 1U);
+    for (size_t probes = 0U; probes < runtime->object_index_capacity; probes++) {
+        SokObject *object = runtime->object_index[slot];
+        if (object == NULL) return NULL;
+        if (object != SOK_OBJECT_INDEX_TOMBSTONE && object == candidate) return object;
+        slot = (slot + 1U) & (runtime->object_index_capacity - 1U);
+    }
     return NULL;
 }
+
+static bool object_index_insert(SokRuntime *runtime, SokObject *object) {
+    if (runtime->object_index_capacity == 0U) {
+        if (!object_index_resize(runtime, 64U)) return false;
+    } else if (runtime->object_index_count + runtime->object_index_tombstones + 1U >=
+               runtime->object_index_capacity - runtime->object_index_capacity / 4U) {
+        if (runtime->object_index_capacity > SIZE_MAX / 2U ||
+            !object_index_resize(runtime, runtime->object_index_capacity * 2U))
+            return false;
+    }
+    size_t slot = object_pointer_hash(object) & (runtime->object_index_capacity - 1U);
+    size_t tombstone = SIZE_MAX;
+    for (;;) {
+        SokObject *entry = runtime->object_index[slot];
+        if (entry == NULL) {
+            if (tombstone != SIZE_MAX) {
+                slot = tombstone;
+                runtime->object_index_tombstones--;
+            }
+            runtime->object_index[slot] = object;
+            runtime->object_index_count++;
+            return true;
+        }
+        if (entry == SOK_OBJECT_INDEX_TOMBSTONE && tombstone == SIZE_MAX)
+            tombstone = slot;
+        slot = (slot + 1U) & (runtime->object_index_capacity - 1U);
+    }
+}
+
+static void object_index_remove(SokRuntime *runtime, SokObject *object) {
+    if (runtime == NULL || runtime->object_index_capacity == 0U) return;
+    size_t slot = object_pointer_hash(object) & (runtime->object_index_capacity - 1U);
+    for (size_t probes = 0U; probes < runtime->object_index_capacity; probes++) {
+        SokObject *entry = runtime->object_index[slot];
+        if (entry == NULL) return;
+        if (entry == object) {
+            runtime->object_index[slot] = SOK_OBJECT_INDEX_TOMBSTONE;
+            runtime->object_index_count--;
+            runtime->object_index_tombstones++;
+            return;
+        }
+        slot = (slot + 1U) & (runtime->object_index_capacity - 1U);
+    }
+}
+
+static SokValue make_value(SokValueType type) { SokValue value = {0}; value.type = type; return value; }
 static void free_object(SokObject *object) {
     if (object->type == SOK_OBJECT_LIST) free(((SokListObject *)object)->items);
     if (object->type == SOK_OBJECT_DICTIONARY) free(((SokDictionaryObject *)object)->entries);
@@ -33,14 +124,18 @@ void sok_runtime_destroy(SokRuntime *runtime) {
     if (runtime == NULL) return;
     SokObject *object = runtime->objects;
     while (object != NULL) { SokObject *next = object->next; free_object(object); object = next; }
-    free(runtime->roots); free(runtime);
+    free(runtime->object_index); free(runtime->roots); free(runtime);
 }
 SokValue sok_null(void) { return make_value(SOK_VALUE_NULL); }
 SokValue sok_bool(bool boolean) { SokValue value = make_value(SOK_VALUE_BOOL); value.as.boolean = boolean; return value; }
 SokValue sok_number(double number) { SokValue value = make_value(SOK_VALUE_NUMBER); value.as.number = number; return value; }
 static bool link_object(SokRuntime *runtime, SokObject *object) {
-    if (runtime == NULL || object == NULL || runtime->object_count == SIZE_MAX) return false;
-    object->next = runtime->objects; runtime->objects = object; runtime->object_count++; return true;
+    if (runtime == NULL || object == NULL || runtime->object_count == SIZE_MAX ||
+        !object_index_insert(runtime, object)) return false;
+    object->next = runtime->objects;
+    runtime->objects = object;
+    runtime->object_count++;
+    return true;
 }
 SokValue sok_string(SokRuntime *runtime, const char *bytes, size_t length) {
     if (runtime == NULL || (bytes == NULL && length != 0U) || length > SIZE_MAX - sizeof(SokStringObject) - 1U) return sok_null();
@@ -474,7 +569,13 @@ size_t sok_gc_collect(SokRuntime *runtime) {
     size_t reclaimed = 0U; SokObject **link = &runtime->objects;
     while (*link != NULL) {
         SokObject *object = *link;
-        if (!object->marked) { *link = object->next; free_object(object); runtime->object_count--; reclaimed++; }
+        if (!object->marked) {
+            *link = object->next;
+            object_index_remove(runtime, object);
+            free_object(object);
+            runtime->object_count--;
+            reclaimed++;
+        }
         else { object->marked = false; link = &object->next; }
     }
     return reclaimed;

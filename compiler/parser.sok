@@ -113,22 +113,34 @@ fungsi parse_primary(state) {
     mun jenis == "{" {
         advance(state)
         robah pasangan = []
+        skip_newlines(state)
         mun teu check(state, "}") {
             robah konci = parse_or(state)
-            robah titik_dua = expect(state, ":", "kudu aya titik dua dina dictionary")
+            mun state["error"] != kosong { balikeun kosong }
+            robah titik_dua = expect(state, ":", "kudu aya titik dua dina dictionary; token kapanggih: " + peek(state)["kind"])
             mun titik_dua != kosong {
+                skip_newlines(state)
                 robah nilai = parse_or(state)
-                asupkeun(pasangan, {"key": konci, "value": nilai})
+                mun state["error"] == kosong {
+                    asupkeun(pasangan, {"key": konci, "value": nilai})
+                }
             }
+            skip_newlines(state)
             salila state["error"] == kosong jeung check(state, ",") {
                 advance(state)
+                skip_newlines(state)
                 mun teu check(state, "}") {
                     robah konci_anyar = parse_or(state)
-                    robah titik_dua_anyar = expect(state, ":", "kudu aya titik dua dina dictionary")
+                    mun state["error"] != kosong { balikeun kosong }
+                    robah titik_dua_anyar = expect(state, ":", "kudu aya titik dua dina dictionary; token kapanggih: " + peek(state)["kind"])
                     mun titik_dua_anyar != kosong {
+                        skip_newlines(state)
                         robah nilai_anyar = parse_or(state)
-                        asupkeun(pasangan, {"key": konci_anyar, "value": nilai_anyar})
+                        mun state["error"] == kosong {
+                            asupkeun(pasangan, {"key": konci_anyar, "value": nilai_anyar})
+                        }
                     }
+                    skip_newlines(state)
                 }
             }
         }
@@ -470,6 +482,26 @@ fungsi parse_statement(state) {
 
     robah nilai = parse_or(state)
     mun state["error"] != kosong { balikeun kosong }
+    mun check(state, "=") {
+        advance(state)
+        robah anyar = parse_or(state)
+        mun state["error"] != kosong { balikeun kosong }
+        mun nilai["kind"] == "index" {
+            balikeun {
+                "kind": "index_assign",
+                "target": nilai,
+                "value": anyar,
+                "line": token["line"],
+                "column": token["column"]
+            }
+        }
+        state["error"] = {
+            "message": "target assignment kudu variabel atawa indeks",
+            "line": token["line"],
+            "column": token["column"]
+        }
+        balikeun kosong
+    }
     balikeun {"kind": "expression", "value": nilai, "line": token["line"], "column": token["column"]}
 }
 
