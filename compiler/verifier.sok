@@ -1,5 +1,5 @@
 # Symbolic bytecode verifier, version 1.
-# Structural validation only; control-flow dataflow analysis is a later stage.
+# Structural validation plus reachable control-flow stack/scope/iterator analysis.
 
 fungsi gagal(pesen, indeks) {
     balikeun {"ok": salah, "error": pesen, "instruction": indeks}
@@ -15,9 +15,150 @@ fungsi target_luncat(instruksi, op) {
 }
 
 fungsi target_valid(target, jumlah) {
-    mun target < 0 atawa target > jumlah { balikeun salah }
+    mun target < 0 atawa target >= jumlah { balikeun salah }
     mun target != handap(target) { balikeun salah }
     balikeun leres
+}
+
+fungsi sebar(depths, scopes, iterators, queue, target, depth, scope, iterator, jumlah, source) {
+    mun teu target_valid(target, jumlah) { balikeun gagal("Target alur kontrol teu valid", source) }
+    mun depths[target] == -1 {
+        depths[target] = depth
+        scopes[target] = scope
+        iterators[target] = iterator
+        asupkeun(queue, target)
+        balikeun kosong
+    }
+    mun depths[target] != depth { balikeun gagal("Kedalaman stack béda dina titik gabung", target) }
+    mun scopes[target] != scope { balikeun gagal("Kasaimbangan scope béda dina titik gabung", target) }
+    mun iterators[target] != iterator { balikeun gagal("Kaayaan iterator béda dina titik gabung", target) }
+    balikeun kosong
+}
+
+fungsi analisa_alur(instruksi, jumlah) {
+    robah depths = []
+    robah scopes = []
+    robah iterators = []
+    robah queue = []
+    robah i = 0
+    salila i < jumlah {
+        asupkeun(depths, -1)
+        asupkeun(scopes, -1)
+        asupkeun(iterators, -1)
+        i = i + 1
+    }
+    depths[0] = 0
+    scopes[0] = 0
+    iterators[0] = 0
+    asupkeun(queue, 0)
+
+    robah head = 0
+    salila head < panjang(queue) {
+        robah ip = queue[head]
+        head = head + 1
+        robah item = instruksi[ip]
+        robah op = item["op"]
+        robah depth = depths[ip]
+        robah scope = scopes[ip]
+        robah iterator = iterators[ip]
+        robah required = 0
+        robah next_depth = depth
+        robah next_scope = scope
+        robah next_iterator = iterator
+        robah branch = salah
+        robah terminal = salah
+        robah branch_target = 0
+        robah branch_depth = depth
+        robah branch_scope = scope
+        robah branch_iterator = iterator
+        robah err = kosong
+
+        mun op == "HALT" {
+            mun depth != 0 { balikeun gagal("HALT kudu boga stack kosong", ip) }
+            mun scope != 0 { balikeun gagal("HALT kudu di luar sakabéh scope", ip) }
+            mun iterator != 0 { balikeun gagal("HALT masih boga iterator aktip", ip) }
+            terminal = leres
+        }
+        mun op == "RETURN" {
+            mun depth != 1 { balikeun gagal("RETURN kudu boga hiji nilai dina stack", ip) }
+            mun scope != 0 atawa iterator != 0 { balikeun gagal("RETURN kudu nutup scope jeung iterator", ip) }
+            terminal = leres
+        }
+        mun op == "CONST" atawa op == "LOAD" { next_depth = depth + 1 }
+        mun op == "DEFINE" atawa op == "STORE" atawa op == "PRINT" atawa op == "POP" {
+            required = 1
+            next_depth = depth - 1
+        }
+        mun op == "ITER_START" {
+            required = 1
+            next_depth = depth - 1
+            next_iterator = iterator + 1
+        }
+        mun op == "DUP" {
+            required = 1
+            next_depth = depth + 1
+        }
+        mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" { required = 1 }
+        mun op == "BINARY" atawa op == "GET_INDEX" {
+            required = 2
+            next_depth = depth - 1
+        }
+        mun op == "STORE_INDEX" {
+            required = 3
+            next_depth = depth - 3
+        }
+        mun op == "BUILD_LIST" {
+            required = item["a"]
+            mun required < 0 atawa required != handap(required) { balikeun gagal("Jumlah elemen list teu valid", ip) }
+            next_depth = depth - required + 1
+        }
+        mun op == "BUILD_DICT" {
+            required = item["a"] * 2
+            mun required < 0 atawa required != handap(required) { balikeun gagal("Jumlah pasangan dictionary teu valid", ip) }
+            next_depth = depth - required + 1
+        }
+        mun op == "CALL" {
+            required = item["a"] + 1
+            mun required < 1 atawa required != handap(required) { balikeun gagal("Jumlah argumen CALL teu valid", ip) }
+            next_depth = depth - required + 1
+        }
+        mun op == "JUMP" {
+            branch = leres
+            terminal = leres
+            branch_target = item["a"]
+        }
+        mun op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+            required = 1
+            next_depth = depth - 1
+            branch = leres
+            branch_target = item["a"]
+            branch_depth = next_depth
+        }
+        mun op == "ITER_NEXT" {
+            mun iterator < 1 { balikeun gagal("ITER_NEXT tanpa ITER_START", ip) }
+            branch = leres
+            branch_target = item["b"]
+            branch_iterator = iterator - 1
+            next_scope = scope + 1
+        }
+        mun op == "ENTER_SCOPE" { next_scope = scope + 1 }
+        mun op == "EXIT_SCOPE" {
+            mun scope < 1 { balikeun gagal("EXIT_SCOPE tanpa ENTER_SCOPE", ip) }
+            next_scope = scope - 1
+        }
+
+        mun depth < required { balikeun gagal("Stack underflow", ip) }
+        mun branch {
+            err = sebar(depths, scopes, iterators, queue, branch_target, branch_depth, branch_scope, branch_iterator, jumlah, ip)
+            mun err != kosong { balikeun err }
+        }
+        mun teu terminal {
+            mun ip + 1 >= jumlah { balikeun gagal("Alur kontrol kaluar tina program", ip) }
+            err = sebar(depths, scopes, iterators, queue, ip + 1, next_depth, next_scope, next_iterator, jumlah, ip)
+            mun err != kosong { balikeun err }
+        }
+    }
+    balikeun kosong
 }
 
 fungsi verify(program) {
@@ -56,5 +197,7 @@ fungsi verify(program) {
     }
 
     mun instruksi[jumlah - 1]["op"] != "HALT" { balikeun gagal("Instruksi pamungkas kudu HALT", jumlah - 1) }
+    robah alur_error = analisa_alur(instruksi, jumlah)
+    mun alur_error != kosong { balikeun alur_error }
     balikeun {"ok": leres, "version": 1, "instruction_count": jumlah}
 }
