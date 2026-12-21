@@ -4,6 +4,7 @@
 #include "sok_vm.h"
 #include <errno.h>
 #include <limits.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -441,6 +442,295 @@ static int run_bytecode_file(const char *path) {
     return result.code == SOK_VM_OK ? 0 : 70;
 }
 
+
+static bool dictionary_field(SokRuntime *runtime, SokValue dictionary,
+                             const char *name, SokValue *out) {
+    SokValue key = sok_string(runtime, name, strlen(name));
+    if (sok_value_type(key) != SOK_VALUE_OBJECT) return false;
+    return sok_dictionary_get(runtime, dictionary, key, out);
+}
+static bool number_u32(SokValue value, uint32_t *out) {
+    double number = 0.0;
+    if (!sok_value_as_number(value, &number) || !isfinite(number) ||
+        number < 0.0 || number > (double)UINT32_MAX ||
+        number != (double)(uint32_t)number) return false;
+    *out = (uint32_t)number;
+    return true;
+}
+static bool field_u32(SokRuntime *runtime, SokValue dictionary,
+                      const char *name, uint32_t *out) {
+    SokValue value;
+    return dictionary_field(runtime, dictionary, name, &value) &&
+           number_u32(value, out);
+}
+static bool list_item(SokRuntime *runtime, SokValue list, size_t index,
+                      SokValue *out) {
+    return sok_list_get(runtime, list, index, out);
+}
+static void descriptor_destroy(SokBytecodeProgram *program) {
+    if (program == NULL) return;
+    SokBytecodePrototype *prototypes = (SokBytecodePrototype *)program->prototypes;
+    for (size_t i = 0U; i < program->prototype_count; i++)
+        free((void *)prototypes[i].parameter_constants);
+    free((void *)program->constants);
+    free((void *)program->instructions);
+    free(prototypes);
+    free((void *)program->source_map);
+    memset(program, 0, sizeof(*program));
+}
+static bool descriptor_to_bytecode(SokRuntime *runtime, SokValue descriptor,
+                                   SokBytecodeProgram *program) {
+    SokValue ok_value, constants, instructions, prototypes, source_map;
+    uint32_t version;
+    memset(program, 0, sizeof(*program));
+    if (!dictionary_field(runtime, descriptor, "ok", &ok_value) ||
+        ok_value.type != SOK_VALUE_BOOL || !ok_value.as.boolean ||
+        !field_u32(runtime, descriptor, "version", &version) ||
+        !dictionary_field(runtime, descriptor, "constants", &constants) ||
+        !dictionary_field(runtime, descriptor, "instructions", &instructions) ||
+        !dictionary_field(runtime, descriptor, "prototypes", &prototypes) ||
+        !dictionary_field(runtime, descriptor, "source_map", &source_map) ||
+        sok_object_type(constants) != SOK_OBJECT_LIST ||
+        sok_object_type(instructions) != SOK_OBJECT_LIST ||
+        sok_object_type(prototypes) != SOK_OBJECT_LIST ||
+        sok_object_type(source_map) != SOK_OBJECT_LIST) return false;
+
+    program->version = version;
+    program->constant_count = sok_list_length(runtime, constants);
+    program->instruction_count = sok_list_length(runtime, instructions);
+    program->prototype_count = sok_list_length(runtime, prototypes);
+    program->source_map_count = sok_list_length(runtime, source_map);
+    if (program->constant_count > SIZE_MAX / sizeof(SokBytecodeConstant) ||
+        program->instruction_count > SIZE_MAX / sizeof(SokBytecodeInstruction) ||
+        program->prototype_count > SIZE_MAX / sizeof(SokBytecodePrototype) ||
+        program->source_map_count > SIZE_MAX / sizeof(SokBytecodeSourceLocation))
+        goto invalid;
+    program->constants = calloc(program->constant_count ? program->constant_count : 1U,
+                                sizeof(SokBytecodeConstant));
+    program->instructions = calloc(program->instruction_count ? program->instruction_count : 1U,
+                                    sizeof(SokBytecodeInstruction));
+    program->prototypes = calloc(program->prototype_count ? program->prototype_count : 1U,
+                                 sizeof(SokBytecodePrototype));
+    program->source_map = calloc(program->source_map_count ? program->source_map_count : 1U,
+                                 sizeof(SokBytecodeSourceLocation));
+    if (!program->constants || !program->instructions ||
+        !program->prototypes || !program->source_map) goto invalid;
+
+    SokBytecodeConstant *cs = (SokBytecodeConstant *)program->constants;
+    for (size_t i = 0U; i < program->constant_count; i++) {
+        SokValue item, type_value, value;
+        uint32_t type;
+        if (!list_item(runtime, constants, i, &item) ||
+            !field_u32(runtime, item, "type", &type) ||
+            !dictionary_field(runtime, item, "value", &value)) goto invalid;
+        type_value = value;
+        (void)type_value;
+        if (type == SOK_BC_NULL) {
+            if (sok_value_type(value) != SOK_VALUE_NULL) goto invalid;
+            cs[i].type = SOK_BC_NULL;
+        } else if (type == SOK_BC_BOOL) {
+            cs[i].type = SOK_BC_BOOL;
+            if (!sok_value_as_bool(value, &cs[i].as.boolean)) goto invalid;
+        } else if (type == SOK_BC_NUMBER) {
+            cs[i].type = SOK_BC_NUMBER;
+            if (!sok_value_as_number(value, &cs[i].as.number)) goto invalid;
+        } else if (type == SOK_BC_STRING) {
+            cs[i].type = SOK_BC_STRING;
+            if (!sok_value_as_string(value, &cs[i].as.string.bytes,
+                                     &cs[i].as.string.length)) goto invalid;
+        } else goto invalid;
+    }
+
+    SokBytecodeInstruction *ins = (SokBytecodeInstruction *)program->instructions;
+    for (size_t i = 0U; i < program->instruction_count; i++) {
+        SokValue item;
+        if (!list_item(runtime, instructions, i, &item) ||
+            !field_u32(runtime, item, "opcode", (uint32_t *)&ins[i].opcode) ||
+            !field_u32(runtime, item, "a", &ins[i].a) ||
+            !field_u32(runtime, item, "b", &ins[i].b)) goto invalid;
+    }
+
+    SokBytecodePrototype *ps = (SokBytecodePrototype *)program->prototypes;
+    for (size_t i = 0U; i < program->prototype_count; i++) {
+        SokValue item, params;
+        uint32_t count, start, end;
+        if (!list_item(runtime, prototypes, i, &item) ||
+            !field_u32(runtime, item, "name_constant", &ps[i].name_constant) ||
+            !field_u32(runtime, item, "parameter_count", &count) ||
+            !field_u32(runtime, item, "start", &start) ||
+            !field_u32(runtime, item, "end", &end) ||
+            !dictionary_field(runtime, item, "parameter_constants", &params) ||
+            sok_object_type(params) != SOK_OBJECT_LIST ||
+            sok_list_length(runtime, params) != (size_t)count ||
+            (size_t)count > SIZE_MAX / sizeof(uint32_t)) goto invalid;
+        ps[i].parameter_count = count;
+        ps[i].start = start;
+        ps[i].end = end;
+        uint32_t *indices = count ? malloc((size_t)count * sizeof(uint32_t)) : NULL;
+        if (count && !indices) goto invalid;
+        ps[i].parameter_constants = indices;
+        for (size_t j = 0U; j < (size_t)count; j++) {
+            SokValue parameter;
+            if (!list_item(runtime, params, j, &parameter) ||
+                !number_u32(parameter, &indices[j])) goto invalid;
+        }
+    }
+
+    SokBytecodeSourceLocation *locations = (SokBytecodeSourceLocation *)program->source_map;
+    for (size_t i = 0U; i < program->source_map_count; i++) {
+        SokValue item, source_line;
+        if (!list_item(runtime, source_map, i, &item) ||
+            !field_u32(runtime, item, "line", &locations[i].line) ||
+            !field_u32(runtime, item, "column", &locations[i].column) ||
+            !dictionary_field(runtime, item, "source_line", &source_line)) goto invalid;
+        if (sok_value_type(source_line) == SOK_VALUE_NULL) {
+            locations[i].source_line = NULL;
+            locations[i].source_line_length = 0U;
+        } else if (!sok_value_as_string(source_line, &locations[i].source_line,
+                                        &locations[i].source_line_length)) goto invalid;
+    }
+    return true;
+
+invalid:
+    descriptor_destroy(program);
+    return false;
+}
+static bool write_bytecode_file(const char *path, const uint8_t *bytes, size_t length) {
+    FILE *file = fopen(path, "wb");
+    if (file == NULL) return false;
+    bool ok = fwrite(bytes, 1U, length, file) == length;
+    if (fclose(file) != 0) ok = false;
+    return ok;
+}
+static int compile_native_file(const char *compiler_directory,
+                               const char *source_path, const char *output_path) {
+    char compiler_root[PATH_MAX], source_canonical[PATH_MAX], driver_path[PATH_MAX];
+    char driver_canonical[PATH_MAX];
+    struct stat info;
+    if (!realpath(compiler_directory, compiler_root) ||
+        stat(compiler_root, &info) != 0 || !S_ISDIR(info.st_mode)) {
+        fprintf(stderr, "SOK: invalid compiler directory '%s'\n", compiler_directory);
+        return 64;
+    }
+    if (!realpath(source_path, source_canonical)) {
+        fprintf(stderr, "SOK: cannot resolve source '%s': %s\n", source_path, strerror(errno));
+        return 66;
+    }
+    int written = snprintf(driver_path, sizeof(driver_path), "%s/compile_native.sok",
+                           compiler_root);
+    if (written < 0 || (size_t)written >= sizeof(driver_path) ||
+        !realpath(driver_path, driver_canonical)) {
+        fprintf(stderr, "SOK: compiler driver compile_native.sok not found in '%s'\n",
+                compiler_root);
+        return 66;
+    }
+    if (strcmp(source_canonical, output_path) == 0) {
+        fputs("SOK: output path must not overwrite the source file\n", stderr);
+        return 64;
+    }
+
+    size_t source_length = 0U;
+    char *source = read_source(source_canonical, &source_length);
+    if (source == NULL) {
+        fprintf(stderr, "SOK: cannot read source '%s': %s\n", source_canonical, strerror(errno));
+        return 66;
+    }
+    SokNativeProgram *driver_program = NULL;
+    if (!compile_source(driver_canonical, &driver_program)) {
+        free(source);
+        return 65;
+    }
+    SokRuntime *runtime = sok_runtime_new();
+    if (runtime == NULL) {
+        free(source);
+        sok_native_program_destroy(driver_program);
+        fputs("SOK: cannot create compiler runtime\n", stderr);
+        return 70;
+    }
+    ModuleLoader loader;
+    memset(&loader, 0, sizeof(loader));
+    loader.runtime = runtime;
+    (void)snprintf(loader.root_path, sizeof(loader.root_path), "%s", compiler_root);
+    (void)snprintf(loader.current_source_path, sizeof(loader.current_source_path),
+                   "%s", driver_canonical);
+    size_t root_base = sok_root_depth(runtime);
+    int status = 70;
+    loader.global_environment = sok_environment_new(runtime, sok_null());
+    if (sok_value_type(loader.global_environment) != SOK_VALUE_OBJECT ||
+        !sok_root_push(runtime, loader.global_environment)) {
+        fputs("SOK: cannot initialize compiler environment\n", stderr);
+        goto cleanup;
+    }
+    loader.cache_roots = sok_list_new(runtime);
+    if (sok_value_type(loader.cache_roots) != SOK_VALUE_OBJECT ||
+        !sok_root_push(runtime, loader.cache_roots)) {
+        fputs("SOK: cannot initialize compiler module roots\n", stderr);
+        goto cleanup;
+    }
+    SokValue source_value = sok_string(runtime, source, source_length);
+    SokValue source_name = sok_string(runtime, "source_text", 11U);
+    free(source);
+    source = NULL;
+    if (sok_value_type(source_value) != SOK_VALUE_OBJECT ||
+        sok_value_type(source_name) != SOK_VALUE_OBJECT ||
+        !sok_environment_define(runtime, loader.global_environment,
+                                source_name, source_value)) {
+        fputs("SOK: cannot provide source text to SOK compiler\n", stderr);
+        goto cleanup;
+    }
+    SokVMResult execution = sok_vm_execute_in_environment_with_importer(
+        runtime, sok_native_program_bytecode(driver_program),
+        loader.global_environment, output_value, runtime, module_import, &loader);
+    if (execution.code != SOK_VM_OK) {
+        if (loader.error[0] != '\0')
+            fprintf(stderr, "SOK compiler import error: %s\n", loader.error);
+        else
+            fprintf(stderr, "SOK compiler runtime error at instruction %zu: %s\n",
+                    execution.instruction_offset, vm_error(execution.code));
+        goto cleanup;
+    }
+    SokValue result_name = sok_string(runtime, "native_code", 11U);
+    SokValue descriptor;
+    if (sok_value_type(result_name) != SOK_VALUE_OBJECT ||
+        !sok_environment_get(runtime, loader.global_environment, result_name, &descriptor)) {
+        fputs("SOK: compiler driver did not produce native_code\n", stderr);
+        goto cleanup;
+    }
+    SokBytecodeProgram program;
+    if (!descriptor_to_bytecode(runtime, descriptor, &program)) {
+        fputs("SOK: SOK-written compiler rejected the source or returned an invalid descriptor\n",
+              stderr);
+        goto cleanup;
+    }
+    uint8_t *encoded = NULL;
+    size_t encoded_length = 0U;
+    SokBytecodeCodecResult encoded_result =
+        sok_bytecode_encode(&program, &encoded, &encoded_length);
+    descriptor_destroy(&program);
+    if (encoded_result.code != SOK_BC_CODEC_OK) {
+        fprintf(stderr, "SOK: native bytecode encoding failed (code %d, offset %zu)\n",
+                (int)encoded_result.code, encoded_result.offset);
+        free(encoded);
+        goto cleanup;
+    }
+    if (!write_bytecode_file(output_path, encoded, encoded_length)) {
+        fprintf(stderr, "SOK: cannot write '%s': %s\n", output_path, strerror(errno));
+        free(encoded);
+        goto cleanup;
+    }
+    free(encoded);
+    status = 0;
+cleanup:
+    free(source);
+    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+    (void)sok_gc_collect(runtime);
+    loader_destroy(&loader);
+    sok_runtime_destroy(runtime);
+    sok_native_program_destroy(driver_program);
+    return status;
+}
+
+
 int main(int argc, char **argv) {
     if (argc == 3 && strcmp(argv[1], "run") == 0)
         return run_file(argv[2], NULL);
@@ -449,7 +739,11 @@ int main(int argc, char **argv) {
         return run_file(argv[4], argv[3]);
     if (argc == 3 && strcmp(argv[1], "run-bytecode") == 0)
         return run_bytecode_file(argv[2]);
+    if (argc == 6 && strcmp(argv[1], "compile-native") == 0 &&
+        strcmp(argv[2], "--compiler") == 0)
+        return compile_native_file(argv[3], argv[4], argv[5]);
     fprintf(stderr, "Usage: sok run [--stdlib <directory>] <file.sok>\n"
-                    "       sok run-bytecode <file.sokbc>\n");
+                    "       sok run-bytecode <file.sokbc>\n"
+                    "       sok compile-native --compiler <directory> <source.sok> <output.sokbc>\n");
     return 64;
 }
