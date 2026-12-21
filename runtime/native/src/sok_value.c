@@ -128,7 +128,10 @@ void sok_runtime_destroy(SokRuntime *runtime) {
 }
 SokValue sok_null(void) { return make_value(SOK_VALUE_NULL); }
 SokValue sok_bool(bool boolean) { SokValue value = make_value(SOK_VALUE_BOOL); value.as.boolean = boolean; return value; }
-SokValue sok_number(double number) { SokValue value = make_value(SOK_VALUE_NUMBER); value.as.number = number; return value; }
+SokValue sok_number(double number) { return sok_float(number); }
+SokValue sok_integer(double number) { SokValue value = make_value(SOK_VALUE_NUMBER); value.number_is_float = false; value.as.number = number; return value; }
+SokValue sok_float(double number) { SokValue value = make_value(SOK_VALUE_NUMBER); value.number_is_float = true; value.as.number = number; return value; }
+bool sok_value_is_integer(SokValue value) { return value.type == SOK_VALUE_NUMBER && !value.number_is_float; }
 static bool link_object(SokRuntime *runtime, SokObject *object) {
     if (runtime == NULL || object == NULL || runtime->object_count == SIZE_MAX ||
         !object_index_insert(runtime, object)) return false;
