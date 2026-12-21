@@ -45,15 +45,24 @@ fungsi lower(program) {
     salila i < panjang(source_constants) {
         robah value = source_constants[i]
         robah kind = jinis(value)
+        robah added = salah
         mun kind == "kosong" {
             asupkeun(constants, {"type": 0, "value": kosong})
-        } lain mun kind == "boolean" {
+            added = leres
+        }
+        mun teu added jeung kind == "boolean" {
             asupkeun(constants, {"type": 1, "value": value})
-        } lain mun kind == "angka" {
+            added = leres
+        }
+        mun teu added jeung kind == "angka" {
             asupkeun(constants, {"type": 2, "value": value})
-        } lain mun kind == "teks" {
+            added = leres
+        }
+        mun teu added jeung kind == "teks" {
             asupkeun(constants, {"type": 3, "value": value})
-        } lain {
+            added = leres
+        }
+        mun teu added {
             balikeun {"ok": salah, "error": "Tipe konstanta teu dirojong ku ABI native"}
         }
         i = i + 1
