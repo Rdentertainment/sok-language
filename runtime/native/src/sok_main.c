@@ -518,13 +518,11 @@ static bool descriptor_to_bytecode(SokRuntime *runtime, SokValue descriptor,
 
     SokBytecodeConstant *cs = (SokBytecodeConstant *)program->constants;
     for (size_t i = 0U; i < program->constant_count; i++) {
-        SokValue item, type_value, value;
+        SokValue item, value;
         uint32_t type;
         if (!list_item(runtime, constants, i, &item) ||
             !field_u32(runtime, item, "type", &type) ||
             !dictionary_field(runtime, item, "value", &value)) goto invalid;
-        type_value = value;
-        (void)type_value;
         if (type == SOK_BC_NULL) {
             if (sok_value_type(value) != SOK_VALUE_NULL) goto invalid;
             cs[i].type = SOK_BC_NULL;
@@ -544,10 +542,12 @@ static bool descriptor_to_bytecode(SokRuntime *runtime, SokValue descriptor,
     SokBytecodeInstruction *ins = (SokBytecodeInstruction *)program->instructions;
     for (size_t i = 0U; i < program->instruction_count; i++) {
         SokValue item;
+        uint32_t opcode;
         if (!list_item(runtime, instructions, i, &item) ||
-            !field_u32(runtime, item, "opcode", (uint32_t *)&ins[i].opcode) ||
+            !field_u32(runtime, item, "opcode", &opcode) ||
             !field_u32(runtime, item, "a", &ins[i].a) ||
             !field_u32(runtime, item, "b", &ins[i].b)) goto invalid;
+        ins[i].opcode = (SokBytecodeOpcode)opcode;
     }
 
     SokBytecodePrototype *ps = (SokBytecodePrototype *)program->prototypes;
@@ -672,12 +672,19 @@ static int compile_native_file(const char *compiler_directory,
     free(source);
     source = NULL;
     if (sok_value_type(source_value) != SOK_VALUE_OBJECT ||
-        sok_value_type(source_name) != SOK_VALUE_OBJECT ||
+        !sok_root_push(runtime, source_value)) {
+        fputs("SOK: cannot root source text for SOK compiler\n", stderr);
+        goto cleanup;
+    }
+    SokValue source_name = sok_string(runtime, "source_text", 11U);
+    if (sok_value_type(source_name) != SOK_VALUE_OBJECT ||
+        !sok_root_push(runtime, source_name) ||
         !sok_environment_define(runtime, loader.global_environment,
                                 source_name, source_value)) {
         fputs("SOK: cannot provide source text to SOK compiler\n", stderr);
         goto cleanup;
     }
+    (void)sok_root_pop(runtime, 2U);
     SokVMResult execution = sok_vm_execute_in_environment_with_importer(
         runtime, sok_native_program_bytecode(driver_program),
         loader.global_environment, output_value, runtime, module_import, &loader);
