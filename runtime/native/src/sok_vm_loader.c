@@ -230,9 +230,10 @@ failed:
     free(loader->loading[--loader->loading_count]);
     return false;
 }
-int sok_vm_run_bytecode_file_with_environment(
+int sok_vm_run_bytecode_file_with_callbacks(
     const char *path, const char *stdlib_path, SokVMOutputFn output,
-    SokVMPrepareEnvironmentFn prepare, void *prepare_context) {
+    SokVMPrepareEnvironmentFn prepare, void *prepare_context,
+    SokVMFinishEnvironmentFn finish, void *finish_context) {
     if (!path || !*path) return 64;
     char canonical[PATH_MAX], root[PATH_MAX], canonical_stdlib[PATH_MAX] = "";
     if (!realpath(path, canonical)) {
@@ -302,6 +303,11 @@ int sok_vm_run_bytecode_file_with_environment(
             SokVMResult result = sok_vm_execute_in_environment_with_importer(
                 runtime, sok_bytecode_image_program(image), loader.global,
                 output, runtime, import_module, &loader);
+            if (result.code == SOK_VM_OK && finish != NULL &&
+                !finish(runtime, loader.global, finish_context)) {
+                fputs("sok-vm: result callback failed\\n", stderr);
+                status = 70;
+            }
             if (result.code != SOK_VM_OK) {
                 if (loader.error[0])
                     fprintf(stderr, "sok-vm: import error: %s\n", loader.error);
@@ -321,10 +327,17 @@ int sok_vm_run_bytecode_file_with_environment(
 }
 
 
+int sok_vm_run_bytecode_file_with_environment(
+    const char *path, const char *stdlib_path, SokVMOutputFn output,
+    SokVMPrepareEnvironmentFn prepare, void *prepare_context) {
+    return sok_vm_run_bytecode_file_with_callbacks(
+        path, stdlib_path, output, prepare, prepare_context, NULL, NULL);
+}
+
 int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
                              SokVMOutputFn output) {
-    return sok_vm_run_bytecode_file_with_environment(
-        path, stdlib_path, output, NULL, NULL);
+    return sok_vm_run_bytecode_file_with_callbacks(
+        path, stdlib_path, output, NULL, NULL, NULL, NULL);
 }
 
 
