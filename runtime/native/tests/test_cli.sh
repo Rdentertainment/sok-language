@@ -68,6 +68,7 @@ check_output "SOK-written import parser and bytecode lowering" ../../examples/se
 check_output "SOK-written statement parser" ../../examples/self_hosting_statements.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_statements.sok
 check_output "SOK-written function parser" ../../examples/self_hosting_functions.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_functions.sok
 check_output "SOK-written control-flow parser" ../../examples/self_hosting_control_flow.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_control_flow.sok
+check_output "SOK-written if statement newline preservation" ../../examples/self_hosting_if_separator.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_if_separator.sok
 
 if "$binary" run "$(dirname "$modules")/missing_import.sok" >/dev/null 2>&1; then
   echo "missing module unexpectedly succeeded" >&2
