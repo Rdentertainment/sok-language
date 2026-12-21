@@ -96,6 +96,16 @@ if "$binary" run --stdlib "$tmp_dir/stdlib" "$tmp_dir/project/main.sok" >/dev/nu
 fi
 check_output "SOK-written semantic analyzer" ../../examples/self_hosting_semantic.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_semantic.sok
 check_output "SOK-written semantic imported-name resolution" ../../examples/self_hosting_semantic_imports.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_semantic_imports.sok
+
+# Compile and execute the SOK-written compiler orchestration module itself.
+if ! "$binary" compile-native --compiler ../../compiler ../../compiler/pipeline.sok "$tmp_dir/pipeline.sokbc"; then
+  echo "SOK-written pipeline did not compile to SOKBC" >&2
+  exit 1
+fi
+if ! "$binary" run-bytecode --stdlib ../../compiler "$tmp_dir/pipeline.sokbc"; then
+  echo "compiled SOK-written pipeline did not execute" >&2
+  exit 1
+fi
 check_output "SOK-written bytecode generator" ../../examples/self_hosting_bytecode.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_bytecode.sok
 check_output "SOK-written native bytecode lowering" ../../examples/self_hosting_native_lowering.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_native_lowering.sok
 check_output "SOK-written bytecode control flow" ../../examples/self_hosting_bytecode_control_flow.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_bytecode_control_flow.sok
