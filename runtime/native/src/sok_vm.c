@@ -442,6 +442,7 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         char *end = NULL;
         if (count != 1U) return SOK_VM_ARITY_ERROR;
         if (!sok_value_as_string(args[0], &bytes, &length)) return SOK_VM_TYPE_ERROR;
+        if (memchr(bytes, '\0', length) != NULL) return SOK_VM_ARITHMETIC_ERROR;
         if (length == SIZE_MAX) return SOK_VM_OUT_OF_MEMORY;
         char *copy = (char *)malloc(length + 1U);
         if (copy == NULL) return SOK_VM_OUT_OF_MEMORY;
