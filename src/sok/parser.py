@@ -46,14 +46,19 @@ class Parser:
         t = self.peek()
         raise ParseError(message or f"Expected {kind}, got {t.kind}", t)
     def separators(self):
-        while self.match("NEWLINE"): pass
+        found = False
+        while self.match("NEWLINE"):
+            found = True
+        return found
 
     def parse(self):
         statements = []
         self.separators()
         while not self.check("EOF"):
             statements.append(self.statement())
-            self.separators()
+            separated = self.separators()
+            if not self.check("EOF") and not separated:
+                raise ParseError("kudu aya garis anyar antara pernyataan", self.peek())
         return self.make_node("block", (statements,))
 
     def statement(self):
@@ -67,8 +72,13 @@ class Parser:
         if self.match("MUN"):
             condition = self.expression()
             then = self.block()
+            after_then = self.i
             self.separators()
-            other = self.block() if self.match("LAIN") else None
+            if self.match("LAIN"):
+                other = self.block()
+            else:
+                self.i = after_then
+                other = None
             return self.make_node("if", (condition, then, other))
         if self.match("SALILA"):
             condition = self.expression()
@@ -115,7 +125,9 @@ class Parser:
         statements = []
         while not self.check("}", "EOF"):
             statements.append(self.statement())
-            self.separators()
+            separated = self.separators()
+            if not self.check("}", "EOF") and not separated:
+                raise ParseError("kudu aya garis anyar antara pernyataan", self.peek())
         self.expect("}", "Expected '}' to close block")
         return self.make_node("block", (statements,))
 
