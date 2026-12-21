@@ -33,7 +33,7 @@ int main(int argc, char **argv) {
     int status = sok_vm_run_bytecode_file_with_environment(
         argv[1], NULL, capture_output, prepare_environment, NULL);
     if (status != 0 || output_count != 1U) {
-        fprintf(stderr, "VM environment binding test failed (status=%d, output=%u)\\n",
+        fprintf(stderr, "VM environment binding test failed (status=%d, output=%u)\n",
                 status, output_count);
         return 1;
     }
