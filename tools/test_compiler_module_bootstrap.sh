@@ -30,4 +30,23 @@ echo "bootstrap smoke: compile forward function fixture"
 "$binary" run-bytecode --stdlib "$compiler" "$forward_bytecode" > "$forward_output"
 diff -u "$forward_expected" "$forward_output"
 
+driver1="$tmp_dir/compile-native-1.sokbc"
+driver2="$tmp_dir/compile-native-2.sokbc"
+driver3="$tmp_dir/compile-native-3.sokbc"
+
+echo "bootstrap driver: build first compiler bytecode with native host"
+timeout 180s "$binary" compile-native --compiler "$compiler" \
+    "$compiler/compile_native.sok" "$driver1"
+
+echo "bootstrap driver: use bytecode driver to rebuild itself"
+timeout 180s "$binary" compile-native --driver-bytecode "$driver1" \
+    --compiler "$compiler" "$compiler/compile_native.sok" "$driver2"
+
+echo "bootstrap driver: use rebuilt driver for a second generation"
+timeout 180s "$binary" compile-native --driver-bytecode "$driver2" \
+    --compiler "$compiler" "$compiler/compile_native.sok" "$driver3"
+
+cmp "$driver2" "$driver3"
+echo "bootstrap driver: repeated bytecode output is deterministic"
+
 echo "all SOK compiler modules compiled and executed through SOKBC"
