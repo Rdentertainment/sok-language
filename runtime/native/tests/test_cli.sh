@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+# Keep SOK-written function compiler diagnostics covered by the native CLI workflow.
 binary="$1"
 smoke="$2"
 smoke_expected="$3"
