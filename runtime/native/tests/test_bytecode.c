@@ -28,6 +28,42 @@ int main(void) {
     };
     assert(validate(&program).code == SOK_BC_VALID);
 
+    uint8_t *encoded = NULL;
+    size_t encoded_length = 0U;
+    SokBytecodeCodecResult codec;
+    assert(sok_bytecode_encode(&program, &encoded, &encoded_length).code == SOK_BC_CODEC_OK);
+    assert(encoded != NULL && encoded_length > 28U);
+    SokBytecodeImage *decoded = sok_bytecode_decode(encoded, encoded_length, &codec);
+    assert(decoded != NULL && codec.code == SOK_BC_CODEC_OK);
+    const SokBytecodeProgram *roundtrip = sok_bytecode_image_program(decoded);
+    assert(roundtrip != NULL && roundtrip->version == program.version);
+    assert(roundtrip->constant_count == program.constant_count);
+    assert(roundtrip->instruction_count == program.instruction_count);
+    assert(roundtrip->constants[0].type == SOK_BC_STRING);
+    assert(roundtrip->constants[0].as.string.length == 4U);
+    assert(memcmp(roundtrip->constants[0].as.string.bytes, "name", 4U) == 0);
+    assert(roundtrip->constants[1].as.number == 42.0);
+    assert(roundtrip->instructions[1].opcode == SOK_BC_PRINT);
+    assert(roundtrip->source_map[0].line == 1U);
+    assert(roundtrip->source_map[0].source_line_length == 8U);
+    sok_bytecode_image_release(decoded);
+
+    assert(sok_bytecode_decode(encoded, encoded_length - 1U, &codec) == NULL);
+    assert(codec.code == SOK_BC_CODEC_TRUNCATED);
+    uint8_t *with_trailing = (uint8_t *)malloc(encoded_length + 1U);
+    assert(with_trailing != NULL);
+    memcpy(with_trailing, encoded, encoded_length);
+    with_trailing[encoded_length] = 0U;
+    assert(sok_bytecode_decode(with_trailing, encoded_length + 1U, &codec) == NULL);
+    assert(codec.code == SOK_BC_CODEC_TRAILING_DATA);
+    free(with_trailing);
+    uint8_t saved_magic = encoded[0];
+    encoded[0] ^= 0xffU;
+    assert(sok_bytecode_decode(encoded, encoded_length, &codec) == NULL);
+    assert(codec.code == SOK_BC_CODEC_INVALID_FORMAT);
+    encoded[0] = saved_magic;
+    free(encoded);
+
     SokBytecodeProgram bad = program;
     bad.version++;
     assert(validate(&bad).code == SOK_BC_UNSUPPORTED_VERSION);
