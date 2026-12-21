@@ -482,6 +482,26 @@ fungsi parse_statement(state) {
 
     robah nilai = parse_or(state)
     mun state["error"] != kosong { balikeun kosong }
+    mun check(state, "=") {
+        advance(state)
+        robah anyar = parse_or(state)
+        mun state["error"] != kosong { balikeun kosong }
+        mun nilai["kind"] == "index" {
+            balikeun {
+                "kind": "index_assign",
+                "target": nilai,
+                "value": anyar,
+                "line": token["line"],
+                "column": token["column"]
+            }
+        }
+        state["error"] = {
+            "message": "target assignment kudu variabel atawa indeks",
+            "line": token["line"],
+            "column": token["column"]
+        }
+        balikeun kosong
+    }
     balikeun {"kind": "expression", "value": nilai, "line": token["line"], "column": token["column"]}
 }
 
