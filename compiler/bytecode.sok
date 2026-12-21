@@ -165,7 +165,8 @@ fungsi compile_statement(node, state) {
         diolah = leres
     }
     mun teu diolah jeung jenis == "index_assign" {
-        compile_expression(node["target"], state)
+        compile_expression(node["target"]["object"], state)
+        compile_expression(node["target"]["index"], state)
         compile_expression(node["value"], state)
         emit(state, "STORE_INDEX", 0, 0)
         diolah = leres
