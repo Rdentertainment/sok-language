@@ -38,7 +38,7 @@ check_output() {
   expected_file="$2"
   shift 2
   if ! actual="$("$@" 2>&1)"; then
-    printf "%s execution failed:\\n%s\\n" "$label" "$actual" >&2
+    printf "%s execution failed:\n%s\n" "$label" "$actual" >&2
     exit 1
   fi
   expected="$(cat "$expected_file")"
@@ -102,3 +102,61 @@ check_output "SOK-written bytecode verifier" ../../examples/self_hosting_verifie
 
 # Exercises the verifier worklist through native CLI execution.
 check_output "SOK-written bytecode verifier control-flow worklist" ../../examples/self_hosting_verifier.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_verifier.sok
+
+# Build a minimal valid SOKBC v1 program: print "hello", then halt.
+python3 - "$tmp_dir/hello.sokbc" <<'PY'
+import struct
+import sys
+path = sys.argv[1]
+data = bytearray(b"SOKBC\r\n\x1a")
+data += struct.pack("<IIIII", 1, 1, 3, 0, 3)
+data += b"\x03" + struct.pack("<I", 5) + b"hello"
+data += struct.pack("<III", 1, 0, 0)  # CONST 0
+data += struct.pack("<III", 6, 0, 0)  # PRINT
+data += struct.pack("<III", 0, 0, 0)  # HALT
+for _ in range(3):
+    data += struct.pack("<III", 1, 1, 0xffffffff)  # source map without source text
+with open(path, "wb") as output:
+    output.write(data)
+PY
+printf 'hello\n' > "$tmp_dir/hello.expected"
+check_output "CLI bytecode execution" "$tmp_dir/hello.expected" "$binary" run-bytecode "$tmp_dir/hello.sokbc"
+
+# Round-trip a function prototype and CALL through the binary codec/VM path.
+python3 - "$tmp_dir/function.sokbc" <<'PY'
+import struct
+import sys
+path = sys.argv[1]
+data = bytearray(b"SOKBC\r\n\x1a")
+data += struct.pack("<IIIII", 1, 6, 15, 1, 15)
+constants = [(3, b"add"), (3, b"a"), (3, b"b"), (3, b"+")]
+for tag, value in constants:
+    data += bytes([tag]) + struct.pack("<I", len(value)) + value
+for number in (5.0, 7.0):
+    data += bytes([2]) + struct.pack("<d", number)
+instructions = [
+    (16, 7, 0), (8, 0, 0), (2, 1, 0), (2, 2, 0),
+    (17, 3, 0), (9, 0, 0), (25, 0, 0), (5, 0, 0),
+    (3, 0, 0), (2, 0, 0), (1, 4, 0), (1, 5, 0),
+    (24, 2, 0), (6, 0, 0), (0, 0, 0)
+]
+for instruction in instructions:
+    data += struct.pack("<III", *instruction)
+data += struct.pack("<IIII", 0, 2, 1, 7) + struct.pack("<II", 1, 2)
+for _ in instructions:
+    data += struct.pack("<III", 1, 1, 0xffffffff)
+with open(path, "wb") as output:
+    output.write(data)
+PY
+printf '12\n' > "$tmp_dir/function.expected"
+check_output "CLI bytecode function prototype execution" "$tmp_dir/function.expected" "$binary" run-bytecode "$tmp_dir/function.sokbc"
+printf 'SOKBC' > "$tmp_dir/truncated.sokbc"
+if "$binary" run-bytecode "$tmp_dir/truncated.sokbc" >/dev/null 2>&1; then
+  echo "truncated bytecode unexpectedly succeeded" >&2
+  exit 1
+fi
+printf 'NOTSOKBC' > "$tmp_dir/invalid-magic.sokbc"
+if "$binary" run-bytecode "$tmp_dir/invalid-magic.sokbc" >/dev/null 2>&1; then
+  echo "invalid bytecode magic unexpectedly succeeded" >&2
+  exit 1
+fi

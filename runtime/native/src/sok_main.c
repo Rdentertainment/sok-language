@@ -406,12 +406,50 @@ static int run_file(const char *path, const char *stdlib_directory) {
     sok_native_program_destroy(program);
     return status;
 }
+static int run_bytecode_file(const char *path) {
+    size_t length = 0U;
+    char *bytes = read_source(path, &length);
+    if (bytes == NULL) {
+        fprintf(stderr, "SOK: cannot read bytecode file '%s': %s\n",
+                path, strerror(errno));
+        return 66;
+    }
+    SokBytecodeCodecResult decoded_result = {SOK_BC_CODEC_INVALID_ARGUMENT, 0U};
+    SokBytecodeImage *image = sok_bytecode_decode(
+        (const uint8_t *)bytes, length, &decoded_result);
+    free(bytes);
+    if (image == NULL) {
+        fprintf(stderr, "SOK: invalid bytecode file '%s' at byte %zu (codec error %d)\n",
+                path, decoded_result.offset, (int)decoded_result.code);
+        return 65;
+    }
+    SokRuntime *runtime = sok_runtime_new();
+    if (runtime == NULL) {
+        fputs("SOK: cannot create runtime\n", stderr);
+        sok_bytecode_image_release(image);
+        return 70;
+    }
+    const SokBytecodeProgram *program = sok_bytecode_image_program(image);
+    SokVMResult result = sok_vm_execute(runtime, program, output_value, runtime);
+    if (result.code != SOK_VM_OK) {
+        fprintf(stderr, "SOK bytecode runtime error at instruction %zu: %s\n",
+                result.instruction_offset, vm_error(result.code));
+    }
+    (void)sok_gc_collect(runtime);
+    sok_runtime_destroy(runtime);
+    sok_bytecode_image_release(image);
+    return result.code == SOK_VM_OK ? 0 : 70;
+}
+
 int main(int argc, char **argv) {
     if (argc == 3 && strcmp(argv[1], "run") == 0)
         return run_file(argv[2], NULL);
     if (argc == 5 && strcmp(argv[1], "run") == 0 &&
         strcmp(argv[2], "--stdlib") == 0)
         return run_file(argv[4], argv[3]);
-    fprintf(stderr, "Usage: sok run [--stdlib <directory>] <file.sok>\n");
+    if (argc == 3 && strcmp(argv[1], "run-bytecode") == 0)
+        return run_bytecode_file(argv[2]);
+    fprintf(stderr, "Usage: sok run [--stdlib <directory>] <file.sok>\n"
+                    "       sok run-bytecode <file.sokbc>\n");
     return 64;
 }
