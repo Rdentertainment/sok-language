@@ -630,7 +630,7 @@ static bool provide_source_lines(SokRuntime *runtime, SokValue environment,
         start = i + 1U;
     }
 
-    SokValue name = sok_string(runtime, "source_lines", 11U);
+    SokValue name = sok_string(runtime, "source_lines", 12U);
     if (sok_value_type(name) != SOK_VALUE_OBJECT || !sok_root_push(runtime, name))
         goto failed;
     bool defined = sok_environment_define(runtime, environment, name, lines);
