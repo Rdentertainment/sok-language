@@ -29,6 +29,5 @@ int main(void){
  sok_token_array_destroy(&t);
  assert(sok_lex("mun leres { tulis 1 tulis 2 }",29U,&t).code==SOK_LEX_OK);
  r=sok_parse(&t,&n);assert(r.code==SOK_PARSE_EXPECTED_TOKEN&&n==NULL);
- sok_token_array_destroy(&t);
  sok_token_array_destroy(&t);return 0;
 }
