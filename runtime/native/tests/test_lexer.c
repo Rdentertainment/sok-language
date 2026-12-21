@@ -39,6 +39,25 @@ int main(void) {
     assert(tokens.items[0].line == 1U && tokens.items[0].column == 1U);
     sok_token_array_destroy(&tokens);
 
+    /* Token columns count Unicode code points, not UTF-8 bytes. */
+    const char unicode_columns[] = "\"é🙂\" tulis 1";
+    result = sok_lex(unicode_columns, sizeof(unicode_columns) - 1U, &tokens);
+    assert(result.code == SOK_LEX_OK && tokens.count == 4U);
+    assert(tokens.items[0].kind == SOK_TOKEN_STRING &&
+           tokens.items[0].line == 1U && tokens.items[0].column == 1U);
+    assert(tokens.items[1].kind == SOK_TOKEN_TULIS &&
+           tokens.items[1].line == 1U && tokens.items[1].column == 6U);
+    assert(tokens.items[2].kind == SOK_TOKEN_NUMBER &&
+           tokens.items[2].line == 1U && tokens.items[2].column == 12U);
+    assert(tokens.items[3].kind == SOK_TOKEN_EOF &&
+           tokens.items[3].line == 1U && tokens.items[3].column == 13U);
+    sok_token_array_destroy(&tokens);
+
+    result = sok_lex("\"é🙂\" @", sizeof("\"é🙂\" @") - 1U, &tokens);
+    assert(result.code == SOK_LEX_INVALID_CHARACTER);
+    assert(result.line == 1U && result.column == 6U);
+    assert(tokens.items == NULL && tokens.count == 0U);
+
     result = sok_lex("\"unterminated", 13U, &tokens);
     assert(result.code == SOK_LEX_UNTERMINATED_STRING);
     assert(tokens.items == NULL && tokens.count == 0U);
