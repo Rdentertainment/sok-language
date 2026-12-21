@@ -461,7 +461,9 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
             memchr(bytes, 'p', length) != NULL ||
             memchr(bytes, 'P', length) != NULL;
         free(copy);
-        *out = parsed_as_float ? sok_float(number) : sok_integer(number);
+        bool safe_integer = fabs(number) <= 9007199254740991.0;
+        *out = (!parsed_as_float && safe_integer) ?
+            sok_integer(number) : sok_float(number);
         return SOK_VM_OK;
     }
     case SOK_BUILTIN_JINIS: {
