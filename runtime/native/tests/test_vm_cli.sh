@@ -1,5 +1,5 @@
 #!/bin/sh
-set -eux
+set -eu
 binary="$1"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
@@ -65,7 +65,7 @@ if "$binary" "$tmp_dir/source-main.sokbc" >"$tmp_dir/source.out" 2>"$tmp_dir/sou
     echo "standalone VM accepted a source-only module" >&2
     exit 1
 fi
-grep -q "bytecode-only mode: module 'source-only' has no .sokbc artifact" "$tmp_dir/source.err"
+grep -q "bytecode-only mode: module 'source_only' has no .sokbc artifact" "$tmp_dir/source.err"
 
 if "$binary" "$tmp_dir/escape-main.sokbc" >"$tmp_dir/escape.out" 2>"$tmp_dir/escape.err"; then
     echo "standalone VM followed a module symlink outside its root" >&2
