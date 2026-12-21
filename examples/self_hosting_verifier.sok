@@ -23,3 +23,18 @@ robah bad_opcode = {"version": 1, "constants": [], "instructions": [{"op": "MAGI
 robah rejected_opcode = verify(bad_opcode)
 tulis rejected_opcode["ok"]
 tulis rejected_opcode["error"]
+
+robah bad_underflow = {"version": 1, "constants": [], "instructions": [{"op": "POP", "a": 0, "b": 0}, {"op": "HALT", "a": 0, "b": 0}]}
+robah rejected_underflow = verify(bad_underflow)
+tulis rejected_underflow["ok"]
+tulis rejected_underflow["error"]
+
+robah bad_merge = {"version": 1, "constants": [7], "instructions": [{"op": "CONST", "a": 0, "b": 0}, {"op": "JUMP_IF_FALSE", "a": 3, "b": 0}, {"op": "CONST", "a": 0, "b": 0}, {"op": "HALT", "a": 0, "b": 0}]}
+robah rejected_merge = verify(bad_merge)
+tulis rejected_merge["ok"]
+tulis rejected_merge["error"]
+
+robah bad_scope = {"version": 1, "constants": [], "instructions": [{"op": "ENTER_SCOPE", "a": 0, "b": 0}, {"op": "HALT", "a": 0, "b": 0}]}
+robah rejected_scope = verify(bad_scope)
+tulis rejected_scope["ok"]
+tulis rejected_scope["error"]
