@@ -94,12 +94,13 @@ cmp "$stage2/compile_native.sokbc" "$driver2"
 cmp "$driver2" "$driver3"
 echo "bootstrap driver: repeated bytecode output is deterministic"
 
+manifest_output=${SOK_BOOTSTRAP_MANIFEST_OUTPUT:-"$tmp_dir/bootstrap-manifest.json"}
 python3 ../../tools/write_bootstrap_manifest.py \
     --compiler-dir "$compiler" \
     --stage1-driver "$driver1" \
     --stage2-dir "$stage2" \
     --stage2-driver "$driver2" \
     --stage3-driver "$driver3" \
-    --output "$tmp_dir/bootstrap-manifest.json"
+    --output "$manifest_output"
 
 echo "all SOK compiler modules compiled and executed through SOKBC"
