@@ -72,7 +72,8 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 - [x] Implement initial SOK-written semantic analysis for bindings, mutability, scopes, and return placement
 - [x] Implement initial SOK-written symbolic bytecode generation for core expressions and simple statements
 - [x] Generate native-contract symbolic instructions for branches and loops
-- [ ] Add symbolic bytecode verification and native bytecode serialization\n- [ ] Implement control-flow, function prototypes, and native bytecode serialization in SOK
+- [x] Add initial symbolic bytecode structural verification and control-flow worklist analysis
+- [ ] Implement function prototypes and native bytecode serialization in SOK
 - [ ] Bootstrap compiler stages using the trusted native runtime
 - [ ] Verify reproducible self-compilation and document the bootstrap chain
 
