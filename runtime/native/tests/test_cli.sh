@@ -114,6 +114,8 @@ data += b"\x03" + struct.pack("<I", 5) + b"hello"
 data += struct.pack("<III", 1, 0, 0)  # CONST 0
 data += struct.pack("<III", 6, 0, 0)  # PRINT
 data += struct.pack("<III", 0, 0, 0)  # HALT
+for _ in range(3):
+    data += struct.pack("<III", 1, 1, 0xffffffff)  # source map without source text
 with open(path, "wb") as output:
     output.write(data)
 PY
