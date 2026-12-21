@@ -21,7 +21,8 @@ fungsi tambah_token(hasil, jenis, leksim, nilai, garis, kolom) {
         "lexeme": leksim,
         "value": nilai,
         "line": garis,
-        "column": kolom
+        "column": kolom,
+        "number_is_float": salah
     })
 }
 
@@ -89,6 +90,7 @@ fungsi scan(sumber) {
                 }
             }
             tambah_token(hasil, "NUMBER", leksim, kana_angka(leksim), garis_mimitian, kolom_mimitian)
+            hasil[panjang(hasil) - 1]["number_is_float"] = aya(leksim, ".")
             diolah = leres
         }
 
