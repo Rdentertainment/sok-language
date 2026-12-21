@@ -51,7 +51,7 @@ $(SOK_VM_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_
 $(COMPILER_DESCRIPTOR_TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_compiler_descriptor.c tests/test_compiler_descriptor.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_compiler_descriptor.c tests/test_compiler_descriptor.c -o $(COMPILER_DESCRIPTOR_TEST_BIN) $(LDLIBS)
 
-$(SOK_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_main.c | $(BUILD_DIR)
+$(SOK_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c -o $(SOK_BIN) $(LDLIBS)
 
 check-compiler-interfaces:
