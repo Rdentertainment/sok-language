@@ -141,6 +141,7 @@ def main() -> int:
         "+ - * / % ( ) { } [ ] , = == < <= > >= ! != :",
         "_foo foo_2 abc123\n# comment only\n\trobah x = 7",
         "tulis 'baris kahiji\nbaris kadua'\ntulis 9",
+        "tulis 'escaped\\" + "\n" + "newline'\ntulis 1",
         "12 0 987654 3.14 0.25",
         """tulis 'kutip \\'jero'\ntulis "kutip \\"jero"\ntulis 0007 1.25""",
     ]
