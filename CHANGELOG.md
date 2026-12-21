@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Extend the SOK-written parser with function declarations, parameter lists, and function-body blocks.
+
+## Unreleased
 
 - Extend the SOK-written expression parser with function calls, indexing, list literals, and dictionary literals; expand its native CLI fixture. Statements, full AST parity, and self-hosting remain future work.
 - Add the first SOK-written expression parser in `compiler/parser.sok`, producing dictionary-shaped ASTs for literals, identifiers, grouping, unary operators, and precedence-aware binary expressions; add a native CLI fixture.
