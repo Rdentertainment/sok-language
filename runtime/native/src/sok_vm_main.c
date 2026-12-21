@@ -45,9 +45,9 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (argc == 2)
-        return sok_vm_run_bytecode_file(argv[1], NULL, output_value, NULL);
+        return sok_vm_run_bytecode_file(argv[1], NULL, output_value);
     if (argc == 4 && strcmp(argv[1], "--stdlib") == 0)
-        return sok_vm_run_bytecode_file(argv[3], argv[2], output_value, NULL);
+        return sok_vm_run_bytecode_file(argv[3], argv[2], output_value);
     fprintf(stderr, "usage: sok-vm [--stdlib <directory>] <program.sokbc>\n");
     return 64;
 }
