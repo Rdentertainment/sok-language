@@ -39,6 +39,36 @@ robah rejected_scope = verify(bad_scope)
 tulis rejected_scope["ok"]
 tulis rejected_scope["error"]
 
+robah bad_operand_type = {"version": 1, "constants": [], "instructions": [{"op": "CONST", "a": "nol", "b": 0}, {"op": "HALT", "a": 0, "b": 0}]}
+robah rejected_operand_type = verify(bad_operand_type)
+tulis rejected_operand_type["ok"]
+tulis rejected_operand_type["error"]
+
+robah bad_fractional_target = {"version": 1, "constants": [], "instructions": [{"op": "JUMP", "a": 1.5, "b": 0}, {"op": "HALT", "a": 0, "b": 0}]}
+robah rejected_fractional_target = verify(bad_fractional_target)
+tulis rejected_fractional_target["ok"]
+tulis rejected_fractional_target["error"]
+
+robah bad_boolean_count = {"version": 1, "constants": [], "instructions": [{"op": "BUILD_LIST", "a": leres, "b": 0}, {"op": "HALT", "a": 0, "b": 0}]}
+robah rejected_boolean_count = verify(bad_boolean_count)
+tulis rejected_boolean_count["ok"]
+tulis rejected_boolean_count["error"]
+
+robah bad_mutability = {"version": 1, "constants": [], "instructions": [{"op": "DEFINE", "a": "x", "b": 2}, {"op": "HALT", "a": 0, "b": 0}]}
+robah rejected_mutability = verify(bad_mutability)
+tulis rejected_mutability["ok"]
+tulis rejected_mutability["error"]
+
+robah bad_binary_operand = {"version": 1, "constants": [], "instructions": [{"op": "BINARY", "a": 7, "b": 0}, {"op": "HALT", "a": 0, "b": 0}]}
+robah rejected_binary_operand = verify(bad_binary_operand)
+tulis rejected_binary_operand["ok"]
+tulis rejected_binary_operand["error"]
+
+robah bad_unused_operand = {"version": 1, "constants": [], "instructions": [{"op": "POP", "a": 1, "b": 0}, {"op": "HALT", "a": 0, "b": 0}]}
+robah rejected_unused_operand = verify(bad_unused_operand)
+tulis rejected_unused_operand["ok"]
+tulis rejected_unused_operand["error"]
+
 robah flow = parse_program("mun leres {\n tulis 1\n} lain {\n tulis 2\n}\nsalila salah {\n tulis 3\n}\nkeur x dina [4] {\n tulis x\n}")
 robah flow_code = compile(flow["ast"])
 robah flow_checked = verify(flow_code)
