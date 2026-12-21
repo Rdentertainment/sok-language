@@ -97,6 +97,7 @@ check_output "SOK-written semantic analyzer" ../../examples/self_hosting_semanti
 check_output "SOK-written bytecode generator" ../../examples/self_hosting_bytecode.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_bytecode.sok
 check_output "SOK-written native bytecode lowering" ../../examples/self_hosting_native_lowering.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_native_lowering.sok
 check_output "SOK-written bytecode control flow" ../../examples/self_hosting_bytecode_control_flow.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_bytecode_control_flow.sok
+check_output "SOK-written end-to-end compiler pipeline" ../../examples/self_hosting_pipeline.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_pipeline.sok
 
 check_output "SOK-written bytecode verifier" ../../examples/self_hosting_verifier.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_verifier.sok
 
