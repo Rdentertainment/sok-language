@@ -6,7 +6,7 @@ paké semantic
 paké bytecode
 paké native
 
-fungsi compile_source(sumber) {
+fungsi compile_source_internal(sumber, source_lines) {
     robah parsed = parse_program(sumber)
     mun parsed["error"] != kosong {
         balikeun {"ok": salah, "stage": "parse", "error": parsed["error"]}
@@ -22,10 +22,19 @@ fungsi compile_source(sumber) {
         balikeun {"ok": salah, "stage": "bytecode", "error": symbolic["error"]}
     }
 
-    robah lowered = lower(symbolic)
+    robah lowered = lower_with_source(symbolic, source_lines)
     mun teu lowered["ok"] {
         balikeun {"ok": salah, "stage": "native", "error": lowered["error"]}
     }
 
     balikeun lowered
+}
+
+
+fungsi compile_source(sumber) {
+    balikeun compile_source_internal(sumber, [])
+}
+
+fungsi compile_source_with_lines(sumber, source_lines) {
+    balikeun compile_source_internal(sumber, source_lines)
 }
