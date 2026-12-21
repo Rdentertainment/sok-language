@@ -48,17 +48,24 @@ def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: 
     completed = subprocess.run([str(binary), "run-bytecode", "--stdlib", str(compiler), str(bytecode_path)], check=True, capture_output=True, text=True)
     return completed.stdout.splitlines()
 
+
 def main() -> int:
     if len(sys.argv) != 3:
         raise SystemExit("usage: test_sok_written_lexer.py NATIVE_SOK COMPILER_SOURCE")
     binary = Path(sys.argv[1]).resolve()
     compiler_source = Path(sys.argv[2]).resolve()
     fixtures = [
+        "",
         'robah total = 12.5\npaké matematika\ntulis "halo"\na == b != c <= d >= e # comment\n',
-        "tulis 'a\\nb'\ntulis \"escaped\\\\quote\"\n",
+        "tulis 'a\\nb'\ntulis \\"escaped\\\\quote\\"\n",
         'tulis "é"\r\ntulis 42\r\n',
         "tulis @",
         "tulis 'string teu ditutup",
+        "tulis tetep robah mun lain salila keur dina fungsi paké balikeun leres salah kosong jeung atawa teu",
+        "+ - * / % ( ) { } [ ] , = == < <= > >= ! != :",
+        "_foo foo_2 abc123\n# comment only\n\trobah x = 7",
+        "tulis 'baris kahiji\nbaris kadua'\ntulis 9",
+        "12 0 987654 3.14 0.25",
     ]
     with tempfile.TemporaryDirectory(prefix="sok-lexer-vm-diff-") as temporary:
         directory = Path(temporary)
