@@ -1,0 +1,9 @@
+fungsi panggil_heula() {
+    balikeun engke()
+}
+
+fungsi engke() {
+    balikeun 42
+}
+
+tulis panggil_heula()
