@@ -88,17 +88,6 @@ def reference_lines(source: str) -> list[str]:
 
 def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: int) -> list[str]:
     program = (
-        "paké lexer\\n"
-        f"robah hasil = scan({sok_string(source)})\\n"
-        'mun hasil["error"] == kosong {\\n'
-        '    keur token dina hasil["tokens"] {\\n'
-        '        robah nilai = kana_teks(token["value"])\\n'
-        '        robah leksim = kana_teks(token["lexeme"])\\n'
-        '        tulis token["kind"] + "|" + kana_teks(token["line"]) + "|" + kana_teks(token["column"]) + "|" + amankeun(nilai) + "|" + amankeun(leksim)\\n'
-        '    }\\n'
-        '} lain {\\n'
-        '    tulis "ERROR|" + kana_teks(hasil["error"]["line"]) + "|" + kana_teks(hasil["error"]["column"])\\n'
-        '}\\n'
         'fungsi amankeun(teks) {\\n'
         '    robah aman = ""\\n'
         '    robah j = 0\\n'
@@ -111,6 +100,17 @@ def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: 
         '        j = j + 1\\n'
         '    }\\n'
         '    balikeun aman\\n'
+        '}\\n'
+        "paké lexer\\n"
+        f"robah hasil = scan({sok_string(source)})\\n"
+        'mun hasil["error"] == kosong {\\n'
+        '    keur token dina hasil["tokens"] {\\n'
+        '        robah nilai = kana_teks(token["value"])\\n'
+        '        robah leksim = kana_teks(token["lexeme"])\\n'
+        '        tulis token["kind"] + "|" + kana_teks(token["line"]) + "|" + kana_teks(token["column"]) + "|" + amankeun(nilai) + "|" + amankeun(leksim)\\n'
+        '    }\\n'
+        '} lain {\\n'
+        '    tulis "ERROR|" + kana_teks(hasil["error"]["line"]) + "|" + kana_teks(hasil["error"]["column"])\\n'
         '}\\n'
     )
     source_path = directory / ("fixture-" + str(index) + ".sok")
