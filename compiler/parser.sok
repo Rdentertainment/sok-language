@@ -115,7 +115,7 @@ fungsi parse_primary(state) {
         robah pasangan = []
         mun teu check(state, "}") {
             robah konci = parse_or(state)
-            robah titik_dua = expect(state, ":", "kudu aya titik dua dina dictionary")
+            robah titik_dua = expect(state, ":", "kudu aya titik dua dina dictionary; token kapanggih: " + peek(state)["kind"])
             mun titik_dua != kosong {
                 robah nilai = parse_or(state)
                 asupkeun(pasangan, {"key": konci, "value": nilai})
@@ -124,7 +124,7 @@ fungsi parse_primary(state) {
                 advance(state)
                 mun teu check(state, "}") {
                     robah konci_anyar = parse_or(state)
-                    robah titik_dua_anyar = expect(state, ":", "kudu aya titik dua dina dictionary")
+                    robah titik_dua_anyar = expect(state, ":", "kudu aya titik dua dina dictionary; token kapanggih: " + peek(state)["kind"])
                     mun titik_dua_anyar != kosong {
                         robah nilai_anyar = parse_or(state)
                         asupkeun(pasangan, {"key": konci_anyar, "value": nilai_anyar})
