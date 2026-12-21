@@ -13,6 +13,7 @@ tulis generated["instructions"][2]["op"]
 tulis generated["instructions"][3]["op"]
 tulis generated["instructions"][4]["op"]
 tulis generated["instructions"][5]["op"]
+tulis generated["instructions"][6]["op"]
 
 robah unsupported = parse_program("mun leres {\n tulis 1\n}")
 robah rejected = compile(unsupported["ast"])
