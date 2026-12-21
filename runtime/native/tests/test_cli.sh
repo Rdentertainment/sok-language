@@ -119,6 +119,35 @@ with open(path, "wb") as output:
 PY
 printf 'hello\\n' > "$tmp_dir/hello.expected"
 check_output "CLI bytecode execution" "$tmp_dir/hello.expected" "$binary" run-bytecode "$tmp_dir/hello.sokbc"
+
+# Round-trip a function prototype and CALL through the binary codec/VM path.
+python3 - "$tmp_dir/function.sokbc" <<'PY'
+import struct
+import sys
+path = sys.argv[1]
+data = bytearray(b"SOKBC\\r\\n\\x1a")
+data += struct.pack("<IIIII", 1, 6, 15, 1, 15)
+constants = [(3, b"add"), (3, b"a"), (3, b"b"), (3, b"+")]
+for tag, value in constants:
+    data += bytes([tag]) + struct.pack("<I", len(value)) + value
+for number in (5.0, 7.0):
+    data += bytes([2]) + struct.pack("<d", number)
+instructions = [
+    (16, 7, 0), (8, 0, 0), (2, 1, 0), (2, 2, 0),
+    (17, 3, 0), (9, 0, 0), (25, 0, 0), (5, 0, 0),
+    (3, 0, 0), (2, 0, 0), (1, 4, 0), (1, 5, 0),
+    (24, 2, 0), (6, 0, 0), (0, 0, 0)
+]
+for instruction in instructions:
+    data += struct.pack("<III", *instruction)
+data += struct.pack("<IIII", 0, 2, 1, 7) + struct.pack("<II", 1, 2)
+for _ in instructions:
+    data += struct.pack("<III", 1, 1, 0xffffffff)
+with open(path, "wb") as output:
+    output.write(data)
+PY
+printf '12\\n' > "$tmp_dir/function.expected"
+check_output "CLI bytecode function prototype execution" "$tmp_dir/function.expected" "$binary" run-bytecode "$tmp_dir/function.sokbc"
 printf 'SOKBC' > "$tmp_dir/truncated.sokbc"
 if "$binary" run-bytecode "$tmp_dir/truncated.sokbc" >/dev/null 2>&1; then
   echo "truncated bytecode unexpectedly succeeded" >&2
