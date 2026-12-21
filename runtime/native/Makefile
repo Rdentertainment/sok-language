@@ -43,7 +43,7 @@ $(SOK_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_main.c -o $(SOK_BIN) $(LDLIBS)
 
 check-compiler-interfaces:
-	python -m unittest tests.test_compiler_interfaces
+	python -m unittest discover -s ../../tests -p 'test_compiler_interfaces.py'
 
 test: check-compiler-interfaces $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN)
 	./$(TEST_BIN)
