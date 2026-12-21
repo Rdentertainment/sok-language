@@ -6,7 +6,7 @@ fungsi gagal(pesen, indeks) {
 }
 
 fungsi opcode_dikenal(op) {
-    balikeun op == "HALT" atawa op == "CONST" atawa op == "LOAD" atawa op == "DEFINE" atawa op == "STORE" atawa op == "PRINT" atawa op == "POP" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "DUP" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" atawa op == "JUMP" atawa op == "BINARY" atawa op == "BUILD_LIST" atawa op == "BUILD_DICT" atawa op == "GET_INDEX" atawa op == "STORE_INDEX" atawa op == "ITER_START" atawa op == "ITER_NEXT" atawa op == "CALL" atawa op == "RETURN"
+    balikeun op == "HALT" atawa op == "CONST" atawa op == "LOAD" atawa op == "DEFINE" atawa op == "STORE" atawa op == "PRINT" atawa op == "POP" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "DUP" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" atawa op == "JUMP" atawa op == "BINARY" atawa op == "BUILD_LIST" atawa op == "BUILD_DICT" atawa op == "GET_INDEX" atawa op == "STORE_INDEX" atawa op == "ITER_START" atawa op == "ITER_NEXT" atawa op == "CALL" atawa op == "RETURN" atawa op == "MAKE_FUNCTION"
 }
 
 fungsi target_luncat(instruksi, op) {
@@ -14,14 +14,14 @@ fungsi target_luncat(instruksi, op) {
     balikeun instruksi["a"]
 }
 
-fungsi target_valid(target, jumlah) {
-    mun target < 0 atawa target >= jumlah { balikeun salah }
+fungsi target_valid(target, awal, akhir) {
+    mun jinis(target) != "angka" atawa target < awal atawa target >= akhir { balikeun salah }
     mun target != handap(target) { balikeun salah }
     balikeun leres
 }
 
-fungsi sebar(depths, scopes, iterators, queue, target, depth, scope, iterator, jumlah, source) {
-    mun teu target_valid(target, jumlah) { balikeun gagal("Target alur kontrol teu valid", source) }
+fungsi sebar(depths, scopes, iterators, queue, target, depth, scope, iterator, awal, akhir, source) {
+    mun teu target_valid(target, awal, akhir) { balikeun gagal("Target alur kontrol teu valid", source) }
     mun depths[target] == -1 {
         depths[target] = depth
         scopes[target] = scope
@@ -35,7 +35,8 @@ fungsi sebar(depths, scopes, iterators, queue, target, depth, scope, iterator, j
     balikeun kosong
 }
 
-fungsi analisa_alur(instruksi, jumlah) {
+fungsi analisa_alur(instruksi, awal, akhir, fungsi_region) {
+    robah jumlah = panjang(instruksi)
     robah depths = []
     robah scopes = []
     robah iterators = []
@@ -47,10 +48,10 @@ fungsi analisa_alur(instruksi, jumlah) {
         asupkeun(iterators, -1)
         i = i + 1
     }
-    depths[0] = 0
-    scopes[0] = 0
-    iterators[0] = 0
-    asupkeun(queue, 0)
+    depths[awal] = 0
+    scopes[awal] = 0
+    iterators[awal] = 0
+    asupkeun(queue, awal)
 
     robah head = 0
     salila head < panjang(queue) {
@@ -74,17 +75,18 @@ fungsi analisa_alur(instruksi, jumlah) {
         robah err = kosong
 
         mun op == "HALT" {
+            mun fungsi_region { balikeun gagal("HALT teu meunang aya dina fungsi", ip) }
             mun depth != 0 { balikeun gagal("HALT kudu boga stack kosong", ip) }
             mun scope != 0 { balikeun gagal("HALT kudu di luar sakabéh scope", ip) }
             mun iterator != 0 { balikeun gagal("HALT masih boga iterator aktip", ip) }
             terminal = leres
         }
         mun op == "RETURN" {
+            mun teu fungsi_region { balikeun gagal("RETURN teu meunang aya di program utama", ip) }
             mun depth != 1 { balikeun gagal("RETURN kudu boga hiji nilai dina stack", ip) }
-            mun scope != 0 atawa iterator != 0 { balikeun gagal("RETURN kudu nutup scope jeung iterator", ip) }
             terminal = leres
         }
-        mun op == "CONST" atawa op == "LOAD" { next_depth = depth + 1 }
+        mun op == "CONST" atawa op == "LOAD" atawa op == "MAKE_FUNCTION" { next_depth = depth + 1 }
         mun op == "DEFINE" atawa op == "STORE" atawa op == "PRINT" atawa op == "POP" {
             required = 1
             next_depth = depth - 1
@@ -149,12 +151,12 @@ fungsi analisa_alur(instruksi, jumlah) {
 
         mun depth < required { balikeun gagal("Stack underflow", ip) }
         mun branch {
-            err = sebar(depths, scopes, iterators, queue, branch_target, branch_depth, branch_scope, branch_iterator, jumlah, ip)
+            err = sebar(depths, scopes, iterators, queue, branch_target, branch_depth, branch_scope, branch_iterator, awal, akhir, ip)
             mun err != kosong { balikeun err }
         }
         mun teu terminal {
-            mun ip + 1 >= jumlah { balikeun gagal("Alur kontrol kaluar tina program", ip) }
-            err = sebar(depths, scopes, iterators, queue, ip + 1, next_depth, next_scope, next_iterator, jumlah, ip)
+            mun ip + 1 >= akhir { balikeun gagal("Alur kontrol kaluar tina wilayah", ip) }
+            err = sebar(depths, scopes, iterators, queue, ip + 1, next_depth, next_scope, next_iterator, awal, akhir, ip)
             mun err != kosong { balikeun err }
         }
     }
@@ -199,7 +201,29 @@ fungsi operand_valid(item, op) {
     mun op == "BINARY" {
         balikeun jinis(a) == "teks" jeung operand_nol(b)
     }
+    mun op == "MAKE_FUNCTION" {
+        balikeun angka_bulat_nonneg(a) jeung operand_nol(b)
+    }
     balikeun operand_nol(a) jeung operand_nol(b)
+}
+
+fungsi prototype_valid(proto, awal, jumlah) {
+    mun proto == kosong { balikeun salah }
+    mun jinis(proto["name"]) != "teks" { balikeun salah }
+    mun jinis(proto["parameters"]) != "list" { balikeun salah }
+    mun teu angka_bulat_nonneg(proto["start"]) atawa teu angka_bulat_nonneg(proto["end"]) { balikeun salah }
+    mun proto["start"] < awal atawa proto["start"] >= proto["end"] atawa proto["end"] > jumlah { balikeun salah }
+    robah i = 0
+    salila i < panjang(proto["parameters"]) {
+        mun jinis(proto["parameters"][i]) != "teks" { balikeun salah }
+        robah j = 0
+        salila j < i {
+            mun proto["parameters"][j] == proto["parameters"][i] { balikeun salah }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    balikeun leres
 }
 
 fungsi verify(program) {
@@ -211,6 +235,21 @@ fungsi verify(program) {
     robah instruksi = program["instructions"]
     robah jumlah = panjang(instruksi)
     mun jumlah == 0 { balikeun gagal("Program teu boga instruksi", -1) }
+    robah prototypes = program["prototypes"]
+    mun prototypes == kosong { prototypes = [] }
+    mun jinis(prototypes) != "list" { balikeun gagal("Tabel prototype teu valid", -1) }
+
+    robah main_end = jumlah
+    mun panjang(prototypes) > 0 {
+        robah scan = 0
+        salila scan < jumlah {
+            mun instruksi[scan]["op"] == "HALT" {
+                main_end = scan + 1
+                scan = jumlah
+            } lain { scan = scan + 1 }
+        }
+        mun main_end == jumlah { balikeun gagal("Program utama kudu ditutup ku HALT", jumlah - 1) }
+    }
 
     robah i = 0
     salila i < jumlah {
@@ -218,29 +257,52 @@ fungsi verify(program) {
         mun item == kosong { balikeun gagal("Instruksi kosong", i) }
         robah op = item["op"]
         mun op == kosong atawa teu opcode_dikenal(op) { balikeun gagal("Opcode teu dipikawanoh", i) }
-
         mun teu operand_valid(item, op) { balikeun gagal("Skema operand teu valid", i) }
-
         mun op == "CONST" {
             robah index_konstanta = item["a"]
-            mun index_konstanta < 0 atawa index_konstanta >= panjang(konstanta) atawa index_konstanta != handap(index_konstanta) { balikeun gagal("Indeks konstanta teu valid", i) }
+            mun index_konstanta >= panjang(konstanta) { balikeun gagal("Indeks konstanta teu valid", i) }
         }
-
         mun op == "LOAD" atawa op == "DEFINE" atawa op == "STORE" atawa op == "ITER_NEXT" {
             mun item["a"] == kosong atawa jinis(item["a"]) != "teks" { balikeun gagal("Operand ngaran kudu teks", i) }
         }
-
         mun op == "JUMP" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" atawa op == "ITER_NEXT" {
             robah target = target_luncat(item, op)
-            mun teu target_valid(target, jumlah) { balikeun gagal("Target luncat di luar program", i) }
+            mun target < 0 atawa target >= jumlah { balikeun gagal("Target luncat di luar program", i) }
         }
-
-        mun op == "HALT" jeung i != jumlah - 1 { balikeun gagal("HALT kudu jadi instruksi pamungkas", i) }
+        mun op == "MAKE_FUNCTION" jeung item["a"] >= panjang(prototypes) { balikeun gagal("Indeks prototype teu valid", i) }
         i = i + 1
     }
 
-    mun instruksi[jumlah - 1]["op"] != "HALT" { balikeun gagal("Instruksi pamungkas kudu HALT", jumlah - 1) }
-    robah alur_error = analisa_alur(instruksi, jumlah)
-    mun alur_error != kosong { balikeun alur_error }
-    balikeun {"ok": leres, "version": 1, "instruction_count": jumlah}
+    mun panjang(prototypes) == 0 {
+        mun instruksi[jumlah - 1]["op"] != "HALT" { balikeun gagal("Instruksi pamungkas kudu HALT", jumlah - 1) }
+        robah alur_error = analisa_alur(instruksi, 0, jumlah, salah)
+        mun alur_error != kosong { balikeun alur_error }
+    } lain {
+        mun instruksi[main_end - 1]["op"] != "HALT" { balikeun gagal("Program utama kudu ditutup ku HALT", main_end - 1) }
+        robah posisi = main_end
+        robah p = 0
+        salila p < panjang(prototypes) {
+            robah proto = prototypes[p]
+            mun teu prototype_valid(proto, main_end, jumlah) { balikeun gagal("Metadata prototype teu valid", p) }
+            mun proto["start"] != posisi { balikeun gagal("Wilayah prototype kudu padeukeut jeung urut", p) }
+            posisi = proto["end"]
+            robah q = 0
+            salila q < p {
+                mun prototypes[q]["name"] == proto["name"] { balikeun gagal("Ngaran prototype duplikat", p) }
+                q = q + 1
+            }
+            p = p + 1
+        }
+        mun posisi != jumlah { balikeun gagal("Aya instruksi di luar wilayah prototype", posisi) }
+        robah alur_error = analisa_alur(instruksi, 0, main_end, salah)
+        mun alur_error != kosong { balikeun alur_error }
+        p = 0
+        salila p < panjang(prototypes) {
+            robah proto = prototypes[p]
+            alur_error = analisa_alur(instruksi, proto["start"], proto["end"], leres)
+            mun alur_error != kosong { balikeun alur_error }
+            p = p + 1
+        }
+    }
+    balikeun {"ok": leres, "version": 1, "instruction_count": jumlah, "function_count": panjang(prototypes)}
 }
