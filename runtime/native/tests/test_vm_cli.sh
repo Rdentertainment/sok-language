@@ -12,7 +12,7 @@ root = Path(sys.argv[1])
 
 def write_program(path, constants, instructions):
     data = bytearray(b"SOKBC\r\n\x1a")
-    data += struct.pack("<IIIII", 1, len(constants), len(instructions), 0, len(instructions))
+    data += struct.pack("<IIIII", 2, len(constants), len(instructions), 0, len(instructions))
     for value in constants:
         encoded = value.encode("utf-8")
         data += b"\x03" + struct.pack("<I", len(encoded)) + encoded

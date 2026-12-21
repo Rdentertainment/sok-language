@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#define SOK_BYTECODE_FORMAT_VERSION 1U
+#define SOK_BYTECODE_FORMAT_VERSION 2U
 
 typedef enum {
     SOK_BC_NULL = 0,
@@ -20,6 +20,7 @@ typedef enum {
 
 typedef struct {
     SokBytecodeConstantType type;
+    bool number_is_float;
     union {
         bool boolean;
         double number;
@@ -131,7 +132,7 @@ typedef struct {
     size_t offset;
 } SokBytecodeCodecResult;
 
-/* Version-1 binary codec. Encoded buffers are malloc-owned by the caller. */
+/* Version-2 binary codec. Encoded buffers are malloc-owned by the caller. */
 SokBytecodeCodecResult sok_bytecode_encode(
     const SokBytecodeProgram *program, uint8_t **out_bytes, size_t *out_length);
 SokBytecodeImage *sok_bytecode_decode(

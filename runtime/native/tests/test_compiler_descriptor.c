@@ -16,7 +16,7 @@ static SokValue make_descriptor(SokRuntime *runtime, bool valid) {
     SokValue prototypes = sok_list_new(runtime);
     SokValue source_map = sok_list_new(runtime);
     if (!set_field(runtime, descriptor, "ok", sok_bool(true)) ||
-        !set_field(runtime, descriptor, "version", sok_number(1.0)) ||
+        !set_field(runtime, descriptor, "version", sok_number(2.0)) ||
         !set_field(runtime, descriptor, "constants", constants) ||
         !set_field(runtime, descriptor, "instructions", instructions) ||
         !set_field(runtime, descriptor, "prototypes", prototypes) ||
@@ -40,7 +40,7 @@ int main(void) {
     }
     SokBytecodeProgram program;
     if (!sok_compiler_descriptor_to_bytecode(runtime, valid, &program) ||
-        program.version != 1U || program.constant_count != 0U ||
+        program.version != 2U || program.constant_count != 0U ||
         program.instruction_count != 0U || program.prototype_count != 0U ||
         program.source_map_count != 0U) {
         fprintf(stderr, "valid descriptor conversion failed\\n");
