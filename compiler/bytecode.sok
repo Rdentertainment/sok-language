@@ -281,7 +281,7 @@ fungsi compile(ast) {
     }
     balikeun {
         "ok": leres,
-        "version": 1,
+        "version": 2,
         "constants": state["constants"],
         "instructions": state["instructions"],
         "prototypes": state["prototypes"]
