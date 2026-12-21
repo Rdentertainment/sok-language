@@ -2,7 +2,7 @@ paké verifier
 
 # Lower verified symbolic bytecode into the native C ABI descriptor.
 # Instruction line/column positions are copied from symbolic IR.
-# Source text is not attached yet; binary serialization is handled by the native CLI.
+# Source-line text is attached by compile_native.sok; binary serialization stays in the native CLI.
 
 fungsi opcodes_native() {
     balikeun ["HALT", "CONST", "LOAD", "DEFINE", "STORE", "MAKE_FUNCTION", "PRINT", "POP", "ENTER_SCOPE", "EXIT_SCOPE", "DUP", "TO_BOOL", "NOT", "NEG", "JUMP_IF_FALSE", "JUMP_IF_TRUE", "JUMP", "BINARY", "BUILD_LIST", "BUILD_DICT", "GET_INDEX", "STORE_INDEX", "ITER_START", "ITER_NEXT", "CALL", "RETURN", "IMPORT"]
