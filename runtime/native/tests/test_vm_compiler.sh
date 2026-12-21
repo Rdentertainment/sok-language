@@ -29,6 +29,17 @@ if [ "$actual" != "$expected" ]; then
     exit 1
 fi
 
+# Rebuild the compiler driver itself through the standalone VM. Its output
+# must match the host-produced driver byte-for-byte, then remain executable
+# as the next compiler generation with bytecode-only module resolution.
+"$vm_compiler" "$compiler_dir/compile_native.sokbc" \
+    "$compiler_dir/compile_native.sok" "$compiler_dir/compile_native.vm.sokbc"
+cmp "$compiler_dir/compile_native.sokbc" "$compiler_dir/compile_native.vm.sokbc"
+
+"$vm_compiler" "$compiler_dir/compile_native.vm.sokbc" \
+    "$source_file" "$tmp_dir/rebuilt-driver-output.sokbc"
+cmp "$tmp_dir/output.sokbc" "$tmp_dir/rebuilt-driver-output.sokbc"
+
 # Failed source compilation must not leave a successful-looking output file.
 printf 'tulis (\n' > "$tmp_dir/invalid.sok"
 if "$vm_compiler" "$compiler_dir/compile_native.sokbc" \
