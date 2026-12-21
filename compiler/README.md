@@ -42,7 +42,8 @@ The native CLI test suite runs the compiler-component fixtures through `make -C 
 - `compile(ast)` consumes the dictionary AST and returns a version-1 symbolic instruction list plus a constant pool.
 - Conditional and loop instructions now follow the native VM contract: `JUMP_IF_FALSE` consumes its condition; `ITER_START` initializes iteration; `ITER_NEXT` binds the next item and stores its exit target in operand `b`.
 - `ENTER_SCOPE` / `EXIT_SCOPE` preserve lexical scope boundaries for branches and loop bodies.
-- The output is still symbolic IR, not a serialized native `SokBytecodeProgram`. Function prototypes/closures, imports, source maps, a verifier, and native serialization are not implemented.
+- Function declarations emit `MAKE_FUNCTION` and prototype metadata with parameter names and contiguous instruction ranges. Function bodies are emitted after the main program's `HALT`.
+- The output is still symbolic IR, not a serialized native `SokBytecodeProgram`. Imports, source maps, and native serialization are not implemented.
 - The generator does not automatically run semantic analysis; callers should analyze the AST before code generation.
 
 ## Lexer boundaries
@@ -61,3 +62,10 @@ The bootstrap architecture and acceptance gates are defined in [SELF_HOSTING_BOO
 - A reachable-instruction worklist propagates operand-stack depth, lexical-scope depth, and active-iterator depth through conditional/unconditional branches and loop edges. It rejects stack underflow, inconsistent merge states, unbalanced scope exits, invalid iterator transitions, and terminal states with live stack/scope/iterator state.
 - The analysis covers the version-1 symbolic IR main entry point and each emitted function prototype region. Serialized native bytecode validation remains future work.
 - The verifier consumes the symbolic IR returned by `compile(ast)`; it does not yet validate a serialized native bytecode image.
+
+
+## Native ABI lowering boundaries
+
+- `native.sok` lowers verified symbolic IR into the native C ABI's structured descriptor: numeric opcode IDs, typed constants, interned string references, and prototype constant indices.
+- The descriptor is still an in-memory SOK dictionary/list structure. It is not a binary bytecode image, does not write a file, and is not passed to the native VM.
+- Native execution and binary serialization remain separate integration tasks.
