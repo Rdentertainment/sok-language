@@ -137,7 +137,12 @@ SokBytecodeImage *sok_bytecode_decode(const uint8_t *bytes,size_t length,SokByte
     if(!get_bytes(&r,magic,8U) || memcmp(magic,sok_bc_magic,8U)!=0) { result=codec_result(SOK_BC_CODEC_INVALID_FORMAT,0U); goto done; }
     if(!get_u32(&r,&version)||!get_u32(&r,&nc)||!get_u32(&r,&ni)||!get_u32(&r,&np)||!get_u32(&r,&ns)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto done; }
     if(version!=SOK_BYTECODE_FORMAT_VERSION) { result=codec_result(SOK_BC_CODEC_UNSUPPORTED_VERSION,8U); goto done; }
-    if(ni==0U || (uint64_t)nc+ni+np+ns>SIZE_MAX/sizeof(size_t)) { result=codec_result(SOK_BC_CODEC_LIMIT_EXCEEDED,r.offset); goto done; }
+    uint64_t minimum = (uint64_t)nc + (uint64_t)ni * 12U +
+        (uint64_t)np * 16U + (uint64_t)ns * 12U;
+    if(ni==0U || minimum > (uint64_t)(length-r.offset) ||
+       (uint64_t)nc+ni+np+ns>SIZE_MAX/sizeof(size_t)) {
+        result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto done;
+    }
     p.version=version; p.constant_count=nc; p.instruction_count=ni; p.prototype_count=np; p.source_map_count=ns;
     p.constants=(SokBytecodeConstant *)calloc(nc?nc:1U,sizeof(SokBytecodeConstant));
     p.instructions=(SokBytecodeInstruction *)calloc(ni,sizeof(SokBytecodeInstruction));
