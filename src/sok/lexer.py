@@ -62,13 +62,13 @@ class Lexer:
                     self._advance()
                 continue
             line, col = self.line, self.column
-            if ch.isdigit():
+            if ch in "0123456789":
                 start = self.i
-                while self._peek().isdigit():
+                while self._peek() in "0123456789":
                     self._advance()
-                if self._peek() == "." and self._peek(1).isdigit():
+                if self._peek() == "." and self._peek(1) in "0123456789":
                     self._advance()
-                    while self._peek().isdigit():
+                    while self._peek() in "0123456789":
                         self._advance()
                 raw = self.source[start:self.i]
                 out.append(Token("NUMBER", float(raw) if "." in raw else int(raw), line, col))
