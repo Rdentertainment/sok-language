@@ -16,6 +16,7 @@ on:
       - "compiler/**"
       - "tools/test_compiler_module_bootstrap.sh"
       - "tools/write_bootstrap_manifest.py"
+      - "tests/test_sok_written_lexer.py"
       - ".github/workflows/native-runtime.yml"
 
 jobs:
