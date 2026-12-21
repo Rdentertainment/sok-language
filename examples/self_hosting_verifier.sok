@@ -69,6 +69,21 @@ robah rejected_unused_operand = verify(bad_unused_operand)
 tulis rejected_unused_operand["ok"]
 tulis rejected_unused_operand["error"]
 
+robah function_program = {"version": 1, "constants": [42], "instructions": [{"op": "MAKE_FUNCTION", "a": 0, "b": 0}, {"op": "DEFINE", "a": "f", "b": 0}, {"op": "HALT", "a": 0, "b": 0}, {"op": "ENTER_SCOPE", "a": 0, "b": 0}, {"op": "CONST", "a": 0, "b": 0}, {"op": "RETURN", "a": 0, "b": 0}, {"op": "EXIT_SCOPE", "a": 0, "b": 0}, {"op": "CONST", "a": 0, "b": 0}, {"op": "RETURN", "a": 0, "b": 0}], "prototypes": [{"name": "f", "parameters": ["x"], "start": 3, "end": 9}]}
+robah accepted_function = verify(function_program)
+tulis accepted_function["ok"]
+tulis accepted_function["function_count"]
+
+robah cross_region_function = {"version": 1, "constants": [], "instructions": [{"op": "MAKE_FUNCTION", "a": 0, "b": 0}, {"op": "DEFINE", "a": "f", "b": 0}, {"op": "HALT", "a": 0, "b": 0}, {"op": "JUMP", "a": 2, "b": 0}, {"op": "RETURN", "a": 0, "b": 0}], "prototypes": [{"name": "f", "parameters": [], "start": 3, "end": 5}]}
+robah rejected_cross_region = verify(cross_region_function)
+tulis rejected_cross_region["ok"]
+tulis rejected_cross_region["error"]
+
+robah return_in_main = {"version": 1, "constants": [1], "instructions": [{"op": "CONST", "a": 0, "b": 0}, {"op": "RETURN", "a": 0, "b": 0}, {"op": "HALT", "a": 0, "b": 0}]}
+robah rejected_main_return = verify(return_in_main)
+tulis rejected_main_return["ok"]
+tulis rejected_main_return["error"]
+
 robah flow = parse_program("mun leres {\n tulis 1\n} lain {\n tulis 2\n}\nsalila salah {\n tulis 3\n}\nkeur x dina [4] {\n tulis x\n}")
 robah flow_code = compile(flow["ast"])
 robah flow_checked = verify(flow_code)

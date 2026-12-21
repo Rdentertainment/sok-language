@@ -13,6 +13,12 @@ Kedalaman stack béda dina titik gabung
 salah
 HALT kudu di luar sakabéh scope
 leres
+1
+salah
+Target alur kontrol teu valid
+salah
+RETURN teu meunang aya di program utama
+leres
 27
 salah
 Skema operand teu valid
