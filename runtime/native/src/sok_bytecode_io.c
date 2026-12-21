@@ -154,43 +154,43 @@ SokBytecodeImage *sok_bytecode_decode(const uint8_t *bytes,size_t length,SokByte
         if(type==SOK_BC_BOOL) {
             uint8_t b; if(!get_u8(&r,&b)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
             if(b>1U) { result=codec_result(SOK_BC_CODEC_INVALID_FORMAT,r.offset-1U); goto cleanup; }
-            p.constants[i].as.boolean=b!=0U;
+            constants[i].as.boolean=b!=0U;
         } else if(type==SOK_BC_NUMBER) {
             uint64_t bits; if(!get_u64(&r,&bits)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
-            memcpy(&p.constants[i].as.number,&bits,8U);
+            memcpy(&constants[i].as.number,&bits,8U);
         } else if(type==SOK_BC_STRING) {
             uint32_t n; if(!get_u32(&r,&n)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
             if(n>r.length-r.offset) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
             char *s=(char *)malloc((size_t)n+1U); if(!s) { result=codec_result(SOK_BC_CODEC_OUT_OF_MEMORY,r.offset); goto cleanup; }
             if(!get_bytes(&r,s,n)) { free(s); result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
-            s[n]='\0'; p.constants[i].as.string.bytes=s; p.constants[i].as.string.length=n;
+            s[n]='\0'; constants[i].as.string.bytes=s; constants[i].as.string.length=n;
         } else if(type!=SOK_BC_NULL) { result=codec_result(SOK_BC_CODEC_INVALID_FORMAT,r.offset-1U); goto cleanup; }
     }
     for(size_t i=0;i<ni;i++) {
         uint32_t op,a,b;
         if(!get_u32(&r,&op)||!get_u32(&r,&a)||!get_u32(&r,&b)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
-        instructions[i].opcode=(SokBytecodeOpcode)op; p.instructions[i].a=a; p.instructions[i].b=b;
+        instructions[i].opcode=(SokBytecodeOpcode)op; instructions[i].a=a; instructions[i].b=b;
     }
     for(size_t i=0;i<np;i++) {
         uint32_t name,count,start,end;
         if(!get_u32(&r,&name)||!get_u32(&r,&count)||!get_u32(&r,&start)||!get_u32(&r,&end)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
-        prototypes[i].name_constant=name; p.prototypes[i].parameter_count=count;
-        p.prototypes[i].start=start; p.prototypes[i].end=end;
+        prototypes[i].name_constant=name; prototypes[i].parameter_count=count;
+        prototypes[i].start=start; prototypes[i].end=end;
         if(count> (r.length-r.offset)/4U) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
         uint32_t *params=count?(uint32_t *)malloc((size_t)count*sizeof(uint32_t)):NULL;
         if(count && !params) { result=codec_result(SOK_BC_CODEC_OUT_OF_MEMORY,r.offset); goto cleanup; }
-        p.prototypes[i].parameter_constants=params;
+        prototypes[i].parameter_constants=params;
         for(size_t j=0;j<count;j++) if(!get_u32(&r,&params[j])) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
     }
     for(size_t i=0;i<ns;i++) {
         uint32_t line,column,n;
         if(!get_u32(&r,&line)||!get_u32(&r,&column)||!get_u32(&r,&n)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
-        source_map[i].line=line; p.source_map[i].column=column;
+        source_map[i].line=line; source_map[i].column=column;
         if(n!=SOK_BC_NULL_SOURCE) {
             if(n>r.length-r.offset) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
             char *s=(char *)malloc((size_t)n+1U); if(!s) { result=codec_result(SOK_BC_CODEC_OUT_OF_MEMORY,r.offset); goto cleanup; }
             if(!get_bytes(&r,s,n)) { free(s); result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
-            s[n]='\0'; p.source_map[i].source_line=s; p.source_map[i].source_line_length=n;
+            s[n]='\0'; source_map[i].source_line=s; source_map[i].source_line_length=n;
         }
     }
     if(r.offset!=r.length) { result=codec_result(SOK_BC_CODEC_TRAILING_DATA,r.offset); goto cleanup; }
