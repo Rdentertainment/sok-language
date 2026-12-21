@@ -243,6 +243,7 @@ fungsi verify(program) {
     mun panjang(prototypes) > 0 {
         robah scan = 0
         salila scan < jumlah {
+            mun instruksi[scan] == kosong { balikeun gagal("Instruksi kosong", scan) }
             mun instruksi[scan]["op"] == "HALT" {
                 main_end = scan + 1
                 scan = jumlah
@@ -270,6 +271,9 @@ fungsi verify(program) {
             mun target < 0 atawa target >= jumlah { balikeun gagal("Target luncat di luar program", i) }
         }
         mun op == "MAKE_FUNCTION" jeung item["a"] >= panjang(prototypes) { balikeun gagal("Indeks prototype teu valid", i) }
+        mun panjang(prototypes) > 0 jeung op == "HALT" jeung i != main_end - 1 { balikeun gagal("HALT ngan meunang aya di tungtung program utama", i) }
+        mun panjang(prototypes) > 0 jeung op == "RETURN" jeung i < main_end { balikeun gagal("RETURN teu meunang aya di program utama", i) }
+        mun panjang(prototypes) > 0 jeung op == "HALT" jeung i >= main_end { balikeun gagal("HALT teu meunang aya dina fungsi", i) }
         i = i + 1
     }
 
