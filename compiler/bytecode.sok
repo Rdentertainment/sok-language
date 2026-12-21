@@ -186,7 +186,7 @@ fungsi compile_statement(node, state) {
         compile_expression(node["iterable"], state)
         emit(state, "GET_ITER", 0, 0)
         robah mimiti = panjang(state["instructions"])
-        robah kaluar = emit(state, "FOR_ITER", node["name"], 0)
+        robah kaluar = emit(state, "FOR_ITER", 0, node["name"])
         emit(state, "DEFINE", node["name"], 0)
         compile_statement(node["body"], state)
         emit(state, "JUMP", mimiti, 0)
