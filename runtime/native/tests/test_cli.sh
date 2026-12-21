@@ -181,8 +181,9 @@ data += struct.pack("<IIIII", 2, 6, 15, 1, 15)
 constants = [(3, b"add"), (3, b"a"), (3, b"b"), (3, b"+")]
 for tag, value in constants:
     data += bytes([tag]) + struct.pack("<I", len(value)) + value
+# Each v2 numeric constant stores its numeric-kind byte after the IEEE-754 payload.
 for number in (5.0, 7.0):
-    data += bytes([2]) + struct.pack("<d", number)
+    data += bytes([2]) + struct.pack("<d", number) + bytes([0])
 instructions = [
     (16, 7, 0), (8, 0, 0), (2, 1, 0), (2, 2, 0),
     (17, 3, 0), (9, 0, 0), (25, 0, 0), (5, 0, 0),
