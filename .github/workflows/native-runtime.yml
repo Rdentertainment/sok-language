@@ -5,10 +5,16 @@ on:
     branches: [main]
     paths:
       - "runtime/native/**"
+      - "compiler/**"
+      - "tools/test_compiler_module_bootstrap.sh"
+      - "tools/write_bootstrap_manifest.py"
       - ".github/workflows/native-runtime.yml"
   pull_request:
     paths:
       - "runtime/native/**"
+      - "compiler/**"
+      - "tools/test_compiler_module_bootstrap.sh"
+      - "tools/write_bootstrap_manifest.py"
       - ".github/workflows/native-runtime.yml"
 
 jobs:
@@ -18,7 +24,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build and test with strict C11 warnings
+        env:
+          SOK_BOOTSTRAP_MANIFEST_OUTPUT: runtime/native/build/bootstrap-manifest.json
         run: make -C runtime/native clean test
+      - name: Upload verified bootstrap provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: sok-bootstrap-provenance
+          path: runtime/native/build/bootstrap-manifest.json
+          if-no-files-found: error
       - name: Build and test with AddressSanitizer and UndefinedBehaviorSanitizer
         run: |
           make -C runtime/native clean test \
