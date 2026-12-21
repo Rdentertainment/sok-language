@@ -49,7 +49,7 @@ $(SOK_VM_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_vm_main.c -o $(SOK_VM_BIN) $(LDLIBS)
 
 $(COMPILER_DESCRIPTOR_TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_vm.c src/sok_compiler_descriptor.c tests/test_compiler_descriptor.c | $(BUILD_DIR)
-\t$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_vm.c src/sok_compiler_descriptor.c tests/test_compiler_descriptor.c -o $(COMPILER_DESCRIPTOR_TEST_BIN) $(LDLIBS)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_compiler_descriptor.c tests/test_compiler_descriptor.c -o $(COMPILER_DESCRIPTOR_TEST_BIN) $(LDLIBS)
 
 $(SOK_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c -o $(SOK_BIN) $(LDLIBS)
@@ -64,6 +64,7 @@ test: check-compiler-interfaces $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) 
 	./$(LEXER_TEST_BIN)
 	./$(PARSER_TEST_BIN)
 	./$(COMPILER_TEST_BIN)
+	./$(COMPILER_DESCRIPTOR_TEST_BIN)
 	sh tests/test_vm_cli.sh ./$(SOK_VM_BIN) ./$(VM_LOADER_BINDINGS_TEST_BIN)
 	sh tests/test_cli.sh ./$(SOK_BIN) tests/fixtures/cli_smoke.sok tests/fixtures/cli_smoke.expected tests/fixtures/modules/main.sok tests/fixtures/modules/main.expected tests/fixtures/stdlib_project/main.sok tests/fixtures/stdlib_project/main.expected tests/fixtures/stdlib tests/fixtures/stdlib_shadow/main.sok tests/fixtures/stdlib_shadow/main.expected ../../examples/stdlib_demo.sok ../../examples/stdlib_demo.expected ../../stdlib ../../examples/stdlib_salin.sok ../../examples/stdlib_salin.expected ../../examples/stdlib_balik.sok ../../examples/stdlib_balik.expected ../../examples/stdlib_gabung.sok ../../examples/stdlib_gabung.expected ../../examples/stdlib_math_koleksi.sok ../../examples/stdlib_math_koleksi.expected ../../examples/stdlib_text_koleksi.sok ../../examples/stdlib_text_koleksi.expected ../../examples/stdlib_all_modules.sok ../../examples/stdlib_all_modules.expected ../../examples/stdlib_math_sequence.sok ../../examples/stdlib_math_sequence.expected ../../examples/stdlib_koleksi_nested_builtin.sok ../../examples/stdlib_koleksi_nested_builtin.expected ../../examples/self_hosting_lexer.sok ../../examples/self_hosting_lexer.expected
 	sh ../../tools/test_compiler_module_bootstrap.sh ./$(SOK_BIN) ../../compiler
