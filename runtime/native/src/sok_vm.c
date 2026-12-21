@@ -104,7 +104,7 @@ static bool constant_to_value(SokRuntime *runtime,
     switch (constant->type) {
     case SOK_BC_NULL: *out = sok_null(); return true;
     case SOK_BC_BOOL: *out = sok_bool(constant->as.boolean); return true;
-    case SOK_BC_NUMBER: *out = sok_number(constant->as.number); return true;
+    case SOK_BC_NUMBER: *out = constant->number_is_float ? sok_float(constant->as.number) : sok_integer(constant->as.number); return true;
     case SOK_BC_STRING:
         *out = sok_string(runtime, constant->as.string.bytes,
                           constant->as.string.length);
@@ -285,7 +285,18 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
             const char *word = args[0].as.boolean ? "leres" : "salah";
             *out = sok_string(runtime, word, strlen(word));
         } else if (args[0].type == SOK_VALUE_NUMBER) {
-            int n = snprintf(buffer, sizeof(buffer), "%.15g", args[0].as.number);
+            int n;
+            if (sok_value_is_integer(args[0])) {
+                n = snprintf(buffer, sizeof(buffer), "%.0f", args[0].as.number);
+            } else {
+                n = snprintf(buffer, sizeof(buffer), "%.15g", args[0].as.number);
+                if (n >= 0 && (size_t)n < sizeof(buffer) &&
+                    strchr(buffer, '.') == NULL && strchr(buffer, 'e') == NULL &&
+                    strchr(buffer, 'E') == NULL) {
+                    if ((size_t)n + 2U >= sizeof(buffer)) return SOK_VM_ARITHMETIC_ERROR;
+                    buffer[n++] = '.'; buffer[n++] = '0'; buffer[n] = '\\0';
+                }
+            }
             if (n < 0 || (size_t)n >= sizeof(buffer)) return SOK_VM_ARITHMETIC_ERROR;
             *out = sok_string(runtime, buffer, (size_t)n);
         } else if (sok_value_as_string(args[0], &bytes, &length)) {
@@ -697,20 +708,20 @@ static SokVMExecutionCode binary_operation(SokRuntime *runtime,
 
     if (op_length == 1U && op[0] == '+' &&
         sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
-        *out = sok_number(a + b); return SOK_VM_OK;
+        *out = (!left.number_is_float && !right.number_is_float && isfinite(a + b) && trunc(a + b) == a + b && fabs(a + b) <= 9007199254740991.0) ? sok_integer(a + b) : sok_float(a + b); return SOK_VM_OK;
     }
     if (op_length == 1U && op[0] == '-' &&
         sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
-        *out = sok_number(a - b); return SOK_VM_OK;
+        *out = (!left.number_is_float && !right.number_is_float && isfinite(a - b) && trunc(a - b) == a - b && fabs(a - b) <= 9007199254740991.0) ? sok_integer(a - b) : sok_float(a - b); return SOK_VM_OK;
     }
     if (op_length == 1U && op[0] == '*' &&
         sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
-        *out = sok_number(a * b); return SOK_VM_OK;
+        *out = (!left.number_is_float && !right.number_is_float && isfinite(a * b) && trunc(a * b) == a * b && fabs(a * b) <= 9007199254740991.0) ? sok_integer(a * b) : sok_float(a * b); return SOK_VM_OK;
     }
     if (op_length == 1U && op[0] == '/' &&
         sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
         if (b == 0.0) return SOK_VM_ARITHMETIC_ERROR;
-        *out = sok_number(a / b); return SOK_VM_OK;
+        *out = sok_float(a / b); return SOK_VM_OK;
     }
     if (op_length == 1U && op[0] == '%' &&
         sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
@@ -719,7 +730,7 @@ static SokVMExecutionCode binary_operation(SokRuntime *runtime,
         remainder = fmod(a, b);
         if (remainder != 0.0 && ((remainder < 0.0) != (b < 0.0)))
             remainder += b;
-        *out = sok_number(remainder); return SOK_VM_OK;
+        *out = (!left.number_is_float && !right.number_is_float) ? sok_integer(remainder) : sok_float(remainder); return SOK_VM_OK;
     }
 
     if ((op_length == 1U && (op[0] == '<' || op[0] == '>')) ||
@@ -979,7 +990,7 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
                 result = vm_result(SOK_VM_TYPE_ERROR, offset, SOK_BC_VALID);
                 goto finished;
             }
-            if (!stack_push(&stack, sok_number(-number))) {
+            if (!stack_push(&stack, sok_value_is_integer(value) ? sok_integer(-number) : sok_float(-number))) {
                 result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
                 goto finished;
             }
