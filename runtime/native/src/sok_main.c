@@ -784,9 +784,10 @@ static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
 }
 
 static int compile_native_file(const char *compiler_directory,
-                               const char *source_path, const char *output_path) {
+                               const char *source_path, const char *output_path,
+                               const char *driver_bytecode_path) {
     char compiler_root[PATH_MAX], source_canonical[PATH_MAX], driver_path[PATH_MAX];
-    char driver_canonical[PATH_MAX];
+    char driver_canonical[PATH_MAX], driver_bytecode_canonical[PATH_MAX] = "";
     struct stat info;
     if (!realpath(compiler_directory, compiler_root) ||
         stat(compiler_root, &info) != 0 || !S_ISDIR(info.st_mode)) {
@@ -809,7 +810,6 @@ static int compile_native_file(const char *compiler_directory,
         fputs("SOK: output path must not overwrite the source file\n", stderr);
         return 64;
     }
-
     size_t source_length = 0U;
     char *source = read_source(source_canonical, &source_length);
     if (source == NULL) {
@@ -817,14 +817,47 @@ static int compile_native_file(const char *compiler_directory,
         return 66;
     }
     SokNativeProgram *driver_program = NULL;
-    if (!compile_source(driver_canonical, &driver_program)) {
-        free(source);
-        return 65;
+    SokBytecodeImage *driver_image = NULL;
+    const SokBytecodeProgram *driver_bytecode = NULL;
+    if (driver_bytecode_path != NULL) {
+        size_t driver_length = 0U;
+        if (!realpath(driver_bytecode_path, driver_bytecode_canonical)) {
+            fprintf(stderr, "SOK: cannot resolve driver bytecode '%s': %s\n",
+                    driver_bytecode_path, strerror(errno));
+            free(source);
+            return 66;
+        }
+        char *driver_bytes = read_source(driver_bytecode_canonical, &driver_length);
+        if (driver_bytes == NULL) {
+            fprintf(stderr, "SOK: cannot read driver bytecode '%s': %s\n",
+                    driver_bytecode_canonical, strerror(errno));
+            free(source);
+            return 66;
+        }
+        SokBytecodeCodecResult decoded = {SOK_BC_CODEC_INVALID_ARGUMENT, 0U};
+        driver_image = sok_bytecode_decode((const uint8_t *)driver_bytes,
+                                           driver_length, &decoded);
+        free(driver_bytes);
+        if (driver_image == NULL) {
+            fprintf(stderr,
+                    "SOK: invalid driver bytecode '%s' at byte %zu (codec error %d)\n",
+                    driver_bytecode_canonical, decoded.offset, (int)decoded.code);
+            free(source);
+            return 65;
+        }
+        driver_bytecode = sok_bytecode_image_program(driver_image);
+    } else {
+        if (!compile_source(driver_canonical, &driver_program)) {
+            free(source);
+            return 65;
+        }
+        driver_bytecode = sok_native_program_bytecode(driver_program);
     }
     SokRuntime *runtime = sok_runtime_new();
     if (runtime == NULL) {
         free(source);
         sok_native_program_destroy(driver_program);
+        sok_bytecode_image_release(driver_image);
         fputs("SOK: cannot create compiler runtime\n", stderr);
         return 70;
     }
@@ -870,8 +903,8 @@ static int compile_native_file(const char *compiler_directory,
     source = NULL;
     (void)sok_root_pop(runtime, 2U);
     SokVMResult execution = sok_vm_execute_in_environment_with_importer(
-        runtime, sok_native_program_bytecode(driver_program),
-        loader.global_environment, output_value, runtime, module_import, &loader);
+        runtime, driver_bytecode, loader.global_environment,
+        output_value, runtime, module_import, &loader);
     if (execution.code != SOK_VM_OK) {
         if (loader.error[0] != '\0')
             fprintf(stderr, "SOK compiler import error: %s\n", loader.error);
@@ -919,9 +952,9 @@ cleanup:
     loader_destroy(&loader);
     sok_runtime_destroy(runtime);
     sok_native_program_destroy(driver_program);
+    sok_bytecode_image_release(driver_image);
     return status;
 }
-
 
 int main(int argc, char **argv) {
     if (argc == 3 && strcmp(argv[1], "run") == 0)
@@ -936,9 +969,14 @@ int main(int argc, char **argv) {
         return run_bytecode_file(argv[4], argv[3]);
     if (argc == 6 && strcmp(argv[1], "compile-native") == 0 &&
         strcmp(argv[2], "--compiler") == 0)
-        return compile_native_file(argv[3], argv[4], argv[5]);
+        return compile_native_file(argv[3], argv[4], argv[5], NULL);
+    if (argc == 8 && strcmp(argv[1], "compile-native") == 0 &&
+        strcmp(argv[2], "--driver-bytecode") == 0 &&
+        strcmp(argv[4], "--compiler") == 0)
+        return compile_native_file(argv[5], argv[6], argv[7], argv[3]);
     fprintf(stderr, "Usage: sok run [--stdlib <directory>] <file.sok>\n"
                     "       sok run-bytecode [--stdlib <directory>] <file.sokbc>\n"
-                    "       sok compile-native --compiler <directory> <source.sok> <output.sokbc>\n");
+                    "       sok compile-native --compiler <directory> <source.sok> <output.sokbc>\n"
+                    "       sok compile-native --driver-bytecode <driver.sokbc> --compiler <directory> <source.sok> <output.sokbc>\n");
     return 64;
 }

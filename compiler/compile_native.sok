@@ -4,4 +4,4 @@
 
 paké pipeline
 
-robah native_code = compile_source_with_lines(source_text, source_lines)
+robah native_code = compile_source_with_driver_bindings(source_text, source_lines)

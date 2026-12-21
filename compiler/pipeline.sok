@@ -6,13 +6,13 @@ paké semantic
 paké bytecode
 paké native
 
-fungsi compile_source_internal(sumber, source_lines) {
+fungsi compile_source_internal(sumber, source_lines, external_bindings) {
     robah parsed = parse_program(sumber)
     mun parsed["error"] != kosong {
         balikeun {"ok": salah, "stage": "parse", "error": parsed["error"]}
     }
 
-    robah checked = analyze(parsed["ast"])
+    robah checked = analyze_with_bindings(parsed["ast"], external_bindings)
     mun teu checked["ok"] {
         balikeun {"ok": salah, "stage": "semantic", "errors": checked["errors"]}
     }
@@ -32,9 +32,15 @@ fungsi compile_source_internal(sumber, source_lines) {
 
 
 fungsi compile_source(sumber) {
-    balikeun compile_source_internal(sumber, [])
+    balikeun compile_source_internal(sumber, [], [])
 }
 
 fungsi compile_source_with_lines(sumber, source_lines) {
-    balikeun compile_source_internal(sumber, source_lines)
+    balikeun compile_source_internal(sumber, source_lines, [])
+}
+
+
+# Used only by the native compiler driver, whose CLI injects these bindings.
+fungsi compile_source_with_driver_bindings(sumber, source_lines) {
+    balikeun compile_source_internal(sumber, source_lines, ["source_text", "source_lines"])
 }
