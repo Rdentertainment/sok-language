@@ -25,6 +25,14 @@ class LexerError(Exception):
         super().__init__(f"SOK lexical error at line {line}, column {column}: {message}")
 
 class Lexer:
+    @staticmethod
+    def _identifier_start(ch: str) -> bool:
+        return ch == "_" or ch == "é" or ch in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+    @staticmethod
+    def _identifier_continue(ch: str) -> bool:
+        return Lexer._identifier_start(ch) or ch in "0123456789"
+
     def __init__(self, source: str):
         self.source = source
         self.i = 0
@@ -73,9 +81,9 @@ class Lexer:
                 raw = self.source[start:self.i]
                 out.append(Token("NUMBER", float(raw) if "." in raw else int(raw), line, col))
                 continue
-            if ch.isalpha() or ch == "_":
+            if self._identifier_start(ch):
                 start = self.i
-                while self._peek().isalnum() or self._peek() == "_":
+                while self._identifier_continue(self._peek()):
                     self._advance()
                 word = self.source[start:self.i]
                 out.append(Token(KEYWORDS.get(word, "IDENT"), word, line, col))
