@@ -52,5 +52,12 @@ int main(void) {
     assert(tokens.items[0].kind == SOK_TOKEN_NUMBER &&
            tokens.items[0].number == 12.5);
     sok_token_array_destroy(&tokens);
+
+    result = sok_lex("1 1.0 42.5", 10U, &tokens);
+    assert(result.code == SOK_LEX_OK && tokens.count == 4U);
+    assert(tokens.items[0].kind == SOK_TOKEN_NUMBER && !tokens.items[0].number_is_float);
+    assert(tokens.items[1].kind == SOK_TOKEN_NUMBER && tokens.items[1].number_is_float);
+    assert(tokens.items[2].kind == SOK_TOKEN_NUMBER && tokens.items[2].number_is_float);
+    sok_token_array_destroy(&tokens);
     return 0;
 }
