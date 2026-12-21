@@ -262,7 +262,11 @@ int main(void) {
             overflow_code, 4U, NULL, 0U, overflow_locations, 4U
         };
         result = sok_vm_execute(runtime, &overflow_program, NULL, NULL);
-        assert(result.code == SOK_VM_ARITHMETIC_ERROR);
+        if (result.code != SOK_VM_ARITHMETIC_ERROR) {
+            fprintf(stderr, "overflow case %zu returned VM code %d at offset %zu\\n",
+                    i, (int)result.code, result.instruction_offset);
+            assert(result.code == SOK_VM_ARITHMETIC_ERROR);
+        }
         assert(result.instruction_offset == 2U);
         assert(sok_root_depth(runtime) == 0U);
         (void)sok_gc_collect(runtime);
