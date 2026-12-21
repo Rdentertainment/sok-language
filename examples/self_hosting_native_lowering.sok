@@ -1,0 +1,21 @@
+paké parser
+paké bytecode
+paké verifier
+paké native
+
+robah parsed = parse_program("fungsi tambah(a, b) {\n balikeun a + b\n}\ntulis tambah(2, 3)")
+robah symbolic = compile(parsed["ast"])
+robah native_code = lower(symbolic)
+tulis native_code["ok"]
+tulis panjang(native_code["constants"])
+tulis panjang(native_code["instructions"])
+tulis native_code["instructions"][0]["opcode"]
+tulis native_code["instructions"][1]["opcode"]
+tulis native_code["instructions"][1]["a"]
+tulis native_code["instructions"][11]["opcode"]
+tulis native_code["prototypes"][0]["name_constant"]
+tulis native_code["prototypes"][0]["parameter_count"]
+tulis native_code["prototypes"][0]["parameter_constants"][0]
+tulis native_code["prototypes"][0]["parameter_constants"][1]
+tulis native_code["prototypes"][0]["start"]
+tulis native_code["prototypes"][0]["end"]
