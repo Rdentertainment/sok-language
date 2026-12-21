@@ -1,0 +1,31 @@
+# End-to-end SOK-written compiler orchestration.
+# Input: source text. Output: verified native ABI descriptor (not serialized bytes).
+
+paké parser
+paké semantic
+paké bytecode
+paké native
+
+fungsi compile_source(sumber) {
+    robah parsed = parse_program(sumber)
+    mun parsed["error"] != kosong {
+        balikeun {"ok": salah, "stage": "parse", "error": parsed["error"]}
+    }
+
+    robah checked = analyze(parsed["ast"])
+    mun teu checked["ok"] {
+        balikeun {"ok": salah, "stage": "semantic", "errors": checked["errors"]}
+    }
+
+    robah symbolic = compile(parsed["ast"])
+    mun teu symbolic["ok"] {
+        balikeun {"ok": salah, "stage": "bytecode", "error": symbolic["error"]}
+    }
+
+    robah lowered = lower(symbolic)
+    mun teu lowered["ok"] {
+        balikeun {"ok": salah, "stage": "native", "error": lowered["error"]}
+    }
+
+    balikeun lowered
+}
