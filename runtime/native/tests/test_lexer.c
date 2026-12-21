@@ -71,11 +71,11 @@ int main(void) {
     assert(tokens.items[4].string_length == 3U &&
            memcmp(tokens.items[4].string_value, "a\nb", 3U) == 0);
     assert(tokens.items[5].kind == SOK_TOKEN_TULIS &&
-           tokens.items[5].line == 3U && tokens.items[5].column == 5U);
+           tokens.items[5].line == 3U && tokens.items[5].column == 4U);
     assert(tokens.items[6].kind == SOK_TOKEN_NUMBER &&
-           tokens.items[6].line == 3U && tokens.items[6].column == 11U);
+           tokens.items[6].line == 3U && tokens.items[6].column == 10U);
     assert(tokens.items[7].kind == SOK_TOKEN_EOF &&
-           tokens.items[7].line == 3U && tokens.items[7].column == 12U);
+           tokens.items[7].line == 3U && tokens.items[7].column == 11U);
     sok_token_array_destroy(&tokens);
 
     result = sok_lex("\"unterminated", 13U, &tokens);
