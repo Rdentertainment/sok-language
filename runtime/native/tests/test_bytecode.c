@@ -73,6 +73,8 @@ int main(void) {
     SokBytecodeProgram bad = program;
     bad.version++;
     assert(validate(&bad).code == SOK_BC_UNSUPPORTED_VERSION);
+    bad = program; bad.version = 1U;
+    assert(validate(&bad).code == SOK_BC_UNSUPPORTED_VERSION);
     bad = program; bad.instructions = NULL;
     assert(validate(&bad).code == SOK_BC_INVALID_TABLE);
     bad = program; bad.source_map_count = 2U;
