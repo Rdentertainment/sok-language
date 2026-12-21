@@ -48,13 +48,30 @@ echo "bootstrap driver: build first compiler bytecode with native host"
 timeout 180s "$binary" compile-native --compiler "$compiler" \
     "$compiler/compile_native.sok" "$driver1"
 
-echo "bootstrap driver: use bytecode driver to rebuild itself"
-timeout 180s "$binary" compile-native --driver-bytecode "$driver1" \
-    --compiler "$compiler" "$compiler/compile_native.sok" "$driver2"
+# Prove that bytecode-only mode does not silently fall back to source modules.
+missing_compiler="$tmp_dir/missing-bytecode-compiler"
+cp -R "$compiler" "$missing_compiler"
+rm "$missing_compiler/lexer.sokbc"
+echo "bootstrap driver: reject missing bytecode even when source exists"
+if timeout 180s "$binary" compile-native --driver-bytecode "$driver1" \
+    --bytecode-modules-only --compiler "$missing_compiler" \
+    "$missing_compiler/compile_native.sok" "$tmp_dir/should-not-exist.sokbc" \
+    >"$tmp_dir/bytecode-only.out" 2>"$tmp_dir/bytecode-only.err"; then
+    echo "bytecode-only mode unexpectedly accepted a source-only module" >&2
+    exit 1
+fi
+grep -q "bytecode-only mode: module 'lexer' has no .sokbc artifact" \
+    "$tmp_dir/bytecode-only.err"
 
-echo "bootstrap driver: use rebuilt driver for a second generation"
+echo "bootstrap driver: use bytecode-only driver to rebuild itself"
+timeout 180s "$binary" compile-native --driver-bytecode "$driver1" \
+    --bytecode-modules-only --compiler "$compiler" \
+    "$compiler/compile_native.sok" "$driver2"
+
+echo "bootstrap driver: use rebuilt bytecode-only driver for a second generation"
 timeout 180s "$binary" compile-native --driver-bytecode "$driver2" \
-    --compiler "$compiler" "$compiler/compile_native.sok" "$driver3"
+    --bytecode-modules-only --compiler "$compiler" \
+    "$compiler/compile_native.sok" "$driver3"
 
 cmp "$driver2" "$driver3"
 echo "bootstrap driver: repeated bytecode output is deterministic"
