@@ -2,10 +2,12 @@
 set -eu
 host_binary="$1"
 vm_compiler="$2"
-compiler_dir="$3"
+compiler_source="$3"
 source_file="$4"
 expected_file="$5"
 tmp_dir="$(mktemp -d)"
+compiler_dir="$tmp_dir/compiler"
+cp -R "$compiler_source" "$compiler_dir"
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 
 # Prepare bytecode artifacts for every compiler module, then build the
