@@ -63,6 +63,23 @@ fi
 grep -q "bytecode-only mode: module 'lexer' has no .sokbc artifact" \
     "$tmp_dir/bytecode-only.err"
 
+# Stage 2: use the SOK bytecode compiler to rebuild every compiler module.
+# Stage-1 artifacts remain the import set; generated outputs live elsewhere.
+stage2="$tmp_dir/stage2"
+mkdir "$stage2"
+for module in $modules compile_native; do
+    source="$compiler/$module.sok"
+    output="$stage2/$module.sokbc"
+    echo "bootstrap stage 2: compile $module.sok with bytecode-only driver"
+    timeout 180s "$binary" compile-native --driver-bytecode "$driver1" \
+        --bytecode-modules-only --compiler "$compiler" "$source" "$output"
+    if [ "$module" = "compile_native" ]; then
+        cmp "$driver1" "$output"
+    else
+        cmp "$compiler/$module.sokbc" "$output"
+    fi
+done
+
 echo "bootstrap driver: use bytecode-only driver to rebuild itself"
 timeout 180s "$binary" compile-native --driver-bytecode "$driver1" \
     --bytecode-modules-only --compiler "$compiler" \
@@ -73,6 +90,7 @@ timeout 180s "$binary" compile-native --driver-bytecode "$driver2" \
     --bytecode-modules-only --compiler "$compiler" \
     "$compiler/compile_native.sok" "$driver3"
 
+cmp "$stage2/compile_native.sokbc" "$driver2"
 cmp "$driver2" "$driver3"
 echo "bootstrap driver: repeated bytecode output is deterministic"
 
