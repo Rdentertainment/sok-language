@@ -337,11 +337,15 @@ fungsi parse_statement(state) {
         mun state["error"] != kosong { balikeun kosong }
         robah lamun_leres = parse_block(state)
         mun state["error"] != kosong { balikeun kosong }
+        robah posisi_sanggeus_leres = state["index"]
         skip_newlines(state)
         robah lamun_salah = kosong
         mun check(state, "LAIN") {
             advance(state)
             lamun_salah = parse_block(state)
+        } lain {
+            # Keep the newline for the enclosing block/program statement loop.
+            state["index"] = posisi_sanggeus_leres
         }
         mun state["error"] != kosong { balikeun kosong }
         balikeun {
