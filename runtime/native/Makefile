@@ -12,6 +12,7 @@ COMPILER_TEST_BIN := $(BUILD_DIR)/test_compiler
 SOK_BIN := $(BUILD_DIR)/sok
 SOK_VM_BIN := $(BUILD_DIR)/sok-vm
 VM_LOADER_BINDINGS_TEST_BIN := $(BUILD_DIR)/test_vm_loader_bindings
+COMPILER_DESCRIPTOR_TEST_BIN := $(BUILD_DIR)/test_compiler_descriptor
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 
@@ -47,13 +48,16 @@ $(VM_LOADER_BINDINGS_TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytec
 $(SOK_VM_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_vm_main.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_vm_main.c -o $(SOK_VM_BIN) $(LDLIBS)
 
+$(COMPILER_DESCRIPTOR_TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_vm.c src/sok_compiler_descriptor.c tests/test_compiler_descriptor.c | $(BUILD_DIR)
+\t$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_vm.c src/sok_compiler_descriptor.c tests/test_compiler_descriptor.c -o $(COMPILER_DESCRIPTOR_TEST_BIN) $(LDLIBS)
+
 $(SOK_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c -o $(SOK_BIN) $(LDLIBS)
 
 check-compiler-interfaces:
 	python -m unittest discover -s ../../tests -p 'test_compiler_interfaces.py'
 
-test: check-compiler-interfaces $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(VM_LOADER_BINDINGS_TEST_BIN)
+test: check-compiler-interfaces $(TEST_BIN) $(BYTECODE_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(VM_LOADER_BINDINGS_TEST_BIN) $(COMPILER_DESCRIPTOR_TEST_BIN)
 	./$(TEST_BIN)
 	./$(BYTECODE_TEST_BIN)
 	./$(VM_TEST_BIN)
