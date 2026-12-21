@@ -16,9 +16,9 @@ for module in $modules; do
     source="$compiler/$module.sok"
     output="$tmp_dir/$module.sokbc"
     echo "bootstrap smoke: compile $module.sok"
-    "$binary" compile-native --compiler "$compiler" "$source" "$output"
+    timeout 180s "$binary" compile-native --compiler "$compiler" "$source" "$output"
     echo "bootstrap smoke: execute $module.sokbc"
-    "$binary" run-bytecode --stdlib "$compiler" "$output" >/dev/null
+    timeout 60s "$binary" run-bytecode --stdlib "$compiler" "$output" >/dev/null
 done
 
 forward_source="../../examples/self_hosting_forward_function.sok"
