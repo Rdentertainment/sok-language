@@ -16,7 +16,7 @@ fungsi boga_konci(kamus, ngaran) {
 }
 
 fungsi opcode_dikenal(op) {
-    balikeun op == "HALT" atawa op == "CONST" atawa op == "LOAD" atawa op == "DEFINE" atawa op == "STORE" atawa op == "PRINT" atawa op == "POP" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "DUP" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" atawa op == "JUMP" atawa op == "BINARY" atawa op == "BUILD_LIST" atawa op == "BUILD_DICT" atawa op == "GET_INDEX" atawa op == "STORE_INDEX" atawa op == "ITER_START" atawa op == "ITER_NEXT" atawa op == "CALL" atawa op == "RETURN" atawa op == "MAKE_FUNCTION"
+    balikeun op == "IMPORT" atawa op == "HALT" atawa op == "CONST" atawa op == "LOAD" atawa op == "DEFINE" atawa op == "STORE" atawa op == "PRINT" atawa op == "POP" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "DUP" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" atawa op == "JUMP" atawa op == "BINARY" atawa op == "BUILD_LIST" atawa op == "BUILD_DICT" atawa op == "GET_INDEX" atawa op == "STORE_INDEX" atawa op == "ITER_START" atawa op == "ITER_NEXT" atawa op == "CALL" atawa op == "RETURN" atawa op == "MAKE_FUNCTION"
 }
 
 fungsi target_luncat(instruksi, op) {
@@ -191,6 +191,9 @@ fungsi operand_valid(item, op) {
 
     mun op == "CONST" {
         balikeun angka_bulat_nonneg(a) jeung operand_nol(b)
+    }
+    mun op == "IMPORT" {
+        balikeun jinis(a) == "teks" jeung operand_nol(b)
     }
     mun op == "LOAD" atawa op == "STORE" {
         balikeun jinis(a) == "teks" jeung operand_nol(b)
