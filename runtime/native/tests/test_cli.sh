@@ -89,3 +89,4 @@ if "$binary" run --stdlib "$tmp_dir/stdlib" "$tmp_dir/project/main.sok" >/dev/nu
   echo "standard library symlink escape unexpectedly succeeded" >&2
   exit 1
 fi
+check_output "SOK-written semantic analyzer" ../../examples/self_hosting_semantic.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_semantic.sok
