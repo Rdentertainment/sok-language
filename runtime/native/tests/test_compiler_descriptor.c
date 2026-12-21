@@ -1,5 +1,6 @@
 #include "sok_compiler_descriptor.h"
 #include <stdio.h>
+#include <string.h>
 
 static bool set_field(SokRuntime *runtime, SokValue dictionary,
                       const char *name, SokValue value) {
