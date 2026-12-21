@@ -200,12 +200,7 @@ fungsi analyze(ast) {
         "errors": [],
         "function_depth": 0
     }
-    robah builtins = [
-        "panjang", "konci", "nilai", "jinis", "asupkeun", "cabut",
-        "gedekeun", "leutikkeun", "potong", "mutlak", "buleudkeun",
-        "handap", "luhur", "pangluhurna", "panghandapna", "rapihkeun",
-        "ganti", "aya", "kana_teks", "kana_angka"
-    ]
+    robah builtins = ["panjang", "konci", "nilai", "jinis", "asupkeun", "cabut", "gedekeun", "leutikkeun", "potong", "mutlak", "buleudkeun", "handap", "luhur", "pangluhurna", "panghandapna", "rapihkeun", "ganti", "aya", "kana_teks", "kana_angka"]
     robah i = 0
     salila i < panjang(builtins) {
         tambah_binding(state, builtins[i], salah, {"line": 1, "column": 1})
