@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Extend the SOK-written symbolic bytecode generator with `mun` branches, `salila` loops, and `keur ... dina` iteration using patched instruction targets.
+- Extend SOK-written symbolic bytecode generation to branches and loops, aligned with native VM condition, scope, and iterator operand conventions.
 
 
 ## Unreleased\n- Add an initial SOK-written symbolic bytecode generator for core expressions and simple statements.
