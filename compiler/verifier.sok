@@ -1,0 +1,60 @@
+# Symbolic bytecode verifier, version 1.
+# Structural validation only; control-flow dataflow analysis is a later stage.
+
+fungsi gagal(pesen, indeks) {
+    balikeun {"ok": salah, "error": pesen, "instruction": indeks}
+}
+
+fungsi opcode_dikenal(op) {
+    balikeun op == "HALT" atawa op == "CONST" atawa op == "LOAD" atawa op == "DEFINE" atawa op == "STORE" atawa op == "PRINT" atawa op == "POP" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "DUP" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" atawa op == "JUMP" atawa op == "BINARY" atawa op == "BUILD_LIST" atawa op == "BUILD_DICT" atawa op == "GET_INDEX" atawa op == "STORE_INDEX" atawa op == "ITER_START" atawa op == "ITER_NEXT" atawa op == "CALL" atawa op == "RETURN"
+}
+
+fungsi target_luncat(instruksi, op) {
+    mun op == "ITER_NEXT" { balikeun instruksi["b"] }
+    balikeun instruksi["a"]
+}
+
+fungsi target_valid(target, jumlah) {
+    mun target < 0 atawa target > jumlah { balikeun salah }
+    mun target != handap(target) { balikeun salah }
+    balikeun leres
+}
+
+fungsi verify(program) {
+    mun program == kosong { balikeun gagal("Program bytecode kosong", -1) }
+    mun program["version"] != 1 { balikeun gagal("Versi bytecode teu dirojong", -1) }
+    mun program["constants"] == kosong atawa program["instructions"] == kosong { balikeun gagal("Tabel konstanta atawa instruksi teu aya", -1) }
+
+    robah konstanta = program["constants"]
+    robah instruksi = program["instructions"]
+    robah jumlah = panjang(instruksi)
+    mun jumlah == 0 { balikeun gagal("Program teu boga instruksi", -1) }
+
+    robah i = 0
+    salila i < jumlah {
+        robah item = instruksi[i]
+        mun item == kosong { balikeun gagal("Instruksi kosong", i) }
+        robah op = item["op"]
+        mun op == kosong atawa teu opcode_dikenal(op) { balikeun gagal("Opcode teu dipikawanoh", i) }
+
+        mun op == "CONST" {
+            robah index_konstanta = item["a"]
+            mun index_konstanta < 0 atawa index_konstanta >= panjang(konstanta) atawa index_konstanta != handap(index_konstanta) { balikeun gagal("Indeks konstanta teu valid", i) }
+        }
+
+        mun op == "LOAD" atawa op == "DEFINE" atawa op == "STORE" atawa op == "ITER_NEXT" {
+            mun item["a"] == kosong atawa jinis(item["a"]) != "teks" { balikeun gagal("Operand ngaran kudu teks", i) }
+        }
+
+        mun op == "JUMP" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" atawa op == "ITER_NEXT" {
+            robah target = target_luncat(item, op)
+            mun teu target_valid(target, jumlah) { balikeun gagal("Target luncat di luar program", i) }
+        }
+
+        mun op == "HALT" jeung i != jumlah - 1 { balikeun gagal("HALT kudu jadi instruksi pamungkas", i) }
+        i = i + 1
+    }
+
+    mun instruksi[jumlah - 1]["op"] != "HALT" { balikeun gagal("Instruksi pamungkas kudu HALT", jumlah - 1) }
+    balikeun {"ok": leres, "version": 1, "instruction_count": jumlah}
+}

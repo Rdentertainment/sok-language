@@ -53,3 +53,10 @@ The native CLI test suite runs the compiler-component fixtures through `make -C 
 - This lexer is a first bootstrap component, not yet a drop-in replacement for either existing lexer. Differential coverage and broader Unicode/error parity are required before claiming compatibility.
 
 The bootstrap architecture and acceptance gates are defined in [SELF_HOSTING_BOOTSTRAP.md](../SELF_HOSTING_BOOTSTRAP.md).
+
+
+## Symbolic bytecode verifier boundaries
+
+- `verifier.sok` validates version 1, required tables, supported symbolic opcodes, constant-pool references, name operands, jump/iterator targets, and terminal `HALT` placement.
+- This is structural validation only. It does not yet perform control-flow worklist analysis for stack depth, scope balance, iterator-state consistency, or reachable termination. Those checks are required before native serialization or execution.
+- The verifier consumes the symbolic IR returned by `compile(ast)`; it does not yet validate a serialized native bytecode image.
