@@ -734,8 +734,6 @@ static int compile_native_file(const char *compiler_directory,
         goto cleanup;
     }
     SokValue source_value = sok_string(runtime, source, source_length);
-    free(source);
-    source = NULL;
     if (sok_value_type(source_value) != SOK_VALUE_OBJECT ||
         !sok_root_push(runtime, source_value)) {
         fputs("SOK: cannot root source text for SOK compiler\n", stderr);
@@ -753,6 +751,8 @@ static int compile_native_file(const char *compiler_directory,
         fputs("SOK: cannot provide source lines to SOK compiler\n", stderr);
         goto cleanup;
     }
+    free(source);
+    source = NULL;
     (void)sok_root_pop(runtime, 2U);
     SokVMResult execution = sok_vm_execute_in_environment_with_importer(
         runtime, sok_native_program_bytecode(driver_program),
