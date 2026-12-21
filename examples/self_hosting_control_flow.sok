@@ -1,0 +1,19 @@
+paké parser
+
+robah hasil = parse_program("mun leres {\ntulis 1\n}\nlain {\ntulis 2\n}\nsalila salah {\ntulis 3\n}\nkeur item dina [1, 2] {\ntulis item\n}")
+tulis hasil["error"] == kosong
+tulis panjang(hasil["ast"]["statements"])
+tulis hasil["ast"]["statements"][0]["kind"]
+tulis hasil["ast"]["statements"][0]["condition"]["value"]
+tulis hasil["ast"]["statements"][0]["then"]["kind"]
+tulis hasil["ast"]["statements"][0]["else"]["kind"]
+tulis hasil["ast"]["statements"][1]["kind"]
+tulis hasil["ast"]["statements"][1]["condition"]["value"]
+tulis hasil["ast"]["statements"][2]["kind"]
+tulis hasil["ast"]["statements"][2]["name"]
+tulis hasil["ast"]["statements"][2]["iterable"]["kind"]
+tulis hasil["ast"]["statements"][2]["body"]["kind"]
+
+robah gagal = parse_program("keur item [1, 2] {}")
+tulis gagal["ast"] == kosong
+tulis gagal["error"] != kosong

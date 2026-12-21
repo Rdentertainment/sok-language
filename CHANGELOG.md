@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Extend the SOK-written parser with `mun`/`lain` conditionals and `salila`/`keur ... dina` loops.
+
+## Unreleased
 - Extend the SOK-written parser with function declarations, parameter lists, and function-body blocks.
 
 ## Unreleased

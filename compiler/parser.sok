@@ -319,6 +319,64 @@ fungsi parse_statement(state) {
     robah token = peek(state)
     robah jenis = token["kind"]
 
+    mun jenis == "MUN" {
+        advance(state)
+        robah kaayaan = parse_or(state)
+        mun state["error"] != kosong { balikeun kosong }
+        robah lamun_leres = parse_block(state)
+        mun state["error"] != kosong { balikeun kosong }
+        skip_newlines(state)
+        robah lamun_salah = kosong
+        mun check(state, "LAIN") {
+            advance(state)
+            lamun_salah = parse_block(state)
+        }
+        mun state["error"] != kosong { balikeun kosong }
+        balikeun {
+            "kind": "if",
+            "condition": kaayaan,
+            "then": lamun_leres,
+            "else": lamun_salah,
+            "line": token["line"],
+            "column": token["column"]
+        }
+    }
+
+    mun jenis == "SALILA" {
+        advance(state)
+        robah kaayaan = parse_or(state)
+        mun state["error"] != kosong { balikeun kosong }
+        robah awak = parse_block(state)
+        mun state["error"] != kosong { balikeun kosong }
+        balikeun {
+            "kind": "while",
+            "condition": kaayaan,
+            "body": awak,
+            "line": token["line"],
+            "column": token["column"]
+        }
+    }
+
+    mun jenis == "KEUR" {
+        advance(state)
+        robah ngaran = expect(state, "IDENT", "kudu aya ngaran variabel keur iterasi")
+        mun ngaran == kosong { balikeun kosong }
+        robah dina = expect(state, "DINA", "kudu aya kecap 'dina' sanggeus variabel iterasi")
+        mun dina == kosong { balikeun kosong }
+        robah iterable = parse_or(state)
+        mun state["error"] != kosong { balikeun kosong }
+        robah awak = parse_block(state)
+        mun state["error"] != kosong { balikeun kosong }
+        balikeun {
+            "kind": "for",
+            "name": ngaran["value"],
+            "iterable": iterable,
+            "body": awak,
+            "line": token["line"],
+            "column": token["column"]
+        }
+    }
+
     mun jenis == "FUNGSI" {
         advance(state)
         robah ngaran = expect(state, "IDENT", "kudu aya ngaran fungsi")
