@@ -65,8 +65,7 @@ static void print_value(SokRuntime *runtime, SokValue value, unsigned depth) {
     fputs("<nilai>", stdout);
 }
 static void output_value(void *context, SokValue value) {
-    print_value((SokRuntime *)context, value, 0U); fputc('
-', stdout);
+    print_value((SokRuntime *)context, value, 0U); fputc('\n', stdout);
 }
 static char *read_source(const char *path, size_t *length) {
     FILE *f = fopen(path, "rb"); if (!f) return NULL;
@@ -109,31 +108,27 @@ static bool compile_source(const char *path, SokNativeProgram **program_out) {
     size_t length = 0U;
     char *source = read_source(path, &length);
     if (!source) {
-        fprintf(stderr, "SOK: cannot read '%s': %s
-", path, strerror(errno));
+        fprintf(stderr, "SOK: cannot read '%s': %s\n", path, strerror(errno));
         return false;
     }
     SokTokenArray tokens = {0};
     SokLexResult lex = sok_lex(source, length, &tokens);
     if (lex.code != SOK_LEX_OK) {
-        fprintf(stderr, "SOK lexical error in '%s' at %zu:%zu (code %d)
-",
+        fprintf(stderr, "SOK lexical error in '%s' at %zu:%zu (code %d)\n",
                 path, lex.line, lex.column, (int)lex.code);
         free(source); sok_token_array_destroy(&tokens); return false;
     }
     SokAstNode *ast = NULL;
     SokParseResult parse = sok_parse(&tokens, &ast);
     if (parse.code != SOK_PARSE_OK) {
-        fprintf(stderr, "SOK syntax error in '%s' at %zu:%zu (code %d, expected %s, got %s)
-",
+        fprintf(stderr, "SOK syntax error in '%s' at %zu:%zu (code %d, expected %s, got %s)\n",
                 path, parse.line, parse.column, (int)parse.code,
                 sok_token_kind_name(parse.expected), sok_token_kind_name(parse.actual));
         sok_token_array_destroy(&tokens); free(source); return false;
     }
     SokCompileResult compiled = sok_compile_native(ast, program_out);
     if (compiled.code != SOK_COMPILE_OK) {
-        fprintf(stderr, "SOK compile error in '%s' at %zu:%zu (code %d, AST %s)
-",
+        fprintf(stderr, "SOK compile error in '%s' at %zu:%zu (code %d, AST %s)\n",
                 path, compiled.node_line, compiled.node_column,
                 (int)compiled.code, sok_ast_kind_name(compiled.node_kind));
         sok_ast_destroy(ast); sok_token_array_destroy(&tokens); free(source); return false;
@@ -252,7 +247,9 @@ static bool module_import(void *context, SokRuntime *runtime,
                 runtime, importing_environment, loader->cache[i].environment);
             if (imported != SOK_ENVIRONMENT_IMPORT_OK) {
                 (void)snprintf(loader->error, sizeof(loader->error),
-                    imported == SOK_ENVIRONMENT_IMPORT_CONFLICT                    ? "module export conflicts with an existing local binding"                    : "cannot import cached module bindings");
+                    imported == SOK_ENVIRONMENT_IMPORT_CONFLICT
+                    ? "module export conflicts with an existing local binding"
+                    : "cannot import cached module bindings");
                 return false;
             }
             return true;
@@ -339,27 +336,23 @@ static void loader_destroy(ModuleLoader *loader) {
 static int run_file(const char *path, const char *stdlib_directory) {
     char canonical[PATH_MAX], root[PATH_MAX], canonical_stdlib[PATH_MAX] = "";
     if (!realpath(path, canonical)) {
-        fprintf(stderr, "SOK: cannot resolve '%s': %s
-", path, strerror(errno));
+        fprintf(stderr, "SOK: cannot resolve '%s': %s\n", path, strerror(errno));
         return 66;
     }
     if (stdlib_directory != NULL) {
         struct stat stdlib_info;
         if (!realpath(stdlib_directory, canonical_stdlib)) {
-            fprintf(stderr, "SOK: cannot resolve standard library directory '%s': %s
-",
+            fprintf(stderr, "SOK: cannot resolve standard library directory '%s': %s\n",
                     stdlib_directory, strerror(errno));
             return 64;
         }
         if (stat(canonical_stdlib, &stdlib_info) != 0) {
-            fprintf(stderr, "SOK: cannot inspect standard library directory '%s': %s
-",
+            fprintf(stderr, "SOK: cannot inspect standard library directory '%s': %s\n",
                     canonical_stdlib, strerror(errno));
             return 64;
         }
         if (!S_ISDIR(stdlib_info.st_mode)) {
-            fprintf(stderr, "SOK: standard library path is not a directory: '%s'
-",
+            fprintf(stderr, "SOK: standard library path is not a directory: '%s'\n",
                     canonical_stdlib);
             return 64;
         }
@@ -374,8 +367,7 @@ static int run_file(const char *path, const char *stdlib_directory) {
     if (!compile_source(canonical, &program)) return 65;
     SokRuntime *runtime = sok_runtime_new();
     if (!runtime) {
-        fputs("SOK: cannot create runtime
-", stderr);
+        fputs("SOK: cannot create runtime\n", stderr);
         sok_native_program_destroy(program); return 70;
     }
     ModuleLoader loader;
@@ -389,15 +381,13 @@ static int run_file(const char *path, const char *stdlib_directory) {
     loader.global_environment = sok_environment_new(runtime, sok_null());
     if (sok_value_type(loader.global_environment) != SOK_VALUE_OBJECT ||
         !sok_root_push(runtime, loader.global_environment)) {
-        fputs("SOK: cannot initialize global environment
-", stderr);
+        fputs("SOK: cannot initialize global environment\n", stderr);
         status = 70;
     } else {
         loader.cache_roots = sok_list_new(runtime);
         if (sok_value_type(loader.cache_roots) != SOK_VALUE_OBJECT ||
             !sok_root_push(runtime, loader.cache_roots)) {
-            fputs("SOK: cannot initialize module cache roots
-", stderr);
+            fputs("SOK: cannot initialize module cache roots\n", stderr);
             status = 70;
         } else {
             SokVMResult result = sok_vm_execute_in_environment_with_importer(
@@ -405,11 +395,9 @@ static int run_file(const char *path, const char *stdlib_directory) {
                 output_value, runtime, module_import, &loader);
             if (result.code != SOK_VM_OK) {
                 if (loader.error[0] != '\0')
-                    fprintf(stderr, "SOK import error: %s
-", loader.error);
+                    fprintf(stderr, "SOK import error: %s\n", loader.error);
                 else
-                    fprintf(stderr, "SOK runtime error at instruction %zu: %s
-",
+                    fprintf(stderr, "SOK runtime error at instruction %zu: %s\n",
                             result.instruction_offset, vm_error(result.code));
                 status = 70;
             }
@@ -425,16 +413,14 @@ static int run_file(const char *path, const char *stdlib_directory) {
 static int run_bytecode_file(const char *path, const char *stdlib_directory) {
     char canonical[PATH_MAX], root[PATH_MAX], canonical_stdlib[PATH_MAX] = "";
     if (!realpath(path, canonical)) {
-        fprintf(stderr, "SOK: cannot resolve bytecode file '%s': %s
-", path, strerror(errno));
+        fprintf(stderr, "SOK: cannot resolve bytecode file '%s': %s\n", path, strerror(errno));
         return 66;
     }
     if (stdlib_directory != NULL) {
         struct stat stdlib_info;
         if (!realpath(stdlib_directory, canonical_stdlib) ||
             stat(canonical_stdlib, &stdlib_info) != 0 || !S_ISDIR(stdlib_info.st_mode)) {
-            fprintf(stderr, "SOK: invalid standard library directory '%s'
-",
+            fprintf(stderr, "SOK: invalid standard library directory '%s'\n",
                     stdlib_directory);
             return 64;
         }
@@ -448,8 +434,7 @@ static int run_bytecode_file(const char *path, const char *stdlib_directory) {
     size_t length = 0U;
     char *bytes = read_source(canonical, &length);
     if (bytes == NULL) {
-        fprintf(stderr, "SOK: cannot read bytecode file '%s': %s
-",
+        fprintf(stderr, "SOK: cannot read bytecode file '%s': %s\n",
                 canonical, strerror(errno));
         return 66;
     }
@@ -458,15 +443,13 @@ static int run_bytecode_file(const char *path, const char *stdlib_directory) {
         (const uint8_t *)bytes, length, &decoded_result);
     free(bytes);
     if (image == NULL) {
-        fprintf(stderr, "SOK: invalid bytecode file '%s' at byte %zu (codec error %d)
-",
+        fprintf(stderr, "SOK: invalid bytecode file '%s' at byte %zu (codec error %d)\n",
                 canonical, decoded_result.offset, (int)decoded_result.code);
         return 65;
     }
     SokRuntime *runtime = sok_runtime_new();
     if (runtime == NULL) {
-        fputs("SOK: cannot create runtime
-", stderr);
+        fputs("SOK: cannot create runtime\n", stderr);
         sok_bytecode_image_release(image);
         return 70;
     }
@@ -483,15 +466,13 @@ static int run_bytecode_file(const char *path, const char *stdlib_directory) {
     loader.global_environment = sok_environment_new(runtime, sok_null());
     if (sok_value_type(loader.global_environment) != SOK_VALUE_OBJECT ||
         !sok_root_push(runtime, loader.global_environment)) {
-        fputs("SOK: cannot initialize bytecode global environment
-", stderr);
+        fputs("SOK: cannot initialize bytecode global environment\n", stderr);
         status = 70;
     } else {
         loader.cache_roots = sok_list_new(runtime);
         if (sok_value_type(loader.cache_roots) != SOK_VALUE_OBJECT ||
             !sok_root_push(runtime, loader.cache_roots)) {
-            fputs("SOK: cannot initialize bytecode module cache roots
-", stderr);
+            fputs("SOK: cannot initialize bytecode module cache roots\n", stderr);
             status = 70;
         } else {
             const SokBytecodeProgram *program = sok_bytecode_image_program(image);
@@ -500,8 +481,7 @@ static int run_bytecode_file(const char *path, const char *stdlib_directory) {
                 output_value, runtime, module_import, &loader);
             if (result.code != SOK_VM_OK) {
                 if (loader.error[0] != '\0')
-                    fprintf(stderr, "SOK bytecode import error: %s
-", loader.error);
+                    fprintf(stderr, "SOK bytecode import error: %s\n", loader.error);
                 else
                     print_bytecode_runtime_error(program, result);
                 status = 70;
@@ -531,8 +511,7 @@ static void print_compiler_diagnostics(SokRuntime *runtime, SokValue descriptor)
         if (sok_value_as_string(value, &text, &length)) {
             fputs("SOK compiler stage: ", stderr);
             fwrite(text, 1U, length, stderr);
-            fputc('
-', stderr);
+            fputc('\n', stderr);
         }
     }
     if (dictionary_field(runtime, descriptor, "error", &value)) {
@@ -541,8 +520,7 @@ static void print_compiler_diagnostics(SokRuntime *runtime, SokValue descriptor)
         if (sok_value_as_string(value, &text, &length)) {
             fputs("SOK compiler error: ", stderr);
             fwrite(text, 1U, length, stderr);
-            fputc('
-', stderr);
+            fputc('\n', stderr);
         } else {
             SokValue message_value, line_value, column_value;
             if (dictionary_field(runtime, value, "message", &message_value) &&
@@ -557,8 +535,7 @@ static void print_compiler_diagnostics(SokRuntime *runtime, SokValue descriptor)
                 }
                 fputs(": ", stderr);
                 fwrite(text, 1U, length, stderr);
-                fputc('
-', stderr);
+                fputc('\n', stderr);
             }
         }
     }
@@ -582,8 +559,7 @@ static void print_compiler_diagnostics(SokRuntime *runtime, SokValue descriptor)
         }
         fputs(": ", stderr);
         fwrite(message, 1U, message_length, stderr);
-        fputc('
-', stderr);
+        fputc('\n', stderr);
     }
 }
 static bool number_u32(SokValue value, uint32_t *out) {
@@ -754,8 +730,7 @@ static bool provide_source_lines(SokRuntime *runtime, SokValue environment,
 
     size_t start = 0U;
     for (size_t i = 0U; i <= length; i++) {
-        if (i != length && source[i] != '
-') continue;
+        if (i != length && source[i] != '\n') continue;
         size_t end = i;
         if (end > start && source[end - 1U] == '\r') end--;
         SokValue line = sok_string(runtime, source + start, end - start);
@@ -775,7 +750,8 @@ static bool provide_source_lines(SokRuntime *runtime, SokValue environment,
     (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
     return defined;
 
-failed:    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+failed:
+    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
     return false;
 }
 
@@ -788,26 +764,22 @@ static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
             location->source_line != NULL) {
             fprintf(stderr,
                     "SOK bytecode runtime error at line %u, column %u "
-                    "(instruction %zu): %s
-",
+                    "(instruction %zu): %s\n",
                     location->line, location->column, result.instruction_offset,
                     vm_error(result.code));
             fputs("  ", stderr);
             if (location->source_line_length > 0U)
                 fwrite(location->source_line, 1U, location->source_line_length, stderr);
-            fputc('
-', stderr);
+            fputc('\n', stderr);
             fputs("  ", stderr);
             size_t spaces = (size_t)location->column - 1U;
             if (spaces > 200U) spaces = 200U;
             for (size_t i = 0U; i < spaces; i++) fputc(' ', stderr);
-            fputs("^
-", stderr);
+            fputs("^\n", stderr);
             return;
         }
     }
-    fprintf(stderr, "SOK bytecode runtime error at instruction %zu: %s
-",
+    fprintf(stderr, "SOK bytecode runtime error at instruction %zu: %s\n",
             result.instruction_offset, vm_error(result.code));
 }
 
@@ -819,55 +791,45 @@ static int compile_native_file(const char *compiler_directory,
     struct stat info;
     if (!realpath(compiler_directory, compiler_root) ||
         stat(compiler_root, &info) != 0 || !S_ISDIR(info.st_mode)) {
-        fprintf(stderr, "SOK: invalid compiler directory '%s'
-", compiler_directory);
+        fprintf(stderr, "SOK: invalid compiler directory '%s'\n", compiler_directory);
         return 64;
     }
     if (!realpath(source_path, source_canonical)) {
-        fprintf(stderr, "SOK: cannot resolve source '%s': %s
-", source_path, strerror(errno));
+        fprintf(stderr, "SOK: cannot resolve source '%s': %s\n", source_path, strerror(errno));
         return 66;
     }
     int written = snprintf(driver_path, sizeof(driver_path), "%s/compile_native.sok",
                            compiler_root);
     if (written < 0 || (size_t)written >= sizeof(driver_path) ||
         !realpath(driver_path, driver_canonical)) {
-        fprintf(stderr, "SOK: compiler driver compile_native.sok not found in '%s'
-",
+        fprintf(stderr, "SOK: compiler driver compile_native.sok not found in '%s'\n",
                 compiler_root);
         return 66;
     }
     if (strcmp(source_canonical, output_path) == 0) {
-        fputs("SOK: output path must not overwrite the source file
-", stderr);
+        fputs("SOK: output path must not overwrite the source file\n", stderr);
         return 64;
     }
-
     size_t source_length = 0U;
     char *source = read_source(source_canonical, &source_length);
     if (source == NULL) {
-        fprintf(stderr, "SOK: cannot read source '%s': %s
-", source_canonical, strerror(errno));
+        fprintf(stderr, "SOK: cannot read source '%s': %s\n", source_canonical, strerror(errno));
         return 66;
     }
-
     SokNativeProgram *driver_program = NULL;
     SokBytecodeImage *driver_image = NULL;
     const SokBytecodeProgram *driver_bytecode = NULL;
     if (driver_bytecode_path != NULL) {
         size_t driver_length = 0U;
-        char *driver_bytes = NULL;
         if (!realpath(driver_bytecode_path, driver_bytecode_canonical)) {
-            fprintf(stderr, "SOK: cannot resolve driver bytecode '%s': %s
-",
+            fprintf(stderr, "SOK: cannot resolve driver bytecode '%s': %s\n",
                     driver_bytecode_path, strerror(errno));
             free(source);
             return 66;
         }
-        driver_bytes = read_source(driver_bytecode_canonical, &driver_length);
+        char *driver_bytes = read_source(driver_bytecode_canonical, &driver_length);
         if (driver_bytes == NULL) {
-            fprintf(stderr, "SOK: cannot read driver bytecode '%s': %s
-",
+            fprintf(stderr, "SOK: cannot read driver bytecode '%s': %s\n",
                     driver_bytecode_canonical, strerror(errno));
             free(source);
             return 66;
@@ -878,8 +840,7 @@ static int compile_native_file(const char *compiler_directory,
         free(driver_bytes);
         if (driver_image == NULL) {
             fprintf(stderr,
-                    "SOK: invalid driver bytecode '%s' at byte %zu (codec error %d)
-",
+                    "SOK: invalid driver bytecode '%s' at byte %zu (codec error %d)\n",
                     driver_bytecode_canonical, decoded.offset, (int)decoded.code);
             free(source);
             return 65;
@@ -892,21 +853,18 @@ static int compile_native_file(const char *compiler_directory,
         }
         driver_bytecode = sok_native_program_bytecode(driver_program);
     }
-
     SokRuntime *runtime = sok_runtime_new();
     if (runtime == NULL) {
         free(source);
         sok_native_program_destroy(driver_program);
         sok_bytecode_image_release(driver_image);
-        fputs("SOK: cannot create compiler runtime
-", stderr);
+        fputs("SOK: cannot create compiler runtime\n", stderr);
         return 70;
     }
     ModuleLoader loader;
     memset(&loader, 0, sizeof(loader));
     loader.runtime = runtime;
     (void)snprintf(loader.root_path, sizeof(loader.root_path), "%s", compiler_root);
-    /* Keep imports anchored to compile_native.sok, not the bytecode artifact path. */
     (void)snprintf(loader.current_source_path, sizeof(loader.current_source_path),
                    "%s", driver_canonical);
     size_t root_base = sok_root_depth(runtime);
@@ -914,22 +872,19 @@ static int compile_native_file(const char *compiler_directory,
     loader.global_environment = sok_environment_new(runtime, sok_null());
     if (sok_value_type(loader.global_environment) != SOK_VALUE_OBJECT ||
         !sok_root_push(runtime, loader.global_environment)) {
-        fputs("SOK: cannot initialize compiler environment
-", stderr);
+        fputs("SOK: cannot initialize compiler environment\n", stderr);
         goto cleanup;
     }
     loader.cache_roots = sok_list_new(runtime);
     if (sok_value_type(loader.cache_roots) != SOK_VALUE_OBJECT ||
         !sok_root_push(runtime, loader.cache_roots)) {
-        fputs("SOK: cannot initialize compiler module roots
-", stderr);
+        fputs("SOK: cannot initialize compiler module roots\n", stderr);
         goto cleanup;
     }
     SokValue source_value = sok_string(runtime, source, source_length);
     if (sok_value_type(source_value) != SOK_VALUE_OBJECT ||
         !sok_root_push(runtime, source_value)) {
-        fputs("SOK: cannot root source text for SOK compiler
-", stderr);
+        fputs("SOK: cannot root source text for SOK compiler\n", stderr);
         goto cleanup;
     }
     SokValue source_name = sok_string(runtime, "source_text", 11U);
@@ -937,13 +892,11 @@ static int compile_native_file(const char *compiler_directory,
         !sok_root_push(runtime, source_name) ||
         !sok_environment_define(runtime, loader.global_environment,
                                 source_name, source_value)) {
-        fputs("SOK: cannot provide source text to SOK compiler
-", stderr);
+        fputs("SOK: cannot provide source text to SOK compiler\n", stderr);
         goto cleanup;
     }
     if (!provide_source_lines(runtime, loader.global_environment, source, source_length)) {
-        fputs("SOK: cannot provide source lines to SOK compiler
-", stderr);
+        fputs("SOK: cannot provide source lines to SOK compiler\n", stderr);
         goto cleanup;
     }
     free(source);
@@ -954,11 +907,9 @@ static int compile_native_file(const char *compiler_directory,
         output_value, runtime, module_import, &loader);
     if (execution.code != SOK_VM_OK) {
         if (loader.error[0] != '\0')
-            fprintf(stderr, "SOK compiler import error: %s
-", loader.error);
+            fprintf(stderr, "SOK compiler import error: %s\n", loader.error);
         else
-            fprintf(stderr, "SOK compiler runtime error at instruction %zu: %s
-",
+            fprintf(stderr, "SOK compiler runtime error at instruction %zu: %s\n",
                     execution.instruction_offset, vm_error(execution.code));
         goto cleanup;
     }
@@ -966,15 +917,13 @@ static int compile_native_file(const char *compiler_directory,
     SokValue descriptor;
     if (sok_value_type(result_name) != SOK_VALUE_OBJECT ||
         !sok_environment_get(runtime, loader.global_environment, result_name, &descriptor)) {
-        fputs("SOK: compiler driver did not produce native_code
-", stderr);
+        fputs("SOK: compiler driver did not produce native_code\n", stderr);
         goto cleanup;
     }
     SokBytecodeProgram program;
     if (!descriptor_to_bytecode(runtime, descriptor, &program)) {
         print_compiler_diagnostics(runtime, descriptor);
-        fputs("SOK: SOK-written compiler rejected the source or returned an invalid descriptor
-",
+        fputs("SOK: SOK-written compiler rejected the source or returned an invalid descriptor\n",
               stderr);
         goto cleanup;
     }
@@ -984,15 +933,13 @@ static int compile_native_file(const char *compiler_directory,
         sok_bytecode_encode(&program, &encoded, &encoded_length);
     descriptor_destroy(&program);
     if (encoded_result.code != SOK_BC_CODEC_OK) {
-        fprintf(stderr, "SOK: native bytecode encoding failed (code %d, offset %zu)
-",
+        fprintf(stderr, "SOK: native bytecode encoding failed (code %d, offset %zu)\n",
                 (int)encoded_result.code, encoded_result.offset);
         free(encoded);
         goto cleanup;
     }
     if (!write_bytecode_file(output_path, encoded, encoded_length)) {
-        fprintf(stderr, "SOK: cannot write '%s': %s
-", output_path, strerror(errno));
+        fprintf(stderr, "SOK: cannot write '%s': %s\n", output_path, strerror(errno));
         free(encoded);
         goto cleanup;
     }
@@ -1027,13 +974,9 @@ int main(int argc, char **argv) {
         strcmp(argv[2], "--driver-bytecode") == 0 &&
         strcmp(argv[4], "--compiler") == 0)
         return compile_native_file(argv[5], argv[6], argv[7], argv[3]);
-    fprintf(stderr, "Usage: sok run [--stdlib <directory>] <file.sok>
-"
-                    "       sok run-bytecode [--stdlib <directory>] <file.sokbc>
-"
-                    "       sok compile-native --compiler <directory> <source.sok> <output.sokbc>
-"
-                    "       sok compile-native --driver-bytecode <driver.sokbc> --compiler <directory> <source.sok> <output.sokbc>
-");
+    fprintf(stderr, "Usage: sok run [--stdlib <directory>] <file.sok>\n"
+                    "       sok run-bytecode [--stdlib <directory>] <file.sokbc>\n"
+                    "       sok compile-native --compiler <directory> <source.sok> <output.sokbc>\n"
+                    "       sok compile-native --driver-bytecode <driver.sokbc> --compiler <directory> <source.sok> <output.sokbc>\n");
     return 64;
 }
