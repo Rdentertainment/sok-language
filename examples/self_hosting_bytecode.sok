@@ -1,0 +1,19 @@
+paké parser
+paké bytecode
+
+robah parsed = parse_program("robah x = 2\ntulis x + 3")
+robah generated = compile(parsed["ast"])
+tulis generated["ok"]
+tulis generated["version"]
+tulis panjang(generated["constants"])
+tulis panjang(generated["instructions"])
+tulis generated["instructions"][0]["op"]
+tulis generated["instructions"][1]["op"]
+tulis generated["instructions"][2]["op"]
+tulis generated["instructions"][3]["op"]
+tulis generated["instructions"][4]["op"]
+tulis generated["instructions"][5]["op"]
+
+robah unsupported = parse_program("mun leres {\n tulis 1\n}")
+robah rejected = compile(unsupported["ast"])
+tulis rejected["ok"]
