@@ -750,10 +750,6 @@ int main(void) {
         { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 10U, 0U },
         { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
-        { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 15U, 0U },
-        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
-        { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 16U, 0U },
-        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 11U, 0U },
         { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 12U, 0U },
@@ -761,6 +757,10 @@ int main(void) {
         { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 13U, 0U },
         { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 14U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 15U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 16U, 0U },
         { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_HALT, 0U, 0U }
     };
