@@ -450,7 +450,7 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         number = strtod(copy, &end);
         while (end != NULL && (*end == ' ' || *end == '\t' || *end == '\n' ||
                *end == '\r' || *end == '\f' || *end == '\v')) end++;
-        if (end == copy || end == NULL || *end != '\0' ||
+        if (end == copy || end == NULL || end != copy + length ||
             errno == ERANGE || !isfinite(number)) {
             free(copy); return SOK_VM_ARITHMETIC_ERROR;
         }
