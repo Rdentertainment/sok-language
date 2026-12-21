@@ -67,6 +67,6 @@ The bootstrap architecture and acceptance gates are defined in [SELF_HOSTING_BOO
 ## Native ABI lowering boundaries
 
 - `native.sok` lowers verified symbolic IR into the native C ABI's structured descriptor: numeric opcode IDs, typed constants, interned string references, and prototype constant indices.
-- The descriptor is still an in-memory SOK dictionary/list structure. It is not itself a binary bytecode image and does not write a file.
+- The descriptor is still an in-memory SOK dictionary/list structure. It now includes one `source_map` record per instruction, satisfying the native ABI table shape. Source positions are explicitly unknown (`line=0`, `column=0`, no source text) until the SOK generator propagates AST locations; these placeholders must not be presented as real diagnostics.
 - The native C runtime now has a version-1 byte-buffer encoder/decoder documented in `runtime/native/BYTECODE_FORMAT.md`. The decoder creates a validated, deep-copied bytecode image.
 - The SOK-written compiler is not yet connected to that codec; file I/O, CLI bytecode loading, and native VM handoff remain separate integration tasks.
