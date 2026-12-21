@@ -161,6 +161,47 @@ fungsi analisa_alur(instruksi, jumlah) {
     balikeun kosong
 }
 
+fungsi angka_bulat_nonneg(nilai) {
+    mun jinis(nilai) != "angka" { balikeun salah }
+    mun nilai < 0 { balikeun salah }
+    mun nilai != handap(nilai) { balikeun salah }
+    balikeun leres
+}
+
+fungsi operand_nol(nilai) {
+    mun jinis(nilai) != "angka" { balikeun salah }
+    balikeun nilai == 0
+}
+
+fungsi operand_valid(item, op) {
+    robah a = item["a"]
+    robah b = item["b"]
+
+    mun op == "CONST" {
+        balikeun angka_bulat_nonneg(a) jeung operand_nol(b)
+    }
+    mun op == "LOAD" atawa op == "STORE" {
+        balikeun jinis(a) == "teks" jeung operand_nol(b)
+    }
+    mun op == "DEFINE" {
+        mun jinis(a) != "teks" atawa jinis(b) != "angka" { balikeun salah }
+        balikeun b == 0 atawa b == 1
+    }
+    mun op == "ITER_NEXT" {
+        balikeun jinis(a) == "teks" jeung angka_bulat_nonneg(b)
+    }
+    mun op == "JUMP" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+        balikeun angka_bulat_nonneg(a) jeung operand_nol(b)
+    }
+    mun op == "BUILD_LIST" atawa op == "BUILD_DICT" atawa op == "CALL" {
+        balikeun angka_bulat_nonneg(a) jeung operand_nol(b)
+    }
+    mun op == "BINARY" {
+        balikeun jinis(a) == "teks" jeung operand_nol(b)
+    }
+    balikeun operand_nol(a) jeung operand_nol(b)
+}
+
 fungsi verify(program) {
     mun program == kosong { balikeun gagal("Program bytecode kosong", -1) }
     mun program["version"] != 1 { balikeun gagal("Versi bytecode teu dirojong", -1) }
@@ -177,6 +218,8 @@ fungsi verify(program) {
         mun item == kosong { balikeun gagal("Instruksi kosong", i) }
         robah op = item["op"]
         mun op == kosong atawa teu opcode_dikenal(op) { balikeun gagal("Opcode teu dipikawanoh", i) }
+
+        mun teu operand_valid(item, op) { balikeun gagal("Skema operand teu valid", i) }
 
         mun op == "CONST" {
             robah index_konstanta = item["a"]
