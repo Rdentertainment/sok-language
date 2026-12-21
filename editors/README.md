@@ -2,7 +2,7 @@
 
 ## Visual Studio Code
 
-The `vscode/` directory contains a VS Code language extension manifest, TextMate grammar, language configuration, and snippets. Open this folder as an extension project or package it as a VSIX to install it. It registers `.sok`, comments, brackets, indentation, highlighting, and snippets. It does not bundle the compiler or language server.
+The `vscode/` directory contains a VS Code language extension manifest, TextMate grammar, language configuration, and snippets. Open this folder as an extension project and run `npm install` followed by `npm run package` to build a VSIX. Install the generated VSIX from VS Code's Extensions view using **Install from VSIX**. It registers `.sok`, comments, brackets, indentation, highlighting, and snippets. It does not bundle the compiler or language server.
 
 ## Acode on Android
 
