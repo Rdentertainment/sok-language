@@ -155,7 +155,7 @@ fungsi scan(sumber) {
                             leksim = leksim + kabur
                             indeks = indeks + 1
                             kolom = kolom + 1
-                            mun kabur == "\\n" {
+                            mun kabur == "\n" {
                                 garis = garis + 1
                                 kolom = 1
                             }
