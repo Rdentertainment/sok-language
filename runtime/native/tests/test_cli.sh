@@ -36,7 +36,10 @@ check_output() {
   label="$1"
   expected_file="$2"
   shift 2
-  actual="$("$@")"
+  if ! actual="$("$@" 2>&1)"; then
+    printf "%s execution failed:\\n%s\\n" "$label" "$actual" >&2
+    exit 1
+  fi
   expected="$(cat "$expected_file")"
   if [ "$actual" != "$expected" ]; then
     printf '%s output mismatch\nExpected:\n%s\nActual:\n%s\n' "$label" "$expected" "$actual" >&2
