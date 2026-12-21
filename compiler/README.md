@@ -89,3 +89,10 @@ runtime/native/build/sok run-bytecode --stdlib stdlib build/cli_smoke.sokbc
 ```
 
 The compiler directory must contain `compile_native.sok` and the SOK-written compiler modules. The source is parsed and compiled by `pipeline.sok`; C only hosts that pipeline, converts its validated descriptor to the native ABI structure, and invokes the SOKBC v1 encoder.
+
+
+## Compiler module bootstrap smoke test
+
+The native runtime test suite compiles each SOK-written compiler module to a separate SOKBC v1 file and executes each result in a fresh VM process. The test covers `lexer`, `parser`, `semantic`, `verifier`, `bytecode`, `native`, `pipeline`, and the generated `module_interfaces` module. Imported source modules are resolved through the configured compiler directory.
+
+This is a module-level compile-and-execute gate. It does not yet prove that a generated compiler can compile the entire compiler project and then rebuild itself; the full bootstrap gate remains open.
