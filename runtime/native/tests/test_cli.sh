@@ -109,7 +109,7 @@ import struct
 import sys
 path = sys.argv[1]
 data = bytearray(b"SOKBC\r\n\x1a")
-data += struct.pack("<IIIII", 1, 1, 3, 0, 0)
+data += struct.pack("<IIIII", 1, 1, 3, 0, 3)
 data += b"\x03" + struct.pack("<I", 5) + b"hello"
 data += struct.pack("<III", 1, 0, 0)  # CONST 0
 data += struct.pack("<III", 6, 0, 0)  # PRINT
