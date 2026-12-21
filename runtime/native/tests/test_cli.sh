@@ -127,7 +127,7 @@ python3 - "$tmp_dir/function.sokbc" <<'PY'
 import struct
 import sys
 path = sys.argv[1]
-data = bytearray(b"SOKBC\\r\\n\\x1a")
+data = bytearray(b"SOKBC\r\n\x1a")
 data += struct.pack("<IIIII", 1, 6, 15, 1, 15)
 constants = [(3, b"add"), (3, b"a"), (3, b"b"), (3, b"+")]
 for tag, value in constants:
