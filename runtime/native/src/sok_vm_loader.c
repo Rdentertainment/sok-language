@@ -230,8 +230,9 @@ failed:
     free(loader->loading[--loader->loading_count]);
     return false;
 }
-int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
-                             SokVMOutputFn output) {
+int sok_vm_run_bytecode_file_with_environment(
+    const char *path, const char *stdlib_path, SokVMOutputFn output,
+    SokVMPrepareEnvironmentFn prepare, void *prepare_context) {
     if (!path || !*path) return 64;
     char canonical[PATH_MAX], root[PATH_MAX], canonical_stdlib[PATH_MAX] = "";
     if (!realpath(path, canonical)) {
@@ -293,6 +294,10 @@ int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
             !sok_root_push(runtime, loader.roots)) {
             fputs("sok-vm: cannot initialize module roots\n", stderr);
             status = 70;
+        } else if (prepare != NULL &&
+                   !prepare(runtime, loader.global, prepare_context)) {
+            fputs("sok-vm: failed to initialize root environment\n", stderr);
+            status = 70;
         } else {
             SokVMResult result = sok_vm_execute_in_environment_with_importer(
                 runtime, sok_bytecode_image_program(image), loader.global,
@@ -313,4 +318,11 @@ int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
     sok_runtime_destroy(runtime);
     sok_bytecode_image_release(image);
     return status;
+}
+
+
+int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
+                             SokVMOutputFn output) {
+    return sok_vm_run_bytecode_file_with_environment(
+        path, stdlib_path, output, NULL, NULL);
 }

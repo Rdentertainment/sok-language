@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 binary="$1"
+bindings_test="$2"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 python3 - "$tmp_dir" <<'PY'
@@ -41,6 +42,9 @@ write_program(root / "stdlib-main.sokbc", ["shared", "stdlib-root"],
 (root / "source_only.sok").write_text('tulis "should-not-run"\n', encoding="utf-8")
 write_program(root / "source-main.sokbc", ["source_only"], [(26, 0, 0), (0, 0, 0)])
 
+# The public VM entry point can initialize root bindings before execution.
+write_program(root / "binding-main.sokbc", ["injected_value"], [(2, 0, 0), (6, 0, 0), (0, 0, 0)])
+
 # Symlinks cannot escape the configured project root.
 outside = root.parent / "outside.sokbc"
 write_program(outside, ["outside"], emit("outside"))
@@ -78,5 +82,6 @@ if "$binary" "$tmp_dir/invalid.sokbc" >/dev/null 2>&1; then
     echo "standalone VM accepted invalid bytecode" >&2
     exit 1
 fi
+"$bindings_test" "$tmp_dir/binding-main.sokbc"
 "$binary" --help >/dev/null
 echo "standalone bytecode VM tests passed"
