@@ -1,5 +1,6 @@
 paké parser
 paké bytecode
+paké verifier
 
 robah parsed = parse_program("robah x = 2\ntulis x + 3")
 robah generated = compile(parsed["ast"])
@@ -15,6 +16,13 @@ tulis generated["instructions"][4]["op"]
 tulis generated["instructions"][5]["op"]
 tulis generated["instructions"][6]["op"]
 
-robah unsupported = parse_program("fungsi conto() {\n balikeun 1\n}")
-robah rejected = compile(unsupported["ast"])
-tulis rejected["ok"]
+robah function_ast = parse_program("fungsi tambah(a, b) {\n balikeun a + b\n}\ntulis tambah(2, 3)")
+robah function_code = compile(function_ast["ast"])
+robah function_check = verify(function_code)
+tulis function_code["ok"]
+tulis panjang(function_code["prototypes"])
+tulis function_code["prototypes"][0]["name"]
+tulis panjang(function_code["prototypes"][0]["parameters"])
+tulis function_code["instructions"][0]["op"]
+tulis function_check["ok"]
+tulis function_check["function_count"]
