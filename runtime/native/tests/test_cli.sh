@@ -112,6 +112,10 @@ check_output "SOK-written native bytecode lowering" ../../examples/self_hosting_
 check_output "SOK-written bytecode control flow" ../../examples/self_hosting_bytecode_control_flow.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_bytecode_control_flow.sok
 check_output "SOK-written end-to-end compiler pipeline" ../../examples/self_hosting_pipeline.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_pipeline.sok
 
+check_output "SOK-written integer and float kind preservation" ../../examples/self_hosting_numeric_kind.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_numeric_kind.sok
+"$binary" compile-native --compiler ../../compiler ../../examples/self_hosting_numeric_kind.sok "$tmp_dir/numeric-kind.sokbc"
+check_output "SOK-written numeric kinds through SOKBC v2 and native VM" ../../examples/self_hosting_numeric_kind.expected "$binary" run-bytecode "$tmp_dir/numeric-kind.sokbc"
+
 check_output "SOK-written bytecode verifier" ../../examples/self_hosting_verifier.expected "$binary" run --stdlib ../../compiler ../../examples/self_hosting_verifier.sok
 
 # Exercises the verifier worklist through native CLI execution.
