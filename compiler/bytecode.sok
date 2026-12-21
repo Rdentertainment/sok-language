@@ -152,6 +152,48 @@ fungsi compile_statement(node, state) {
         emit(state, "RETURN", 0, 0)
         diolah = leres
     }
+    mun teu diolah jeung jenis == "if" {
+        compile_expression(node["condition"], state)
+        emit(state, "TO_BOOL", 0, 0)
+        robah cabang_salah = emit(state, "JUMP_IF_FALSE", 0, 0)
+        emit(state, "POP", 0, 0)
+        compile_statement(node["then"], state)
+        mun node["else"] != kosong {
+            robah tungtung = emit(state, "JUMP", 0, 0)
+            patch(state, cabang_salah, panjang(state["instructions"]))
+            emit(state, "POP", 0, 0)
+            compile_statement(node["else"], state)
+            patch(state, tungtung, panjang(state["instructions"]))
+        } lain {
+            patch(state, cabang_salah, panjang(state["instructions"]))
+            emit(state, "POP", 0, 0)
+        }
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "while" {
+        robah mimiti = panjang(state["instructions"])
+        compile_expression(node["condition"], state)
+        emit(state, "TO_BOOL", 0, 0)
+        robah kaluar = emit(state, "JUMP_IF_FALSE", 0, 0)
+        emit(state, "POP", 0, 0)
+        compile_statement(node["body"], state)
+        emit(state, "JUMP", mimiti, 0)
+        patch(state, kaluar, panjang(state["instructions"]))
+        emit(state, "POP", 0, 0)
+        diolah = leres
+    }
+    mun teu diolah jeung jenis == "for" {
+        compile_expression(node["iterable"], state)
+        emit(state, "GET_ITER", 0, 0)
+        robah mimiti = panjang(state["instructions"])
+        robah kaluar = emit(state, "FOR_ITER", node["name"], 0)
+        emit(state, "DEFINE", node["name"], 0)
+        compile_statement(node["body"], state)
+        emit(state, "JUMP", mimiti, 0)
+        patch(state, kaluar, panjang(state["instructions"]))
+        emit(state, "POP", 0, 0)
+        diolah = leres
+    }
     mun teu diolah {
         state["error"] = "Pernyataan can dirojong ku generator: " + jenis
     }
