@@ -73,7 +73,11 @@ for module in $modules compile_native; do
     echo "bootstrap stage 2: compile $module.sok with bytecode-only driver"
     timeout 180s "$binary" compile-native --driver-bytecode "$driver1" \
         --bytecode-modules-only --compiler "$compiler" "$source" "$output"
-    cmp "$compiler/$module.sokbc" "$output"
+    if [ "$module" = "compile_native" ]; then
+        cmp "$driver1" "$output"
+    else
+        cmp "$compiler/$module.sokbc" "$output"
+    fi
 done
 
 echo "bootstrap driver: use bytecode-only driver to rebuild itself"
