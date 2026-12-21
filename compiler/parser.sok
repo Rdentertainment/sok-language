@@ -319,6 +319,38 @@ fungsi parse_statement(state) {
     robah token = peek(state)
     robah jenis = token["kind"]
 
+    mun jenis == "FUNGSI" {
+        advance(state)
+        robah ngaran = expect(state, "IDENT", "kudu aya ngaran fungsi")
+        mun ngaran == kosong { balikeun kosong }
+        robah buka = expect(state, "(", "kudu aya kurung buka sanggeus ngaran fungsi")
+        mun buka == kosong { balikeun kosong }
+        robah parameter = []
+        mun teu check(state, ")") {
+            robah kahiji = expect(state, "IDENT", "kudu aya ngaran parameter")
+            mun kahiji == kosong { balikeun kosong }
+            asupkeun(parameter, kahiji["value"])
+            salila state["error"] == kosong jeung check(state, ",") {
+                advance(state)
+                robah salajengna = expect(state, "IDENT", "kudu aya ngaran parameter sanggeus koma")
+                mun salajengna != kosong { asupkeun(parameter, salajengna["value"]) }
+            }
+        }
+        mun state["error"] != kosong { balikeun kosong }
+        robah tutup = expect(state, ")", "kudu aya kurung tutup dina parameter fungsi")
+        mun tutup == kosong { balikeun kosong }
+        robah awak = parse_block(state)
+        mun state["error"] != kosong { balikeun kosong }
+        balikeun {
+            "kind": "function",
+            "name": ngaran["value"],
+            "parameters": parameter,
+            "body": awak,
+            "line": token["line"],
+            "column": token["column"]
+        }
+    }
+
     mun jenis == "TULIS" {
         advance(state)
         robah nilai = parse_or(state)
