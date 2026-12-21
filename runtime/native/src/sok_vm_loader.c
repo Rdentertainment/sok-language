@@ -326,3 +326,55 @@ int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
     return sok_vm_run_bytecode_file_with_environment(
         path, stdlib_path, output, NULL, NULL);
 }
+
+
+bool sok_vm_bind_source_environment(SokRuntime *runtime, SokValue environment,
+                                    void *context) {
+    const SokVMSourceEnvironment *source =
+        (const SokVMSourceEnvironment *)context;
+    if (runtime == NULL || source == NULL ||
+        (source->source == NULL && source->source_length != 0U)) return false;
+
+    size_t root_base = sok_root_depth(runtime);
+    bool ok = false;
+    SokValue source_value = sok_string(runtime, source->source ? source->source : "",
+                                       source->source_length);
+    if (sok_value_type(source_value) != SOK_VALUE_OBJECT ||
+        !sok_root_push(runtime, source_value)) goto cleanup;
+
+    SokValue source_name = sok_string(runtime, "source_text", 11U);
+    if (sok_value_type(source_name) != SOK_VALUE_OBJECT ||
+        !sok_root_push(runtime, source_name) ||
+        !sok_environment_define(runtime, environment, source_name, source_value))
+        goto cleanup;
+
+    SokValue lines = sok_list_new(runtime);
+    if (sok_value_type(lines) != SOK_VALUE_OBJECT || !sok_root_push(runtime, lines))
+        goto cleanup;
+
+    size_t start = 0U;
+    for (size_t i = 0U; i <= source->source_length; i++) {
+        if (i != source->source_length && source->source[i] != '\n') continue;
+        size_t end = i;
+        if (end > start && source->source[end - 1U] == '\r') end--;
+        SokValue line = sok_string(runtime,
+            source->source ? source->source + start : "", end - start);
+        if (sok_value_type(line) != SOK_VALUE_OBJECT || !sok_root_push(runtime, line))
+            goto cleanup;
+        bool appended = sok_list_append(runtime, lines, line);
+        (void)sok_root_pop(runtime, 1U);
+        if (!appended) goto cleanup;
+        start = i + 1U;
+    }
+
+    SokValue lines_name = sok_string(runtime, "source_lines", 12U);
+    if (sok_value_type(lines_name) != SOK_VALUE_OBJECT ||
+        !sok_root_push(runtime, lines_name) ||
+        !sok_environment_define(runtime, environment, lines_name, lines))
+        goto cleanup;
+    ok = true;
+
+cleanup:
+    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+    return ok;
+}

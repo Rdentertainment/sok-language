@@ -10,6 +10,18 @@ typedef bool (*SokVMPrepareEnvironmentFn)(SokRuntime *runtime,
                                           SokValue environment,
                                           void *context);
 
+/* Source input used by sok_vm_bind_source_environment. The source bytes remain
+ * owned by the caller and need only remain valid during the callback. */
+typedef struct {
+    const char *source;
+    size_t source_length;
+} SokVMSourceEnvironment;
+
+/* Bind source_text and source_lines in the root environment. Lines are split
+ * on LF; a CR immediately before LF is omitted from the line value. */
+bool sok_vm_bind_source_environment(SokRuntime *runtime, SokValue environment,
+                                    void *context);
+
 /* Run a precompiled program with a bytecode-only module loader. Imported modules
  * must be .sokbc files located beside the importing module or in stdlib_path. */
 int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,

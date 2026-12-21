@@ -43,7 +43,7 @@ write_program(root / "stdlib-main.sokbc", ["shared", "stdlib-root"],
 write_program(root / "source-main.sokbc", ["source_only"], [(26, 0, 0), (0, 0, 0)])
 
 # The public VM entry point can initialize root bindings before execution.
-write_program(root / "binding-main.sokbc", ["injected_value"], [(2, 0, 0), (6, 0, 0), (0, 0, 0)])
+write_program(root / "binding-main.sokbc", ["source_text"], [(2, 0, 0), (6, 0, 0), (0, 0, 0)])
 
 # Symlinks cannot escape the configured project root.
 outside = root.parent / "outside.sokbc"

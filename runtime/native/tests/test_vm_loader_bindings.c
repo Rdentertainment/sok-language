@@ -2,23 +2,41 @@
 #include <stdio.h>
 #include <string.h>
 
+static const char source_text[] = "line one\r\nline two";
 static unsigned output_count;
 
 static bool prepare_environment(SokRuntime *runtime, SokValue environment,
                                 void *context) {
+    SokVMSourceEnvironment source = {
+        source_text, sizeof(source_text) - 1U
+    };
     (void)context;
-    SokValue name = sok_string(runtime, "injected_value", 14U);
-    if (sok_value_type(name) != SOK_VALUE_OBJECT ||
-        !sok_root_push(runtime, name)) return false;
-    SokValue value = sok_string(runtime, "binding-ready", 13U);
-    if (sok_value_type(value) != SOK_VALUE_OBJECT ||
-        !sok_root_push(runtime, value)) {
-        (void)sok_root_pop(runtime, 1U);
+    if (!sok_vm_bind_source_environment(runtime, environment, &source))
         return false;
-    }
-    bool ok = sok_environment_define(runtime, environment, name, value);
-    (void)sok_root_pop(runtime, 2U);
-    return ok;
+
+    size_t root_base = sok_root_depth(runtime);
+    SokValue name = sok_string(runtime, "source_lines", 12U);
+    if (sok_value_type(name) != SOK_VALUE_OBJECT || !sok_root_push(runtime, name))
+        goto failed;
+    SokValue lines;
+    if (!sok_environment_get(runtime, environment, name, &lines) ||
+        sok_object_type(lines) != SOK_OBJECT_LIST ||
+        sok_list_length(runtime, lines) != 2U) goto failed;
+    SokValue first, second;
+    const char *bytes = NULL;
+    size_t length = 0U;
+    if (!sok_list_get(runtime, lines, 0U, &first) ||
+        !sok_value_as_string(first, &bytes, &length) ||
+        length != 8U || memcmp(bytes, "line one", 8U) != 0 ||
+        !sok_list_get(runtime, lines, 1U, &second) ||
+        !sok_value_as_string(second, &bytes, &length) ||
+        length != 8U || memcmp(bytes, "line two", 8U) != 0) goto failed;
+    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+    return true;
+
+failed:
+    (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+    return false;
 }
 
 static void capture_output(void *context, SokValue value) {
@@ -26,7 +44,8 @@ static void capture_output(void *context, SokValue value) {
     const char *bytes = NULL;
     size_t length = 0U;
     if (sok_value_as_string(value, &bytes, &length) &&
-        length == 13U && memcmp(bytes, "binding-ready", 13U) == 0)
+        length == sizeof(source_text) - 1U &&
+        memcmp(bytes, source_text, length) == 0)
         output_count++;
 }
 
@@ -35,10 +54,10 @@ int main(int argc, char **argv) {
     int status = sok_vm_run_bytecode_file_with_environment(
         argv[1], NULL, capture_output, prepare_environment, NULL);
     if (status != 0 || output_count != 1U) {
-        fprintf(stderr, "VM environment binding test failed (status=%d, output=%u)\n",
+        fprintf(stderr, "VM source environment test failed (status=%d, output=%u)\\n",
                 status, output_count);
         return 1;
     }
-    puts("VM root environment binding test passed");
+    puts("VM source environment binding test passed");
     return 0;
 }
