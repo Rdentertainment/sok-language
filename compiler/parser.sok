@@ -381,12 +381,15 @@ fungsi parse_block(state) {
     salila state["error"] == kosong jeung teu check(state, "}") jeung teu check(state, "EOF") {
         robah item = parse_statement(state)
         mun state["error"] == kosong { asupkeun(pernyataan, item) }
-        mun check(state, "NEWLINE") { skip_newlines(state) }
-        lain mun state["error"] == kosong jeung teu check(state, "}") {
-            state["error"] = {
-                "message": "kudu aya garis anyar antara pernyataan",
-                "line": peek(state)["line"],
-                "column": peek(state)["column"]
+        mun check(state, "NEWLINE") {
+            skip_newlines(state)
+        } lain {
+            mun state["error"] == kosong jeung teu check(state, "}") {
+                state["error"] = {
+                    "message": "kudu aya garis anyar antara pernyataan",
+                    "line": peek(state)["line"],
+                    "column": peek(state)["column"]
+                }
             }
         }
     }
@@ -412,12 +415,15 @@ fungsi parse_program(sumber) {
             item = parse_statement(state)
         }
         mun state["error"] == kosong { asupkeun(pernyataan, item) }
-        mun check(state, "NEWLINE") { skip_newlines(state) }
-        lain mun state["error"] == kosong jeung teu check(state, "EOF") {
-            state["error"] = {
-                "message": "kudu aya garis anyar antara pernyataan",
-                "line": peek(state)["line"],
-                "column": peek(state)["column"]
+        mun check(state, "NEWLINE") {
+            skip_newlines(state)
+        } lain {
+            mun state["error"] == kosong jeung teu check(state, "EOF") {
+                state["error"] = {
+                    "message": "kudu aya garis anyar antara pernyataan",
+                    "line": peek(state)["line"],
+                    "column": peek(state)["column"]
+                }
             }
         }
     }
