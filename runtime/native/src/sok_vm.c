@@ -207,13 +207,13 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
                 pos += utf8_width((const unsigned char *)bytes + pos, length - pos);
                 chars++;
             }
-            *out = sok_number((double)chars); return SOK_VM_OK;
+            *out = sok_integer((double)chars); return SOK_VM_OK;
         }
         if (sok_object_type(args[0]) == SOK_OBJECT_LIST) {
-            *out = sok_number((double)sok_list_length(runtime, args[0])); return SOK_VM_OK;
+            *out = sok_integer((double)sok_list_length(runtime, args[0])); return SOK_VM_OK;
         }
         if (sok_object_type(args[0]) == SOK_OBJECT_DICTIONARY) {
-            *out = sok_number((double)sok_dictionary_length(runtime, args[0])); return SOK_VM_OK;
+            *out = sok_integer((double)sok_dictionary_length(runtime, args[0])); return SOK_VM_OK;
         }
         return SOK_VM_TYPE_ERROR;
     case SOK_BUILTIN_KONCI: {
@@ -1199,7 +1199,7 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
                 break;
             }
             {
-                SokValue index_value = sok_number((double)iterator->index);
+                SokValue index_value = sok_integer((double)iterator->index);
                 SokValue item = sok_null();
                 SokValue name = sok_null();
                 SokValue child;
