@@ -1,0 +1,6 @@
+{
+  "SOK program":{"prefix":"sok","body":["# Program SOK","","tulis \"Halo dunya!\""],"description":"Minimal SOK program"},
+  "Function":{"prefix":"fungsi","body":["fungsi ${1:ngaran}(${2:argumen}) {","    ${3:balikeun kosong}","}"],"description":"Declare a function"},
+  "If / else":{"prefix":"mun","body":["mun ${1:kaayaan} {","    ${2:tulis \"leres\"}","} lain {","    ${3:tulis \"salah\"}","}"],"description":"Conditional branch"},
+  "While loop":{"prefix":"salila","body":["salila ${1:kaayaan} {","    ${2:tulis \"ulang\"}","}"],"description":"While loop"}
+}

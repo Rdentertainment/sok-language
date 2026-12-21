@@ -1,0 +1,13 @@
+{
+  "name":"SOK","scopeName":"source.sok",
+  "patterns":[{"include":"#comments"},{"include":"#strings"},{"include":"#keywords"},{"include":"#constants"},{"include":"#numbers"},{"include":"#functions"},{"include":"#operators"}],
+  "repository":{
+    "comments":{"patterns":[{"name":"comment.line.number-sign.sok","match":"#.*$"}]},
+    "strings":{"name":"string.quoted.double.sok","begin":"\"","end":"\"","patterns":[{"name":"constant.character.escape.sok","match":"\\\\."}]},
+    "keywords":{"patterns":[{"name":"keyword.control.sok","match":"\\b(tulis|tetep|robah|mun|lain|salila|keur|dina|fungsi|paké|balikeun|jeung|atawa|teu)\\b"}]},
+    "constants":{"patterns":[{"name":"constant.language.sok","match":"\\b(leres|salah|kosong)\\b"}]},
+    "numbers":{"patterns":[{"name":"constant.numeric.sok","match":"\\b[0-9]+(\\.[0-9]+)?\\b"}]},
+    "functions":{"patterns":[{"name":"entity.name.function.sok","match":"(?<=fungsi\\s)[\\p{L}_][\\p{L}\\p{N}_]*"}]},
+    "operators":{"patterns":[{"name":"keyword.operator.sok","match":"==|!=|<=|>=|[+*/%<>=!-]"}]}
+  }
+}

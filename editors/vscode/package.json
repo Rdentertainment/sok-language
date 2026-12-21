@@ -1,0 +1,11 @@
+{
+  "name":"sok-language","displayName":"SOK Language Support",
+  "description":"Syntax highlighting and snippets for SOK source files.",
+  "version":"0.1.0","publisher":"rdentertainment","license":"MIT",
+  "engines":{"vscode":"^1.80.0"},"categories":["Programming Languages"],
+  "contributes":{
+    "languages":[{"id":"sok","aliases":["SOK","sok"],"extensions":[".sok"],"configuration":"./language-configuration.json"}],
+    "grammars":[{"language":"sok","scopeName":"source.sok","path":"./syntaxes/sok.tmLanguage.json"}],
+    "snippets":[{"language":"sok","path":"./snippets/sok.json"}]
+  }
+}
