@@ -231,10 +231,10 @@ tulis 1 jeung "enya" """
         self.assertEqual(self.run_sok("mun leres { tulis 1 }"), [1])
 
     def test_parser_allows_newline_separated_block_statements(self):
-        self.assertEqual(self.run_sok("mun leres {\\n tulis 1\\n tulis 2\\n}"), [1, 2])
+        self.assertEqual(self.run_sok("mun leres {\n tulis 1\n tulis 2\n}"), [1, 2])
 
     def test_parser_preserves_newline_after_if_without_else(self):
-        self.assertEqual(self.run_sok("mun leres { tulis 1 }\\ntulis 2"), [1, 2])
+        self.assertEqual(self.run_sok("mun leres { tulis 1 }\ntulis 2"), [1, 2])
 
     def test_asupkeun_appends_to_mutable_list(self):
         source = "robah angka = [1, 2]\nasupkeun(angka, 3)\ntulis angka"
