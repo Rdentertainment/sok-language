@@ -533,6 +533,7 @@ int main(void) {
     result = sok_vm_execute(runtime, &builtin_program, capture, &builtin_output);
     assert(result.code == SOK_VM_OK && builtin_output.count == 7U);
     assert(sok_value_as_number(builtin_output.values[0], &number) && number == 2.0);
+    assert(sok_value_is_integer(builtin_output.values[0]));
     assert(sok_value_as_number(builtin_output.values[1], &number) && number == 3.0);
     assert(sok_value_as_string(builtin_output.values[2], &bytes, &length));
     assert(length == 4U && memcmp(bytes, "HALO", 4U) == 0);
@@ -614,6 +615,7 @@ int main(void) {
     assert(sok_value_as_string(more_builtin_output.values[4], &bytes, &length));
     assert(length == 3U && memcmp(bytes, "sok", 3U) == 0);
     assert(sok_value_as_number(more_builtin_output.values[5], &number) && number == 3.0);
+    assert(sok_value_is_integer(more_builtin_output.values[5]));
     assert(sok_value_as_string(more_builtin_output.values[6], &bytes, &length));
     assert(length == 7U && memcmp(bytes, "SOK SOK", 7U) == 0);
     assert(sok_value_as_number(more_builtin_output.values[7], &number) && number == 12.5);
