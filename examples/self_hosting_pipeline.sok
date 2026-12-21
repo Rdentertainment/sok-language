@@ -1,0 +1,8 @@
+paké pipeline
+
+robah generated = compile_source("tulis 2 + 3")
+tulis generated["ok"]
+tulis generated["version"]
+tulis panjang(generated["constants"])
+tulis panjang(generated["instructions"])
+tulis generated["instructions"][2]["opcode"]
