@@ -303,6 +303,15 @@ tulis 1 jeung "enya" """
 
 
 class SOKDiagnosticTests(unittest.TestCase):
+    def test_lexer_identifier_policy_is_ascii_plus_e_acute(self):
+        tokens = Lexer("éclair").scan()
+        self.assertEqual((tokens[0].kind, tokens[0].value), ("IDENT", "éclair"))
+        for character in ("λ", "中", "ñ"):
+            with self.subTest(character=character):
+                with self.assertRaises(LexerError):
+                    Lexer(character).scan()
+
+
     def test_lexer_rejects_non_ascii_digits(self):
         for digit in ("١", "²"):
             with self.subTest(digit=digit):
