@@ -437,7 +437,10 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
             errno == ERANGE || !isfinite(number)) {
             free(copy); return SOK_VM_ARITHMETIC_ERROR;
         }
-        free(copy); *out = sok_number(number); return SOK_VM_OK;
+        bool parsed_as_float = memchr(bytes, '.', length) != NULL;
+        free(copy);
+        *out = parsed_as_float ? sok_float(number) : sok_integer(number);
+        return SOK_VM_OK;
     }
     case SOK_BUILTIN_JINIS: {
         const char *type = "teu dipikawanoh";
