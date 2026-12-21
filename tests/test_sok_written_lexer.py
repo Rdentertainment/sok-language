@@ -133,6 +133,8 @@ def main() -> int:
         'tulis "é"\r\ntulis 42\r\n',
         "tulis éclair",
         "tulis λ",
+        "tulis ١",
+        "tulis ²",
         "tulis @",
         "tulis 'string teu ditutup",
         "tulis tetep robah mun lain salila keur dina fungsi paké balikeun leres salah kosong jeung atawa teu",
