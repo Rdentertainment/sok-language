@@ -303,6 +303,13 @@ tulis 1 jeung "enya" """
 
 
 class SOKDiagnosticTests(unittest.TestCase):
+    def test_lexer_rejects_non_ascii_digits(self):
+        for digit in ("١", "²"):
+            with self.subTest(digit=digit):
+                with self.assertRaises(LexerError) as caught:
+                    Lexer("tulis " + digit).scan()
+                self.assertEqual((caught.exception.line, caught.exception.column), (1, 7))
+
     def test_lexer_unknown_character_reports_exact_location(self):
         with self.assertRaises(LexerError) as caught:
             Lexer('tulis 1\n  @').scan()
