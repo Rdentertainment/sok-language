@@ -80,8 +80,8 @@ From the repository root after building the native runtime:
 
 ```sh
 make -C runtime/native
-runtime/native/build/sok compile-native --compiler compiler examples/hello.sok build/hello.sokbc
-runtime/native/build/sok run-bytecode build/hello.sokbc
+runtime/native/build/sok compile-native --compiler compiler tests/fixtures/cli_smoke.sok build/cli_smoke.sokbc
+runtime/native/build/sok run-bytecode build/cli_smoke.sokbc
 ```
 
 The compiler directory must contain `compile_native.sok` and the SOK-written compiler modules. The source is parsed and compiled by `pipeline.sok`; C only hosts that pipeline, converts its validated descriptor to the native ABI structure, and invokes the SOKBC v1 encoder.
