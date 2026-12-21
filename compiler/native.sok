@@ -121,7 +121,7 @@ fungsi lower_internal(program, source_lines) {
 
     balikeun {
         "ok": leres,
-        "version": 1,
+        "version": 2,
         "constants": constants,
         "instructions": instructions,
         "prototypes": prototypes,
