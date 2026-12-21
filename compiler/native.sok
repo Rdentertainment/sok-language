@@ -1,3 +1,5 @@
+paké verifier
+
 # Lower verified symbolic bytecode into the native C ABI descriptor.
 # This module does not write binary files or execute native code.
 
