@@ -69,5 +69,13 @@ int main(void) {
     result = sok_lex("λ", strlen("λ"), &tokens);
     assert(result.code == SOK_LEX_INVALID_CHARACTER);
     assert(tokens.items == NULL && tokens.count == 0U);
+
+    result = sok_lex("١", strlen("١"), &tokens);
+    assert(result.code == SOK_LEX_INVALID_CHARACTER);
+    assert(tokens.items == NULL && tokens.count == 0U);
+
+    result = sok_lex("²", strlen("²"), &tokens);
+    assert(result.code == SOK_LEX_INVALID_CHARACTER);
+    assert(tokens.items == NULL && tokens.count == 0U);
     return 0;
 }
