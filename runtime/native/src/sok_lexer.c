@@ -1,6 +1,5 @@
 #include "sok_lexer.h"
 
-#include <ctype.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -30,16 +29,25 @@ static char advance(Lexer *lexer) {
     return ch;
 }
 
+static bool ascii_digit(unsigned char ch) {
+    return ch >= (unsigned char)'0' && ch <= (unsigned char)'9';
+}
+
+static bool ascii_alpha(unsigned char ch) {
+    return (ch >= (unsigned char)'A' && ch <= (unsigned char)'Z') ||
+           (ch >= (unsigned char)'a' && ch <= (unsigned char)'z');
+}
+
 static size_t identifier_start_width(const Lexer *lexer) {
     unsigned char ch = (unsigned char)peek(lexer, 0U);
-    if (ch == (unsigned char)'_' || (ch < 0x80U && isalpha(ch))) return 1U;
+    if (ch == (unsigned char)'_' || ascii_alpha(ch)) return 1U;
     if (ch == 0xC3U && (unsigned char)peek(lexer, 1U) == 0xA9U) return 2U;
     return 0U;
 }
 
 static size_t identifier_continue_width(const Lexer *lexer) {
     unsigned char ch = (unsigned char)peek(lexer, 0U);
-    if (ch == (unsigned char)'_' || (ch < 0x80U && isalnum(ch))) return 1U;
+    if (ch == (unsigned char)'_' || ascii_alpha(ch) || ascii_digit(ch)) return 1U;
     if (ch == 0xC3U && (unsigned char)peek(lexer, 1U) == 0xA9U) return 2U;
     return 0U;
 }
@@ -121,13 +129,13 @@ SokLexResult sok_lex(const char *source, size_t length, SokTokenArray *out) {
             continue;
         }
         size_t start = lexer.offset, line = lexer.line, column = lexer.column;
-        if (isdigit((unsigned char)ch)) {
-            while (isdigit((unsigned char)peek(&lexer, 0U))) advance(&lexer);
+        if (ascii_digit((unsigned char)ch)) {
+            while (ascii_digit((unsigned char)peek(&lexer, 0U))) advance(&lexer);
             bool number_is_float = false;
-            if (peek(&lexer, 0U) == '.' && isdigit((unsigned char)peek(&lexer, 1U))) {
+            if (peek(&lexer, 0U) == '.' && ascii_digit((unsigned char)peek(&lexer, 1U))) {
                 number_is_float = true;
                 advance(&lexer);
-                while (isdigit((unsigned char)peek(&lexer, 0U))) advance(&lexer);
+                while (ascii_digit((unsigned char)peek(&lexer, 0U))) advance(&lexer);
             }
             size_t n = lexer.offset - start;
             char *copy = (char *)malloc(n + 1U);
