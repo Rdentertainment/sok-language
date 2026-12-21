@@ -744,7 +744,7 @@ int main(void) {
     OutputBuffer numeric_kind_output = {{{0}}, 0U};
     result = sok_vm_execute(runtime, &numeric_kind_program, capture,
                             &numeric_kind_output);
-    assert(result.code == SOK_VM_OK && numeric_kind_output.count == 4U);
+    assert(result.code == SOK_VM_OK && numeric_kind_output.count == 5U);
     assert(sok_value_as_string(numeric_kind_output.values[0], &bytes, &length));
     assert(length == 1U && memcmp(bytes, "1", 1U) == 0);
     assert(sok_value_as_string(numeric_kind_output.values[1], &bytes, &length));
