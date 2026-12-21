@@ -16,10 +16,6 @@ static SokBytecodeCodecResult codec_result(SokBytecodeCodecCode code, size_t off
     SokBytecodeCodecResult r = { code, offset };
     return r;
 }
-static bool add_size(size_t *total, size_t amount) {
-    if (amount > SIZE_MAX - *total) return false;
-    *total += amount; return true;
-}
 static bool writer_reserve(Writer *w, size_t amount) {
     if (amount > SIZE_MAX - w->length) return false;
     size_t need = w->length + amount;
@@ -144,16 +140,17 @@ SokBytecodeImage *sok_bytecode_decode(const uint8_t *bytes,size_t length,SokByte
         result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto done;
     }
     p.version=version; p.constant_count=nc; p.instruction_count=ni; p.prototype_count=np; p.source_map_count=ns;
-    p.constants=(SokBytecodeConstant *)calloc(nc?nc:1U,sizeof(SokBytecodeConstant));
-    p.instructions=(SokBytecodeInstruction *)calloc(ni,sizeof(SokBytecodeInstruction));
-    p.prototypes=(SokBytecodePrototype *)calloc(np?np:1U,sizeof(SokBytecodePrototype));
-    p.source_map=(SokBytecodeSourceLocation *)calloc(ns?ns:1U,sizeof(SokBytecodeSourceLocation));
-    if(!p.constants||!p.instructions||!p.prototypes||!p.source_map) { result=codec_result(SOK_BC_CODEC_OUT_OF_MEMORY,r.offset); goto cleanup; }
+    SokBytecodeConstant *constants=(SokBytecodeConstant *)calloc(nc?nc:1U,sizeof(SokBytecodeConstant));
+    SokBytecodeInstruction *instructions=(SokBytecodeInstruction *)calloc(ni,sizeof(SokBytecodeInstruction));
+    SokBytecodePrototype *prototypes=(SokBytecodePrototype *)calloc(np?np:1U,sizeof(SokBytecodePrototype));
+    SokBytecodeSourceLocation *source_map=(SokBytecodeSourceLocation *)calloc(ns?ns:1U,sizeof(SokBytecodeSourceLocation));
+    p.constants=constants; p.instructions=instructions; p.prototypes=prototypes; p.source_map=source_map;
+    if(!constants||!instructions||!prototypes||!source_map) { result=codec_result(SOK_BC_CODEC_OUT_OF_MEMORY,r.offset); goto cleanup; }
     if(!supported_double()) { result=codec_result(SOK_BC_CODEC_INVALID_FORMAT,r.offset); goto cleanup; }
     for(size_t i=0;i<nc;i++) {
         uint8_t type;
         if(!get_u8(&r,&type)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
-        p.constants[i].type=(SokBytecodeConstantType)type;
+        constants[i].type=(SokBytecodeConstantType)type;
         if(type==SOK_BC_BOOL) {
             uint8_t b; if(!get_u8(&r,&b)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
             if(b>1U) { result=codec_result(SOK_BC_CODEC_INVALID_FORMAT,r.offset-1U); goto cleanup; }
@@ -172,12 +169,12 @@ SokBytecodeImage *sok_bytecode_decode(const uint8_t *bytes,size_t length,SokByte
     for(size_t i=0;i<ni;i++) {
         uint32_t op,a,b;
         if(!get_u32(&r,&op)||!get_u32(&r,&a)||!get_u32(&r,&b)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
-        p.instructions[i].opcode=(SokBytecodeOpcode)op; p.instructions[i].a=a; p.instructions[i].b=b;
+        instructions[i].opcode=(SokBytecodeOpcode)op; p.instructions[i].a=a; p.instructions[i].b=b;
     }
     for(size_t i=0;i<np;i++) {
         uint32_t name,count,start,end;
         if(!get_u32(&r,&name)||!get_u32(&r,&count)||!get_u32(&r,&start)||!get_u32(&r,&end)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
-        p.prototypes[i].name_constant=name; p.prototypes[i].parameter_count=count;
+        prototypes[i].name_constant=name; p.prototypes[i].parameter_count=count;
         p.prototypes[i].start=start; p.prototypes[i].end=end;
         if(count> (r.length-r.offset)/4U) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
         uint32_t *params=count?(uint32_t *)malloc((size_t)count*sizeof(uint32_t)):NULL;
@@ -188,7 +185,7 @@ SokBytecodeImage *sok_bytecode_decode(const uint8_t *bytes,size_t length,SokByte
     for(size_t i=0;i<ns;i++) {
         uint32_t line,column,n;
         if(!get_u32(&r,&line)||!get_u32(&r,&column)||!get_u32(&r,&n)) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
-        p.source_map[i].line=line; p.source_map[i].column=column;
+        source_map[i].line=line; p.source_map[i].column=column;
         if(n!=SOK_BC_NULL_SOURCE) {
             if(n>r.length-r.offset) { result=codec_result(SOK_BC_CODEC_TRUNCATED,r.offset); goto cleanup; }
             char *s=(char *)malloc((size_t)n+1U); if(!s) { result=codec_result(SOK_BC_CODEC_OUT_OF_MEMORY,r.offset); goto cleanup; }
