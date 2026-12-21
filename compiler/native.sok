@@ -88,7 +88,7 @@ fungsi lower(program) {
             a = tambah_string(constants, a)
         }
         asupkeun(instructions, {"opcode": id, "a": a, "b": b})
-        asupkeun(source_map, {"line": 0, "column": 0, "source_line": kosong})
+        asupkeun(source_map, {"line": item["line"], "column": item["column"], "source_line": kosong})
         i = i + 1
     }
 
