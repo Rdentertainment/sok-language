@@ -455,11 +455,24 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
             errno == ERANGE || !isfinite(number)) {
             free(copy); return SOK_VM_ARITHMETIC_ERROR;
         }
+        size_t syntax_start = 0U;
+        while (syntax_start < length &&
+               (bytes[syntax_start] == 32U ||
+                ((unsigned char)bytes[syntax_start] >= 9U &&
+                 (unsigned char)bytes[syntax_start] <= 13U)))
+            syntax_start++;
+        if (syntax_start < length &&
+            (bytes[syntax_start] == '+' || bytes[syntax_start] == '-'))
+            syntax_start++;
+        bool hexadecimal = syntax_start + 1U < length &&
+            bytes[syntax_start] == '0' &&
+            (bytes[syntax_start + 1U] == 'x' || bytes[syntax_start + 1U] == 'X');
         bool parsed_as_float = memchr(bytes, '.', length) != NULL ||
-            memchr(bytes, 'e', length) != NULL ||
-            memchr(bytes, 'E', length) != NULL ||
-            memchr(bytes, 'p', length) != NULL ||
-            memchr(bytes, 'P', length) != NULL;
+            (hexadecimal
+                ? memchr(bytes, 'p', length) != NULL ||
+                  memchr(bytes, 'P', length) != NULL
+                : memchr(bytes, 'e', length) != NULL ||
+                  memchr(bytes, 'E', length) != NULL);
         free(copy);
         bool safe_integer = fabs(number) <= 9007199254740991.0;
         *out = (!parsed_as_float && safe_integer) ?
