@@ -287,6 +287,20 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         } else if (args[0].type == SOK_VALUE_NUMBER) {
             int n = snprintf(buffer, sizeof(buffer), "%.15g", args[0].as.number);
             if (n < 0 || (size_t)n >= sizeof(buffer)) return SOK_VM_ARITHMETIC_ERROR;
+            /*
+             * Python's str(float) preserves the floating-point type for
+             * integral values (1.0 -> "1.0"). Keep that distinction instead
+             * of formatting every integral double as an integer.
+             */
+            if (isfinite(args[0].as.number) &&
+                trunc(args[0].as.number) == args[0].as.number &&
+                strchr(buffer, '.') == NULL &&
+                strchr(buffer, 'e') == NULL && strchr(buffer, 'E') == NULL) {
+                if ((size_t)n + 2U >= sizeof(buffer)) return SOK_VM_ARITHMETIC_ERROR;
+                buffer[n++] = '.';
+                buffer[n++] = '0';
+                buffer[n] = '\\0';
+            }
             *out = sok_string(runtime, buffer, (size_t)n);
         } else if (sok_value_as_string(args[0], &bytes, &length)) {
             *out = sok_string(runtime, bytes, length);
