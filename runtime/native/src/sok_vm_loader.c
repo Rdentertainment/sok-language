@@ -354,9 +354,9 @@ bool sok_vm_bind_source_environment(SokRuntime *runtime, SokValue environment,
 
     size_t start = 0U;
     for (size_t i = 0U; i <= source->source_length; i++) {
-        if (i != source->source_length && source->source[i] != '\\n') continue;
+        if (i != source->source_length && source->source[i] != '\n') continue;
         size_t end = i;
-        if (end > start && source->source[end - 1U] == '\\r') end--;
+        if (end > start && source->source[end - 1U] == '\r') end--;
         SokValue line = sok_string(runtime,
             source->source ? source->source + start : "", end - start);
         if (sok_value_type(line) != SOK_VALUE_OBJECT || !sok_root_push(runtime, line))
