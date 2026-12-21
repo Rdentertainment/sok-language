@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -792,7 +793,10 @@ int main(void) {
     for (size_t i = 0U; i < 10U; i++) {
         assert(sok_value_as_number(numeric_arithmetic_output.values[i],
                                    &number));
-        assert(number == expected_numeric_values[i]);
+        if (number != expected_numeric_values[i]) {
+            fprintf(stderr, "numeric arithmetic result %zu: got %.17g, expected %.17g\\n", i, number, expected_numeric_values[i]);
+            assert(number == expected_numeric_values[i]);
+        }
     }
     assert(sok_value_is_integer(numeric_arithmetic_output.values[0]));
     assert(!sok_value_is_integer(numeric_arithmetic_output.values[1]));
