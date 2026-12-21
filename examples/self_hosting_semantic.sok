@@ -1,0 +1,32 @@
+paké parser
+paké semantic
+
+robah program = parse_program("robah jumlah = 0\nsalila jumlah < 3 {\n jumlah = jumlah + 1\n}\nfungsi tambah(a, b) {\n balikeun a + b\n}\ntulis tambah(jumlah, 4)")
+robah hasil = analyze(program["ast"])
+tulis hasil["ok"]
+tulis panjang(hasil["errors"])
+
+robah teu_dikenal = parse_program("tulis canAya")
+robah hasil_teu_dikenal = analyze(teu_dikenal["ast"])
+tulis hasil_teu_dikenal["ok"]
+tulis panjang(hasil_teu_dikenal["errors"])
+
+robah konstan = parse_program("tetep angka = 1\nangka = 2")
+robah hasil_konstan = analyze(konstan["ast"])
+tulis hasil_konstan["ok"]
+tulis panjang(hasil_konstan["errors"])
+
+robah ganda = parse_program("robah angka = 1\nrobah angka = 2")
+robah hasil_ganda = analyze(ganda["ast"])
+tulis hasil_ganda["ok"]
+tulis panjang(hasil_ganda["errors"])
+
+robah balik_luar = parse_program("balikeun 1")
+robah hasil_balik = analyze(balik_luar["ast"])
+tulis hasil_balik["ok"]
+tulis panjang(hasil_balik["errors"])
+
+robah loop_konstan = parse_program("keur item dina [1, 2] {\n item = 3\n}")
+robah hasil_loop = analyze(loop_konstan["ast"])
+tulis hasil_loop["ok"]
+tulis panjang(hasil_loop["errors"])
