@@ -123,6 +123,11 @@ PY
 printf 'hello\n' > "$tmp_dir/hello.expected"
 check_output "CLI bytecode execution" "$tmp_dir/hello.expected" "$binary" run-bytecode "$tmp_dir/hello.sokbc"
 
+# Compile a source file through the SOK-written pipeline, encode SOKBC v1,
+# then execute the resulting file in a fresh native VM process.
+"$binary" compile-native --compiler ../../compiler "$smoke" "$tmp_dir/self-hosted.sokbc"
+check_output "SOK-written compiler to SOKBC then native VM" "$smoke_expected" "$binary" run-bytecode "$tmp_dir/self-hosted.sokbc"
+
 # Round-trip a function prototype and CALL through the binary codec/VM path.
 python3 - "$tmp_dir/function.sokbc" <<'PY'
 import struct
