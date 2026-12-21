@@ -722,7 +722,10 @@ int main(void) {
         { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 10.0 },
         { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 20.0 },
         { .type = SOK_BC_STRING, .as.string = { "1e3", 3U } },
-        { .type = SOK_BC_STRING, .as.string = { "kana_angka", 10U } }
+        { .type = SOK_BC_STRING, .as.string = { "kana_angka", 10U } },
+        { .type = SOK_BC_STRING, .as.string = { "1E3", 3U } },
+        { .type = SOK_BC_STRING, .as.string = { "0x1p3", 5U } },
+        { .type = SOK_BC_STRING, .as.string = { "0x1P3", 5U } }
     };
     const SokBytecodeInstruction numeric_kind_code[] = {
         { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
@@ -735,17 +738,23 @@ int main(void) {
         { SOK_BC_BUILD_LIST, 2U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 6U, 0U },
         { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 8U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 9U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 10U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_HALT, 0U, 0U }
     };
-    const SokBytecodeSourceLocation numeric_kind_locations[21] = {{0}};
+    const SokBytecodeSourceLocation numeric_kind_locations[33] = {{0}};
     const SokBytecodeProgram numeric_kind_program = {
-        SOK_BYTECODE_FORMAT_VERSION, numeric_kind_constants, 8U,
-        numeric_kind_code, 21U, NULL, 0U, numeric_kind_locations, 21U
+        SOK_BYTECODE_FORMAT_VERSION, numeric_kind_constants, 11U,
+        numeric_kind_code, 33U, NULL, 0U, numeric_kind_locations, 33U
     };
     OutputBuffer numeric_kind_output = {{{0}}, 0U};
     result = sok_vm_execute(runtime, &numeric_kind_program, capture,
                             &numeric_kind_output);
-    assert(result.code == SOK_VM_OK && numeric_kind_output.count == 5U);
+    assert(result.code == SOK_VM_OK && numeric_kind_output.count == 8U);
     assert(sok_value_as_string(numeric_kind_output.values[0], &bytes, &length));
     assert(length == 1U && memcmp(bytes, "1", 1U) == 0);
     assert(sok_value_as_string(numeric_kind_output.values[1], &bytes, &length));
@@ -758,8 +767,13 @@ int main(void) {
     assert(sok_value_is_integer(numeric_item));
     assert(sok_list_get(runtime, numeric_list, 1U, &numeric_item));
     assert(sok_value_is_integer(numeric_item));
-    assert(sok_value_as_number(numeric_kind_output.values[4], &number));
-    assert(number == 1000.0 && !sok_value_is_integer(numeric_kind_output.values[4]));
+    const double exponent_values[] = {1000.0, 1000.0, 8.0, 8.0};
+    for (size_t i = 0U; i < 4U; i++) {
+        SokValue exponent_value = numeric_kind_output.values[4U + i];
+        assert(sok_value_as_number(exponent_value, &number));
+        assert(number == exponent_values[i]);
+        assert(!sok_value_is_integer(exponent_value));
+    }
     assert(sok_root_depth(runtime) == 0U);
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
