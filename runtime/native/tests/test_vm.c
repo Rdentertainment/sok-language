@@ -781,7 +781,7 @@ int main(void) {
     /* Embedded NUL bytes must not make strtod accept only a valid prefix. */
     const SokBytecodeConstant embedded_nul_constants[] = {
         { .type = SOK_BC_STRING, .as.string = { "kana_angka", 10U } },
-        { .type = SOK_BC_STRING, .as.string = { "1\\0junk", 6U } }
+        { .type = SOK_BC_STRING, .as.string = { "1\0junk", 6U } }
     };
     const SokBytecodeInstruction embedded_nul_code[] = {
         { SOK_BC_LOAD, 7U, 0U }, { SOK_BC_CONST, 1U, 0U },
