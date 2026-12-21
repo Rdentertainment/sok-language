@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+# Diagnostic coverage for prototype verification is enabled in this PR.
 # Keep SOK-written function compiler diagnostics covered by the native CLI workflow.
 binary="$1"
 smoke="$2"
