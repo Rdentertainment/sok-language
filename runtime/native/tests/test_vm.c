@@ -249,17 +249,18 @@ int main(void) {
     const uint32_t overflow_left_indices[] = { 0U, 0U, 0U };
     const uint32_t overflow_right_indices[] = { 0U, 1U, 2U };
     const uint32_t overflow_operator_indices[] = { 3U, 4U, 5U };
-    const SokBytecodeSourceLocation overflow_locations[4] = {{0}};
+    const SokBytecodeSourceLocation overflow_locations[5] = {{0}};
     for (size_t i = 0U; i < 3U; i++) {
         const SokBytecodeInstruction overflow_code[] = {
             { SOK_BC_CONST, overflow_left_indices[i], 0U },
             { SOK_BC_CONST, overflow_right_indices[i], 0U },
             { SOK_BC_BINARY, overflow_operator_indices[i], 0U },
+            { SOK_BC_POP, 0U, 0U },
             { SOK_BC_HALT, 0U, 0U }
         };
         const SokBytecodeProgram overflow_program = {
             SOK_BYTECODE_FORMAT_VERSION, overflow_constants, 6U,
-            overflow_code, 4U, NULL, 0U, overflow_locations, 4U
+            overflow_code, 5U, NULL, 0U, overflow_locations, 5U
         };
         result = sok_vm_execute(runtime, &overflow_program, NULL, NULL);
         if (result.code != SOK_VM_ARITHMETIC_ERROR) {
