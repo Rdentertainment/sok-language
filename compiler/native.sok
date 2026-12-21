@@ -35,6 +35,7 @@ fungsi tambah_string(konstanta, teks) {
 
 fungsi lower(program) {
     robah checked = verify(program)
+    tulis "LOWER_A"
     mun teu checked["ok"] {
         balikeun {"ok": salah, "error": "Bytecode simbolik teu valid: " + checked["error"]}
     }
@@ -68,6 +69,7 @@ fungsi lower(program) {
         i = i + 1
     }
 
+    tulis "LOWER_B"
     robah instructions = []
     robah source_instructions = program["instructions"]
     i = 0
@@ -88,6 +90,7 @@ fungsi lower(program) {
         i = i + 1
     }
 
+    tulis "LOWER_C"
     robah prototypes = []
     robah source_prototypes = program["prototypes"]
     i = 0
@@ -110,6 +113,7 @@ fungsi lower(program) {
         i = i + 1
     }
 
+    tulis "LOWER_D"
     balikeun {
         "ok": leres,
         "version": 1,
