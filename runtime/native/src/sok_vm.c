@@ -143,7 +143,8 @@ enum {
     SOK_BUILTIN_PANGHANDAP,
     SOK_BUILTIN_RAPIHKEUN,
     SOK_BUILTIN_GANTI,
-    SOK_BUILTIN_KANA_ANGKA
+    SOK_BUILTIN_KANA_ANGKA,
+    SOK_BUILTIN_KONCI
 };
 #define SOK_BUILTIN_FUNCTION_BASE (SIZE_MAX - 64U)
 
@@ -167,6 +168,7 @@ static size_t builtin_id(const char *name, size_t length) {
     BUILTIN_NAME("rapihkeun", SOK_BUILTIN_RAPIHKEUN);
     BUILTIN_NAME("ganti", SOK_BUILTIN_GANTI);
     BUILTIN_NAME("kana_angka", SOK_BUILTIN_KANA_ANGKA);
+    BUILTIN_NAME("konci", SOK_BUILTIN_KONCI);
 #undef BUILTIN_NAME
     return 0U;
 }
@@ -207,6 +209,26 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
             *out = sok_number((double)sok_dictionary_length(runtime, args[0])); return SOK_VM_OK;
         }
         return SOK_VM_TYPE_ERROR;
+    case SOK_BUILTIN_KONCI: {
+        SokValue keys;
+        if (count != 1U) return SOK_VM_ARITY_ERROR;
+        if (sok_object_type(args[0]) != SOK_OBJECT_DICTIONARY) return SOK_VM_TYPE_ERROR;
+        keys = sok_list_new(runtime);
+        if (sok_value_type(keys) != SOK_VALUE_OBJECT) return SOK_VM_OUT_OF_MEMORY;
+        if (!sok_root_push(runtime, keys)) return SOK_VM_OUT_OF_MEMORY;
+        size_t key_count = sok_dictionary_length(runtime, args[0]);
+        for (size_t i = 0U; i < key_count; i++) {
+            SokValue key;
+            if (!sok_dictionary_key_at(runtime, args[0], i, &key) ||
+                !sok_list_append(runtime, keys, key)) {
+                (void)sok_root_pop(runtime, 1U);
+                return SOK_VM_OUT_OF_MEMORY;
+            }
+        }
+        (void)sok_root_pop(runtime, 1U);
+        *out = keys;
+        return SOK_VM_OK;
+    }
     case SOK_BUILTIN_ASUPKEUN:
         if (count != 2U) return SOK_VM_ARITY_ERROR;
         if (sok_object_type(args[0]) != SOK_OBJECT_LIST) return SOK_VM_TYPE_ERROR;
