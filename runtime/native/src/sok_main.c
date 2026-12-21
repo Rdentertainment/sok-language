@@ -170,14 +170,32 @@ static bool module_file_is_valid(ModuleLoader *loader, const char *name,
     return false;
 }
 static bool build_module_candidate(char candidate[PATH_MAX], const char *directory,
-                                  const char *name, size_t name_length) {
-    int written = snprintf(candidate, PATH_MAX, "%s/%.*s.sok",
-                           directory, (int)name_length, name);
+                                  const char *name, size_t name_length,
+                                  const char *extension) {
+    int written = snprintf(candidate, PATH_MAX, "%s/%.*s%s",
+                           directory, (int)name_length, name, extension);
     return written >= 0 && (size_t)written < PATH_MAX;
+}
+static bool resolve_module_candidate(ModuleLoader *loader, const char *directory,
+                                     const char *name, size_t name_length,
+                                     const char *extension, bool allow_project_root,
+                                     char resolved[PATH_MAX]) {
+    char candidate[PATH_MAX];
+    if (!build_module_candidate(candidate, directory, name, name_length, extension)) {
+        (void)snprintf(loader->error, sizeof(loader->error), "module path is too long");
+        return false;
+    }
+    if (!realpath(candidate, resolved)) {
+        if (errno == ENOENT || errno == ENOTDIR) return false;
+        (void)snprintf(loader->error, sizeof(loader->error),
+                       "cannot resolve module '%.100s': %s", name, strerror(errno));
+        return false;
+    }
+    return module_file_is_valid(loader, name, name_length, resolved, allow_project_root);
 }
 static bool resolve_module_path(ModuleLoader *loader, const char *name,
                                 size_t name_length, char resolved[PATH_MAX]) {
-    char candidate[PATH_MAX], directory[PATH_MAX];
+    char directory[PATH_MAX];
     const char *slash;
     size_t directory_length;
     if (!valid_module_name(name, name_length)) {
@@ -195,37 +213,26 @@ static bool resolve_module_path(ModuleLoader *loader, const char *name,
         memcpy(directory, loader->current_source_path, directory_length);
         directory[directory_length] = '\0';
     } else strcpy(directory, ".");
-    if (!build_module_candidate(candidate, directory, name, name_length)) {
-        (void)snprintf(loader->error, sizeof(loader->error), "module path is too long");
-        return false;
+
+    /* Prefer precompiled modules, but preserve source compatibility as fallback. */
+    if (resolve_module_candidate(loader, directory, name, name_length,
+                                 ".sokbc", true, resolved)) return true;
+    if (loader->error[0] != '\0') return false;
+    if (resolve_module_candidate(loader, directory, name, name_length,
+                                 ".sok", true, resolved)) return true;
+    if (loader->error[0] != '\0') return false;
+
+    if (loader->stdlib_path[0] != '\0') {
+        if (resolve_module_candidate(loader, loader->stdlib_path, name, name_length,
+                                     ".sokbc", false, resolved)) return true;
+        if (loader->error[0] != '\0') return false;
+        if (resolve_module_candidate(loader, loader->stdlib_path, name, name_length,
+                                     ".sok", false, resolved)) return true;
+        if (loader->error[0] != '\0') return false;
     }
-    if (realpath(candidate, resolved))
-        return module_file_is_valid(loader, name, name_length, resolved, true);
-    if (errno != ENOENT && errno != ENOTDIR) {
-        (void)snprintf(loader->error, sizeof(loader->error),
-                       "cannot resolve local module '%.100s': %s", name, strerror(errno));
-        return false;
-    }
-    if (loader->stdlib_path[0] == '\0') {
-        (void)snprintf(loader->error, sizeof(loader->error),
-                       "module '%.100s' not found at '%.300s'", name, candidate);
-        return false;
-    }
-    if (!build_module_candidate(candidate, loader->stdlib_path, name, name_length)) {
-        (void)snprintf(loader->error, sizeof(loader->error), "standard library module path is too long");
-        return false;
-    }
-    if (!realpath(candidate, resolved)) {
-        (void)snprintf(loader->error, sizeof(loader->error),
-                       "module '%.100s' not found in local directory or standard library", name);
-        return false;
-    }
-    if (!path_inside_root(loader->stdlib_path, resolved)) {
-        (void)snprintf(loader->error, sizeof(loader->error),
-                       "standard library module path escapes configured standard library root");
-        return false;
-    }
-    return module_file_is_valid(loader, name, name_length, resolved, false);
+    (void)snprintf(loader->error, sizeof(loader->error),
+                   "module '%.100s' not found in local directory or standard library", name);
+    return false;
 }
 static bool module_import(void *context, SokRuntime *runtime,
                           const char *module_name, size_t module_name_length,
@@ -281,18 +288,46 @@ static bool module_import(void *context, SokRuntime *runtime,
     (void)sok_root_pop(runtime, 1U);
 
     SokNativeProgram *program = NULL;
-    if (!compile_source(resolved, &program)) {
-        (void)snprintf(loader->error, sizeof(loader->error), "failed to compile imported module");
-        goto failed;
+    SokBytecodeImage *module_image = NULL;
+    const SokBytecodeProgram *module_bytecode = NULL;
+    size_t resolved_length = strlen(resolved);
+    bool is_bytecode = resolved_length >= 6U &&
+                       strcmp(resolved + resolved_length - 6U, ".sokbc") == 0;
+    if (is_bytecode) {
+        size_t byte_length = 0U;
+        char *bytes = read_source(resolved, &byte_length);
+        if (bytes == NULL) {
+            (void)snprintf(loader->error, sizeof(loader->error),
+                           "cannot read bytecode module: %s", strerror(errno));
+            goto failed;
+        }
+        SokBytecodeCodecResult decoded = {SOK_BC_CODEC_INVALID_ARGUMENT, 0U};
+        module_image = sok_bytecode_decode((const uint8_t *)bytes, byte_length, &decoded);
+        free(bytes);
+        if (module_image == NULL) {
+            (void)snprintf(loader->error, sizeof(loader->error),
+                           "invalid bytecode module at byte %zu (codec error %d)",
+                           decoded.offset, (int)decoded.code);
+            goto failed;
+        }
+        module_bytecode = sok_bytecode_image_program(module_image);
+    } else {
+        if (!compile_source(resolved, &program)) {
+            (void)snprintf(loader->error, sizeof(loader->error),
+                           "failed to compile imported source module");
+            goto failed;
+        }
+        module_bytecode = sok_native_program_bytecode(program);
     }
     char previous_path[PATH_MAX];
     memcpy(previous_path, loader->current_source_path, sizeof(previous_path));
     (void)snprintf(loader->current_source_path, sizeof(loader->current_source_path), "%s", resolved);
     SokVMResult execution = sok_vm_execute_in_environment_with_importer(
-        runtime, sok_native_program_bytecode(program), module_environment,
+        runtime, module_bytecode, module_environment,
         output_value, runtime, module_import, loader);
     memcpy(loader->current_source_path, previous_path, sizeof(previous_path));
     sok_native_program_destroy(program);
+    sok_bytecode_image_release(module_image);
     if (execution.code != SOK_VM_OK) {
         if (loader->error[0] == '\0')
             (void)snprintf(loader->error, sizeof(loader->error),
