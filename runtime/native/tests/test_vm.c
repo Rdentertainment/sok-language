@@ -237,6 +237,43 @@ int main(void) {
     assert(sok_runtime_object_count(runtime) == 0U);
 
 
+    /* Finite operands whose arithmetic overflows must fail, not leak Inf/NaN. */
+    const SokBytecodeConstant overflow_constants[] = {
+        { .type = SOK_BC_NUMBER, .number_is_float = true, .as.number = 1.7e308 },
+        { .type = SOK_BC_NUMBER, .number_is_float = true, .as.number = 2.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = true, .as.number = 1.0e-308 },
+        { .type = SOK_BC_STRING, .as.string = { "+", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "*", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "/", 1U } }
+    };
+    const uint32_t overflow_left_indices[] = { 0U, 0U, 0U };
+    const uint32_t overflow_right_indices[] = { 0U, 1U, 2U };
+    const uint32_t overflow_operator_indices[] = { 3U, 4U, 5U };
+    const SokBytecodeSourceLocation overflow_locations[5] = {{0}};
+    for (size_t i = 0U; i < 3U; i++) {
+        const SokBytecodeInstruction overflow_code[] = {
+            { SOK_BC_CONST, overflow_left_indices[i], 0U },
+            { SOK_BC_CONST, overflow_right_indices[i], 0U },
+            { SOK_BC_BINARY, overflow_operator_indices[i], 0U },
+            { SOK_BC_POP, 0U, 0U },
+            { SOK_BC_HALT, 0U, 0U }
+        };
+        const SokBytecodeProgram overflow_program = {
+            SOK_BYTECODE_FORMAT_VERSION, overflow_constants, 6U,
+            overflow_code, 5U, NULL, 0U, overflow_locations, 5U
+        };
+        result = sok_vm_execute(runtime, &overflow_program, NULL, NULL);
+        if (result.code != SOK_VM_ARITHMETIC_ERROR) {
+            fprintf(stderr, "overflow case %zu returned VM code %d at offset %zu\\n",
+                    i, (int)result.code, result.instruction_offset);
+            assert(result.code == SOK_VM_ARITHMETIC_ERROR);
+        }
+        assert(result.instruction_offset == 2U);
+        assert(sok_root_depth(runtime) == 0U);
+        (void)sok_gc_collect(runtime);
+        assert(sok_runtime_object_count(runtime) == 0U);
+    }
+
     const SokBytecodeConstant collection_constants[] = {
         { .type = SOK_BC_NUMBER, .as.number = 10.0 },
         { .type = SOK_BC_NUMBER, .as.number = 20.0 },
