@@ -112,7 +112,7 @@ Header bytecode native netepkeun format berkas vérsi 2 jeung daptar opcode dina
 
 Format native vérsi 2 mangrupa gambar binér anu disimpen, eusina tabel konstanta, parentah, prototipe fungsi, jeung peta sumber. Tés codec jeung validator aya dina `runtime/native/tests/test_bytecode.c`; tés VM, compiler, lexer, jeung parser aya dina berkas C anu saluyu. CI palaksanaan asli ogé ngawangun ku aturan C11 anu ketat sarta ngajalankeun AddressSanitizer jeung UndefinedBehaviorSanitizer. Tés masang native samentara jeung mariksa paréntah terminal ditambahkeun dina PR #165.
 
-Palaksanaan native ngajalankeun lolobana pungsi bawaan rujukan, tapi ayeuna can nyadiakeun `nilai` dina daptar dispatch pungsi bawaan VM. Ieu béda rojongan anu nyata. Palaksanaan asli ogé boga béda anu geus didokuméntasikeun dina wangun angka, konci kamus, Unicode, tampilan, jeung diagnostik. Bukti tés native kudu ditilik tina tés C; tés Python henteu ngabuktikeun yén palaksanaan native geus saluyu.
+Mesin VM native ayeuna geus nyadiakeun `nilai(kamus)` sarta boga tés C langsung jeung conto tés bédana Python/native (PR #167). Eusi anu dipulangkeun nuturkeun urutan iterasi tabel hash anu sarua jeung `konci`; urutan iterasi kamus native henteu tangtu sarta henteu ngajangjikeun urutan diasupkeun saperti Python. Ku kituna kakurangan ayana pungsi geus diréngsékeun, tapi béda urutan masih jadi wates kasaluyuan anu kudu dipikanyaho. Palaksanaan asli ogé boga béda dina wangun angka, jinis konci kamus, Unicode, tampilan, jeung diagnostik. Bukti tés native kudu ditilik tina tés C; tés Python henteu ngabuktikeun yén palaksanaan native geus saluyu.
 
 ## 6. Pangaruh kana rilis
 
