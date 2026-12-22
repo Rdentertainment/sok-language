@@ -306,6 +306,10 @@ Pedaran modul SOK murni anu masih ékspérimén aya dina [katerangan pustaka bak
 
 Tingali [matriks palaksanaan jeung kamapanjuran Basa Sunda](matriks-palaksanaan.md) pikeun ngabandingkeun fitur juru basa rujukan Python, mesin bytecode Python, jeung palaksanaan asli C11.
 
+## Paréntah terminal
+
+[Rujukan paréntah terminal Basa Sunda](rujukan-paréntah.md) ngajelaskeun paréntah Python jeung asli katut wates kamapanjuranna.
+
 ## Bacaan salajengna
 
 - [Pituduh mimiti](README.md)
