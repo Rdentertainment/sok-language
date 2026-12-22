@@ -24,16 +24,17 @@ The native CLI test suite runs the compiler-component fixtures through `make -C 
 
 ## Multi-generation compiler fixed-point test
 
-The native test suite now runs `tools/test_compiler_module_bootstrap.sh` as a multi-generation bootstrap check. It first creates trusted native-host seed artifacts, then builds the complete compiler source inventory with the SOK bytecode compiler in four successive generations:
+The native test suite now runs `tools/test_compiler_module_bootstrap.sh` as a multi-generation bootstrap check. It first creates trusted native-host seed artifacts, then builds the complete compiler source inventory with the SOK bytecode compiler in five successive generations:
 
 - Stage 2 imports only stage-1 seed modules.
 - Stage 3 imports only stage-2 module artifacts.
 - Stage 4 imports only stage-3 module artifacts.
 - Stage 5 uses the stage-4 bootstrapped compiler and imports only stage-4 module artifacts.
+- Stage 6 uses the stage-5 bootstrapped compiler and imports only stage-5 module artifacts, requiring the compiler produced by the previous generation to rebuild the complete compiler source tree again.
 
-Every top-level `.sok` compiler source, including `compile_native.sok`, must be present in the explicit inventory and is rebuilt at every generation. The test compares each module artifact across generations and writes a deterministic provenance manifest containing the source commit, source hashes across stages 1–5, SOKBC format version, SHA-256 identity of the exact native runtime executable, and runtime boundary. CI retains the manifest as an artifact.
+Every top-level `.sok` compiler source, including `compile_native.sok`, must be present in the explicit inventory and is rebuilt at every generation. The test compares each module artifact across generations and writes a deterministic provenance manifest containing the source commit, source hashes across stages 1–6, SOKBC format version, SHA-256 identity of the exact native runtime executable, and runtime boundary. CI retains the manifest as an artifact.
 
-The test additionally executes the stage-5 compiler driver against a normal source fixture and runs the resulting bytecode in a fresh VM process. It then runs all 15 end-to-end Python-reference differential fixtures through that stage-5 driver, using the same native VM/codec host boundary. This establishes a compiler fixed point across isolated SOK-built generations and exercises the bootstrapped driver as a usable compiler. The manifest deliberately keeps `self_hosting: false` until the remaining language differential-conformance and complete release acceptance criteria are proven. The native VM and bytecode codec remain runtime/serialization substrate; they must not implement compiler front-end or code-generation work on behalf of the SOK modules.
+The test additionally executes the stage-6 compiler driver against a normal source fixture and runs the resulting bytecode in a fresh VM process. It then runs all 15 end-to-end Python-reference compiler differential fixtures and the lexer differential corpus through that stage-6 driver, using the same native VM/codec host boundary. This is stronger fixed-point and rebuild evidence, but it does not alone establish full self-hosting; the manifest deliberately keeps `self_hosting: false` until every Gate B1 and release acceptance criterion is independently satisfied. The manifest deliberately keeps `self_hosting: false` until the remaining language differential-conformance and complete release acceptance criteria are proven. The native VM and bytecode codec remain runtime/serialization substrate; they must not implement compiler front-end or code-generation work on behalf of the SOK modules.
 
 ## Parser boundaries
 
