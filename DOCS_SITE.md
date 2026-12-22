@@ -28,7 +28,7 @@ The Documentation Site workflow builds both editions in strict mode on pull requ
 
 ## GitHub Pages activation
 
-The repository currently has GitHub Pages disabled. A repository administrator must open **Settings → Pages** and select **GitHub Actions** as the publishing source before a deployment workflow can publish the generated artifact. Until a deployment succeeds and the public URL is verified, do not describe the site as live.
+The repository currently has GitHub Pages disabled. A repository administrator must open **Settings → Pages** and select **GitHub Actions** as the publishing source. After that, open **Actions → Deploy Documentation Site → Run workflow** to publish the latest bilingual build. Until that deployment succeeds and the public URL is verified, do not describe the site as live.
 
 Expected project-site URL after Pages is enabled:
 
