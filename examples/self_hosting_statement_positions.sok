@@ -28,4 +28,5 @@ robah assignment_node = parse_program("x = 5")
 tulis assignment_node["ast"]["statements"][0]["column"]
 
 robah expression_node = parse_program("tulis 1 + 2")
+tulis expression_node["ast"]["statements"][0]["column"]
 tulis expression_node["ast"]["statements"][0]["value"]["column"]
