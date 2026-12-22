@@ -29,10 +29,11 @@ The native test suite now runs `tools/test_compiler_module_bootstrap.sh` as a mu
 - Stage 2 imports only stage-1 seed modules.
 - Stage 3 imports only stage-2 module artifacts.
 - Stage 4 imports only stage-3 module artifacts.
+- Stage 5 uses the stage-4 bootstrapped compiler and imports only stage-4 module artifacts.
 
 Every top-level `.sok` compiler source, including `compile_native.sok`, must be present in the explicit inventory and is rebuilt at every generation. The test compares each module artifact across generations and writes a deterministic provenance manifest containing the source commit, source hashes, SOKBC format version, SHA-256 identity of the exact native runtime executable, and runtime boundary. CI retains the manifest as an artifact.
 
-This establishes a compiler fixed point across isolated SOK-built generations. The manifest deliberately keeps `self_hosting: false` until the remaining language differential-conformance and complete release acceptance criteria are proven. The native VM and bytecode codec remain runtime/serialization substrate; they must not implement compiler front-end or code-generation work on behalf of the SOK modules.
+The test additionally executes the stage-4 compiler driver against a normal source fixture and runs the resulting bytecode in a fresh VM process. This establishes a compiler fixed point across isolated SOK-built generations and exercises the bootstrapped driver as a usable compiler. The manifest deliberately keeps `self_hosting: false` until the remaining language differential-conformance and complete release acceptance criteria are proven. The native VM and bytecode codec remain runtime/serialization substrate; they must not implement compiler front-end or code-generation work on behalf of the SOK modules.
 
 ## Parser boundaries
 
