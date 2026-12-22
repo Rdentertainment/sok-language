@@ -109,7 +109,7 @@ The compiler directory must contain `compile_native.sok` and the SOK-written com
 
 The native runtime test suite compiles each SOK-written compiler module to a separate SOKBC v1 file and executes each result in a fresh VM process. The test covers `lexer`, `parser`, `semantic`, `verifier`, `bytecode`, `native`, `pipeline`, and the generated `module_interfaces` module. Imported source modules are resolved through the configured compiler directory.
 
-This is a module-level compile-and-execute gate. It does not yet prove that a generated compiler can compile the entire compiler project and then rebuild itself; the full bootstrap gate remains open.
+This is a module-level compile-and-execute gate. It does not by itself prove the full self-hosting contract; the full bootstrap gate remains open.
 
 ## End-to-end compiler pipeline differential coverage
 
