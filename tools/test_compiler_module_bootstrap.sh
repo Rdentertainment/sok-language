@@ -160,7 +160,14 @@ SOK_COMPILER_DRIVER_BYTECODE="$stage5_compiler/compile_native.sokbc" \
 SOK_COMPILER_MODULE_DIR="$stage5_compiler" \
     python3 ../../tests/test_sok_written_compiler.py
 
-echo "bootstrap: stage-2 through stage-5 compiler trees are byte-identical; stage-5 compiler differential corpus passed"
+# The lexer differential suite must also compile both its lexer module and
+# every fixture through the stage-5 SOK-written compiler, not the native seed.
+echo "bootstrap: run lexer differential corpus through stage-5 bootstrapped driver"
+SOK_COMPILER_DRIVER_BYTECODE="$stage5_compiler/compile_native.sokbc" \
+SOK_COMPILER_MODULE_DIR="$stage5_compiler" \
+    python3 ../../tests/test_sok_written_lexer.py "$binary" "$compiler"
+
+echo "bootstrap: stage-2 through stage-5 compiler trees are byte-identical; stage-5 compiler and lexer differential corpora passed"
 manifest_output=${SOK_BOOTSTRAP_MANIFEST_OUTPUT:-"$tmp_dir/bootstrap-manifest.json"}
 python3 ../../tools/write_bootstrap_manifest.py \
     --compiler-dir "$compiler" \

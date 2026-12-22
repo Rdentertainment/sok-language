@@ -1,4 +1,5 @@
 """Differential checks for the SOK-written lexer against the Python reference lexer."""
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -86,6 +87,28 @@ def reference_lines(source: str) -> list[str]:
     ]
 
 
+def compile_source(binary: Path, compiler: Path, source: Path, bytecode: Path) -> None:
+    driver_bytecode = os.environ.get("SOK_COMPILER_DRIVER_BYTECODE")
+    module_dir = os.environ.get("SOK_COMPILER_MODULE_DIR")
+    if bool(driver_bytecode) != bool(module_dir):
+        raise AssertionError(
+            "SOK_COMPILER_DRIVER_BYTECODE and SOK_COMPILER_MODULE_DIR must be set together"
+        )
+    if driver_bytecode and module_dir:
+        command = [
+            str(binary), "compile-native",
+            "--driver-bytecode", driver_bytecode,
+            "--bytecode-modules-only", "--compiler", module_dir,
+            str(source), str(bytecode),
+        ]
+    else:
+        command = [
+            str(binary), "compile-native", "--compiler", str(compiler),
+            str(source), str(bytecode),
+        ]
+    subprocess.run(command, check=True, capture_output=True, text=True)
+
+
 def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: int) -> list[str]:
     program = (
         'fungsi amankeun(teks) {\n'
@@ -116,7 +139,7 @@ def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: 
     source_path = directory / ("fixture-" + str(index) + ".sok")
     bytecode_path = directory / ("fixture-" + str(index) + ".sokbc")
     source_path.write_text(program, encoding="utf-8")
-    subprocess.run([str(binary), "compile-native", "--compiler", str(compiler), str(source_path), str(bytecode_path)], check=True, capture_output=True, text=True)
+    compile_source(binary, compiler, source_path, bytecode_path)
     completed = subprocess.run([str(binary), "run-bytecode", "--stdlib", str(compiler), str(bytecode_path)], check=True, capture_output=True, text=True)
     return completed.stdout.splitlines()
 
@@ -151,7 +174,10 @@ def main() -> int:
         compiler = directory / "compiler"
         shutil.copytree(compiler_source, compiler)
         # The standalone bytecode VM has no source-module fallback.
-        subprocess.run([str(binary), "compile-native", "--compiler", str(compiler), str(compiler / "lexer.sok"), str(compiler / "lexer.sokbc")], check=True, capture_output=True, text=True)
+        # Compile the lexer with the selected compiler driver. In the stage-5
+        # bootstrap test this must use the bootstrapped driver and bytecode-only
+        # module loading, never the native seed compiler.
+        compile_source(binary, compiler, compiler / "lexer.sok", compiler / "lexer.sokbc")
         for index, source in enumerate(fixtures, start=1):
             expected = reference_lines(source)
             actual = vm_lines(binary, compiler, directory, source, index)
