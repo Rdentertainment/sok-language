@@ -18,7 +18,7 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 - The latest verified `main` head is `3a7612c2db5a3daae1a1b28b189949b5dc9c1a55`. Current repository metadata still reports `has_pages=false`; the public documentation site is not deployed.
 - Package metadata remains `0.1.0.dev0`; no stable tag or GitHub Release has been created.
 - GitHub repository metadata currently reports `has_pages=false`. Public documentation deployment is therefore not active; an administrator must enable Settings → Pages → GitHub Actions, run the deployment workflow, and verify the public URL.
-- The release decision remains **NO-GO**. No open pull requests were reported immediately after PR #197 merged.
+- The release decision remains **NO-GO**. PR #202 is the current open documentation-governance PR; do not treat it as merged until its exact-head checks pass.
 
 ## Verified baseline
 
