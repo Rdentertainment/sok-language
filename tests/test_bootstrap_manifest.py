@@ -34,7 +34,7 @@ class BootstrapManifestTests(unittest.TestCase):
         self.stage4 = self.root / "stage4"
         for directory in (self.compiler, self.stage2, self.stage3, self.stage4):
             directory.mkdir()
-        self.source_commit = "a".repeat(40)
+        self.source_commit = "a" * 40
         self.stage1_driver = self.root / "driver1.sokbc"
         self.stage2_driver = self.stage2 / "compile_native.sokbc"
         self.stage3_driver = self.stage3 / "compile_native.sokbc"
