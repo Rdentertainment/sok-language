@@ -41,5 +41,6 @@ nav:
   - Implementation Matrix: implementation-matrix.md
   - Grammar, Opcodes, and Built-ins: grammar-opcode-builtin-audit.md
   - SOK 1.0 Compatibility Proposal: v1-compatibility-contract.md
+  - Specification Conformance: specification-conformance.md
 
 strict: true
