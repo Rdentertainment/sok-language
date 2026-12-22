@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Audited branch:** `main`  
-**Audited commit:** `01e38c55307ac47aa25a1e91d7cad543936759a5`  
+**Audited commit:** `d76f6fc1fdfa05dded93d9a0cc683e3e974590c4`  
 **Package version:** `0.1.0.dev0`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 yet.**
 
@@ -10,9 +10,9 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 
 ## Latest-head verification (2026-12-22)
 
-- The current `main` head is `01e38c55307ac47aa25a1e91d7cad543936759a5` (`docs: close stable Python specification audit (#189)`).
-- GitHub Actions push run **SOK tests #1405** completed successfully for this exact commit (run ID `50983960435`). This verifies that workflow run only; it does not replace the full release-candidate matrix.
-- The connected repository query returned no open pull requests at the time of this audit.
+- The current `main` head is `d76f6fc1fdfa05dded93d9a0cc683e3e974590c4` (this audit-only documentation update).
+- The immediately preceding implementation/documentation head `01e38c55307ac47aa25a1e91d7cad543936759a5` passed GitHub Actions push run **SOK tests #1405** (run ID `50983960435`). The audit-only merge commit did not produce a new workflow run. This evidence does not replace the full release-candidate matrix.
+- PR #190, which refreshed this audit, is merged. No open PRs were present at the prior open-PR check.
 - The package metadata still declares `0.1.0.dev0`; no stable tag or release should be inferred from a successful CI run.
 - The Pages activation and public deployment status remain a manual release gate. The repository documentation records Pages as disabled; an administrator must verify Settings → Pages, enable GitHub Actions publishing, run the deployment workflow, and verify the public URL before this gate can be checked.
 
