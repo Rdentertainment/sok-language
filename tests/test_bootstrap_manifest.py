@@ -33,7 +33,8 @@ class BootstrapManifestTests(unittest.TestCase):
         self.stage3 = self.root / "stage3"
         self.stage4 = self.root / "stage4"
         self.stage5 = self.root / "stage5"
-        for directory in (self.compiler, self.stage2, self.stage3, self.stage4, self.stage5):
+        self.stage6 = self.root / "stage6"
+        for directory in (self.compiler, self.stage2, self.stage3, self.stage4, self.stage5, self.stage6):
             directory.mkdir()
         self.source_commit = "a" * 40
         self.stage1_driver = self.root / "driver1.sokbc"
@@ -41,6 +42,7 @@ class BootstrapManifestTests(unittest.TestCase):
         self.stage3_driver = self.stage3 / "compile_native.sokbc"
         self.stage4_driver = self.stage4 / "compile_native.sokbc"
         self.stage5_driver = self.stage5 / "compile_native.sokbc"
+        self.stage6_driver = self.stage6 / "compile_native.sokbc"
         self.output = self.root / "manifest.json"
         self.runtime_binary = self.root / "sok-native"
         self.runtime_binary.write_bytes(b"native-runtime-binary")
@@ -54,7 +56,7 @@ class BootstrapManifestTests(unittest.TestCase):
                 self.stage1_driver.write_bytes(bytecode)
             else:
                 (self.compiler / f"{module}.sokbc").write_bytes(bytecode)
-            for directory in (self.stage2, self.stage3, self.stage4, self.stage5):
+            for directory in (self.stage2, self.stage3, self.stage4, self.stage5, self.stage6):
                 (directory / f"{module}.sokbc").write_bytes(bytecode)
 
     def tearDown(self) -> None:
@@ -81,6 +83,8 @@ class BootstrapManifestTests(unittest.TestCase):
                 str(self.stage4),
                 "--stage5-dir",
                 str(self.stage5),
+                "--stage6-dir",
+                str(self.stage6),
                 "--stage2-driver",
                 str(self.stage2_driver),
                 "--stage3-driver",
@@ -89,6 +93,8 @@ class BootstrapManifestTests(unittest.TestCase):
                 str(self.stage4_driver),
                 "--stage5-driver",
                 str(self.stage5_driver),
+                "--stage6-driver",
+                str(self.stage6_driver),
                 "--output",
                 str(self.output),
             ],
@@ -106,7 +112,7 @@ class BootstrapManifestTests(unittest.TestCase):
         self.assertEqual(self.output.read_bytes(), first_bytes)
 
         manifest = json.loads(first_bytes)
-        self.assertEqual(manifest["schema_version"], 4)
+        self.assertEqual(manifest["schema_version"], 5)
         self.assertEqual(manifest["bootstrap_kind"], "sok-compiler-fixed-point-rebuild")
         self.assertEqual(manifest["source_commit"], self.source_commit)
         self.assertEqual(manifest["runtime"]["kind"], "native-C11-execution-substrate")
@@ -119,7 +125,7 @@ class BootstrapManifestTests(unittest.TestCase):
         self.assertTrue(all(item["fixed_point_verified"] for item in manifest["modules"]))
         expected = hashlib.sha256((self.compiler / "lexer.sok").read_bytes()).hexdigest()
         self.assertEqual(manifest["modules"][0]["source_sha256"], expected)
-        self.assertTrue(manifest["driver_chain"]["stage2_stage3_stage4_stage5_identical"])
+        self.assertTrue(manifest["driver_chain"]["stage2_stage3_stage4_stage5_stage6_identical"])
 
     def test_rejects_stage_two_bytecode_mismatch(self) -> None:
         (self.stage2 / "semantic.sokbc").write_bytes(b"different")
@@ -144,6 +150,12 @@ class BootstrapManifestTests(unittest.TestCase):
         result = self.run_writer()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("stage-5 bytecode differs from stage 4 for semantic", result.stderr)
+
+    def test_rejects_stage_six_bytecode_mismatch(self) -> None:
+        (self.stage6 / "semantic.sokbc").write_bytes(b"different")
+        result = self.run_writer()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("stage-6 bytecode differs from stage 5 for semantic", result.stderr)
 
     def test_rejects_driver_argument_that_does_not_match_stage_tree(self) -> None:
         external_driver = self.root / "external-driver.sokbc"

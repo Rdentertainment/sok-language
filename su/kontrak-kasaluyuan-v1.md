@@ -59,7 +59,7 @@ Tés anu lulus dina hiji sasaran ngan ngabuktikeun paripolah anu diuji dina sasa
 
 Kamampuh self-hosting anu sabenerna mangrupa sarat wajib saméméh rilis stabil SOK 1.0 munggaran. Ieu kaputusan rilis ti nu boga proyék sarta ngagantikeun sakabéh usulan saméméhna anu rék nunda self-hosting sanggeus vérsi 1.0.
 
-SOK teu meunang disebut self-hosting saméméh sakabéh sarat Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` lulus. Bootstrap lima tahap anu diisolasi jeung hasil rebuild fixed-point anu sarua byte-na mangrupa bukti réproduksibilitas anu penting, tapi can nyumponan B1: sakabéh kode sumber kompilator kudu dikompilasi ku kompilator anu ditulis dina SOK, tuluy kompilator hasil bootstrap kudu ngawangun deui kode sumber anu sarua tanpa Python atawa C ngalakukeun pagawéan pipeline kompilator. Native VM/runtime anu dipercaya ngan meunang nyadiakeun palaksanaan jeung layanan serialisasi tingkat handap.
+SOK teu meunang disebut self-hosting saméméh sakabéh sarat Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` lulus. Bootstrap genep tahap anu diisolasi jeung hasil rebuild fixed-point anu sarua byte-na mangrupa bukti réproduksibilitas anu leuwih kuat, kaasup ngawangun deui sakabéh kode sumber kompilator ku kompilator Tahap 5. Tapi éta can cukup pikeun nyumponan B1: sakabéh kode sumber kompilator kudu dikompilasi ku kompilator anu ditulis dina SOK, tuluy kompilator hasil bootstrap kudu ngawangun deui kode sumber anu sarua tanpa Python atawa C ngalakukeun pagawéan pipeline kompilator. Native VM/runtime anu dipercaya ngan meunang nyadiakeun palaksanaan jeung layanan serialisasi tingkat handap.
 
 Saméméh B1 lulus, metadata pakét jeung status rilis kudu tetep pra-1.0 sarta teu meunang nyieun tag atawa rilis stabil.
 

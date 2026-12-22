@@ -144,30 +144,42 @@ for module in $all_modules; do
     cmp "$stage4_compiler/$module.sokbc" "$stage5_compiler/$module.sokbc"
 done
 
-# Execute the final stage-5 compiler against a normal source program, then
-# execute its output in a fresh VM process.
-stage5_fixture="$tmp_dir/stage5-compiler-smoke.sokbc"
-timeout 180s "$binary" compile-native --driver-bytecode "$stage5_compiler/compile_native.sokbc" \
-    --bytecode-modules-only --compiler "$stage5_compiler" \
-    "$forward_source" "$stage5_fixture"
-timeout 60s "$binary" run-bytecode "$stage5_fixture" > "$tmp_dir/stage5-compiler-smoke.out"
-diff -u "$forward_expected" "$tmp_dir/stage5-compiler-smoke.out"
+# Stage 6: the stage-5 compiler must rebuild the complete source tree again,
+# importing only stage-5 artifacts. This directly exercises the compiler
+# produced by the preceding bootstrap generation as the next build driver.
+stage6="$tmp_dir/stage6"
+stage6_compiler="$stage6/compiler"
+mkdir -p "$stage6_compiler"
+cp "$compiler"/*.sok "$stage6_compiler/"
+for module in $all_modules; do
+    echo "bootstrap stage 6: rebuild $module.sok using stage-5 bootstrapped compiler"
+    timeout 180s "$binary" compile-native --driver-bytecode "$stage5_compiler/compile_native.sokbc" \
+        --bytecode-modules-only --compiler "$stage5_compiler" \
+        "$compiler/$module.sok" "$stage6_compiler/$module.sokbc"
+    cmp "$stage5_compiler/$module.sokbc" "$stage6_compiler/$module.sokbc"
+done
 
-# Run the existing 15-program Python-reference differential corpus through
-# the final stage-5 compiler, not the native seed driver.
-echo "bootstrap: run compiler differential corpus through stage-5 bootstrapped driver"
-SOK_COMPILER_DRIVER_BYTECODE="$stage5_compiler/compile_native.sokbc" \
-SOK_COMPILER_MODULE_DIR="$stage5_compiler" \
+# Execute the final stage-6 compiler against a normal source program, then
+# execute its output in a fresh VM process.
+stage6_fixture="$tmp_dir/stage6-compiler-smoke.sokbc"
+timeout 180s "$binary" compile-native --driver-bytecode "$stage6_compiler/compile_native.sokbc" \
+    --bytecode-modules-only --compiler "$stage6_compiler" \
+    "$forward_source" "$stage6_fixture"
+timeout 60s "$binary" run-bytecode "$stage6_fixture" > "$tmp_dir/stage6-compiler-smoke.out"
+diff -u "$forward_expected" "$tmp_dir/stage6-compiler-smoke.out"
+
+# Run both differential corpora through the final stage-6 compiler.
+echo "bootstrap: run compiler differential corpus through stage-6 bootstrapped driver"
+SOK_COMPILER_DRIVER_BYTECODE="$stage6_compiler/compile_native.sokbc" \
+SOK_COMPILER_MODULE_DIR="$stage6_compiler" \
     python3 ../../tests/test_sok_written_compiler.py
 
-# The lexer differential suite must also compile both its lexer module and
-# every fixture through the stage-5 SOK-written compiler, not the native seed.
-echo "bootstrap: run lexer differential corpus through stage-5 bootstrapped driver"
-SOK_COMPILER_DRIVER_BYTECODE="$stage5_compiler/compile_native.sokbc" \
-SOK_COMPILER_MODULE_DIR="$stage5_compiler" \
+echo "bootstrap: run lexer differential corpus through stage-6 bootstrapped driver"
+SOK_COMPILER_DRIVER_BYTECODE="$stage6_compiler/compile_native.sokbc" \
+SOK_COMPILER_MODULE_DIR="$stage6_compiler" \
     python3 ../../tests/test_sok_written_lexer.py "$binary" "$compiler"
 
-echo "bootstrap: stage-2 through stage-5 compiler trees are byte-identical; stage-5 compiler and lexer differential corpora passed"
+echo "bootstrap: stage-2 through stage-6 compiler trees are byte-identical; stage-6 compiler and lexer differential corpora passed"
 manifest_output=${SOK_BOOTSTRAP_MANIFEST_OUTPUT:-"$tmp_dir/bootstrap-manifest.json"}
 python3 ../../tools/write_bootstrap_manifest.py \
     --compiler-dir "$compiler" \
@@ -178,10 +190,12 @@ python3 ../../tools/write_bootstrap_manifest.py \
     --stage3-dir "$stage3_compiler" \
     --stage4-dir "$stage4_compiler" \
     --stage5-dir "$stage5_compiler" \
+    --stage6-dir "$stage6_compiler" \
     --stage2-driver "$stage2_compiler/compile_native.sokbc" \
     --stage3-driver "$stage3_compiler/compile_native.sokbc" \
     --stage4-driver "$stage4_compiler/compile_native.sokbc" \
     --stage5-driver "$stage5_compiler/compile_native.sokbc" \
+    --stage6-driver "$stage6_compiler/compile_native.sokbc" \
     --output "$manifest_output"
 
-echo "compiler fixed-point bootstrap verified across four SOK-built generations"
+echo "compiler fixed-point bootstrap verified across five SOK-built generations"
