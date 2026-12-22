@@ -129,7 +129,31 @@ for module in $all_modules; do
     cmp "$stage3_compiler/$module.sokbc" "$stage4_compiler/$module.sokbc"
 done
 
-echo "bootstrap: stage-2, stage-3, and stage-4 compiler trees are byte-identical"
+# Stage 5: the stage-4 bootstrapped compiler must rebuild the complete source
+# inventory again while importing only stage-4 artifacts. This exercises the
+# resulting compiler, not merely a hash comparison between earlier outputs.
+stage5="$tmp_dir/stage5"
+stage5_compiler="$stage5/compiler"
+mkdir -p "$stage5_compiler"
+cp "$compiler"/*.sok "$stage5_compiler/"
+for module in $all_modules; do
+    echo "bootstrap stage 5: rebuild $module.sok using stage-4 bootstrapped compiler"
+    timeout 180s "$binary" compile-native --driver-bytecode "$stage4_compiler/compile_native.sokbc" \
+        --bytecode-modules-only --compiler "$stage4_compiler" \
+        "$compiler/$module.sok" "$stage5_compiler/$module.sokbc"
+    cmp "$stage4_compiler/$module.sokbc" "$stage5_compiler/$module.sokbc"
+done
+
+# Execute the stage-4 compiler against a normal source program, then execute
+# its output in a fresh VM process. This confirms the rebuilt driver remains usable.
+stage4_fixture="$tmp_dir/stage4-compiler-smoke.sokbc"
+timeout 180s "$binary" compile-native --driver-bytecode "$stage4_compiler/compile_native.sokbc" \
+    --bytecode-modules-only --compiler "$stage4_compiler" \
+    "$forward_source" "$stage4_fixture"
+timeout 60s "$binary" run-bytecode "$stage4_fixture" > "$tmp_dir/stage4-compiler-smoke.out"
+diff -u "$forward_expected" "$tmp_dir/stage4-compiler-smoke.out"
+
+echo "bootstrap: stage-2 through stage-5 compiler trees are byte-identical; stage-4 compiler smoke passed"
 manifest_output=${SOK_BOOTSTRAP_MANIFEST_OUTPUT:-"$tmp_dir/bootstrap-manifest.json"}
 python3 ../../tools/write_bootstrap_manifest.py \
     --compiler-dir "$compiler" \
