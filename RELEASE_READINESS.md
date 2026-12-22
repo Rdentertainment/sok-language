@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Audited branch:** `main`  
-**Audited commit:** `a675e3c1ef2c6e48b1ef4bd483c489c55e26c2f0`  
+**Audited commit:** `7bdee69cce27dd10e76ef9e778aeedd0ddaeab2a`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 yet.**
 
 This file is an evidence-based snapshot, not a declaration that the release work is complete. Re-check the branch, pull requests, workflow runs, package metadata, and deployment before changing this decision.
@@ -13,7 +13,7 @@ This file is an evidence-based snapshot, not a declaration that the release work
 - The default branch is `main`.
 - The project metadata in `pyproject.toml` still reports `0.1.0.dev0`.
 - The README describes SOK as early development and identifies Python as the semantic reference, with experimental bytecode and native C11 execution paths.
-- Separately authored English `/en/` and Sundanese `/su/` editions were added in PR #156. Detailed language references were merged in PR #158, with CI passing on exact head `c713cfa313d73dcfcb63c848c30c0f32dddbb4e9`. The next documentation increment adds separate standard-library API references; example execution remains a separate release gate. A documentation-site configuration, release packaging workflow, and published GitHub release are still absent.
+- Separately authored English `/en/` and Sundanese `/su/` editions were added in PR #156. Detailed language references were merged in PR #158, with CI passing on exact head `c713cfa313d73dcfcb63c848c30c0f32dddbb4e9`. Separate English and Sundanese standard-library API references were merged in PR #159; the SOK Tests workflow passed on exact head `6a96e24159c807a89bced3d65ea86eeaee65b9a1`. Documentation example execution remains a separate release gate. A documentation-site configuration, release packaging workflow, and published GitHub release are still absent.
 - No GitHub releases were returned by the Releases API at audit time.
 - The repository has Python tests and a native C11 test workflow. The native workflow builds with strict C11 warnings and also runs AddressSanitizer and UndefinedBehaviorSanitizer.
 - PR #153 (`test: add native module differential conformance`) has been merged into `main` as `0138190c051db978d9ad88e794797e64bfede269`.
@@ -49,7 +49,7 @@ This file is an evidence-based snapshot, not a declaration that the release work
 
 - [x] Review and merge PR #153 after both Python and native checks passed on its exact head commit.
 - [x] Create matching, separately authored first-pass documentation editions at `/en/` and `/su/`. Do not mix languages within a page. See PR #156. Full release coverage and example verification remain separate gates.
-- [ ] Complete and review both language editions, including the standard-library API references proposed in the current documentation work; do not mark this gate complete until the references are merged and checked.
+- [x] Cover installation, primary CLI usage, syntax, values/types, operators, control flow, functions, scope, modules, built-ins, and the experimental standard-library APIs in separate English and Sundanese editions. See PRs #156, #158, and #159. Example execution remains a separate gate.
 - [ ] Label every feature by implementation and stability: stable-for-the-declared-target, experimental, unsupported, or planned.
 - [ ] Execute every documentation code example using the implementation named by that page. Keep Python, Python-bytecode, and native examples distinct where behavior differs.
 - [ ] Establish a tested v1.0 language contract, supported-platform matrix, compatibility policy, and known limitations.
@@ -105,10 +105,11 @@ The native standard-library directory remains a repository source directory; ins
 
 ## Audit references
 
-- Main commit: https://github.com/Rdentertainment/sok-language/commit/a675e3c1ef2c6e48b1ef4bd483c489c55e26c2f0
+- Main commit: https://github.com/Rdentertainment/sok-language/commit/7bdee69cce27dd10e76ef9e778aeedd0ddaeab2a
 - Merged conformance PR: https://github.com/Rdentertainment/sok-language/pull/153
 - Merged first-pass bilingual guides: https://github.com/Rdentertainment/sok-language/pull/156
 - Merged detailed bilingual language references: https://github.com/Rdentertainment/sok-language/pull/158
+- Merged bilingual standard-library API references: https://github.com/Rdentertainment/sok-language/pull/159
 - Release tracking issue: https://github.com/Rdentertainment/sok-language/issues/154
 - Bootstrap plan: https://github.com/Rdentertainment/sok-language/blob/main/SELF_HOSTING_BOOTSTRAP.md
 - Native runtime contract: https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md
