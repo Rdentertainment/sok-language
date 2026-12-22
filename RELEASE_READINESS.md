@@ -10,11 +10,13 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 
 ## Latest-head verification (2026-12-22)
 
-- The current `main` head is `d76f6fc1fdfa05dded93d9a0cc683e3e974590c4` (this audit-only documentation update).
-- The immediately preceding implementation/documentation head `01e38c55307ac47aa25a1e91d7cad543936759a5` passed GitHub Actions push run **SOK tests #1405** (run ID `50983960435`). The audit-only merge commit did not produce a new workflow run. This evidence does not replace the full release-candidate matrix.
-- PR #190, which refreshed this audit, is merged. No open PRs were present at the prior open-PR check.
-- The package metadata still declares `0.1.0.dev0`; no stable tag or release should be inferred from a successful CI run.
-- The Pages activation and public deployment status remain a manual release gate. The repository documentation records Pages as disabled; an administrator must verify Settings → Pages, enable GitHub Actions publishing, run the deployment workflow, and verify the public URL before this gate can be checked.
+- Current `main` head: `730e5c937dbabac47fa756242a049c9f55b0b510` (PR #197 merge).
+- PR #193 made genuine full self-hosting a mandatory first-release gate; PR #194 strengthened multi-generation bootstrap isolation and provenance; PR #195 added expression-AST differential tests; PR #196 added statement-AST differential tests; PR #197 added end-to-end SOK-written compiler-pipeline behavioral differential fixtures.
+- PR #197 exact head `d6dd5fd5f73c9ae65716c144e37c3fe2325cd014` passed Native Runtime C11/sanitizer tests, the full CPython 3.10–3.14 matrix on Ubuntu 22.04/24.04, and clean wheel/sdist package smoke jobs. The release workflow build succeeded; publishing was correctly skipped because this was a pull request, not a release tag. PR #197 was merged as `730e5c937dbabac47fa756242a049c9f55b0b510`.
+- The new compiler-pipeline suite covers 15 behavioral fixtures, but is not complete language parity and does not establish Gate B1. The native runtime and SOKBC VM remain trusted execution substrate; full self-hosting remains unproven.
+- Package metadata remains `0.1.0.dev0`; no stable tag or GitHub Release has been created.
+- GitHub repository metadata currently reports `has_pages=false`. Public documentation deployment is therefore not active; an administrator must enable Settings → Pages → GitHub Actions, run the deployment workflow, and verify the public URL.
+- The release decision remains **NO-GO**. No open pull requests were reported immediately after PR #197 merged.
 
 ## Verified baseline
 
@@ -109,6 +111,11 @@ The script builds separate English and Sundanese sites under `site/en/` and `sit
 
 ## Recent audit references
 
+- Mandatory self-hosting release gate: [PR #193](https://github.com/Rdentertainment/sok-language/pull/193)
+- Isolated multi-generation bootstrap and provenance: [PR #194](https://github.com/Rdentertainment/sok-language/pull/194)
+- SOK-written expression AST differential tests: [PR #195](https://github.com/Rdentertainment/sok-language/pull/195)
+- SOK-written statement AST differential tests: [PR #196](https://github.com/Rdentertainment/sok-language/pull/196)
+- End-to-end SOK-written compiler pipeline differential suite: [PR #197](https://github.com/Rdentertainment/sok-language/pull/197)
 - Native `nilai` builtin and differential conformance: [PR #167](https://github.com/Rdentertainment/sok-language/pull/167)
 - Bilingual SOK 1.0 compatibility proposal: [PR #169](https://github.com/Rdentertainment/sok-language/pull/169)
 - Reference built-in conformance: [PR #170](https://github.com/Rdentertainment/sok-language/pull/170)
