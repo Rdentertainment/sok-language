@@ -63,9 +63,9 @@ The first implementation may use a documented subset only if the subset is expli
 
 ## Intermediate bootstrap milestone
 
-The repository already contains a bytecode-driven compiler bootstrap and provenance manifest (PRs #94–#99). The current test compiles compiler modules with a native seed, then uses the SOK bytecode compiler to rebuild them. The strengthened validation isolates each generation's module artifacts: stage 2 imports only stage-1 seed modules, stage 3 imports only stage-2 modules, and stage 4 imports only stage-3 modules. Every compiler source module and the driver must rebuild to byte-identical SOKBC artifacts across the SOK-built generations.
+The repository already contains a bytecode-driven compiler bootstrap and provenance manifest (PRs #94–#99). The current test compiles compiler modules with a native seed, then uses the SOK bytecode compiler to rebuild them. The strengthened validation isolates each generation's module artifacts: stage 2 imports only stage-1 seed modules, stage 3 imports only stage-2 modules, and stage 4 imports only stage-3 modules. Every compiler source module and the driver must rebuild to byte-identical SOKBC artifacts across the SOK-built generations. The schema-v3 provenance manifest also records the SHA-256 digest of the exact native C11 runtime executable used for these stages, so the execution substrate is identified by content rather than only by a descriptive label.
 
-This fixed-point result is strong bootstrap evidence, but it is not by itself a declaration of full self-hosting or release readiness. The provenance manifest must continue to report `self_hosting: false` until the remaining differential-conformance, runtime-boundary, and release acceptance criteria are independently satisfied.
+This fixed-point result and runtime identity record are strong reproducibility evidence, but they are not by themselves a declaration of full self-hosting or release readiness. The provenance manifest must continue to report `self_hosting: false` until the compiler can rebuild itself through the documented chain and the remaining differential-conformance, runtime-boundary, and release acceptance criteria are independently satisfied.
 
 ## Acceptance gates
 
