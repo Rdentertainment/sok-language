@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Audited branch:** `main`  
-**Audited commit:** `01e38c55307ac47aa25a1e91d7cad543936759a5`  
+**Audited commit:** `d76f6fc1fdfa05dded93d9a0cc683e3e974590c4`  
 **Package version:** `0.1.0.dev0`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 until the self-hosting bootstrap gate and every other release gate pass.**
 
@@ -10,9 +10,9 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 
 ## Latest-head verification (2026-12-22)
 
-- The current `main` head is `01e38c55307ac47aa25a1e91d7cad543936759a5` (`docs: close stable Python specification audit (#189)`).
-- GitHub Actions push run **SOK tests #1405** completed successfully for this exact commit (run ID `50983960435`). This verifies that workflow run only; it does not replace the full release-candidate matrix.
-- The connected repository query returned no open pull requests at the time of this audit.
+- The current `main` head is `d76f6fc1fdfa05dded93d9a0cc683e3e974590c4` (this audit-only documentation update).
+- The immediately preceding implementation/documentation head `01e38c55307ac47aa25a1e91d7cad543936759a5` passed GitHub Actions push run **SOK tests #1405** (run ID `50983960435`). The audit-only merge commit did not produce a new workflow run. This evidence does not replace the full release-candidate matrix.
+- PR #190, which refreshed this audit, is merged. No open PRs were present at the prior open-PR check.
 - The package metadata still declares `0.1.0.dev0`; no stable tag or release should be inferred from a successful CI run.
 - The Pages activation and public deployment status remain a manual release gate. The repository documentation records Pages as disabled; an administrator must verify Settings → Pages, enable GitHub Actions publishing, run the deployment workflow, and verify the public URL before this gate can be checked.
 
@@ -59,7 +59,6 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 ## Remaining release gates
 
 **Release policy decision (2026-12-22):** The project owner requires genuine self-hosting as a prerequisite for the first stable release. This supersedes the earlier proposal to defer self-hosting until after 1.0. The release gate below is mandatory and cannot be waived by a passing Python test matrix, documentation deployment, or package build.
-
 
 - [x] Complete the section-by-section evidence map for stable Python-reference sections of `SPECIFICATION.md`. PR #187 added end-to-end comment, block-statement, and runtime source-location conformance; all 12 SOK test jobs and the release-build job passed on exact head `a2b1282343915e387dee9005fdff12fc48429ebf`. PR #188 added separate English/Sundanese specification-to-test matrices; both strict site builds and all 12 Python/package jobs passed on exact head `a24dbac48626bd4529847264649718e63ce27dfa`.
 - [ ] Review and explicitly accept the v1.0 compatibility contract: Python reference interpreter as the only stable execution target; bytecode/native execution remain experimental. Section 19 compatibility policy is the remaining normative decision; the matrix records all other stable-reference sections as covered.
