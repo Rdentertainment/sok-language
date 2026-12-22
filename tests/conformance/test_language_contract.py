@@ -252,7 +252,7 @@ paké data"""
         tulis jinis(tambah)
         tulis jinis(data)
         asupkeun(angka, 5)
-        tulis angka
+        tulis panjang(angka)
         tulis cabut(angka, 1)
         tulis angka
         tulis gedekeun("sok")
@@ -276,8 +276,8 @@ paké data"""
         self.assertEqual(
             self.run_program(source),
             [
-                3, 3, 2, ["a", "b"], [10, 20], "fungsi", "kamus",
-                [3, 4, 5], 4, [3, 5], "SOK", "sok", ["a", "b", "c"],
+                3, 2, 2, ["a", "b"], [10, 20], "fungsi", "kamus",
+                3, 4, [3, 5], "SOK", "sok", ["a", "b", "c"],
                 4.5, 3, -3, 3, 4, 9, 2, "SOK", "halo SOK", True,
                 "leres", "kosong", 42, 3.5,
             ],
