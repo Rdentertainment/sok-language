@@ -1,3 +1,6 @@
+docs_dir: .
+exclude_docs: mkdocs.yml
+
 site_name: Basa Pamrograman SOK
 site_description: Dokuméntasi resmi Basa Sunda pikeun basa pamrograman SOK.
 site_url: https://rdentertainment.github.io/sok-language/su/
