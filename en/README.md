@@ -194,9 +194,14 @@ The native build provides `sok-vm` for executing serialized `.sokbc` bytecode im
 - **Experimental:** bytecode VM, native runtime, pure-SOK standard-library modules, and compiler bootstrap components.
 - **Not provided:** full Python/native semantic parity, a package registry, an automatically installed versioned standard library, or a self-hosting compiler.
 
+## Full language reference
+
+Use the [English language reference](language-reference.md) for the detailed grammar-level behavior, values, operators and precedence, scope, collections, built-ins, modules, errors, REPL, formatter, LSP, and execution-target boundaries.
+
 ## Further reading
 
-- [Full language specification](../SPECIFICATION.md)
+- [Full language reference](language-reference.md)
+- [Root language specification](../SPECIFICATION.md)
 - [Native runtime contract](../NATIVE_RUNTIME_SPEC.md)
 - [Native VM compatibility inventory](../NATIVE_VM_COMPATIBILITY.md)
 - [Compiler component boundaries](../compiler/README.md)
