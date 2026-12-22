@@ -202,6 +202,10 @@ Use the [English language reference](language-reference.md) for the detailed gra
 
 The [English implementation matrix](implementation-matrix.md) compares feature support and stability boundaries across execution targets.
 
+## Command-line reference
+
+See the [English CLI reference](cli-reference.md) for Python and native commands, formatting, bytecode, LSP, installation, and exit behavior.
+
 ## Further reading
 
 - [Full language reference](language-reference.md)
