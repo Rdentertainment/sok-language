@@ -202,6 +202,8 @@ Baca [katerangan basa lengkep dina Basa Sunda](katerangan-basa.md) pikeun pedara
 
 [Matriks palaksanaan jeung kamapanjuran](matriks-palaksanaan.md) ngabandingkeun rojongan fitur jeung wates unggal sasaran palaksanaan.
 
+[Usulan kontrak kasaluyuan SOK 1.0](kontrak-kasaluyuan-v1.md) ngajelaskeun wengkuan sasaran stabil anu keur diusulkeun sarta misahkeunana ti jalur palaksanaan ékspérimén. Ieu masih usulan, lain jangji rilis anu geus ditarima.
+
 ## Rujukan paréntah terminal
 
 Tingali [rujukan paréntah terminal Basa Sunda](rujukan-paréntah.md) pikeun paréntah Python jeung asli, rapih kodeu, bytecode, LSP, pamasangan, jeung status kaluar.
