@@ -152,6 +152,8 @@ Choose one language edition; each page is written entirely in its selected langu
 - [Language specification](SPECIFICATION.md)
 - [Native runtime contract](NATIVE_RUNTIME_SPEC.md)
 - [Native VM compatibility inventory](NATIVE_VM_COMPATIBILITY.md)
+- [Proposed SOK 1.0 compatibility contract (English)](en/v1-compatibility-contract.md)
+- [Usulan kontrak kasaluyuan SOK 1.0 (Basa Sunda)](su/kontrak-kasaluyuan-v1.md)
 - [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
