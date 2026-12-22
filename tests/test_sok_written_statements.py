@@ -43,7 +43,7 @@ def reference_lines(source: str) -> list[str]:
         elif node.kind == "unary":
             detail = str(values[0]).lower()
         elif node.kind == "declare":
-            detail = f"{values[0]}|{str(values[2]).lower()}"
+            detail = f"{values[0]}|{"leres" if values[2] else "salah"}"
         elif node.kind in ("assign", "for", "function"):
             detail = str(values[0])
         line = 0 if depth == 0 and node.kind == "block" else node.line
