@@ -38,9 +38,11 @@ def main() -> int:
     parser.add_argument("--stage2-dir", type=Path, required=True)
     parser.add_argument("--stage3-dir", type=Path, required=True)
     parser.add_argument("--stage4-dir", type=Path, required=True)
+    parser.add_argument("--stage5-dir", type=Path, required=True)
     parser.add_argument("--stage2-driver", type=Path, required=True)
     parser.add_argument("--stage3-driver", type=Path, required=True)
     parser.add_argument("--stage4-driver", type=Path, required=True)
+    parser.add_argument("--stage5-driver", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if len(args.source_commit) != 40 or any(
@@ -63,6 +65,7 @@ def main() -> int:
             "stage2": args.stage2_dir / f"{name}.sokbc",
             "stage3": args.stage3_dir / f"{name}.sokbc",
             "stage4": args.stage4_dir / f"{name}.sokbc",
+            "stage5": args.stage5_dir / f"{name}.sokbc",
         }
         artifacts = [source, stage1, *stages.values()]
         for artifact in artifacts:
@@ -82,6 +85,8 @@ def main() -> int:
             parser.error(f"stage-3 bytecode differs from stage 2 for {name}")
         if hashes["stage3_bytecode_sha256"] != hashes["stage4_bytecode_sha256"]:
             parser.error(f"stage-4 bytecode differs from stage 3 for {name}")
+        if hashes["stage4_bytecode_sha256"] != hashes["stage5_bytecode_sha256"]:
+            parser.error(f"stage-5 bytecode differs from stage 4 for {name}")
 
         modules.append({"name": name, **hashes, "fixed_point_verified": True})
 
@@ -89,19 +94,20 @@ def main() -> int:
         "stage2": args.stage2_driver,
         "stage3": args.stage3_driver,
         "stage4": args.stage4_driver,
+        "stage5": args.stage5_driver,
     }
     driver_hashes = {name: sha256(path) for name, path in driver_paths.items()}
     for stage, path in driver_paths.items():
         if driver_hashes[stage] != sha256(
-            {"stage2": args.stage2_dir, "stage3": args.stage3_dir, "stage4": args.stage4_dir}[stage]
+            {"stage2": args.stage2_dir, "stage3": args.stage3_dir, "stage4": args.stage4_dir, "stage5": args.stage5_dir}[stage]
             / "compile_native.sokbc"
         ):
             parser.error(f"{stage} driver does not match its compiler-tree module artifact")
     if len(set(driver_hashes.values())) != 1:
-        parser.error("compiler driver changed across stage-2, stage-3, and stage-4 rebuilds")
+        parser.error("compiler driver changed across stage-2, stage-3, stage-4, and stage-5 rebuilds")
 
     manifest = {
-        "schema_version": 3,
+        "schema_version": 4,
         "bootstrap_kind": "sok-compiler-fixed-point-rebuild",
         "source_commit": args.source_commit,
         "runtime": {
@@ -115,6 +121,7 @@ def main() -> int:
         "stage2_compiler": "SOK-bytecode-driver with stage-1 modules",
         "stage3_compiler": "SOK-bytecode-driver with stage-2 modules",
         "stage4_compiler": "SOK-bytecode-driver with stage-3 modules",
+        "stage5_compiler": "SOK-bytecode-driver with stage-4 modules",
         "module_count": len(modules),
         "modules": modules,
         "driver_chain": {
@@ -122,7 +129,7 @@ def main() -> int:
             "stage2_sha256": driver_hashes["stage2"],
             "stage3_sha256": driver_hashes["stage3"],
             "stage4_sha256": driver_hashes["stage4"],
-            "stage2_stage3_stage4_identical": True,
+            "stage2_stage3_stage4_stage5_identical": True,
         },
         "runtime_boundary": [
             "native VM executes the SOK-written compiler",
@@ -142,8 +149,8 @@ def main() -> int:
     )
     print(f"bootstrap manifest written: {args.output}")
     print(
-        f"verified {len(modules)} compiler modules across stages 1–4; "
-        "stage-2/stage-3/stage-4 outputs are byte-identical"
+        f"verified {len(modules)} compiler modules across stages 1–5; "
+        "stage-2/stage-3/stage-4/stage-5 outputs are byte-identical"
     )
     return 0
 
