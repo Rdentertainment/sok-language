@@ -1,4 +1,5 @@
 """Differential checks for the SOK-written lexer against the Python reference lexer."""
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -87,8 +88,8 @@ def reference_lines(source: str) -> list[str]:
 
 
 def compile_source(binary: Path, compiler: Path, source: Path, bytecode: Path) -> None:
-    driver_bytecode = __import__("os").environ.get("SOK_COMPILER_DRIVER_BYTECODE")
-    module_dir = __import__("os").environ.get("SOK_COMPILER_MODULE_DIR")
+    driver_bytecode = os.environ.get("SOK_COMPILER_DRIVER_BYTECODE")
+    module_dir = os.environ.get("SOK_COMPILER_MODULE_DIR")
     if bool(driver_bytecode) != bool(module_dir):
         raise AssertionError(
             "SOK_COMPILER_DRIVER_BYTECODE and SOK_COMPILER_MODULE_DIR must be set together"
