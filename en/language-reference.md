@@ -302,6 +302,10 @@ A passing unit test for an individual parser or interpreter method is not, by it
 
 The repository's experimental pure-SOK modules are documented separately in the [English standard-library reference](standard-library.md). They are not part of a stable, automatically installed API.
 
+## Implementation and stability
+
+See the [English implementation and stability matrix](implementation-matrix.md) for a feature-by-feature comparison of the Python reference, Python bytecode VM, and native C11 runtime.
+
 ## Further reading
 
 - [Getting started](README.md)
