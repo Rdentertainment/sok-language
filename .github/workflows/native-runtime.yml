@@ -11,6 +11,7 @@ on:
       - "tests/test_sok_written_lexer.py"
       - "tests/test_sok_written_parser.py"
       - "tests/test_sok_written_statements.py"
+      - "tests/test_sok_written_compiler.py"
       - "tests/test_native_conformance.py"
       - ".github/workflows/native-runtime.yml"
   pull_request:
@@ -21,6 +22,8 @@ on:
       - "tools/write_bootstrap_manifest.py"
       - "tests/test_sok_written_lexer.py"
       - "tests/test_sok_written_parser.py"
+      - "tests/test_sok_written_statements.py"
+      - "tests/test_sok_written_compiler.py"
       - "tests/test_native_conformance.py"
       - ".github/workflows/native-runtime.yml"
 
@@ -38,6 +41,8 @@ jobs:
         run: python tests/test_sok_written_parser.py runtime/native/build/sok compiler
       - name: Differential-test SOK-written statement AST
         run: python tests/test_sok_written_statements.py runtime/native/build/sok compiler
+      - name: Differential-test SOK-written compiler pipeline
+        run: python tests/test_sok_written_compiler.py
       - name: Upload verified bootstrap provenance
         uses: actions/upload-artifact@v4
         with:
