@@ -179,7 +179,17 @@ SOK_COMPILER_DRIVER_BYTECODE="$stage6_compiler/compile_native.sokbc" \
 SOK_COMPILER_MODULE_DIR="$stage6_compiler" \
     python3 ../../tests/test_sok_written_lexer.py "$binary" "$compiler"
 
-echo "bootstrap: stage-2 through stage-6 compiler trees are byte-identical; stage-6 compiler and lexer differential corpora passed"
+echo "bootstrap: run expression parser differential corpus through stage-6 bootstrapped driver"
+SOK_COMPILER_DRIVER_BYTECODE="$stage6_compiler/compile_native.sokbc" \
+SOK_COMPILER_MODULE_DIR="$stage6_compiler" \
+    python3 ../../tests/test_sok_written_parser.py "$binary" "$compiler"
+
+echo "bootstrap: run statement parser differential corpus through stage-6 bootstrapped driver"
+SOK_COMPILER_DRIVER_BYTECODE="$stage6_compiler/compile_native.sokbc" \
+SOK_COMPILER_MODULE_DIR="$stage6_compiler" \
+    python3 ../../tests/test_sok_written_statements.py "$binary" "$compiler"
+
+echo "bootstrap: stage-2 through stage-6 compiler trees are byte-identical; stage-6 compiler, lexer, expression-parser, and statement-parser differential corpora passed"
 manifest_output=${SOK_BOOTSTRAP_MANIFEST_OUTPUT:-"$tmp_dir/bootstrap-manifest.json"}
 python3 ../../tools/write_bootstrap_manifest.py \
     --compiler-dir "$compiler" \
