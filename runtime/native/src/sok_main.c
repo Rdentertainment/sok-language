@@ -450,11 +450,11 @@ static int run_file(const char *path, const char *stdlib_directory) {
                             result.instruction_offset];
                     fprintf(stderr,
                             "SOK bytecode runtime error at line %u, column %u "
-                            "(instruction %zu): %s\\n",
+                            "(instruction %zu): %s\n",
                             location->line, location->column,
                             result.instruction_offset, vm_error(result.code));
                 } else
-                    fprintf(stderr, "SOK runtime error at instruction %zu: %s\\n",
+                    fprintf(stderr, "SOK runtime error at instruction %zu: %s\n",
                             result.instruction_offset, vm_error(result.code));
                 status = 70;
             }
