@@ -22,7 +22,9 @@ expected_sources=$(printf '%s\n' $all_modules | sed 's/$/.sok/' | sort)
 actual_sources=$(find "$compiler" -maxdepth 1 -type f -name '*.sok' -printf '%f\n' | sort)
 if [ "$actual_sources" != "$expected_sources" ]; then
     echo "compiler source inventory differs from the bootstrap module list" >&2
-    diff -u <(printf '%s\n' "$expected_sources") <(printf '%s\n' "$actual_sources") || true
+    printf '%s\n' "$expected_sources" > "$tmp_dir/expected-sources.txt"
+    printf '%s\n' "$actual_sources" > "$tmp_dir/actual-sources.txt"
+    diff -u "$tmp_dir/expected-sources.txt" "$tmp_dir/actual-sources.txt" || true
     exit 1
 fi
 
