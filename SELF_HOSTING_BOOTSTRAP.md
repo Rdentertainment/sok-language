@@ -1,6 +1,6 @@
 # SOK Self-Hosting Bootstrap Plan
 
-Status: preparation and capability audit; SOK is **not self-hosting**.
+Status: preparation and capability audit; SOK is **not self-hosting**. Genuine self-hosting is a **mandatory prerequisite for SOK 1.0**; no stable release may be published before Gate B1 passes.
 
 This document defines an evidence-based path from the current Python reference implementation and experimental native C11 runtime to a compiler whose front-end and compiler pipeline are implemented in SOK.
 
@@ -81,12 +81,19 @@ The first implementation may use a documented subset only if the subset is expli
 - A SOK-written compiler emits validated bytecode for the supported subset.
 - The native VM executes its output and passes shared behavioral tests.
 
-### Gate B1 — bootstrap
-- The SOK-written compiler compiles its own source.
-- The resulting compiler compiles the same source again.
-- The bootstrap chain is reproducible, tested, and documented with exact commands and artifacts.
+### Gate B1 — self-hosting bootstrap (mandatory SOK 1.0 release gate)
+- The SOK-written lexer, parser, and compiler pipeline perform the compiler work; they do not delegate tokenization, parsing, AST construction, code generation, or compilation to Python or C helper implementations.
+- The trusted runtime/VM may execute the SOK-written compiler during bootstrap. It may provide execution and low-level runtime services, but may not secretly perform compiler-pipeline stages.
+- The SOK-written compiler compiles its complete own source tree (including the lexer, parser, and compiler pipeline) into an executable compiler artifact.
+- That bootstrapped compiler compiles the same source tree again without invoking the Python reference compiler or a separate C compiler.
+- The bootstrap is reproducible from a clean checkout using documented commands; record source commit IDs, compiler/runtime versions, artifact hashes, and outputs for each stage.
+- The bootstrapped compiler passes the agreed shared conformance suite for its documented supported language subset, and differential tests against the Python reference implementation pass for that subset.
+- CI runs the bootstrap from a clean environment and verifies the rebuild result (byte-identical output where deterministic, otherwise a documented semantic/artifact equivalence check).
+- The English and Basa Sunda documentation both explain the exact supported subset, bootstrap process, and limitations.
 
-Only after Gate B1 passes should the project describe that compiler version as self-hosting. Full language parity and a stable 1.0 release are separate goals.
+**Release policy:** SOK 1.0 is blocked until every B1 criterion above passes. A compiler that only compiles a small demo, calls the Python/C compiler, or depends on prebuilt compiler bytecode without rebuilding the compiler from source does not qualify.
+
+Only after Gate B1 passes should the project describe that compiler version as self-hosting. For this project, Gate B1 is also a mandatory prerequisite for the first stable SOK 1.0 release. Full language parity beyond the explicitly documented self-hosted compiler subset remains a separate compatibility/conformance concern, but the bootstrap subset and compiler must be reliable, reproducible, and sufficient to compile the compiler itself.
 
 ## Non-goals for the first milestone
 
