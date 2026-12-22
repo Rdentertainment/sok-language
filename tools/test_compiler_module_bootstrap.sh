@@ -146,21 +146,21 @@ done
 
 # Execute the stage-4 compiler against a normal source program, then execute
 # its output in a fresh VM process. This confirms the rebuilt driver remains usable.
-stage4_fixture="$tmp_dir/stage4-compiler-smoke.sokbc"
+stage4_fixture="$tmp_dir/stage5-compiler-smoke.sokbc"
 timeout 180s "$binary" compile-native --driver-bytecode "$stage4_compiler/compile_native.sokbc" \
     --bytecode-modules-only --compiler "$stage4_compiler" \
     "$forward_source" "$stage4_fixture"
-timeout 60s "$binary" run-bytecode "$stage4_fixture" > "$tmp_dir/stage4-compiler-smoke.out"
-diff -u "$forward_expected" "$tmp_dir/stage4-compiler-smoke.out"
+timeout 60s "$binary" run-bytecode "$stage4_fixture" > "$tmp_dir/stage5-compiler-smoke.out"
+diff -u "$forward_expected" "$tmp_dir/stage5-compiler-smoke.out"
 
 # Run the existing 15-program Python-reference differential corpus through
 # the stage-4 bootstrapped SOK compiler, not the native seed driver.
-echo "bootstrap: run compiler differential corpus through stage-4 bootstrapped driver"
+echo "bootstrap: run compiler differential corpus through stage-5 bootstrapped driver"
 SOK_COMPILER_DRIVER_BYTECODE="$stage4_compiler/compile_native.sokbc" \
 SOK_COMPILER_MODULE_DIR="$stage4_compiler" \
     python3 ../../tests/test_sok_written_compiler.py
 
-echo "bootstrap: stage-2 through stage-5 compiler trees are byte-identical; stage-4 compiler differential corpus passed"
+echo "bootstrap: stage-2 through stage-5 compiler trees are byte-identical; stage-5 compiler differential corpus passed"
 manifest_output=${SOK_BOOTSTRAP_MANIFEST_OUTPUT:-"$tmp_dir/bootstrap-manifest.json"}
 python3 ../../tools/write_bootstrap_manifest.py \
     --compiler-dir "$compiler" \
