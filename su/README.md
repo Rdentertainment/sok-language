@@ -198,6 +198,10 @@ Wangunan palaksanaan asli nyadiakeun `sok-vm` pikeun ngajalankeun berkas bytecod
 
 Baca [katerangan basa lengkep dina Basa Sunda](katerangan-basa.md) pikeun pedaran rinci ngeunaan ajén, operator jeung prioritasna, rohangan lingkup, kumpulan data, fungsi bawaan, modul, kasalahan, REPL, pangrapih kode, LSP, jeung wates unggal palaksanaan.
 
+## Matriks palaksanaan
+
+[Matriks palaksanaan jeung kamapanjuran](matriks-palaksanaan.md) ngabandingkeun rojongan fitur jeung wates unggal sasaran palaksanaan.
+
 ## Bacaan salajengna
 
 - [Katerangan basa lengkep](katerangan-basa.md)

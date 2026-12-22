@@ -302,6 +302,10 @@ Tés unit pikeun hiji métode parser atawa juru basa wungkul henteu cukup pikeun
 
 Pedaran modul SOK murni anu masih ékspérimén aya dina [katerangan pustaka baku Basa Sunda](pustaka-baku.md). Modul ieu can jadi antarbeungeut anu vérsina tetep sarta can dipasang otomatis.
 
+## Matriks palaksanaan jeung kamapanjuran
+
+Tingali [matriks palaksanaan jeung kamapanjuran Basa Sunda](matriks-palaksanaan.md) pikeun ngabandingkeun fitur juru basa rujukan Python, mesin bytecode Python, jeung palaksanaan asli C11.
+
 ## Bacaan salajengna
 
 - [Pituduh mimiti](README.md)

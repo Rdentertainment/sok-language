@@ -198,6 +198,10 @@ The native build provides `sok-vm` for executing serialized `.sokbc` bytecode im
 
 Use the [English language reference](language-reference.md) for the detailed grammar-level behavior, values, operators and precedence, scope, collections, built-ins, modules, errors, REPL, formatter, LSP, and execution-target boundaries.
 
+## Implementation and stability
+
+The [English implementation matrix](implementation-matrix.md) compares feature support and stability boundaries across execution targets.
+
 ## Further reading
 
 - [Full language reference](language-reference.md)
