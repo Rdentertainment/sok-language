@@ -933,6 +933,65 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+    /* The native nilai builtin returns every dictionary value. Native hash
+     * iteration order is intentionally unspecified, matching konci's boundary. */
+    const SokBytecodeConstant nilai_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "a", 1U } },
+        { .type = SOK_BC_NUMBER, .as.number = 10.0 },
+        { .type = SOK_BC_STRING, .as.string = { "b", 1U } },
+        { .type = SOK_BC_NUMBER, .as.number = 20.0 },
+        { .type = SOK_BC_STRING, .as.string = { "d", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "nilai", 5U } }
+    };
+    const SokBytecodeInstruction nilai_code[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_CONST, 2U, 0U }, { SOK_BC_CONST, 3U, 0U },
+        { SOK_BC_BUILD_DICT, 2U, 0U }, { SOK_BC_DEFINE, 4U, 1U },
+        { SOK_BC_LOAD, 5U, 0U }, { SOK_BC_LOAD, 4U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation nilai_locations[11] = {{0}};
+    const SokBytecodeProgram nilai_program = {
+        SOK_BYTECODE_FORMAT_VERSION, nilai_constants, 6U,
+        nilai_code, 11U, NULL, 0U, nilai_locations, 11U
+    };
+    OutputBuffer nilai_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, &nilai_program, capture, &nilai_output);
+    assert(result.code == SOK_VM_OK && nilai_output.count == 1U);
+    assert(sok_object_type(nilai_output.values[0]) == SOK_OBJECT_LIST);
+    assert(sok_list_length(runtime, nilai_output.values[0]) == 2U);
+    SokValue first_value, second_value;
+    assert(sok_list_get(runtime, nilai_output.values[0], 0U, &first_value));
+    assert(sok_list_get(runtime, nilai_output.values[0], 1U, &second_value));
+    double first_number, second_number;
+    assert(sok_value_as_number(first_value, &first_number));
+    assert(sok_value_as_number(second_value, &second_number));
+    assert((first_number == 10.0 && second_number == 20.0) ||
+           (first_number == 20.0 && second_number == 10.0));
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
+    const SokBytecodeConstant nilai_bad_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "nilai", 5U } },
+        { .type = SOK_BC_NUMBER, .as.number = 7.0 }
+    };
+    const SokBytecodeInstruction nilai_bad_code[] = {
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation nilai_bad_locations[4] = {{0}};
+    const SokBytecodeProgram nilai_bad_program = {
+        SOK_BYTECODE_FORMAT_VERSION, nilai_bad_constants, 2U,
+        nilai_bad_code, 4U, NULL, 0U, nilai_bad_locations, 4U
+    };
+    result = sok_vm_execute(runtime, &nilai_bad_program, NULL, NULL);
+    assert(result.code == SOK_VM_TYPE_ERROR);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }
