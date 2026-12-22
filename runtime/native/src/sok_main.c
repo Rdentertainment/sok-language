@@ -655,22 +655,23 @@ static void print_bytecode_runtime_error(const char *prefix,
     if (result.instruction_offset < program->source_map_count) {
         const SokBytecodeSourceLocation *location =
             &program->source_map[result.instruction_offset];
-        if (location->line > 0U && location->column > 0U &&
-            location->source_line != NULL) {
+        if (location->line > 0U && location->column > 0U) {
             fprintf(stderr,
                     "%s at line %u, column %u "
                     "(instruction %zu): %s\n",
                     prefix, location->line, location->column, result.instruction_offset,
                     vm_error(result.code));
-            fputs("  ", stderr);
-            if (location->source_line_length > 0U)
-                fwrite(location->source_line, 1U, location->source_line_length, stderr);
-            fputc('\n', stderr);
-            fputs("  ", stderr);
-            size_t spaces = (size_t)location->column - 1U;
-            if (spaces > 200U) spaces = 200U;
-            for (size_t i = 0U; i < spaces; i++) fputc(' ', stderr);
-            fputs("^\n", stderr);
+            if (location->source_line != NULL) {
+                fputs("  ", stderr);
+                if (location->source_line_length > 0U)
+                    fwrite(location->source_line, 1U, location->source_line_length, stderr);
+                fputc('\n', stderr);
+                fputs("  ", stderr);
+                size_t spaces = (size_t)location->column - 1U;
+                if (spaces > 200U) spaces = 200U;
+                for (size_t i = 0U; i < spaces; i++) fputc(' ', stderr);
+                fputs("^\n", stderr);
+            }
             return;
         }
     }
