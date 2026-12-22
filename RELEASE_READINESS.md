@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Audited branch:** `main`  
-**Audited commit:** `e9ec5ec5f566a7c79bb83d3ab0664553d3c58898`  
+**Audited commit:** `3661bcb23484bd080edadd72143f138da91ebf8a`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 yet.**
 
 This file is an evidence-based snapshot, not a declaration that the release work is complete. Re-check the branch, pull requests, workflow runs, package metadata, and deployment before changing this decision.
@@ -139,6 +139,7 @@ The native standard-library directory remains a repository source directory; ins
 - Merged version-checked package release workflow and changelog consolidation: https://github.com/Rdentertainment/sok-language/pull/179
 - Merged expanded specification-level reference conformance: https://github.com/Rdentertainment/sok-language/pull/181
 - Merged clean installation tests for exact wheel and sdist release artifacts: https://github.com/Rdentertainment/sok-language/pull/182
+- Merged bilingual compatibility proposal evidence refresh: https://github.com/Rdentertainment/sok-language/pull/184
 - Documentation site deployment instructions: https://github.com/Rdentertainment/sok-language/blob/main/DOCS_SITE.md
 - Merged release-audit refresh after PR #167: https://github.com/Rdentertainment/sok-language/pull/168
 - Release tracking issue: https://github.com/Rdentertainment/sok-language/issues/154
