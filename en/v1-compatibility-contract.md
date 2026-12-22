@@ -1,7 +1,7 @@
 # SOK 1.0 Compatibility Contract — Proposal
 
 **Status:** proposed release scope; not yet accepted as the final 1.0 contract.  
-**Baseline reviewed:** `main` after PR #183, 2026-12-22.
+**Baseline reviewed:** `main` after PR #201, 2026-12-22.
 
 This proposal narrows the first stable release to behavior that has one authoritative implementation and executable conformance tests. It deliberately does not turn experimental execution paths into compatibility promises.
 
@@ -55,11 +55,13 @@ A target-specific test passing proves only the tested behavior on that target. I
 - The pure-SOK `stdlib/` directory is experimental source code. It is not yet a stable, automatically installed, versioned package.
 - `paké` is local module loading, not a package manager. There is no package registry, dependency solver, manifest, or version resolution.
 
-## 5. Self-hosting policy proposal
+## 5. Self-hosting release requirement
 
-Full self-hosting is proposed as a separate milestone, not a prerequisite for SOK 1.0. The 1.0 release must describe the existing compiler bootstrap accurately and must not claim that SOK compiles and reproducibly rebuilds its own compiler.
+Genuine self-hosting is a mandatory prerequisite for the first stable SOK 1.0 release. This requirement is a project-owner release decision and overrides any earlier proposal to defer self-hosting until after 1.0.
 
-The self-hosting milestone remains open until the acceptance chain in `SELF_HOSTING_BOOTSTRAP.md` passes, including compiling the compiler with itself and reproducing the next compiler build.
+SOK must not be described as self-hosting until every Gate B1 criterion in `SELF_HOSTING_BOOTSTRAP.md` passes. The current five-stage isolated bootstrap and byte-identical fixed-point rebuild are valuable reproducibility evidence, but they do not yet satisfy B1: the complete compiler source tree must be compiled by the SOK-written compiler, and that bootstrapped compiler must rebuild the same source tree without Python or C performing compiler-pipeline work. The trusted native VM/runtime may provide execution and low-level serialization services only.
+
+Until B1 passes, package metadata and release status must remain pre-1.0 and no stable tag or release may be published.
 
 ## 6. Release acceptance gates
 
