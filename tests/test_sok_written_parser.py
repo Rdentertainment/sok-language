@@ -22,7 +22,10 @@ def sok_string(value: str) -> str:
 
 def reference_lines(source: str) -> list[str]:
     try:
-        root = parse_reference(source)
+        program = parse_reference(source)
+        if program.kind != "block" or len(program.values[0]) != 1 or program.values[0][0].kind != "expression":
+            raise AssertionError("expression differential fixture did not produce one expression statement")
+        root = program.values[0][0].values[0]
     except Exception as error:
         line = getattr(error, "line", None)
         column = getattr(error, "column", None)
