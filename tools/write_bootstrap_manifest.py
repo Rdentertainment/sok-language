@@ -42,6 +42,10 @@ def main() -> int:
     parser.add_argument("--stage4-driver", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if len(args.source_commit) != 40 or any(
+        character not in "0123456789abcdef" for character in args.source_commit.lower()
+    ):
+        parser.error("--source-commit must be a full 40-character Git commit SHA")
 
     modules = []
     for name in MODULES:
