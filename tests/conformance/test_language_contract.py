@@ -466,7 +466,7 @@ paké data"""
 
     def test_specification_runtime_errors_report_one_based_locations(self):
         with self.assertRaises(SOKRuntimeError) as caught:
-            self.run_program("tulis 1\\n  tulis teu_aya")
+            self.run_program("tulis 1\n  tulis teu_aya")
         self.assertEqual((caught.exception.line, caught.exception.column), (2, 9))
         self.assertIn("line 2, column 9", str(caught.exception))
 
