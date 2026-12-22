@@ -1,0 +1,3 @@
+{% import "partials/languages/en.html" as fallback %}
+
+{% macro t(key) %}{{ fallback.t(key) }}{% endmacro %}
