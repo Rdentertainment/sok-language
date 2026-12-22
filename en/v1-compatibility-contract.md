@@ -1,7 +1,7 @@
 # SOK 1.0 Compatibility Contract — Proposal
 
 **Status:** proposed release scope; not yet accepted as the final 1.0 contract.  
-**Baseline reviewed:** `main` after PR #168, 2026-12-22.
+**Baseline reviewed:** `main` after PR #183, 2026-12-22.
 
 This proposal narrows the first stable release to behavior that has one authoritative implementation and executable conformance tests. It deliberately does not turn experimental execution paths into compatibility promises.
 
@@ -48,8 +48,10 @@ A target-specific test passing proves only the tested behavior on that target. I
 ## 4. Runtime and distribution boundary
 
 - The Python package declares Python 3.10 or newer.
-- Current clean-install and test evidence covers CPython 3.10, 3.11, and 3.12 on the repository's Linux GitHub Actions runner.
-- Windows, macOS, other Python versions, alternate architectures, and other Linux distributions are not yet covered by equivalent release CI. They must not be advertised as verified 1.0 platforms until tested.
+- Current reference-test evidence covers CPython 3.10–3.14 on GitHub-hosted Ubuntu 22.04 and Ubuntu 24.04 x86_64 runners.
+- Clean wheel installation is verified on both Ubuntu releases. The exact wheel and source distribution produced by the release build are installed and smoke-tested in clean virtual environments on Ubuntu 24.04.
+- Native strict-C11, staged-install, ASan, and UBSan checks run on Ubuntu 24.04; these do not extend the stable Python target's platform promise.
+- Windows, macOS, alternate architectures, and other Linux distributions are not verified and are excluded from the proposed SOK 1.0 support matrix.
 - The pure-SOK `stdlib/` directory is experimental source code. It is not yet a stable, automatically installed, versioned package.
 - `paké` is local module loading, not a package manager. There is no package registry, dependency solver, manifest, or version resolution.
 
@@ -64,12 +66,12 @@ The self-hosting milestone remains open until the acceptance chain in `SELF_HOST
 Before this proposal can become the final 1.0 contract:
 
 - [ ] Review and accept the stable-target scope: Python reference interpreter only.
-- [ ] Audit every normative statement in `SPECIFICATION.md` against the reference conformance suite.
-- [ ] Ensure every built-in has positive, invalid-arity, and invalid-type coverage where applicable.
-- [ ] Define the exact supported operating-system, architecture, and Python-version matrix and run clean-install CI for every entry.
-- [ ] Verify all English and Sundanese examples against their declared execution target.
-- [ ] Publish the experimental-target boundaries in both language editions.
-- [ ] Add release packaging, checksums, changelog, release notes, and reproducible artifact verification.
-- [ ] Keep self-hosting and full native parity as separately tracked goals unless the project explicitly changes this policy.
+- [ ] Finish the section-by-section audit of every normative statement in `SPECIFICATION.md` against the reference conformance suite.
+- [x] Add positive behavior, invalid-arity, and invalid-type tests for all documented built-ins where applicable; expand type and edge-case coverage.
+- [x] Define the proposed support matrix as CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64 and verify the reference test suite across every entry.
+- [x] Verify fenced SOK examples on every English and Sundanese documentation page with the Python reference interpreter.
+- [x] Publish the experimental-target boundaries in both language editions.
+- [x] Add tag/version-checked wheel and source-distribution packaging, Twine validation, SHA-256 checksums, clean artifact installation tests, and changelog consolidation.
+- [x] Keep self-hosting and full native parity as separately tracked goals; the native runtime and bytecode VM remain experimental.
 
 Until those gates are accepted and verified, this document remains a proposal and SOK 1.0 remains NO-GO.

@@ -1,7 +1,7 @@
 # Kontrak Kasaluyuan SOK 1.0 — Usulan
 
 **Kaayaan:** usulan wengkuan rilis; can ditarima minangka kontrak ahir vérsi 1.0.  
-**Dasar pamariksaan:** cabang `main` sanggeus PR #168, 22 Désémber 2026.
+**Dasar pamariksaan:** cabang `main` sanggeus PR #183, 22 Désémber 2026.
 
 Usulan ieu ngawatesan rilis stabil munggaran kana paripolah anu miboga hiji palaksanaan rujukan sarta tés konformansi anu bisa dijalankeun. Jalur palaksanaan ékspérimén henteu otomatis dijadikeun jangji kasaluyuan.
 
@@ -48,8 +48,10 @@ Tés anu lulus dina hiji sasaran ngan ngabuktikeun paripolah anu diuji dina sasa
 ## 4. Wates runtime jeung distribusi
 
 - Pakét Python netepkeun sarat Python vérsi 3.10 atawa leuwih anyar.
-- Bukti pamasangan bersih jeung tés ayeuna ngawengku CPython 3.10, 3.11, jeung 3.12 dina runner Linux GitHub Actions.
-- Windows, macOS, vérsi Python séjén, arsitéktur séjén, jeung distribusi Linux séjén can diuji ku CI rilis anu sarua. Ulah nyebut éta platform geus diverifikasi pikeun vérsi 1.0 saméméh diuji.
+- Bukti tés juru basa rujukan ngawengku CPython 3.10–3.14 dina runner x86_64 GitHub Actions Ubuntu 22.04 jeung Ubuntu 24.04.
+- Pamasangan wheel anu beresih geus diuji dina dua vérsi Ubuntu éta. Wheel jeung source distribution hasil prosés rilis geus dipasang sarta diuji dina lingkungan virtual anu beresih dina Ubuntu 24.04.
+- Pamariksaan native strict C11, pamasangan staged, ASan, jeung UBSan dijalankeun dina Ubuntu 24.04; éta henteu ngalegaan jangji platform pikeun sasaran Python stabil.
+- Windows, macOS, arsitéktur séjén, jeung distribusi Linux séjén can diverifikasi sarta henteu kaasup kana matriks rojongan SOK 1.0 anu diusulkeun.
 - Diréktori `stdlib/` mangrupa kode sumber SOK ékspérimén. Éta can jadi pakét stabil anu dipasang otomatis sarta miboga vérsi.
 - `paké` ngan pikeun ngamuat modul lokal, lain pangatur pakét. Can aya daptar pakét, panyusun kagumantungan, manifest, atawa panangtuan vérsi.
 
@@ -64,12 +66,12 @@ Tahap self-hosting tetep can réngsé nepi ka sakabéh panarimaan dina `SELF_HOS
 Saméméh usulan ieu bisa dijadikeun kontrak ahir vérsi 1.0:
 
 - [ ] Tilik jeung tarima wengkuan sasaran stabil: ngan juru basa rujukan Python.
-- [ ] Mariksa unggal aturan normatif dina `SPECIFICATION.md` sangkan luyu jeung tés konformansi rujukan.
-- [ ] Mastikeun unggal fungsi bawaan miboga tés hasil anu bener, jumlah argumén salah, jeung jinis argumén salah lamun éta kaayaan bisa lumangsung.
-- [ ] Nangtukeun matriks sistem operasi, arsitéktur, jeung vérsi Python anu dirojong, tuluy ngajalankeun CI pamasangan bersih pikeun unggal eusina.
-- [ ] Mariksa sakabéh conto basa Inggris jeung basa Sunda ku sasaran palaksanaan anu disebutkeun.
-- [ ] Ngadokuméntasikeun wates sasaran ékspérimén dina dua édisi basa.
-- [ ] Nambahkeun prosés pakét rilis, checksum, changelog, catetan rilis, jeung pamariksaan artefak anu bisa diulang.
-- [ ] Ngajaga self-hosting jeung kasaluyuan asli lengkep minangka tujuan misah, iwal proyék sacara écés ngarobah kawijakan ieu.
+- [ ] Ngaréngsékeun pamariksaan unggal aturan normatif dina `SPECIFICATION.md` sangkan luyu jeung tés konformansi rujukan.
+- [x] Nambahkeun tés paripolah anu bener, jumlah argumén salah, jeung jinis argumén salah pikeun fungsi bawaan anu didokuméntasikeun; kaasup tés jinis jeung kaayaan husus.
+- [x] Nangtukeun matriks rojongan anu diusulkeun: CPython 3.10–3.14 dina Ubuntu 22.04/24.04 x86_64, sarta nguji sakabéh matriks ku CI.
+- [x] Mariksa conto SOK dina unggal kaca dokuméntasi basa Inggris jeung basa Sunda ku juru basa rujukan Python.
+- [x] Ngadokuméntasikeun wates sasaran ékspérimén dina dua édisi basa.
+- [x] Nambahkeun pakét wheel jeung source distribution anu dipariksa tag/verisina, validasi Twine, checksum SHA-256, tés pamasangan artefak anu beresih, jeung ngahijikeun changelog.
+- [x] Ngajaga self-hosting jeung kasaluyuan asli lengkep minangka tujuan misah; runtime native jeung mesin bytecode tetep ékspérimén.
 
 Saméméh sakabéh sarat ditarima jeung diverifikasi, ieu dokumén tetep mangrupa usulan sarta status SOK 1.0 tetep NO-GO.
