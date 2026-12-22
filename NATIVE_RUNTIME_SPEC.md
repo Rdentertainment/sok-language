@@ -11,10 +11,11 @@ The native runtime is a real standalone execution path and does not require Pyth
 The native execution pipeline currently contains:
 1. UTF-8 byte-oriented source lexer with token offsets and line/column locations.
 2. Recursive-descent parser and owned AST.
-3. AST-to-bytecode compiler targeting the native version-1 in-memory bytecode representation.
-4. Bytecode validation before execution.
-5. Stack-based native VM and standalone command-line runner.
-6. Native disk module loader connected to the VM import callback.
+3. AST-to-bytecode compiler targeting the native bytecode representation.
+4. Version-2 bytecode encoder/decoder for the documented `.sokbc` container format.
+5. Bytecode validation before execution.
+6. Stack-based native VM and standalone command-line runner.
+7. Native disk module loader connected to the VM import callback.
 
 The native language path supports literals, variable declarations and assignment, arithmetic/comparison/logical expressions, output, `mun` / `lain` conditionals, `salila` loops, `keur` iteration over lists and strings, functions, positional arguments, closures, `balikeun`, list/dictionary literals, indexing, indexed assignment, implemented native built-ins, and local `paké` imports.
 
@@ -60,9 +61,11 @@ A native closure retains its defining lexical environment by reference. Function
 
 ## Bytecode and compatibility
 
-The native bytecode representation is an in-memory implementation format, not a frozen serialized ABI. Do not persist or exchange bytecode across runtime versions unless a separately versioned serialization contract is introduced.
+The native runtime implements bytecode format version 2 as a serialized `.sokbc` container. Its field layout, little-endian integer encoding, numeric-kind tags, instruction records, function prototypes, and per-instruction source map are documented in `runtime/native/BYTECODE_FORMAT.md`. The format version is independent of the SOK source-language version. The codec validates the program before encoding and validates decoded images before execution; it rejects unsupported versions, malformed records, truncated input, and trailing bytes.
 
-The validator checks supported instruction forms and structural references before execution. Malformed-program testing must continue to cover operand types, stack effects, branch targets, function prototype ranges, argument counts and collection bounds.
+The native CLI exposes `sok compile-native` to compile source into `.sokbc` and `sok run-bytecode` to load and execute a serialized image. The standalone `sok-vm` executes bytecode images without linking the source lexer, parser, or compiler. The VM-hosted compiler executable `sok-compile-vm` is a separate bootstrap path; it does not make the toolchain fully self-hosting. See the repository README for the current command examples.
+
+The format is implemented and documented, but this does not by itself promise indefinite cross-release compatibility or make bytecode a SOK-language serialization syntax. Any incompatible serialized-layout change requires a format-version increment. The validator checks supported instruction forms and structural references before execution. Malformed-program testing must continue to cover operand types, stack effects, branch targets, function prototype ranges, argument counts and collection bounds.
 
 The Python interpreter remains the semantic reference. Known native differences include:
 - Numeric values use binary64/C `double`, not Python arbitrary-precision integers.
@@ -85,4 +88,4 @@ Consult `NATIVE_VM_COMPATIBILITY.md` and the README for the current feature inve
 
 ## Non-goals of the current milestone
 
-The current native runtime does not provide self-hosting, a frozen portable bytecode file format, full Python semantic compatibility, complete Unicode conformance, a package manager, or direct AI/robotics/hardware control. Those require separate designs, implementations and tests.
+The current native runtime does not provide full self-hosting, full Python semantic compatibility, complete Unicode conformance, a package manager, or direct AI/robotics/hardware control. Those require separate designs, implementations and tests.
