@@ -1,6 +1,15 @@
 name: Deploy Documentation Site
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "en/**"
+      - "su/**"
+      - "site-root/**"
+      - "scripts/build-docs-site.sh"
+      - "requirements-docs.txt"
+      - ".github/workflows/deploy-docs.yml"
   workflow_dispatch:
 
 permissions:
@@ -24,6 +33,13 @@ jobs:
         run: python -m pip install -r requirements-docs.txt
       - name: Build both language editions
         run: sh scripts/build-docs-site.sh "$RUNNER_TEMP/sok-docs-site"
+      - name: Verify generated language editions
+        run: |
+          test -s "$RUNNER_TEMP/sok-docs-site/index.html"
+          test -s "$RUNNER_TEMP/sok-docs-site/en/index.html"
+          test -s "$RUNNER_TEMP/sok-docs-site/su/index.html"
+          grep -q 'English documentation' "$RUNNER_TEMP/sok-docs-site/index.html"
+          grep -q 'Dokuméntasi Basa Sunda' "$RUNNER_TEMP/sok-docs-site/index.html"
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
