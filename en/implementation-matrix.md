@@ -14,7 +14,7 @@ This matrix distinguishes language semantics from execution-target capabilities.
 | Python bytecode compiler and VM | **Experimental subset** | Compiles and runs supported source constructs through an in-memory stack VM |
 | Native C11 runtime | **Experimental subset** | Standalone source execution through its own lexer, parser, compiler, validator, and VM |
 | Native serialized bytecode VM (`sok-vm`) | **Experimental** | Executes validated `.sokbc` images; does not compile source |
-| SOK compiler bootstrap (`sok-compile-vm`) | **Experimental; not self-hosting** | Runs SOK-written compiler stages with native runtime services and a descriptor bridge |
+| SOK compiler bootstrap (`sok-compile-vm`) | **Experimental; not self-hosting** | Six isolated rebuild stages; Stage 5 rebuilds the full compiler source tree into Stage 6, with native runtime services and a descriptor bridge |
 
 ## Feature matrix
 
@@ -45,7 +45,7 @@ This matrix distinguishes language semantics from execution-target capabilities.
 3. **The bytecode versions are separate.** Python bytecode in-memory format v1 and native serialized `.sokbc` format v2 are different formats.
 4. **Module loading is target-specific.** The Python reference loader and native loader have documented local-file behavior. The Python bytecode VM's documented feature subset does not claim source-module loading.
 5. **The pure-SOK standard library is experimental.** It is repository source code for the native CLI, selected explicitly with `--stdlib`; it is not automatically installed or versioned.
-6. **No self-hosting claim is valid yet.** The bootstrap path still depends on native services and a descriptor bridge.
+6. **No self-hosting claim is valid yet.** The six-stage fixed-point bootstrap is stronger rebuild evidence, but still depends on the trusted native VM/runtime and descriptor bridge; Gate B1 remains open.
 
 ## Stability vocabulary
 
