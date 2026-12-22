@@ -63,9 +63,18 @@ The first implementation may use a documented subset only if the subset is expli
 
 ## Intermediate bootstrap milestone
 
-The repository already contains a bytecode-driven compiler bootstrap and provenance manifest (PRs #94–#99). The current test compiles compiler modules with a native seed, then uses the SOK bytecode compiler to rebuild them. The strengthened validation isolates each generation's module artifacts: stage 2 imports only stage-1 seed modules, stage 3 imports only stage-2 modules, and stage 4 imports only stage-3 modules. Stage 5 uses the stage-5 bootstrapped driver and imports only stage-4 modules. Every compiler source module and the driver must rebuild to byte-identical SOKBC artifacts across the SOK-built generations. The stage-6 driver must also compile a normal source fixture whose output is executed in a fresh VM process, then pass the 15-program Python-reference compiler differential corpus and the lexer differential corpus through the latest bootstrapped driver. The schema-v4 provenance manifest also records the SHA-256 digest of the exact native C11 runtime executable used for these stages, so the execution substrate is identified by content rather than only by a descriptive label.
+The repository contains a bytecode-driven compiler bootstrap and provenance manifest. The current test creates trusted native-host seed artifacts, then rebuilds the complete SOK compiler source inventory through isolated generations:
 
-The Stage 6 rebuild strengthens the evidence that the bootstrapped compiler can rebuild its complete source tree using only the previous generation's SOKBC module artifacts. This fixed-point result and runtime identity record are strong reproducibility evidence, but they are not by themselves a declaration of full self-hosting or release readiness. The provenance manifest must continue to report `self_hosting: false` until the compiler can rebuild itself through the documented chain and the remaining differential-conformance, runtime-boundary, and release acceptance criteria are independently satisfied.
+1. Stage 1: trusted native-host seed bytecode.
+2. Stage 2: SOK-written compiler driver with stage-1 module artifacts.
+3. Stage 3: stage-2 compiler driver with stage-2 module artifacts.
+4. Stage 4: stage-3 compiler driver with stage-3 module artifacts.
+5. Stage 5: stage-4 compiler driver with stage-4 module artifacts.
+6. Stage 6: stage-5 compiler driver with stage-5 module artifacts.
+
+Every compiler module, including `compile_native.sok`, is rebuilt in each generation. The test compares module artifacts across generations, executes the stage-6 compiler against a normal source fixture in a fresh VM process, and runs the 15-program compiler differential corpus plus the lexer differential corpus through the stage-6 driver. The schema-v5 provenance manifest records source hashes for stages 1–6, the source commit, and the SHA-256 digest of the exact native C11 runtime executable.
+
+Stage 6 strengthens the evidence that a compiler produced by the SOK bootstrap can rebuild the complete compiler source tree using only the previous generation's SOKBC module artifacts. It does not, by itself, prove full self-hosting: the native stage-1 seed still exists, the native VM and codec remain trusted host services, and the compiler's supported subset still has known semantic and language-compatibility limitations. The manifest must continue to report `self_hosting: false` until every Gate B1 criterion is independently demonstrated, including the exact boundary that native C does not perform compiler front-end or code-generation work.
 
 ## Acceptance gates
 
