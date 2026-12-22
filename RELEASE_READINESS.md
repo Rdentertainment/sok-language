@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Audited branch:** `main`  
-**Audited commit:** `d76f6fc1fdfa05dded93d9a0cc683e3e974590c4`  
+**Audited commit:** `0ece16d8a083f40ec08b5f3e515155ab18b16822`  
 **Package version:** `0.1.0.dev0`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 until the self-hosting bootstrap gate and every other release gate pass.**
 
@@ -10,10 +10,12 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 
 ## Latest-head verification (2026-12-22)
 
-- Current `main` head: `730e5c937dbabac47fa756242a049c9f55b0b510` (PR #197 merge).
+- Current `main` head: `0ece16d8a083f40ec08b5f3e515155ab18b16822` (PR #198 merge).
 - PR #193 made genuine full self-hosting a mandatory first-release gate; PR #194 strengthened multi-generation bootstrap isolation and provenance; PR #195 added expression-AST differential tests; PR #196 added statement-AST differential tests; PR #197 added end-to-end SOK-written compiler-pipeline behavioral differential fixtures.
 - PR #197 exact head `d6dd5fd5f73c9ae65716c144e37c3fe2325cd014` passed Native Runtime C11/sanitizer tests, the full CPython 3.10–3.14 matrix on Ubuntu 22.04/24.04, and clean wheel/sdist package smoke jobs. The release workflow build succeeded; publishing was correctly skipped because this was a pull request, not a release tag. PR #197 was merged as `730e5c937dbabac47fa756242a049c9f55b0b510`.
+- PR #198 exact head `80c24e65093d7f83189ae75a12dceab1e8f8b42d` passed all three required workflows: the complete CPython 3.10–3.14 × Ubuntu 22.04/24.04 matrix and clean wheel installs, Native Runtime strict-C11/differential/bootstrap/staged-install/ASan/UBSan tests, and release wheel/sdist build plus clean artifact smoke tests. It was merged as `0ece16d8a083f40ec08b5f3e515155ab18b16822`. The bootstrap provenance manifest is now schema v3 and records the SHA-256 of the exact native C11 runtime executable used as the execution substrate; `self_hosting` remains false.
 - The new compiler-pipeline suite covers 15 behavioral fixtures, but is not complete language parity and does not establish Gate B1. The native runtime and SOKBC VM remain trusted execution substrate; full self-hosting remains unproven.
+- The latest verified `main` head is `0ece16d8a083f40ec08b5f3e515155ab18b16822`. The prior Pages-disabled state remains the last recorded deployment evidence; it has not been re-verified after this merge.
 - Package metadata remains `0.1.0.dev0`; no stable tag or GitHub Release has been created.
 - GitHub repository metadata currently reports `has_pages=false`. Public documentation deployment is therefore not active; an administrator must enable Settings → Pages → GitHub Actions, run the deployment workflow, and verify the public URL.
 - The release decision remains **NO-GO**. No open pull requests were reported immediately after PR #197 merged.
@@ -116,6 +118,7 @@ The script builds separate English and Sundanese sites under `site/en/` and `sit
 - SOK-written expression AST differential tests: [PR #195](https://github.com/Rdentertainment/sok-language/pull/195)
 - SOK-written statement AST differential tests: [PR #196](https://github.com/Rdentertainment/sok-language/pull/196)
 - End-to-end SOK-written compiler pipeline differential suite: [PR #197](https://github.com/Rdentertainment/sok-language/pull/197)
+- Runtime executable identity in bootstrap provenance manifest v3: [PR #198](https://github.com/Rdentertainment/sok-language/pull/198)
 - Native `nilai` builtin and differential conformance: [PR #167](https://github.com/Rdentertainment/sok-language/pull/167)
 - Bilingual SOK 1.0 compatibility proposal: [PR #169](https://github.com/Rdentertainment/sok-language/pull/169)
 - Reference built-in conformance: [PR #170](https://github.com/Rdentertainment/sok-language/pull/170)
