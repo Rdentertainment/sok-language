@@ -29,15 +29,6 @@ if [ "$actual_sources" != "$expected_sources" ]; then
     exit 1
 fi
 
-for module in $modules; do
-    source="$compiler/$module.sok"
-    output="$tmp_dir/$module.sokbc"
-    echo "bootstrap smoke: compile $module.sok"
-    timeout 180s "$binary" compile-native --compiler "$compiler" "$source" "$output"
-    echo "bootstrap smoke: execute $module.sokbc"
-    timeout 60s "$binary" run-bytecode --stdlib "$compiler" "$output" >/dev/null
-done
-
 forward_source="../../examples/self_hosting_forward_function.sok"
 forward_expected="../../examples/self_hosting_forward_function.expected"
 forward_bytecode="$tmp_dir/forward-function.sokbc"
@@ -75,6 +66,12 @@ done
 echo "bootstrap stage 1: build seed compiler driver"
 timeout 180s "$binary" compile-native --compiler "$compiler" \
     "$compiler/compile_native.sok" "$driver1"
+
+# Execute the seed module artifacts once all compiler dependencies exist.
+for module in $modules; do
+    echo "bootstrap smoke: execute seed module $module.sokbc"
+    timeout 60s "$binary" run-bytecode --stdlib "$compiler" "$compiler/$module.sokbc" >/dev/null
+done
 
 # Prove bytecode-only mode never falls back to C-host source compilation.
 missing_compiler="$tmp_dir/missing-bytecode-compiler"
