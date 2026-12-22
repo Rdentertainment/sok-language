@@ -9,7 +9,8 @@ edit_uri: edit/main/su/
 
 theme:
   name: material
-  language: en
+  custom_dir: ../site-theme/su
+  language: su
   features:
     - navigation.tabs
     - navigation.sections
