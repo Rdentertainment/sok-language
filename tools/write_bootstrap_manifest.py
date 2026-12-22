@@ -32,6 +32,7 @@ def sha256(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler-dir", type=Path, required=True)
+    parser.add_argument("--runtime-binary", type=Path, required=True)
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--stage1-driver", type=Path, required=True)
     parser.add_argument("--stage2-dir", type=Path, required=True)
@@ -46,6 +47,9 @@ def main() -> int:
         character not in "0123456789abcdef" for character in args.source_commit.lower()
     ):
         parser.error("--source-commit must be a full 40-character Git commit SHA")
+
+    if not args.runtime_binary.is_file():
+        parser.error(f"native runtime binary does not exist: {args.runtime_binary}")
 
     modules = []
     for name in MODULES:
@@ -97,9 +101,13 @@ def main() -> int:
         parser.error("compiler driver changed across stage-2, stage-3, and stage-4 rebuilds")
 
     manifest = {
-        "schema_version": 2,
+        "schema_version": 3,
         "bootstrap_kind": "sok-compiler-fixed-point-rebuild",
         "source_commit": args.source_commit,
+        "runtime": {
+            "kind": "native-C11-execution-substrate",
+            "binary_sha256": sha256(args.runtime_binary),
+        },
         "bytecode_format_version": 1,
         "self_hosting": False,
         "compiler_fixed_point_verified": True,
