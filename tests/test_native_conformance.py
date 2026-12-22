@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from sok.interpreter import Interpreter
+from sok.interpreter import Interpreter, SOKRuntimeError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -208,7 +208,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
                     main = case_root / "main.sok"
                     main.write_text(source + "\\n", encoding="utf-8")
 
-                    with self.assertRaises(Exception):
+                    with self.assertRaises(SOKRuntimeError):
                         self.run_reference_project(source, main)
                     native = self.run_native_project(main)
                     self.assertNotEqual(native.returncode, 0)
