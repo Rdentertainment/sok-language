@@ -10,7 +10,7 @@
 |---|---|---|
 | Python reference interpreter | Defines the current language semantics and has the broadest feature set | Requires Python 3.10 or newer |
 | Python bytecode compiler and VM | Experimental execution path | Supports a subset; unsupported syntax fails explicitly |
-| Native C11 runtime | Standalone experimental runtime and CLI | Not fully equivalent to Python; see [native compatibility](../NATIVE_VM_COMPATIBILITY.md) |
+| Native C11 runtime | Standalone experimental runtime and CLI | Not fully equivalent to Python; see [native compatibility](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md) |
 | Native standalone bytecode VM | Executes serialized `.sokbc` files | Does not compile source files |
 
 For learning the language, start with the Python reference interpreter. Use the native runtime when you specifically need its standalone execution path and accept its documented limitations.
@@ -182,7 +182,7 @@ make -C runtime/native install PREFIX=/usr/local
 
 On Termux, use `PREFIX="$PREFIX"`. Uninstall with `make -C runtime/native uninstall PREFIX=...`.
 
-The native runtime supports a documented subset including variables, expressions, conditions, loops, functions, closures, lists, dictionaries, indexing, built-ins, and local modules. It is **not** feature-equivalent to the Python reference. Native numbers use C `double`, native dictionaries accept string keys only, and Unicode and selected built-in behaviors differ. Read [Native Runtime Specification](../NATIVE_RUNTIME_SPEC.md) and [Native VM Compatibility Inventory](../NATIVE_VM_COMPATIBILITY.md) before relying on native-specific behavior.
+The native runtime supports a documented subset including variables, expressions, conditions, loops, functions, closures, lists, dictionaries, indexing, built-ins, and local modules. It is **not** feature-equivalent to the Python reference. Native numbers use C `double`, native dictionaries accept string keys only, and Unicode and selected built-in behaviors differ. Read [Native Runtime Specification](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md) and [Native VM Compatibility Inventory](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md) before relying on native-specific behavior.
 
 ### Bytecode tools
 
@@ -215,9 +215,9 @@ See the [English grammar, opcode, and built-in evidence audit](grammar-opcode-bu
 ## Further reading
 
 - [Full language reference](language-reference.md)
-- [Root language specification](../SPECIFICATION.md)
-- [Native runtime contract](../NATIVE_RUNTIME_SPEC.md)
-- [Native VM compatibility inventory](../NATIVE_VM_COMPATIBILITY.md)
-- [Compiler component boundaries](../compiler/README.md)
-- [Bootstrap plan](../SELF_HOSTING_BOOTSTRAP.md)
-- [Release readiness and known gates](../RELEASE_READINESS.md)
+- [Root language specification](https://github.com/Rdentertainment/sok-language/blob/main/SPECIFICATION.md)
+- [Native runtime contract](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md)
+- [Native VM compatibility inventory](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md)
+- [Compiler component boundaries](https://github.com/Rdentertainment/sok-language/blob/main/compiler/README.md)
+- [Bootstrap plan](https://github.com/Rdentertainment/sok-language/blob/main/SELF_HOSTING_BOOTSTRAP.md)
+- [Release readiness and known gates](https://github.com/Rdentertainment/sok-language/blob/main/RELEASE_READINESS.md)
