@@ -9,6 +9,14 @@ static SokBytecodeValidationResult validate(const SokBytecodeProgram *program) {
     return sok_bytecode_validate(program);
 }
 
+static void expect_decode_failure(const uint8_t *bytes, size_t length,
+                                   SokBytecodeCodecCode expected) {
+    SokBytecodeCodecResult result;
+    SokBytecodeImage *image = sok_bytecode_decode(bytes, length, &result);
+    assert(image == NULL);
+    assert(result.code == expected);
+}
+
 int main(void) {
     const SokBytecodeConstant constants[] = {
         { .type = SOK_BC_STRING, .as.string = { "name", 4U } },
@@ -53,6 +61,24 @@ int main(void) {
     assert(roundtrip->source_map[0].line == 1U);
     assert(roundtrip->source_map[0].source_line_length == 8U);
     sok_bytecode_image_release(decoded);
+
+    /* Reject malformed version-2 fields, not just truncated containers. */
+    uint8_t saved = encoded[8U];
+    encoded[8U] = (uint8_t)(SOK_BYTECODE_FORMAT_VERSION + 1U);
+    expect_decode_failure(encoded, encoded_length, SOK_BC_CODEC_UNSUPPORTED_VERSION);
+    encoded[8U] = saved;
+
+    /* Constant 1 is a number; its numeric-kind byte follows the 8-byte value. */
+    saved = encoded[46U];
+    encoded[46U] = 2U;
+    expect_decode_failure(encoded, encoded_length, SOK_BC_CODEC_INVALID_FORMAT);
+    encoded[46U] = saved;
+
+    /* Source-map entry 0 has line=1; a zero column is invalid. */
+    saved = encoded[97U];
+    encoded[97U] = 0U;
+    expect_decode_failure(encoded, encoded_length, SOK_BC_CODEC_INVALID_PROGRAM);
+    encoded[97U] = saved;
 
     assert(sok_bytecode_decode(encoded, encoded_length - 1U, &codec) == NULL);
     assert(codec.code == SOK_BC_CODEC_TRUNCATED);
