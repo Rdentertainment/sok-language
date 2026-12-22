@@ -16,6 +16,18 @@ int main(void){
  assert(n->child_count==3U&&n->children[0]->kind==SOK_AST_FUNCTION);
  assert(n->children[0]->child_count==3U&&n->children[1]->children[0]->kind==SOK_AST_CALL);
  sok_ast_destroy(n);sok_token_array_destroy(&t);
+ /* Collection and postfix AST locations point at their closing delimiter. */
+ n=parse_ok("tulis [1]\ntulis {\"a\": 1}\ntulis f(2)\ntulis a[0]\n",&t);
+ assert(n->child_count==4U);
+ assert(n->children[0]->children[0]->kind==SOK_AST_LIST);
+ assert(n->children[0]->children[0]->line==1U&&n->children[0]->children[0]->column==9U);
+ assert(n->children[1]->children[0]->kind==SOK_AST_DICT);
+ assert(n->children[1]->children[0]->line==2U&&n->children[1]->children[0]->column==14U);
+ assert(n->children[2]->children[0]->kind==SOK_AST_CALL);
+ assert(n->children[2]->children[0]->line==3U&&n->children[2]->children[0]->column==10U);
+ assert(n->children[3]->children[0]->kind==SOK_AST_INDEX);
+ assert(n->children[3]->children[0]->line==4U&&n->children[3]->children[0]->column==10U);
+ sok_ast_destroy(n);sok_token_array_destroy(&t);
  n=parse_ok("tulis 1\ntulis 1.0\n",&t);
  assert(n->child_count==2U);
  assert(!n->children[0]->children[0]->number_is_float);
