@@ -85,5 +85,5 @@ Paréntah rujukan Python mangrupa antarbeungeut pangwangunan anu dirojong pikeun
 - [Pituduh mimiti Basa Sunda](README.md)
 - [Katerangan basa Sunda](katerangan-basa.md)
 - [Matriks palaksanaan jeung kamapanjuran](matriks-palaksanaan.md)
-- [Kontrak palaksanaan asli](../NATIVE_RUNTIME_SPEC.md)
-- [Kesiapan rilis](../RELEASE_READINESS.md)
+- [Kontrak palaksanaan asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md)
+- [Kesiapan rilis](https://github.com/Rdentertainment/sok-language/blob/main/RELEASE_READINESS.md)
