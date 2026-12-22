@@ -74,6 +74,7 @@ Before this proposal can become the final 1.0 contract:
 - [x] Verify fenced SOK examples on every English and Sundanese documentation page with the Python reference interpreter.
 - [x] Publish the experimental-target boundaries in both language editions.
 - [x] Add tag/version-checked wheel and source-distribution packaging, Twine validation, SHA-256 checksums, clean artifact installation tests, and changelog consolidation.
-- [x] Keep self-hosting and full native parity as separately tracked goals; the native runtime and bytecode VM remain experimental.
+- [x] Keep full native parity as a separate compatibility goal; require genuine self-hosting as a mandatory SOK 1.0 release gate.
+- [ ] Pass every Gate B1 self-hosting acceptance criterion in `SELF_HOSTING_BOOTSTRAP.md` before creating the stable release tag.
 
 Until those gates are accepted and verified, this document remains a proposal and SOK 1.0 remains NO-GO.
