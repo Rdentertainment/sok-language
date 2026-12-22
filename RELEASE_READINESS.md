@@ -18,7 +18,7 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 - PR #167 added native `nilai(dictionary)`, direct C VM tests, and a Python/native differential smoke test. Both required workflows passed on exact head `39c533f8c26532d1d06fb9968f063f0adaf9070e`.
 - PR #170 added end-to-end reference coverage for every documented built-in, successful behavior, invalid argument types, wrong arity, and dictionary insertion order. Exact-head checks passed on `23db6383c1bf66f48c59d6f100085ecdd109ab2d`.
 - PR #181 expanded reference conformance for operator precedence, symbolic logical NOT, mixed collection values, truthiness, block scope, string/empty-list iteration, immutable loop variables, dictionary key behavior, closures, built-in type names, and built-in edge cases. All 12 checks passed on exact head `aa39a9b73788850f24b174bbb97c4938d41d6a82`; merge commit `164d2a4158c850e7d9b97fa9d6508c6b4fc5aa7b`.
-- The complete section-by-section audit of every normative statement in `SPECIFICATION.md` is still open. The specification remains titled Draft 0.1 and must not be represented as a frozen 1.0 contract.
+- The stable Python-reference sections 1–18 and 20–21 now have an explicit section-to-test evidence map in separate English and Sundanese pages. Section 19 compatibility policy remains proposed and awaits acceptance. Sections 22–23 describe experimental bytecode/native targets, not stable 1.0 guarantees. `SPECIFICATION.md` remains titled Draft 0.1 until the contract is accepted and frozen.
 
 ### Documentation
 
@@ -110,6 +110,8 @@ The script builds separate English and Sundanese sites under `site/en/` and `sit
 - Expanded specification conformance: [PR #181](https://github.com/Rdentertainment/sok-language/pull/181)
 - Clean wheel and sdist artifact installation: [PR #182](https://github.com/Rdentertainment/sok-language/pull/182)
 - Bilingual compatibility evidence refresh: [PR #184](https://github.com/Rdentertainment/sok-language/pull/184)
+- Comments, block statements, and diagnostic conformance: [PR #187](https://github.com/Rdentertainment/sok-language/pull/187)
+- Bilingual specification-to-test matrices: [PR #188](https://github.com/Rdentertainment/sok-language/pull/188)
 - Release tracking issue: [#154](https://github.com/Rdentertainment/sok-language/issues/154)
 - Documentation deployment instructions: [DOCS_SITE.md](DOCS_SITE.md)
 - Bootstrap acceptance plan: [SELF_HOSTING_BOOTSTRAP.md](SELF_HOSTING_BOOTSTRAP.md)
