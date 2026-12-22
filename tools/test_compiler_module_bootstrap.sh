@@ -133,6 +133,7 @@ echo "bootstrap: stage-2, stage-3, and stage-4 compiler trees are byte-identical
 manifest_output=${SOK_BOOTSTRAP_MANIFEST_OUTPUT:-"$tmp_dir/bootstrap-manifest.json"}
 python3 ../../tools/write_bootstrap_manifest.py \
     --compiler-dir "$compiler" \
+    --runtime-binary "$binary" \
     --source-commit "$source_commit" \
     --stage1-driver "$driver1" \
     --stage2-dir "$stage2_compiler" \
