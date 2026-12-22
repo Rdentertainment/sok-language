@@ -27,6 +27,7 @@ The native CLI test suite runs the compiler-component fixtures through `make -C 
 - `parse(source)` still parses one expression. `parse_program(source)` parses a program containing declarations, output, return, simple variable assignment, expression statements, and brace-delimited nested blocks.
 - Indexed assignment is not yet implemented.
 - AST dictionary schema is an initial SOK-native representation, not yet identical to the Python reference Node dataclass.
+- The native-runtime CI differential suite compares the expression AST from `parse(source)` against the Python reference parser for precedence, unary/binary operators, calls, indexing, collections, grouping, and syntax-error locations. It does not yet establish statement-level AST parity.
 - Syntax errors are returned as data (`error.message`, `error.line`, `error.column`).
 - Differential AST tests against the Python parser are still required.
 
