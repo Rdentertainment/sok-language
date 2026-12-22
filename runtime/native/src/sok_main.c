@@ -31,7 +31,8 @@ typedef struct {
     bool bytecode_modules_only;
 } ModuleLoader;
 
-static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
+static void print_bytecode_runtime_error(const char *prefix,
+                                         const SokBytecodeProgram *program,
                                          SokVMResult result);
 
 static void print_value(SokRuntime *runtime, SokValue value, unsigned depth) {
@@ -439,23 +440,10 @@ static int run_file(const char *path, const char *stdlib_directory) {
             if (result.code != SOK_VM_OK) {
                 if (loader.error[0] != '\0')
                     fprintf(stderr, "SOK import error: %s\n", loader.error);
-                else if (result.instruction_offset <
-                         sok_native_program_bytecode(program)->source_map_count &&
-                         sok_native_program_bytecode(program)->source_map[
-                             result.instruction_offset].line > 0U &&
-                         sok_native_program_bytecode(program)->source_map[
-                             result.instruction_offset].column > 0U) {
-                    const SokBytecodeSourceLocation *location =
-                        &sok_native_program_bytecode(program)->source_map[
-                            result.instruction_offset];
-                    fprintf(stderr,
-                            "SOK runtime error at line %u, column %u "
-                            "(instruction %zu): %s\n",
-                            location->line, location->column,
-                            result.instruction_offset, vm_error(result.code));
-                } else
-                    fprintf(stderr, "SOK runtime error at instruction %zu: %s\n",
-                            result.instruction_offset, vm_error(result.code));
+                else
+                    print_bytecode_runtime_error(
+                        "SOK runtime error",
+                        sok_native_program_bytecode(program), result);
                 status = 70;
             }
         }
