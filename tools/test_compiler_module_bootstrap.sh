@@ -129,7 +129,38 @@ for module in $all_modules; do
     cmp "$stage3_compiler/$module.sokbc" "$stage4_compiler/$module.sokbc"
 done
 
-echo "bootstrap: stage-2, stage-3, and stage-4 compiler trees are byte-identical"
+# Stage 5: the stage-4 bootstrapped compiler must rebuild the complete source
+# inventory again while importing only stage-4 artifacts. This exercises the
+# resulting compiler, not merely a hash comparison between earlier outputs.
+stage5="$tmp_dir/stage5"
+stage5_compiler="$stage5/compiler"
+mkdir -p "$stage5_compiler"
+cp "$compiler"/*.sok "$stage5_compiler/"
+for module in $all_modules; do
+    echo "bootstrap stage 5: rebuild $module.sok using stage-4 bootstrapped compiler"
+    timeout 180s "$binary" compile-native --driver-bytecode "$stage4_compiler/compile_native.sokbc" \
+        --bytecode-modules-only --compiler "$stage4_compiler" \
+        "$compiler/$module.sok" "$stage5_compiler/$module.sokbc"
+    cmp "$stage4_compiler/$module.sokbc" "$stage5_compiler/$module.sokbc"
+done
+
+# Execute the final stage-5 compiler against a normal source program, then
+# execute its output in a fresh VM process.
+stage5_fixture="$tmp_dir/stage5-compiler-smoke.sokbc"
+timeout 180s "$binary" compile-native --driver-bytecode "$stage5_compiler/compile_native.sokbc" \
+    --bytecode-modules-only --compiler "$stage5_compiler" \
+    "$forward_source" "$stage5_fixture"
+timeout 60s "$binary" run-bytecode "$stage5_fixture" > "$tmp_dir/stage5-compiler-smoke.out"
+diff -u "$forward_expected" "$tmp_dir/stage5-compiler-smoke.out"
+
+# Run the existing 15-program Python-reference differential corpus through
+# the final stage-5 compiler, not the native seed driver.
+echo "bootstrap: run compiler differential corpus through stage-5 bootstrapped driver"
+SOK_COMPILER_DRIVER_BYTECODE="$stage5_compiler/compile_native.sokbc" \
+SOK_COMPILER_MODULE_DIR="$stage5_compiler" \
+    python3 ../../tests/test_sok_written_compiler.py
+
+echo "bootstrap: stage-2 through stage-5 compiler trees are byte-identical; stage-5 compiler differential corpus passed"
 manifest_output=${SOK_BOOTSTRAP_MANIFEST_OUTPUT:-"$tmp_dir/bootstrap-manifest.json"}
 python3 ../../tools/write_bootstrap_manifest.py \
     --compiler-dir "$compiler" \
@@ -139,9 +170,11 @@ python3 ../../tools/write_bootstrap_manifest.py \
     --stage2-dir "$stage2_compiler" \
     --stage3-dir "$stage3_compiler" \
     --stage4-dir "$stage4_compiler" \
+    --stage5-dir "$stage5_compiler" \
     --stage2-driver "$stage2_compiler/compile_native.sokbc" \
     --stage3-driver "$stage3_compiler/compile_native.sokbc" \
     --stage4-driver "$stage4_compiler/compile_native.sokbc" \
+    --stage5-driver "$stage5_compiler/compile_native.sokbc" \
     --output "$manifest_output"
 
-echo "compiler fixed-point bootstrap verified across three SOK-built generations"
+echo "compiler fixed-point bootstrap verified across four SOK-built generations"

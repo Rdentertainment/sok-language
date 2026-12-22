@@ -7,6 +7,7 @@ the Python reference interpreter.
 from __future__ import annotations
 
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -68,12 +69,26 @@ def run_sok_compiler(source: str, directory: Path, index: int) -> list[str]:
     source_path = directory / f"pipeline-{index}.sok"
     bytecode_path = directory / f"pipeline-{index}.sokbc"
     source_path.write_text(source + "\n", encoding="utf-8")
-    compiled = subprocess.run(
-        [
+    driver_bytecode = os.environ.get("SOK_COMPILER_DRIVER_BYTECODE")
+    module_dir = os.environ.get("SOK_COMPILER_MODULE_DIR")
+    if bool(driver_bytecode) != bool(module_dir):
+        raise AssertionError(
+            "SOK_COMPILER_DRIVER_BYTECODE and SOK_COMPILER_MODULE_DIR must be set together"
+        )
+    if driver_bytecode and module_dir:
+        command = [
+            str(NATIVE_BIN), "compile-native",
+            "--driver-bytecode", driver_bytecode,
+            "--bytecode-modules-only", "--compiler", module_dir,
+            str(source_path), str(bytecode_path),
+        ]
+    else:
+        command = [
             str(NATIVE_BIN), "compile-native", "--compiler", str(COMPILER),
             str(source_path), str(bytecode_path),
-        ],
-        check=False, capture_output=True, text=True, encoding="utf-8",
+        ]
+    compiled = subprocess.run(
+        command, check=False, capture_output=True, text=True, encoding="utf-8",
     )
     if compiled.returncode != 0:
         raise AssertionError(
