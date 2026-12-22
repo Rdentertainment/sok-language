@@ -241,6 +241,7 @@ paké data"""
 
     def test_every_documented_builtin_has_reference_conformance_coverage(self):
         source = """
+        fungsi tambah(a, b) { balikeun a + b }
         tetep data = {"a": 10, "b": 20}
         robah angka = [3, 4]
         tulis panjang("SOK")
@@ -271,7 +272,6 @@ paké data"""
         tulis kana_teks(kosong)
         tulis kana_angka("42")
         tulis kana_angka("3.5")
-        fungsi tambah(a, b) { balikeun a + b }
         """
         self.assertEqual(
             self.run_program(source),
