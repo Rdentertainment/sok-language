@@ -9,6 +9,7 @@ on:
       - "tools/test_compiler_module_bootstrap.sh"
       - "tools/write_bootstrap_manifest.py"
       - "tests/test_sok_written_lexer.py"
+      - "tests/test_sok_written_parser.py"
       - "tests/test_native_conformance.py"
       - ".github/workflows/native-runtime.yml"
   pull_request:
@@ -31,6 +32,8 @@ jobs:
         env:
           SOK_BOOTSTRAP_MANIFEST_OUTPUT: build/bootstrap-manifest.json
         run: make -C runtime/native clean test
+      - name: Differential-test SOK-written parser AST
+        run: python tests/test_sok_written_parser.py runtime/native/build/sok compiler
       - name: Upload verified bootstrap provenance
         uses: actions/upload-artifact@v4
         with:
