@@ -169,15 +169,15 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="sok-module-conformance-") as directory:
             root = Path(directory)
             (root / "leaf.sok").write_text(
-                'tulis "leaf"\\ntetep dasar = 40\\n', encoding="utf-8"
+                'tulis "leaf"\ntetep dasar = 40\n', encoding="utf-8"
             )
             (root / "helper.sok").write_text(
-                "paké leaf\\nfungsi tambah(a, b) { balikeun a + b }\\n",
+                "paké leaf\nfungsi tambah(a, b) { balikeun a + b }\n",
                 encoding="utf-8",
             )
             main = root / "main.sok"
-            source = "paké helper\\npaké helper\\ntulis tambah(dasar, 2)"
-            main.write_text(source + "\\n", encoding="utf-8")
+            source = "paké helper\npaké helper\ntulis tambah(dasar, 2)"
+            main.write_text(source + "\n", encoding="utf-8")
 
             reference = self.run_reference_project(source, main)
             native = self.run_native_project(main)
@@ -192,11 +192,11 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
             cases = (
                 ("missing", "paké teu_aya", {}),
                 ("cycle", "paké a", {
-                    "a.sok": "paké b\\n",
-                    "b.sok": "paké a\\n",
+                    "a.sok": "paké b\n",
+                    "b.sok": "paké a\n",
                 }),
-                ("collision", "tetep angka = 1\\npaké data", {
-                    "data.sok": "tetep angka = 99\\n",
+                ("collision", "tetep angka = 1\npaké data", {
+                    "data.sok": "tetep angka = 99\n",
                 }),
             )
             for name, source, modules in cases:
@@ -206,7 +206,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
                     for filename, module_source in modules.items():
                         (case_root / filename).write_text(module_source, encoding="utf-8")
                     main = case_root / "main.sok"
-                    main.write_text(source + "\\n", encoding="utf-8")
+                    main.write_text(source + "\n", encoding="utf-8")
 
                     with self.assertRaises(SOKRuntimeError):
                         self.run_reference_project(source, main)
@@ -220,13 +220,13 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
             project = root / "project"
             project.mkdir()
             outside = root / "outside.sok"
-            outside.write_text('tulis "outside"\\n', encoding="utf-8")
+            outside.write_text('tulis "outside"\n', encoding="utf-8")
             (project / "kabur.sok").symlink_to(outside)
             main = project / "main.sok"
             source = "paké kabur"
-            main.write_text(source + "\\n", encoding="utf-8")
+            main.write_text(source + "\n", encoding="utf-8")
 
-            with self.assertRaises(Exception):
+            with self.assertRaises(SOKRuntimeError):
                 self.run_reference_project(source, main)
             native = self.run_native_project(main)
             self.assertNotEqual(native.returncode, 0)
