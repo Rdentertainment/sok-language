@@ -24,7 +24,7 @@ The intended bootstrap chain is:
 4. **Bootstrap stage:** the trusted native runtime executes the SOK-written compiler to compile the compiler's own source.
 5. **Rebuild stage:** the resulting compiler builds the next compiler version. Compare outputs and run the same conformance suite at each stage.
 
-The native runtime remains the bootstrap substrate until a reproducible chain has been demonstrated. No stage should silently claim full language compatibility when it only supports a subset.
+The native runtime remains the bootstrap substrate until a reproducible chain has been demonstrated. No stage should silently claim full language compatibility when it only supports a subset. The native VM may execute the SOK-written compiler and the native codec may serialize its returned descriptor; those services must not perform SOK tokenization, parsing, semantic analysis, or code generation.
 
 ## First implementation target: lexer
 
@@ -60,6 +60,12 @@ The initial test corpus must cover:
 - The lexer must not use ad-hoc assumptions about UTF-8 byte offsets versus user-visible character columns.
 
 The first implementation may use a documented subset only if the subset is explicit and tests prove its boundaries. A restricted lexer is a milestone, not a claim of full SOK lexer parity.
+
+## Intermediate bootstrap milestone
+
+The repository already contains a bytecode-driven compiler bootstrap and provenance manifest (PRs #94–#99). The current test compiles compiler modules with a native seed, then uses the SOK bytecode compiler to rebuild them. The next validation hardens that chain by isolating each generation's module artifacts: stage 2 imports only stage-1 seed modules, stage 3 imports only stage-2 modules, and stage 4 imports only stage-3 modules. Every compiler source module and the driver must rebuild to byte-identical SOKBC artifacts across the SOK-built generations.
+
+This fixed-point result is strong bootstrap evidence, but it is not by itself a declaration of full self-hosting or release readiness. The provenance manifest must continue to report `self_hosting: false` until the remaining differential-conformance, runtime-boundary, and release acceptance criteria are independently satisfied.
 
 ## Acceptance gates
 
