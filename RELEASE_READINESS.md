@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Audited branch:** `main`  
-**Audited commit:** `36bb78c57405de41252bf650564726bf8c069538`  
+**Audited commit:** `9f5220dd9058460e42c5040eeec77f6870e44109`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 yet.**
 
 This file is an evidence-based snapshot, not a declaration that the release work is complete. Re-check the branch, pull requests, workflow runs, package metadata, and deployment before changing this decision.
@@ -13,7 +13,7 @@ This file is an evidence-based snapshot, not a declaration that the release work
 - The default branch is `main`.
 - The project metadata in `pyproject.toml` still reports `0.1.0.dev0`.
 - The README describes SOK as early development and identifies Python as the semantic reference, with experimental bytecode and native C11 execution paths.
-- Separately authored English `/en/` and Sundanese `/su/` editions were added in PR #156. Detailed language references were merged in PR #158, with CI passing on exact head `c713cfa313d73dcfcb63c848c30c0f32dddbb4e9`. Separate English and Sundanese standard-library API references were merged in PR #159; the SOK Tests workflow passed on exact head `6a96e24159c807a89bced3d65ea86eeaee65b9a1`. An automated test for fenced SOK examples in both language editions is proposed in the current PR; its CI result must pass before that gate can be closed. A documentation-site configuration, release packaging workflow, and published GitHub release are still absent.
+- Separately authored English `/en/` and Sundanese `/su/` editions were added in PR #156. Detailed language references were merged in PR #158, with CI passing on exact head `c713cfa313d73dcfcb63c848c30c0f32dddbb4e9`. Separate English and Sundanese standard-library API references were merged in PR #159; the SOK Tests workflow passed on exact head `6a96e24159c807a89bced3d65ea86eeaee65b9a1`. PR #161 added an automated test that discovers and executes every fenced `sok` example in the English and Sundanese documentation pages with the Python reference interpreter; its exact-head SOK Tests workflow passed. Shell-command examples, native CLI commands, and release-installation smoke tests still require separate validation. A documentation-site configuration, release packaging workflow, and published GitHub release are still absent.
 - No GitHub releases were returned by the Releases API at audit time.
 - The repository has Python tests and a native C11 test workflow. The native workflow builds with strict C11 warnings and also runs AddressSanitizer and UndefinedBehaviorSanitizer.
 - PR #153 (`test: add native module differential conformance`) has been merged into `main` as `0138190c051db978d9ad88e794797e64bfede269`.
@@ -51,7 +51,8 @@ This file is an evidence-based snapshot, not a declaration that the release work
 - [x] Create matching, separately authored first-pass documentation editions at `/en/` and `/su/`. Do not mix languages within a page. See PR #156. Full release coverage and example verification remain separate gates.
 - [x] Cover installation, primary CLI usage, syntax, values/types, operators, control flow, functions, scope, modules, built-ins, and the experimental standard-library APIs in separate English and Sundanese editions. See PRs #156, #158, and #159. Example execution remains a separate gate.
 - [ ] Label every feature by implementation and stability: stable-for-the-declared-target, experimental, unsupported, or planned.
-- [ ] Execute every documentation code example using the implementation named by that page. Keep Python, Python-bytecode, and native examples distinct where behavior differs.
+- [x] Discover and execute every fenced `sok` example in the English and Sundanese documentation pages using the Python reference interpreter. See PR #161 and exact-head CI evidence.
+- [ ] Validate shell-command examples, native CLI examples, clean-install commands, and any Python-bytecode/native-specific examples using their declared execution targets. Do not treat Python-reference example tests as native or bytecode conformance.
 - [ ] Establish a tested v1.0 language contract, supported-platform matrix, compatibility policy, and known limitations.
 - [ ] Decide explicitly whether v1.0 requires self-hosting. If it does, keep the release NO-GO until the bootstrap acceptance gates pass. Never claim self-hosting based on a SOK program that invokes the native compiler.
 - [ ] Set a consistent release version in package metadata and user-facing documentation only after the scope is frozen.
@@ -105,12 +106,13 @@ The native standard-library directory remains a repository source directory; ins
 
 ## Audit references
 
-- Main commit: https://github.com/Rdentertainment/sok-language/commit/36bb78c57405de41252bf650564726bf8c069538
+- Main commit: https://github.com/Rdentertainment/sok-language/commit/9f5220dd9058460e42c5040eeec77f6870e44109
 - Merged conformance PR: https://github.com/Rdentertainment/sok-language/pull/153
 - Merged first-pass bilingual guides: https://github.com/Rdentertainment/sok-language/pull/156
 - Merged detailed bilingual language references: https://github.com/Rdentertainment/sok-language/pull/158
 - Merged bilingual standard-library API references: https://github.com/Rdentertainment/sok-language/pull/159
 - Merged release-audit refresh: https://github.com/Rdentertainment/sok-language/pull/160
+- Merged bilingual SOK documentation-example execution tests: https://github.com/Rdentertainment/sok-language/pull/161
 - Release tracking issue: https://github.com/Rdentertainment/sok-language/issues/154
 - Bootstrap plan: https://github.com/Rdentertainment/sok-language/blob/main/SELF_HOSTING_BOOTSTRAP.md
 - Native runtime contract: https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md
