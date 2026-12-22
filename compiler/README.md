@@ -24,11 +24,11 @@ The native CLI test suite runs the compiler-component fixtures through `make -C 
 
 ## Multi-generation compiler fixed-point test
 
-The native test suite now runs `tools/test_compiler_module_bootstrap.sh` as a multi-generation bootstrap check. It first creates trusted native-host seed artifacts, then builds the complete compiler source inventory with the SOK bytecode compiler in three successive generations:
+The native test suite now runs `tools/test_compiler_module_bootstrap.sh` as a multi-generation bootstrap check. It first creates trusted native-host seed artifacts, then builds the complete compiler source inventory with the SOK bytecode compiler in four successive generations:
 
 - Stage 2 imports only stage-1 seed modules.
 - Stage 3 imports only stage-2 module artifacts.
-- Stage 4 imports only stage-3 module artifacts; stage 5 rebuilds the full source inventory using the stage-4 driver and only stage-4 module artifacts.
+- Stage 4 imports only stage-3 module artifacts.
 - Stage 5 uses the stage-4 bootstrapped compiler and imports only stage-4 module artifacts.
 
 Every top-level `.sok` compiler source, including `compile_native.sok`, must be present in the explicit inventory and is rebuilt at every generation. The test compares each module artifact across generations and writes a deterministic provenance manifest containing the source commit, source hashes across stages 1–5, SOKBC format version, SHA-256 identity of the exact native runtime executable, and runtime boundary. CI retains the manifest as an artifact.
