@@ -109,7 +109,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
     def test_native_runtime_diagnostics_report_exact_locations(self):
         cases = (
             ("tulis 1 / 0", "line 1, column 9"),
-            ("tulis 1\\n  tulis 1 / 0", "line 2, column 11"),
+            ("tulis 1\n  tulis 1 / 0", "line 2, column 11"),
         )
         for source, location in cases:
             with self.subTest(source=source):
