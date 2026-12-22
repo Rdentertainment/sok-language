@@ -39,9 +39,9 @@ This establishes a compiler fixed point across isolated SOK-built generations. T
 - `parse(source)` still parses one expression. `parse_program(source)` parses a program containing declarations, output, return, simple variable assignment, expression statements, and brace-delimited nested blocks.
 - Indexed assignment is not yet implemented.
 - AST dictionary schema is an initial SOK-native representation, not yet identical to the Python reference Node dataclass.
-- The native-runtime CI differential suite compares the expression AST from `parse(source)` against the Python reference parser for precedence, unary/binary operators, calls, indexing, collections, grouping, and syntax-error locations. It does not yet establish statement-level AST parity.
+- Native-runtime CI compares the expression AST from `parse(source)` and the statement/block AST from `parse_program(source)` against the Python reference parser. The statement suite covers imports, declarations, output, returns, assignments, indexed assignments, conditionals, loops, functions, nested blocks, and source locations. This is fixture-based coverage of the listed constructs, not proof of complete grammar or semantic parity.
 - Syntax errors are returned as data (`error.message`, `error.line`, `error.column`).
-- Differential AST tests against the Python parser are still required.
+- Differential tests remain bounded to their explicit fixtures; unsupported syntax, error-message wording, and full semantic equivalence are not implied.
 
 ## Semantic analyzer boundaries
 
