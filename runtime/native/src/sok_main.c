@@ -449,7 +449,7 @@ static int run_file(const char *path, const char *stdlib_directory) {
                         &sok_native_program_bytecode(program)->source_map[
                             result.instruction_offset];
                     fprintf(stderr,
-                            "SOK bytecode runtime error at line %u, column %u "
+                            "SOK runtime error at line %u, column %u "
                             "(instruction %zu): %s\n",
                             location->line, location->column,
                             result.instruction_offset, vm_error(result.code));
