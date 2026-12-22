@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -43,13 +42,9 @@ def reference_lines(source: str) -> list[str]:
             detail = str(values[1])
         elif node.kind == "unary":
             detail = str(values[0]).lower()
-        elif node.kind in ("declare",):
+        elif node.kind == "declare":
             detail = f"{values[0]}|{str(values[2]).lower()}"
-        elif node.kind in ("assign",):
-            detail = str(values[0])
-        elif node.kind == "for":
-            detail = str(values[0])
-        elif node.kind == "function":
+        elif node.kind in ("assign", "for", "function"):
             detail = str(values[0])
         line = 0 if depth == 0 and node.kind == "block" else node.line
         column = 0 if depth == 0 and node.kind == "block" else node.column
@@ -106,7 +101,7 @@ def reference_lines(source: str) -> list[str]:
     return output
 
 
-def vm_lines(binary: Path, compiler_source: Path, directory: Path, source: str, index: int) -> list[str]:
+def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: int) -> list[str]:
     program = (
         "paké parser\n"
         "fungsi walk(node, depth) {\n"
@@ -114,42 +109,48 @@ def vm_lines(binary: Path, compiler_source: Path, directory: Path, source: str, 
         '    robah detail = ""\n'
         '    robah garis = node["line"]\n'
         '    robah kolom = node["column"]\n'
-        '    mun depth == 0 jeung jenis == "block" { garis = 0 kolom = 0 }\n'
-        '    mun jenis == "literal" { detail = kana_teks(node["value"]) }\n'
-        '    mun jenis == "variable" atawa jenis == "import" { detail = node["name"] }\n'
-        '    mun jenis == "binary" atawa jenis == "unary" { detail = node["operator"] }\n'
-        '    mun jenis == "declare" { detail = node["name"] + "|" + kana_teks(node["mutable"]) }\n'
-        '    mun jenis == "assign" atawa jenis == "for" atawa jenis == "function" { detail = node["name"] }\n'
+        '    mun depth == 0 jeung jenis == "block" {\n'
+        "        garis = 0\n"
+        "        kolom = 0\n"
+        "    }\n"
+        '    mun jenis == "literal" {\n        detail = kana_teks(node["value"])\n    }\n'
+        '    mun jenis == "variable" atawa jenis == "import" {\n        detail = node["name"]\n    }\n'
+        '    mun jenis == "binary" atawa jenis == "unary" {\n        detail = node["operator"]\n    }\n'
+        '    mun jenis == "declare" {\n        detail = node["name"] + "|" + kana_teks(node["mutable"])\n    }\n'
+        '    mun jenis == "assign" atawa jenis == "for" atawa jenis == "function" {\n        detail = node["name"]\n    }\n'
         '    tulis jenis + "|" + kana_teks(garis) + "|" + kana_teks(kolom) + "|" + detail\n'
-        '    mun jenis == "block" { keur child dina node["statements"] { walk(child, depth + 1) } }\n'
-        '    mun jenis == "parameter" { tulis "parameter|0|0|" + node["name"] }\n'
-        '    mun jenis == "print" atawa jenis == "expression" { walk(node["value"], depth + 1) }\n'
-        '    mun jenis == "return" { mun node["value"] != kosong { walk(node["value"], depth + 1) } }\n'
-        '    mun jenis == "declare" atawa jenis == "assign" { walk(node["value"], depth + 1) }\n'
-        '    mun jenis == "if" { walk(node["condition"], depth + 1) walk(node["then"], depth + 1) mun node["else"] != kosong { walk(node["else"], depth + 1) } }\n'
-        '    mun jenis == "while" { walk(node["condition"], depth + 1) walk(node["body"], depth + 1) }\n'
-        '    mun jenis == "for" { walk(node["iterable"], depth + 1) walk(node["body"], depth + 1) }\n'
-        '    mun jenis == "function" { keur parameter dina node["parameters"] { tulis "parameter|0|0|" + parameter } walk(node["body"], depth + 1) }\n'
-        '    mun jenis == "index_assign" { walk(node["target"]["object"], depth + 1) walk(node["target"]["index"], depth + 1) walk(node["value"], depth + 1) }\n'
-        '    mun jenis == "binary" { walk(node["left"], depth + 1) walk(node["right"], depth + 1) }\n'
-        '    mun jenis == "unary" { walk(node["operand"], depth + 1) }\n'
-        '    mun jenis == "call" { walk(node["callee"], depth + 1) keur child dina node["arguments"] { walk(child, depth + 1) } }\n'
-        '    mun jenis == "index" { walk(node["object"], depth + 1) walk(node["index"], depth + 1) }\n'
-        '    mun jenis == "list" { keur child dina node["items"] { walk(child, depth + 1) } }\n'
-        '    mun jenis == "dict" { keur pair dina node["pairs"] { walk(pair["key"], depth + 1) walk(pair["value"], depth + 1) } }\n'
-        '}\n'
+        '    mun jenis == "block" {\n        keur child dina node["statements"] {\n            walk(child, depth + 1)\n        }\n    }\n'
+        '    mun jenis == "print" atawa jenis == "expression" {\n        walk(node["value"], depth + 1)\n    }\n'
+        '    mun jenis == "return" {\n        mun node["value"] != kosong {\n            walk(node["value"], depth + 1)\n        }\n    }\n'
+        '    mun jenis == "declare" atawa jenis == "assign" {\n        walk(node["value"], depth + 1)\n    }\n'
+        '    mun jenis == "if" {\n        walk(node["condition"], depth + 1)\n        walk(node["then"], depth + 1)\n        mun node["else"] != kosong {\n            walk(node["else"], depth + 1)\n        }\n    }\n'
+        '    mun jenis == "while" {\n        walk(node["condition"], depth + 1)\n        walk(node["body"], depth + 1)\n    }\n'
+        '    mun jenis == "for" {\n        walk(node["iterable"], depth + 1)\n        walk(node["body"], depth + 1)\n    }\n'
+        '    mun jenis == "function" {\n        keur parameter dina node["parameters"] {\n            tulis "parameter|0|0|" + parameter\n        }\n        walk(node["body"], depth + 1)\n    }\n'
+        '    mun jenis == "index_assign" {\n        walk(node["target"]["object"], depth + 1)\n        walk(node["target"]["index"], depth + 1)\n        walk(node["value"], depth + 1)\n    }\n'
+        '    mun jenis == "binary" {\n        walk(node["left"], depth + 1)\n        walk(node["right"], depth + 1)\n    }\n'
+        '    mun jenis == "unary" {\n        walk(node["operand"], depth + 1)\n    }\n'
+        '    mun jenis == "call" {\n        walk(node["callee"], depth + 1)\n        keur child dina node["arguments"] {\n            walk(child, depth + 1)\n        }\n    }\n'
+        '    mun jenis == "index" {\n        walk(node["object"], depth + 1)\n        walk(node["index"], depth + 1)\n    }\n'
+        '    mun jenis == "list" {\n        keur child dina node["items"] {\n            walk(child, depth + 1)\n        }\n    }\n'
+        '    mun jenis == "dict" {\n        keur pair dina node["pairs"] {\n            walk(pair["key"], depth + 1)\n            walk(pair["value"], depth + 1)\n        }\n    }\n'
+        "}\n"
         f"robah hasil = parse_program({sok_string(source)})\n"
-        'mun hasil["error"] != kosong { tulis "ERROR|" + kana_teks(hasil["error"]["line"]) + "|" + kana_teks(hasil["error"]["column"]) } lain { walk(hasil["ast"], 0) }\n'
+        'mun hasil["error"] != kosong {\n'
+        '    tulis "ERROR|" + kana_teks(hasil["error"]["line"]) + "|" + kana_teks(hasil["error"]["column"])\n'
+        "} lain {\n"
+        '    walk(hasil["ast"], 0)\n'
+        "}\n"
     )
     source_path = directory / f"statement-{index}.sok"
     bytecode_path = directory / f"statement-{index}.sokbc"
     source_path.write_text(program, encoding="utf-8")
     subprocess.run(
-        [str(binary), "compile-native", "--compiler", str(compiler_source), str(source_path), str(bytecode_path)],
+        [str(binary), "compile-native", "--compiler", str(compiler), str(source_path), str(bytecode_path)],
         check=True, capture_output=True, text=True,
     )
     completed = subprocess.run(
-        [str(binary), "run-bytecode", "--stdlib", str(compiler_source), str(bytecode_path)],
+        [str(binary), "run-bytecode", "--stdlib", str(compiler), str(bytecode_path)],
         check=True, capture_output=True, text=True,
     )
     return completed.stdout.splitlines()
