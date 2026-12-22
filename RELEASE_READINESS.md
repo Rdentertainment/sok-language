@@ -4,7 +4,7 @@
 **Audited branch:** `main`  
 **Audited commit:** `01e38c55307ac47aa25a1e91d7cad543936759a5`  
 **Package version:** `0.1.0.dev0`  
-**Release decision:** **NO-GO — do not publish SOK 1.0 yet.**
+**Release decision:** **NO-GO — do not publish SOK 1.0 until the self-hosting bootstrap gate and every other release gate pass.**
 
 This is an evidence-based release gate, not a statement that SOK 1.0 is complete. Re-check the exact branch head, CI, package metadata, and deployment state before changing the decision.
 
@@ -52,18 +52,21 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 - Separate English and Sundanese SOK 1.0 compatibility-contract proposals are maintained at `en/v1-compatibility-contract.md` and `su/kontrak-kasaluyuan-v1.md`.
 - The proposal's conservative stable target is the Python reference interpreter only. The proposed verified matrix is CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64.
 - Python dictionary iteration preserves insertion order. The native C11 runtime currently uses string-only dictionary keys and unspecified hash-table iteration order; native `konci` and `nilai` do not promise Python insertion order.
-- The native runtime, Python bytecode VM, serialized `.sokbc` VM, and SOK-written compiler bootstrap remain experimental.
+- The native runtime, Python bytecode VM, serialized `.sokbc` VM, and SOK-written compiler bootstrap remain experimental. The bootstrap is now an explicit mandatory SOK 1.0 release gate, not a post-1.0 roadmap item.
 - SOK is **not self-hosting**. The bootstrap still uses native runtime services, a bytecode VM, descriptor bridge, and prebuilt compiler-module bytecode. Full self-hosting requires the acceptance chain in `SELF_HOSTING_BOOTSTRAP.md`, including self-compilation and a reproducible rebuild.
 - PR #184 refreshed both contract proposals with the current platform and package evidence. All 14 exact-head checks passed on `584038733361a841fb99b54f7f561f568e623a44`; merge commit `3661bcb23484bd080edadd72143f138da91ebf8a`. The proposal remains unaccepted.
 
 ## Remaining release gates
+
+**Release policy decision (2026-12-22):** The project owner requires genuine self-hosting as a prerequisite for the first stable release. This supersedes the earlier proposal to defer self-hosting until after 1.0. The release gate below is mandatory and cannot be waived by a passing Python test matrix, documentation deployment, or package build.
+
 
 - [x] Complete the section-by-section evidence map for stable Python-reference sections of `SPECIFICATION.md`. PR #187 added end-to-end comment, block-statement, and runtime source-location conformance; all 12 SOK test jobs and the release-build job passed on exact head `a2b1282343915e387dee9005fdff12fc48429ebf`. PR #188 added separate English/Sundanese specification-to-test matrices; both strict site builds and all 12 Python/package jobs passed on exact head `a24dbac48626bd4529847264649718e63ce27dfa`.
 - [ ] Review and explicitly accept the v1.0 compatibility contract: Python reference interpreter as the only stable execution target; bytecode/native execution remain experimental. Section 19 compatibility policy is the remaining normative decision; the matrix records all other stable-reference sections as covered.
 - [ ] Accept the proposed support matrix: CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64. Windows and macOS must remain unadvertised unless separate CI evidence is added.
 - [ ] Review the exact language/API stability boundary and known limitations in both language editions.
 - [ ] Enable GitHub Pages in repository settings, run the deployment workflow, and verify the actual deployed URL.
-- [ ] Decide whether full self-hosting is a separate post-1.0 milestone. The current conservative proposal says it is separate; do not claim self-hosting.
+- [ ] **MANDATORY RELEASE BLOCKER — achieve and prove SOK self-hosting before SOK 1.0.** Complete Gates L1, L2, P1, C1, and B1 in `SELF_HOSTING_BOOTSTRAP.md`: the SOK-written lexer, parser, and compiler pipeline must compile their own source through a documented bootstrap chain, then the resulting compiler must rebuild itself reproducibly. Run the shared conformance suite on the bootstrapped compiler and preserve exact commands, source revisions, hashes, and outputs as release evidence. Python/C may provide the trusted runtime/VM substrate during bootstrap, but must not perform compiler front-end or compiler-pipeline work on behalf of the SOK compiler. A SOK program that shells out to the existing Python or C compiler does not satisfy this gate.
 - [ ] Freeze the accepted specification and compatibility contract, then update user-facing version/status references consistently.
 - [ ] Change package metadata from `0.1.0.dev0` to the approved stable version only after the scope is frozen.
 - [ ] Run a final release-candidate pass on the exact tag candidate: all Python versions/platforms in the accepted matrix, conformance tests, native sanitizers, bilingual docs build/examples, wheel/sdist clean installation, and checksums.
