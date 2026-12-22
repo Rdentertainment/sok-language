@@ -7,3 +7,7 @@ tulis panjang(parsed["ast"]["statements"]) == 2
 robah with_else = parse_program("mun leres { robah angka = 1 }\nlain { robah angka = 2 }\ntulis 3\n")
 tulis with_else["error"] == kosong
 tulis panjang(with_else["ast"]["statements"]) == 2
+
+robah bare_block = parse_program("{ tulis 1 }")
+tulis bare_block["ast"] == kosong
+tulis bare_block["error"] != kosong

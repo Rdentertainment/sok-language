@@ -548,11 +548,7 @@ fungsi parse_program(sumber) {
     skip_newlines(state)
     salila state["error"] == kosong jeung teu check(state, "EOF") {
         robah item = kosong
-        mun check(state, "{") {
-            item = parse_block(state)
-        } lain {
-            item = parse_statement(state)
-        }
+        item = parse_statement(state)
         mun state["error"] == kosong { asupkeun(pernyataan, item) }
         mun check(state, "NEWLINE") {
             skip_newlines(state)
