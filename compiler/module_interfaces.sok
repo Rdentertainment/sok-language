@@ -4,7 +4,7 @@
 
 fungsi module_exports(ngaran) {
     mun ngaran == "lexer" { balikeun ["digit", "awal_identifier", "lanjut_identifier", "tambah_token", "hasil_error", "scan"] }
-    mun ngaran == "parser" { balikeun ["peek", "advance", "check", "expect", "make_literal", "make_variable", "make_binary", "parse_primary", "parse_call", "parse_unary", "parse_factor", "parse_term", "parse_comparison", "parse_equality", "parse_and", "parse_or", "parse", "parse_statement", "skip_newlines", "parse_block", "parse_program"] }
+    mun ngaran == "parser" { balikeun ["peek", "advance", "check", "last_token", "expect", "make_literal", "make_variable", "make_binary", "parse_primary", "parse_call", "parse_unary", "parse_factor", "parse_term", "parse_comparison", "parse_equality", "parse_and", "parse_or", "parse", "parse_statement", "skip_newlines", "parse_block", "parse_program"] }
     mun ngaran == "semantic" { balikeun ["tambah_error", "tambah_binding", "teang_binding", "analisa_ekspresi", "tambah_import_bindings", "analisa_pernyataan", "analisa_blok", "analyze_with_bindings", "analyze"] }
     mun ngaran == "verifier" { balikeun ["gagal", "boga_konci", "opcode_dikenal", "target_luncat", "target_valid", "sebar", "analisa_alur", "angka_bulat_nonneg", "operand_nol", "operand_valid", "prototype_valid", "verify"] }
     mun ngaran == "bytecode" { balikeun ["emit", "tambah_konstanta", "patch", "patch_b", "compile_expression", "compile_statement", "compile_pending_functions", "compile"] }

@@ -35,6 +35,13 @@ parser_output="$tmp_dir/parser-fixture.out"
 printf 'leres\nleres\nleres\nleres\nleres\nleres\n' > "$tmp_dir/parser-fixture.expected"
 diff -u "$tmp_dir/parser-fixture.expected" "$parser_output"
 
+echo "bootstrap smoke: verify SOK parser statement AST locations"
+positions_fixture="$tmp_dir/statement-positions.sokbc"
+positions_output="$tmp_dir/statement-positions.out"
+"$binary" compile-native --compiler "$compiler" ../../examples/self_hosting_statement_positions.sok "$positions_fixture"
+"$binary" run-bytecode --stdlib "$compiler" "$positions_fixture" > "$positions_output"
+diff -u ../../examples/self_hosting_statement_positions.expected "$positions_output"
+
 echo "bootstrap smoke: compile forward function fixture"
 "$binary" compile-native --compiler "$compiler" "$forward_source" "$forward_bytecode"
 "$binary" run-bytecode --stdlib "$compiler" "$forward_bytecode" > "$forward_output"

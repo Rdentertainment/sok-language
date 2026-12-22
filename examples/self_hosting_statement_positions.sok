@@ -1,0 +1,32 @@
+paké parser
+
+robah print_node = parse_program("tulis 7")
+tulis print_node["ast"]["statements"][0]["column"]
+
+robah declaration_node = parse_program("tetep x = 8")
+tulis declaration_node["ast"]["statements"][0]["column"]
+
+robah if_node = parse_program("mun leres { tulis 1 }")
+tulis if_node["ast"]["statements"][0]["column"]
+tulis if_node["ast"]["statements"][0]["then"]["column"]
+
+robah while_node = parse_program("salila leres { tulis 1 }")
+tulis while_node["ast"]["statements"][0]["column"]
+
+robah for_node = parse_program("keur x dina [1] { tulis x }")
+tulis for_node["ast"]["statements"][0]["column"]
+
+robah function_node = parse_program("fungsi f() { balikeun 2 }")
+tulis function_node["ast"]["statements"][0]["column"]
+tulis function_node["ast"]["statements"][0]["body"]["column"]
+tulis function_node["ast"]["statements"][0]["body"]["statements"][0]["column"]
+
+robah return_node = parse_program("balikeun 9")
+tulis return_node["ast"]["statements"][0]["column"]
+
+robah assignment_node = parse_program("x = 5")
+tulis assignment_node["ast"]["statements"][0]["column"]
+
+robah expression_node = parse_program("tulis 1 + 2")
+tulis expression_node["ast"]["statements"][0]["column"]
+tulis expression_node["ast"]["statements"][0]["value"]["column"]
