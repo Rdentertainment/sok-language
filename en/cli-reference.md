@@ -85,5 +85,5 @@ The Python reference CLI is the supported development interface for the current 
 - [English getting-started guide](README.md)
 - [English language reference](language-reference.md)
 - [English implementation matrix](implementation-matrix.md)
-- [Native runtime contract](../NATIVE_RUNTIME_SPEC.md)
-- [Release readiness](../RELEASE_READINESS.md)
+- [Native runtime contract](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md)
+- [Release readiness](https://github.com/Rdentertainment/sok-language/blob/main/RELEASE_READINESS.md)
