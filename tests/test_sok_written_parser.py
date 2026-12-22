@@ -1,6 +1,7 @@
 """Differential AST checks for the SOK-written expression parser."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -71,6 +72,29 @@ def reference_lines(source: str) -> list[str]:
     return output
 
 
+
+def compile_source(binary: Path, compiler: Path, source: Path, bytecode: Path) -> None:
+    driver_bytecode = os.environ.get("SOK_COMPILER_DRIVER_BYTECODE")
+    module_dir = os.environ.get("SOK_COMPILER_MODULE_DIR")
+    if bool(driver_bytecode) != bool(module_dir):
+        raise AssertionError(
+            "SOK_COMPILER_DRIVER_BYTECODE and SOK_COMPILER_MODULE_DIR must be set together"
+        )
+    if driver_bytecode and module_dir:
+        command = [
+            str(binary), "compile-native",
+            "--driver-bytecode", driver_bytecode,
+            "--bytecode-modules-only", "--compiler", module_dir,
+            str(source), str(bytecode),
+        ]
+    else:
+        command = [
+            str(binary), "compile-native", "--compiler", str(compiler),
+            str(source), str(bytecode),
+        ]
+    subprocess.run(command, check=True, capture_output=True, text=True)
+
+
 def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: int) -> list[str]:
     program = (
         "paké parser\n"
@@ -96,12 +120,11 @@ def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: 
     source_path = directory / f"parser-{index}.sok"
     bytecode_path = directory / f"parser-{index}.sokbc"
     source_path.write_text(program, encoding="utf-8")
-    subprocess.run(
-        [str(binary), "compile-native", "--compiler", str(compiler), str(source_path), str(bytecode_path)],
-        check=True, capture_output=True, text=True,
-    )
+    compile_source(binary, compiler, source_path, bytecode_path)
+    module_dir = os.environ.get("SOK_COMPILER_MODULE_DIR")
+    runtime_modules = Path(module_dir).resolve() if module_dir else compiler
     completed = subprocess.run(
-        [str(binary), "run-bytecode", "--stdlib", str(compiler), str(bytecode_path)],
+        [str(binary), "run-bytecode", "--stdlib", str(runtime_modules), str(bytecode_path)],
         check=True, capture_output=True, text=True,
     )
     return completed.stdout.splitlines()
@@ -131,10 +154,7 @@ def main() -> int:
         directory = Path(temporary)
         compiler = directory / "compiler"
         shutil.copytree(compiler_source, compiler)
-        subprocess.run(
-            [str(binary), "compile-native", "--compiler", str(compiler), str(compiler / "parser.sok"), str(compiler / "parser.sokbc")],
-            check=True, capture_output=True, text=True,
-        )
+        compile_source(binary, compiler, compiler / "parser.sok", compiler / "parser.sokbc")
         for index, source in enumerate(fixtures, start=1):
             expected = reference_lines(source)
             actual = vm_lines(binary, compiler, directory, source, index)
