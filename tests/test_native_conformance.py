@@ -149,5 +149,89 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
                 self.assertEqual(native, reference)
 
 
+    def run_reference_project(self, source, main_path):
+        output = []
+        Interpreter(output=lambda value: output.append(reference_text(value))).run(
+            source, source_path=main_path
+        )
+        return output
+
+    def run_native_project(self, main_path):
+        return subprocess.run(
+            [str(NATIVE_BIN), "run", str(main_path)],
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+
+    def test_native_module_loading_matches_reference_interpreter(self):
+        with tempfile.TemporaryDirectory(prefix="sok-module-conformance-") as directory:
+            root = Path(directory)
+            (root / "leaf.sok").write_text(
+                'tulis "leaf"\\ntetep dasar = 40\\n', encoding="utf-8"
+            )
+            (root / "helper.sok").write_text(
+                "paké leaf\\nfungsi tambah(a, b) { balikeun a + b }\\n",
+                encoding="utf-8",
+            )
+            main = root / "main.sok"
+            source = "paké helper\\npaké helper\\ntulis tambah(dasar, 2)"
+            main.write_text(source + "\\n", encoding="utf-8")
+
+            reference = self.run_reference_project(source, main)
+            native = self.run_native_project(main)
+            self.assertEqual(reference, ["leaf", "42"])
+            self.assertEqual(native.returncode, 0, msg=native.stderr)
+            self.assertEqual(native.stderr, "")
+            self.assertEqual(native.stdout.splitlines(), reference)
+
+    def test_native_module_failures_match_reference_runtime_failure(self):
+        with tempfile.TemporaryDirectory(prefix="sok-module-errors-") as directory:
+            root = Path(directory)
+            cases = (
+                ("missing", "paké teu_aya", {}),
+                ("cycle", "paké a", {
+                    "a.sok": "paké b\\n",
+                    "b.sok": "paké a\\n",
+                }),
+                ("collision", "tetep angka = 1\\npaké data", {
+                    "data.sok": "tetep angka = 99\\n",
+                }),
+            )
+            for name, source, modules in cases:
+                with self.subTest(error=name):
+                    case_root = root / name
+                    case_root.mkdir()
+                    for filename, module_source in modules.items():
+                        (case_root / filename).write_text(module_source, encoding="utf-8")
+                    main = case_root / "main.sok"
+                    main.write_text(source + "\\n", encoding="utf-8")
+
+                    with self.assertRaises(Exception):
+                        self.run_reference_project(source, main)
+                    native = self.run_native_project(main)
+                    self.assertNotEqual(native.returncode, 0)
+                    self.assertNotEqual(native.stderr, "")
+
+    def test_native_module_loader_rejects_project_symlink_escape(self):
+        with tempfile.TemporaryDirectory(prefix="sok-module-symlink-") as directory:
+            root = Path(directory)
+            project = root / "project"
+            project.mkdir()
+            outside = root / "outside.sok"
+            outside.write_text('tulis "outside"\\n', encoding="utf-8")
+            (project / "kabur.sok").symlink_to(outside)
+            main = project / "main.sok"
+            source = "paké kabur"
+            main.write_text(source + "\\n", encoding="utf-8")
+
+            with self.assertRaises(Exception):
+                self.run_reference_project(source, main)
+            native = self.run_native_project(main)
+            self.assertNotEqual(native.returncode, 0)
+            self.assertNotEqual(native.stderr, "")
+
+
 if __name__ == "__main__":
     unittest.main()
