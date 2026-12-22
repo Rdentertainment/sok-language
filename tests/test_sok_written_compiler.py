@@ -41,8 +41,8 @@ PROGRAMS = (
 
 NEGATIVE_PROGRAMS = (
     ("undefined variable", "tulis teuAya", "Variabel 'teuAya' teu kapanggih"),
-    ("immutable reassignment", "tetep angka = 1\\nangka = 2", "'angka' teu bisa dirobah sabab make tetep"),
-    ("duplicate declaration", "tetep angka = 1\\ntetep angka = 2", "'angka' geus dideklarasikeun dina lingkup ieu"),
+    ("immutable reassignment", "tetep angka = 1\nangka = 2", "'angka' teu bisa dirobah sabab make tetep"),
+    ("duplicate declaration", "tetep angka = 1\ntetep angka = 2", "'angka' geus dideklarasikeun dina lingkup ieu"),
     ("return outside function", "balikeun 1", "'balikeun' ngan bisa dipake di jero fungsi"),
     ("immutable loop variable", "keur item dina [1] { item = 2 }", "'item' teu bisa dirobah sabab make tetep"),
 )
@@ -120,7 +120,7 @@ def run_sok_compiler(source: str, directory: Path, index: int) -> list[str]:
 def assert_sok_compiler_rejects(source: str, expected_diagnostic: str, directory: Path, index: int) -> None:
     source_path = directory / f"invalid-{index}.sok"
     bytecode_path = directory / f"invalid-{index}.sokbc"
-    source_path.write_text(source + "\\n", encoding="utf-8")
+    source_path.write_text(source + "\n", encoding="utf-8")
     driver_bytecode = os.environ.get("SOK_COMPILER_DRIVER_BYTECODE")
     module_dir = os.environ.get("SOK_COMPILER_MODULE_DIR")
     if bool(driver_bytecode) != bool(module_dir):
