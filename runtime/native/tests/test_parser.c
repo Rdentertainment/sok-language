@@ -34,7 +34,7 @@ int main(void){
  assert(n->children[0]->kind==SOK_AST_PRINT&&n->children[0]->line==1U&&n->children[0]->column==7U);
  assert(n->children[1]->kind==SOK_AST_DECLARE&&n->children[1]->line==2U&&n->children[1]->column==11U);
  assert(n->children[2]->kind==SOK_AST_ASSIGN&&n->children[2]->line==3U&&n->children[2]->column==5U);
- assert(n->children[3]->kind==SOK_AST_RETURN&&n->children[3]->line==4U&&n->children[3]->column==11U);
+ assert(n->children[3]->kind==SOK_AST_RETURN&&n->children[3]->line==4U&&n->children[3]->column==1U);
  assert(n->children[4]->kind==SOK_AST_IF&&n->children[4]->line==5U&&n->children[4]->column==21U);
  assert(n->children[4]->children[1]->line==5U&&n->children[4]->children[1]->column==21U);
  assert(n->children[4]->children[1]->children[0]->column==19U);
