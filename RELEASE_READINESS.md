@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-23  
 **Audited branch:** `main`  
-**Audited commit:** `0f8c9aa7b40b600f334201b2d17dd83fbf68eeee`  
+**Audited commit:** `f75414bf644f2e8d6fd0587cb84849c140c09494`  
 **Package version:** `0.1.0.dev0`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 until the self-hosting bootstrap gate and every other release gate pass.**
 
@@ -10,14 +10,16 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 
 ## Latest verification (2026-12-23)
 
-- Current `main` head: `0f8c9aa7b40b600f334201b2d17dd83fbf68eeee` (PR #204 merge).
+- Current `main` head: `f75414bf644f2e8d6fd0587cb84849c140c09494` (PR #206 merge).
+- PR #206 completed the Stage 6 bootstrap experiment: the Stage 5 SOK-built driver rebuilds all nine compiler modules into a separate Stage 6 tree using Stage 5 module artifacts; Stage 5 and Stage 6 outputs are compared byte-for-byte; the Stage 6 driver is exercised with a fresh-VM fixture and the 15-program compiler plus lexer differential corpora. Bootstrap provenance schema v5 records Stage 6 hashes and driver identity. The manifest still explicitly records `self_hosting: false`.
+- Main-branch post-merge workflows: Python/package matrix run [51159985283](https://github.com/Rdentertainment/sok-language/actions/runs/51159985283) passed all 12 jobs, including CPython 3.10–3.14 on Ubuntu 22.04/24.04 and clean wheel/sdist smoke tests; release artifact build run [51159985562](https://github.com/Rdentertainment/sok-language/actions/runs/51159985562) passed; documentation build and Pages deployment run [51159985550](https://github.com/Rdentertainment/sok-language/actions/runs/51159985550) passed. Native Runtime run [51159985274](https://github.com/Rdentertainment/sok-language/actions/runs/51159985274) was still reported in progress at the latest audit poll; do not mark its strict-C11, differential, staged-install, or ASan/UBSan steps as passed until the workflow reports completion.
+- PR #206 strengthens bootstrap reproducibility but does not meet Gate B1: the compiler still relies on a trusted native VM/codec/runtime boundary, bounded language/compiler coverage, and does not yet demonstrate complete compiler self-compilation with the required conformance and reproducible rebuild evidence. `self_hosting: false` remains mandatory.
 - PR #202 aligned the English and Basa Sunda compatibility contracts and retained genuine self-hosting as a mandatory SOK 1.0 release gate. PR #203 added the lexer differential corpus to the stage-5 bootstrapped-driver path.
 - PR #204 added automatic GitHub Pages deployment on relevant documentation changes. Exact-head pull-request checks passed; after merge, the `Deploy Documentation Site` workflow on `main` completed successfully (run [51153050388](https://github.com/Rdentertainment/sok-language/actions/runs/51153050388)). Its build, bilingual output checks, Pages artifact upload, Pages configuration, and deployment steps all succeeded. The separate `Documentation Site` validation workflow also passed (run [51153050642](https://github.com/Rdentertainment/sok-language/actions/runs/51153050642)).
 - Repository metadata now reports `has_pages=true`. The Pages deployment action succeeded. The expected default project-site address is `https://rdentertainment.github.io/sok-language/`; external URL reachability was not independently verified during this audit, so do not treat an HTTP availability check as completed evidence.
 - The PR #204 merge commit passed the main-branch SOK tests workflow (run [51153050344](https://github.com/Rdentertainment/sok-language/actions/runs/51153050344)).
 - The package version remains `0.1.0.dev0`; no stable tag or GitHub Release has been created. The release decision remains **NO-GO** because Gate B1 and the compatibility-contract acceptance gates remain open.
-- The current compiler bootstrap still reports `self_hosting: false`. Five isolated build generations, byte-identical stage rebuilds, stage-5 compiler execution, and 15-program compiler plus lexer differential corpora are valuable evidence, but they do not satisfy Gate B1 by themselves.
-- A proposed Stage 6 extension is under review in PR #206: the Stage 5 compiler rebuilds all nine compiler modules into a separate Stage 6 tree using only Stage 5 bytecode modules, then the Stage 6 driver is exercised with a fresh-VM smoke fixture and both compiler/lexer differential corpora. The manifest is upgraded to schema v5 to record Stage 6 hashes. This is pending CI and review; it must not be counted as verified until the exact PR head passes.
+- The current compiler bootstrap still reports `self_hosting: false`. Six isolated build stages (five SOK-built generations), byte-identical Stage 5/6 rebuilds, Stage 6 compiler execution, and compiler plus lexer differential corpora are valuable evidence, but they do not satisfy Gate B1 by themselves.
 
 ## Historical verification (2026-12-22)
 
