@@ -452,5 +452,24 @@ paké data"""
                     self.run_program(source)
 
 
+    def test_specification_comments_and_statement_separation(self):
+        source = """
+        # comments occupy no statement position
+        tetep angka = 1  # trailing comments are ignored
+        robah jumlah = 0
+        mun angka == 1 {
+            jumlah = jumlah + 2
+            tulis jumlah
+        }
+        """
+        self.assertEqual(self.run_program(source), [2])
+
+    def test_specification_runtime_errors_report_one_based_locations(self):
+        with self.assertRaises(SOKRuntimeError) as caught:
+            self.run_program("tulis 1\n  tulis teu_aya")
+        self.assertEqual((caught.exception.line, caught.exception.column), (2, 9))
+        self.assertIn("line 2, column 9", str(caught.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
