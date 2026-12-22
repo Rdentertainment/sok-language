@@ -239,5 +239,112 @@ paké data"""
                 Interpreter(lambda value: None).run(source, source_path=main)
 
 
+    def test_every_documented_builtin_has_reference_conformance_coverage(self):
+        source = """
+        fungsi tambah(a, b) { balikeun a + b }
+        tetep data = {"a": 10, "b": 20}
+        robah angka = [3, 4]
+        tulis panjang("SOK")
+        tulis panjang(angka)
+        tulis panjang(data)
+        tulis konci(data)
+        tulis nilai(data)
+        tulis jinis(tambah)
+        tulis jinis(data)
+        asupkeun(angka, 5)
+        tulis panjang(angka)
+        tulis cabut(angka, 1)
+        tulis angka
+        tulis gedekeun("sok")
+        tulis leutikkeun("SOK")
+        tulis potong("a,b,c", ",")
+        tulis mutlak(-4.5)
+        tulis buleudkeun(2.5)
+        tulis buleudkeun(-2.5)
+        tulis handap(3.9)
+        tulis luhur(3.1)
+        tulis pangluhurna([3, 9, 2])
+        tulis panghandapna([3, 9, 2])
+        tulis rapihkeun("  SOK  ")
+        tulis ganti("halo dunya", "dunya", "SOK")
+        tulis aya("halo dunya", "dunya")
+        tulis kana_teks(leres)
+        tulis kana_teks(kosong)
+        tulis kana_angka("42")
+        tulis kana_angka("3.5")
+        """
+        self.assertEqual(
+            self.run_program(source),
+            [
+                3, 2, 2, ["a", "b"], [10, 20], "fungsi", "kamus",
+                3, 4, [3, 5], "SOK", "sok", ["a", "b", "c"],
+                4.5, 3, -3, 3, 4, 9, 2, "SOK", "halo SOK", True,
+                "leres", "kosong", 42, 3.5,
+            ],
+        )
+
+    def test_reference_dictionary_builtins_preserve_insertion_order(self):
+        source = """
+        tetep data = {"katilu": 3, "kahiji": 1, "kadua": 2}
+        tulis konci(data)
+        tulis nilai(data)
+        data["kahiji"] = 10
+        tulis konci(data)
+        tulis nilai(data)
+        """
+        self.assertEqual(
+            self.run_program(source),
+            [
+                ["katilu", "kahiji", "kadua"],
+                [3, 1, 2],
+                ["katilu", "kahiji", "kadua"],
+                [3, 10, 2],
+            ],
+        )
+
+    def test_documented_builtins_reject_invalid_arguments(self):
+        invalid_calls = (
+            "panjang()",
+            "panjang(leres)",
+            "konci([])",
+            "nilai([])",
+            "jinis()",
+            "asupkeun([], 1, 2)",
+            "asupkeun(1, 2)",
+            "cabut([], 0.5)",
+            "gedekeun(1)",
+            "leutikkeun(1)",
+            'potong("a", 1)',
+            "mutlak(leres)",
+            "buleudkeun(leres)",
+            "handap(leres)",
+            "luhur(leres)",
+            "pangluhurna([])",
+            'panghandapna([1, "dua"])',
+            "rapihkeun(1)",
+            'ganti("a", "a", 1)',
+            'aya("a", 1)',
+            "kana_teks([])",
+            'kana_angka("lain angka")',
+        )
+        for source in invalid_calls:
+            with self.subTest(source=source):
+                with self.assertRaises(SOKRuntimeError):
+                    self.run_program(source)
+
+        wrong_arity_calls = (
+            "panjang()", "konci()", "nilai()", "jinis()",
+            "asupkeun([])", "cabut([])", "gedekeun()", "leutikkeun()",
+            'potong("a")', "mutlak()", "buleudkeun()", "handap()",
+            "luhur()", "pangluhurna()", "panghandapna()", "rapihkeun()",
+            'ganti("a", "b")', 'aya("a")', "kana_teks()", "kana_angka()",
+        )
+        for source in wrong_arity_calls:
+            with self.subTest(wrong_arity=source):
+                with self.assertRaises(SOKRuntimeError):
+                    self.run_program(source)
+
+
+
 if __name__ == "__main__":
     unittest.main()
