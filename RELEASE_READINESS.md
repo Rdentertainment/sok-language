@@ -13,7 +13,7 @@ This file is an evidence-based snapshot, not a declaration that the release work
 - The default branch is `main`.
 - The project metadata in `pyproject.toml` still reports `0.1.0.dev0`.
 - The README describes SOK as early development and identifies Python as the semantic reference, with experimental bytecode and native C11 execution paths.
-- The root tree does not currently contain `/en/` or `/su/` documentation editions, a documentation-site configuration, a release packaging workflow, or a published GitHub release.
+- First-pass, separately authored English `/en/README.md` and Sundanese `/su/README.md` guides were merged in PR #156. A documentation-site configuration, release packaging workflow, and published GitHub release are still absent.
 - No GitHub releases were returned by the Releases API at audit time.
 - The repository has Python tests and a native C11 test workflow. The native workflow builds with strict C11 warnings and also runs AddressSanitizer and UndefinedBehaviorSanitizer.
 - PR #153 (`test: add native module differential conformance`) has been merged into `main` as `0138190c051db978d9ad88e794797e64bfede269`.
@@ -48,7 +48,7 @@ This file is an evidence-based snapshot, not a declaration that the release work
 ## Release gates
 
 - [x] Review and merge PR #153 after both Python and native checks passed on its exact head commit.
-- [ ] Create matching, separately authored documentation editions at `/en/` and `/su/`. Do not mix languages within a page.
+- [x] Create matching, separately authored first-pass documentation editions at `/en/` and `/su/`. Do not mix languages within a page. See PR #156. Full release coverage and example verification remain separate gates.
 - [ ] Cover installation, CLI usage, syntax, values/types, operators, control flow, functions, scope, modules, built-ins, and standard-library modules in both editions.
 - [ ] Label every feature by implementation and stability: stable-for-the-declared-target, experimental, unsupported, or planned.
 - [ ] Execute every documentation code example using the implementation named by that page. Keep Python, Python-bytecode, and native examples distinct where behavior differs.
@@ -107,6 +107,7 @@ The native standard-library directory remains a repository source directory; ins
 
 - Main commit: https://github.com/Rdentertainment/sok-language/commit/0138190c051db978d9ad88e794797e64bfede269
 - Merged conformance PR: https://github.com/Rdentertainment/sok-language/pull/153
+- Merged first-pass bilingual guides: https://github.com/Rdentertainment/sok-language/pull/156
 - Release tracking issue: https://github.com/Rdentertainment/sok-language/issues/154
 - Bootstrap plan: https://github.com/Rdentertainment/sok-language/blob/main/SELF_HOSTING_BOOTSTRAP.md
 - Native runtime contract: https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md
