@@ -298,6 +298,10 @@ python -m unittest discover -s tests -v
 
 Tés unit pikeun hiji métode parser atawa juru basa wungkul henteu cukup pikeun ngabuktikeun hiji fitur basa geus luyu. Conto dina dokuméntasi kudu dijalankeun ku palaksanaan anu disebutkeun dina éta dokuméntasi saméméh nyieun klaim kesiapan rilis.
 
+## Pustaka baku
+
+Pedaran modul SOK murni anu masih ékspérimén aya dina [katerangan pustaka baku Basa Sunda](pustaka-baku.md). Modul ieu can jadi antarbeungeut anu vérsina tetep sarta can dipasang otomatis.
+
 ## Bacaan salajengna
 
 - [Pituduh mimiti](README.md)
