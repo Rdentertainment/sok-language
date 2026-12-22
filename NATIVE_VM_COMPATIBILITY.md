@@ -88,7 +88,7 @@ Do not substitute C coercion for Python/SOK semantics. Specify operator and buil
 2. **VM state + primitives:** bounded operand stack, instruction pointer, HALT, CONST, POP, DUP and structured errors.
 3. **Bindings + branches:** environments, LOAD/DEFINE/STORE, scopes and conditional/unconditional jumps.
 4. **Functions + closures:** prototype dispatch, arguments, call frames, RETURN, recursion and captured environments.
-5. **Collections + builtins:** native list/dictionary operations and explicit builtin dispatch.
+5. **Collections + builtins:** native list/dictionary operations and explicit builtin dispatch. The current native VM includes `nilai(dictionary)`, but its output order follows unspecified native hash-table iteration rather than the Python reference's insertion order.
 6. **Iteration:** iterator state and deterministic cleanup.
 7. **Conformance + hardening:** differential tests, malformed-program tests, fuzzing and sanitizers.
 8. **Executable path:** only after validated in-memory VM is stable.

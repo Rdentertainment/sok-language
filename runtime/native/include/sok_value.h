@@ -32,6 +32,7 @@ bool sok_dictionary_set(SokRuntime *runtime, SokValue dictionary, SokValue key, 
 bool sok_dictionary_get(SokRuntime *runtime, SokValue dictionary, SokValue key, SokValue *out);
 /* Returns a key by hash-table iteration position; native order is unspecified. */
 bool sok_dictionary_key_at(SokRuntime *runtime, SokValue dictionary, size_t index, SokValue *out);
+bool sok_dictionary_value_at(SokRuntime *runtime, SokValue dictionary, size_t index, SokValue *out);
 size_t sok_dictionary_length(SokRuntime *runtime, SokValue dictionary);
 /* Lexical environments: define locally, resolve through parents, assign nearest binding. */
 SokValue sok_environment_new(SokRuntime *runtime, SokValue parent);

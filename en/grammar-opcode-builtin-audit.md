@@ -112,7 +112,7 @@ The native serialized bytecode header defines format version 2 and an opcode enu
 
 The native version-2 format is a serialized binary image with constants, instructions, function prototypes, and source-map tables. Codec and validator coverage is in `runtime/native/tests/test_bytecode.c`; VM/compiler/lexer/parser coverage is in the corresponding C test files. The native runtime CI additionally builds with strict C11 warnings and AddressSanitizer/UndefinedBehaviorSanitizer. The native staged-install CLI smoke test was added in PR #165.
 
-The native runtime dispatches most reference built-ins, but the native implementation does not currently expose `nilai` in the VM built-in dispatch. This is a concrete parity gap, not a harmless documentation difference. The native runtime also has documented differences in numeric representation, dictionary keys, Unicode, display, and diagnostics. Native test coverage must be read from the C test suite; Python reference tests do not establish native conformance.
+The native VM now exposes `nilai(dictionary)` and has direct C VM coverage plus a Python/native differential smoke case (PR #167). Its values follow the same hash-table iteration sequence as native `konci`; native dictionary iteration order remains unspecified and does not promise Python insertion order. The built-in's availability gap is closed, but its ordering semantics remain a documented parity boundary. The native runtime also differs in numeric representation, dictionary key types, Unicode, display, and diagnostics. Native test coverage must be read from the C test suite; Python reference tests do not establish native conformance.
 
 ## 6. Release implications
 

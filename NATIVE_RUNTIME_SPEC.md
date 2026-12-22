@@ -41,7 +41,7 @@ Use `sok run --stdlib stdlib examples/stdlib_demo.sok` from the repository root.
 
 Values are tagged as null, boolean, binary64 number, or managed object. Implemented heap objects include owned byte strings (embedded NUL supported), mutable ordered lists, mutable dictionaries, lexical environments and native closure records.
 
-Lists store arbitrary tagged values. Native dictionaries currently accept **string keys only** and use byte-exact key comparison. This is narrower than the Python reference runtime, which permits broader hashable dictionary keys.
+Lists store arbitrary tagged values. Native dictionaries currently accept **string keys only** and use byte-exact key comparison. This is narrower than the Python reference runtime, which permits broader hashable dictionary keys. The native `konci(dictionary)` and `nilai(dictionary)` built-ins enumerate the same hash-table iteration sequence; native dictionary iteration order is **unspecified** and does not promise Python's insertion order.
 
 Numeric values use C `double`; Python arbitrary-precision integer semantics are not reproduced. Native string length/index operations use UTF-8 code points in the implemented paths, but complete Unicode normalization, identifier-category validation and Unicode case mapping are not implemented.
 
