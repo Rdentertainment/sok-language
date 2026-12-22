@@ -298,6 +298,10 @@ python -m unittest discover -s tests -v
 
 A passing unit test for an individual parser or interpreter method is not, by itself, proof that an entire language feature conforms. Documentation examples must be executed against the implementation named in their documentation before a release claim is made.
 
+## Standard library
+
+The repository's experimental pure-SOK modules are documented separately in the [English standard-library reference](standard-library.md). They are not part of a stable, automatically installed API.
+
 ## Further reading
 
 - [Getting started](README.md)
