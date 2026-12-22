@@ -306,6 +306,10 @@ The repository's experimental pure-SOK modules are documented separately in the 
 
 See the [English implementation and stability matrix](implementation-matrix.md) for a feature-by-feature comparison of the Python reference, Python bytecode VM, and native C11 runtime.
 
+## Command-line interface
+
+The [English CLI reference](cli-reference.md) lists supported Python and native commands and their stability boundaries.
+
 ## Further reading
 
 - [Getting started](README.md)
