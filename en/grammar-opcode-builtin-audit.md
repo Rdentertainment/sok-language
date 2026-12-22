@@ -130,4 +130,4 @@ The native VM now exposes `nilai(dictionary)` and has direct C VM coverage plus 
 - [English language reference](language-reference.md)
 - [English implementation matrix](implementation-matrix.md)
 - [English CLI reference](cli-reference.md)
-- [Release readiness](../RELEASE_READINESS.md)
+- [Release readiness](https://github.com/Rdentertainment/sok-language/blob/main/RELEASE_READINESS.md)
