@@ -194,9 +194,14 @@ Wangunan palaksanaan asli nyadiakeun `sok-vm` pikeun ngajalankeun berkas bytecod
 - **Ékspérimén:** mesin bytecode, palaksanaan asli, modul pustaka baku tulisan SOK, jeung komponén ngamimitian kompilator.
 - **Can disadiakeun:** kasaluyuan lengkep antara Python jeung palaksanaan asli, daptar pakét, pustaka baku vérsi tetep anu dipasang otomatis, atawa kompilator anu ngawangun dirina sorangan.
 
+## Katerangan basa lengkep
+
+Baca [katerangan basa lengkep dina Basa Sunda](katerangan-basa.md) pikeun pedaran rinci ngeunaan ajén, operator jeung prioritasna, rohangan lingkup, kumpulan data, fungsi bawaan, modul, kasalahan, REPL, pangrapih kode, LSP, jeung wates unggal palaksanaan.
+
 ## Bacaan salajengna
 
-- [Katerangan lengkep basa](../SPECIFICATION.md)
+- [Katerangan basa lengkep](katerangan-basa.md)
+- [Katerangan lengkep basa utama](../SPECIFICATION.md)
 - [Katerangan palaksanaan asli](../NATIVE_RUNTIME_SPEC.md)
 - [Daptar kasaluyuan mesin asli](../NATIVE_VM_COMPATIBILITY.md)
 - [Wates komponén kompilator](../compiler/README.md)
