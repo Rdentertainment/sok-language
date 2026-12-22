@@ -44,7 +44,7 @@ def reference_lines(source: str) -> list[str]:
         elif node.kind == "binary":
             detail = str(values[1])
         elif node.kind == "unary":
-            detail = str(values[0])
+            detail = str(values[0]).lower()
         output.append(f"{node.kind}|{node.line}|{node.column}|{detail}")
 
         if node.kind == "binary":
