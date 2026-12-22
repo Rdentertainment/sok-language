@@ -45,6 +45,29 @@ jobs:
         run: python -m build
       - name: Validate distribution metadata
         run: python -m twine check dist/*
+      - name: Install and smoke-test built wheel and source distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sok-release-smoke"
+          for package in "$GITHUB_WORKSPACE"/dist/*.whl "$GITHUB_WORKSPACE"/dist/*.tar.gz; do
+            test -f "$package"
+            name="$(basename "$package")"
+            safe_name="$(printf '%s' "$name" | tr -c 'A-Za-z0-9' '-')"
+            venv="$RUNNER_TEMP/sok-release-venv-$safe_name"
+            work="$RUNNER_TEMP/sok-release-smoke/$safe_name"
+            python -m venv "$venv"
+            "$venv/bin/python" -m pip install "$package"
+            mkdir -p "$work"
+            cp examples/hello.sok "$work/hello.sok"
+            (
+              cd "$work"
+              "$venv/bin/sok" --help >/dev/null
+              "$venv/bin/sok" hello.sok > output.txt
+              grep -q 'Halo dunya!' output.txt
+              "$venv/bin/sok-lsp" </dev/null
+            )
+          done
       - name: Generate SHA-256 checksums
         run: (cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS)
       - name: Upload release candidate artifacts
