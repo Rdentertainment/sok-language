@@ -143,6 +143,12 @@ See [editor setup details](editors/README.md).
 
 ## Documentation
 
+Choose one language edition; each page is written entirely in its selected language:
+
+- [English documentation](en/README.md)
+- [Pituduh basa Sunda](su/README.md)
+
+
 - [Language specification](SPECIFICATION.md)
 - [Native runtime contract](NATIVE_RUNTIME_SPEC.md)
 - [Native VM compatibility inventory](NATIVE_VM_COMPATIBILITY.md)
