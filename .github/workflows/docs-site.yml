@@ -9,6 +9,7 @@ on:
       - "scripts/build-docs-site.sh"
       - "requirements-docs.txt"
       - ".github/workflows/docs-site.yml"
+      - ".github/workflows/deploy-docs.yml"
   push:
     branches: [main]
     paths:
