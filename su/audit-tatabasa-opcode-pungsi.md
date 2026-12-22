@@ -130,4 +130,4 @@ Mesin VM native ayeuna geus nyadiakeun `nilai(kamus)` sarta boga tés C langsung
 - [Katerangan basa Sunda](katerangan-basa.md)
 - [Matriks palaksanaan jeung kamapanjuran](matriks-palaksanaan.md)
 - [Rujukan paréntah terminal](rujukan-paréntah.md)
-- [Kesiapan rilis](../RELEASE_READINESS.md)
+- [Kesiapan rilis](https://github.com/Rdentertainment/sok-language/blob/main/RELEASE_READINESS.md)
