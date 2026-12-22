@@ -106,6 +106,17 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
                 self.assertEqual(result.returncode, status)
                 self.assertIn(diagnostic, result.stderr)
 
+    def test_native_lexical_and_syntax_diagnostics_report_exact_locations(self):
+        cases = (
+            ("lexical", "tulis 1\n  @", "at 2:3"),
+            ("syntax", "tulis 1\n  tulis )", "at 2:9"),
+        )
+        for name, source, location in cases:
+            with self.subTest(error=name):
+                result = self.run_native_result(source)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(location, result.stderr)
+
     def test_deeply_nested_closures_survive_prototype_array_growth(self):
         depth = 17
         body = "balikeun 42"
