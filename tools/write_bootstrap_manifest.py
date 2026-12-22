@@ -32,6 +32,7 @@ def sha256(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler-dir", type=Path, required=True)
+    parser.add_argument("--source-commit", required=True)
     parser.add_argument("--stage1-driver", type=Path, required=True)
     parser.add_argument("--stage2-dir", type=Path, required=True)
     parser.add_argument("--stage3-dir", type=Path, required=True)
@@ -94,6 +95,8 @@ def main() -> int:
     manifest = {
         "schema_version": 2,
         "bootstrap_kind": "sok-compiler-fixed-point-rebuild",
+        "source_commit": args.source_commit,
+        "bytecode_format_version": 1,
         "self_hosting": False,
         "compiler_fixed_point_verified": True,
         "stage1_compiler": "native-host-seed",
