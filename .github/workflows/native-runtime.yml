@@ -37,6 +37,28 @@ jobs:
           name: sok-bootstrap-provenance
           path: runtime/native/build/bootstrap-manifest.json
           if-no-files-found: error
+      - name: Verify staged native installation, CLI entry points, and uninstall
+        run: |
+          set -eu
+          stage="$RUNNER_TEMP/sok-native-stage"
+          native="$stage/usr/local/bin/sok"
+          vm="$stage/usr/local/bin/sok-vm"
+          vm_compiler="$stage/usr/local/bin/sok-compile-vm"
+          expected="$RUNNER_TEMP/sok-native-expected.txt"
+          printf 'Halo dunya!\nWilujeng sumping ka SOK.\n' > "$expected"
+          make -C runtime/native install DESTDIR="$stage" PREFIX=/usr/local
+          actual="$("$native" run "$GITHUB_WORKSPACE/examples/hello.sok")"
+          test "$actual" = "$(cat "$expected")"
+          "$vm" --help >/dev/null
+          "$vm_compiler" --help >/dev/null
+          "$native" compile-native --compiler "$GITHUB_WORKSPACE/compiler" \
+            "$GITHUB_WORKSPACE/examples/hello.sok" "$RUNNER_TEMP/sok-installed.sokbc"
+          actual="$("$native" run-bytecode "$RUNNER_TEMP/sok-installed.sokbc")"
+          test "$actual" = "$(cat "$expected")"
+          make -C runtime/native uninstall DESTDIR="$stage" PREFIX=/usr/local
+          test ! -e "$native"
+          test ! -e "$vm"
+          test ! -e "$vm_compiler"
       - name: Build and test with AddressSanitizer and UndefinedBehaviorSanitizer
         run: |
           make -C runtime/native clean test \

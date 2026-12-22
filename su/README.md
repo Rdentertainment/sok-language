@@ -202,6 +202,10 @@ Baca [katerangan basa lengkep dina Basa Sunda](katerangan-basa.md) pikeun pedara
 
 [Matriks palaksanaan jeung kamapanjuran](matriks-palaksanaan.md) ngabandingkeun rojongan fitur jeung wates unggal sasaran palaksanaan.
 
+## Rujukan paréntah terminal
+
+Tingali [rujukan paréntah terminal Basa Sunda](rujukan-paréntah.md) pikeun paréntah Python jeung asli, rapih kodeu, bytecode, LSP, pamasangan, jeung status kaluar.
+
 ## Bacaan salajengna
 
 - [Katerangan basa lengkep](katerangan-basa.md)

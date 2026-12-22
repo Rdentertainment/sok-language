@@ -8,12 +8,54 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package
+        run: python -m pip install -e .
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+  package-smoke:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install package
-        run: python -m pip install -e .
-      - name: Run tests
-        run: python -m unittest discover -s tests -v
+      - name: Build wheel
+        run: |
+          mkdir -p "$RUNNER_TEMP/sok-wheels"
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/sok-wheels" .
+      - name: Install and test wheel outside the checkout
+        run: |
+          set -eu
+          venv="$RUNNER_TEMP/sok-wheel-venv"
+          work="$RUNNER_TEMP/sok-wheel-smoke"
+          python -m venv "$venv"
+          wheel="$(find "$RUNNER_TEMP/sok-wheels" -maxdepth 1 -name '*.whl' -print -quit)"
+          test -n "$wheel"
+          "$venv/bin/python" -m pip install --no-deps "$wheel"
+          mkdir -p "$work"
+          cp examples/hello.sok "$work/hello.sok"
+          printf 'Halo dunya!\nWilujeng sumping ka SOK.\n' > "$work/expected.txt"
+          cd "$work"
+          "$venv/bin/python" -c 'import sok, sys; assert str(sok.__file__).startswith(sys.prefix), sok.__file__'
+          "$venv/bin/sok" --help >/dev/null
+          "$venv/bin/sok" hello.sok > source.out
+          diff -u expected.txt source.out
+          "$venv/bin/sok" bytecode hello.sok > bytecode.out
+          diff -u expected.txt bytecode.out
+          "$venv/bin/sok" bytecode --disassemble hello.sok > bytecode.dis
+          test -s bytecode.dis
+          "$venv/bin/sok" format --check hello.sok
+          "$venv/bin/sok" format --stdout hello.sok > formatted.sok
+          cmp hello.sok formatted.sok
+          "$venv/bin/sok" lsp </dev/null
+          "$venv/bin/sok-lsp" </dev/null
