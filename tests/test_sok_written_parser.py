@@ -9,7 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from sok.parser import parse as parse_reference  # noqa: E402
+from sok.parser import ParseError, parse as parse_reference  # noqa: E402
 
 
 def sok_string(value: str) -> str:
@@ -26,7 +26,7 @@ def reference_lines(source: str) -> list[str]:
         if program.kind != "block" or len(program.values[0]) != 1 or program.values[0][0].kind != "expression":
             raise AssertionError("expression differential fixture did not produce one expression statement")
         root = program.values[0][0].values[0]
-    except Exception as error:
+    except ParseError as error:
         line = getattr(error, "line", None)
         column = getattr(error, "column", None)
         return [f"ERROR|{line}|{column}"]
