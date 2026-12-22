@@ -31,7 +31,8 @@ typedef struct {
     bool bytecode_modules_only;
 } ModuleLoader;
 
-static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
+static void print_bytecode_runtime_error(const char *prefix,
+                                         const SokBytecodeProgram *program,
                                          SokVMResult result);
 
 static void print_value(SokRuntime *runtime, SokValue value, unsigned depth) {
@@ -439,23 +440,10 @@ static int run_file(const char *path, const char *stdlib_directory) {
             if (result.code != SOK_VM_OK) {
                 if (loader.error[0] != '\0')
                     fprintf(stderr, "SOK import error: %s\n", loader.error);
-                else if (result.instruction_offset <
-                         sok_native_program_bytecode(program)->source_map_count &&
-                         sok_native_program_bytecode(program)->source_map[
-                             result.instruction_offset].line > 0U &&
-                         sok_native_program_bytecode(program)->source_map[
-                             result.instruction_offset].column > 0U) {
-                    const SokBytecodeSourceLocation *location =
-                        &sok_native_program_bytecode(program)->source_map[
-                            result.instruction_offset];
-                    fprintf(stderr,
-                            "SOK runtime error at line %u, column %u "
-                            "(instruction %zu): %s\n",
-                            location->line, location->column,
-                            result.instruction_offset, vm_error(result.code));
-                } else
-                    fprintf(stderr, "SOK runtime error at instruction %zu: %s\n",
-                            result.instruction_offset, vm_error(result.code));
+                else
+                    print_bytecode_runtime_error(
+                        "SOK runtime error",
+                        sok_native_program_bytecode(program), result);
                 status = 70;
             }
         }
@@ -540,7 +528,8 @@ static int run_bytecode_file(const char *path, const char *stdlib_directory) {
                 if (loader.error[0] != '\0')
                     fprintf(stderr, "SOK bytecode import error: %s\n", loader.error);
                 else
-                    print_bytecode_runtime_error(program, result);
+                    print_bytecode_runtime_error(
+                        "SOK bytecode runtime error", program, result);
                 status = 70;
             }
         }
@@ -660,31 +649,33 @@ failed:
     return false;
 }
 
-static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
+static void print_bytecode_runtime_error(const char *prefix,
+                                         const SokBytecodeProgram *program,
                                          SokVMResult result) {
     if (result.instruction_offset < program->source_map_count) {
         const SokBytecodeSourceLocation *location =
             &program->source_map[result.instruction_offset];
-        if (location->line > 0U && location->column > 0U &&
-            location->source_line != NULL) {
+        if (location->line > 0U && location->column > 0U) {
             fprintf(stderr,
-                    "SOK bytecode runtime error at line %u, column %u "
+                    "%s at line %u, column %u "
                     "(instruction %zu): %s\n",
-                    location->line, location->column, result.instruction_offset,
+                    prefix, location->line, location->column, result.instruction_offset,
                     vm_error(result.code));
-            fputs("  ", stderr);
-            if (location->source_line_length > 0U)
-                fwrite(location->source_line, 1U, location->source_line_length, stderr);
-            fputc('\n', stderr);
-            fputs("  ", stderr);
-            size_t spaces = (size_t)location->column - 1U;
-            if (spaces > 200U) spaces = 200U;
-            for (size_t i = 0U; i < spaces; i++) fputc(' ', stderr);
-            fputs("^\n", stderr);
+            if (location->source_line != NULL) {
+                fputs("  ", stderr);
+                if (location->source_line_length > 0U)
+                    fwrite(location->source_line, 1U, location->source_line_length, stderr);
+                fputc('\n', stderr);
+                fputs("  ", stderr);
+                size_t spaces = (size_t)location->column - 1U;
+                if (spaces > 200U) spaces = 200U;
+                for (size_t i = 0U; i < spaces; i++) fputc(' ', stderr);
+                fputs("^\n", stderr);
+            }
             return;
         }
     }
-    fprintf(stderr, "SOK bytecode runtime error at instruction %zu: %s\n",
+    fprintf(stderr, "%s at instruction %zu: %s\n", prefix,
             result.instruction_offset, vm_error(result.code));
 }
 
@@ -816,8 +807,8 @@ static int compile_native_file(const char *compiler_directory,
         if (loader.error[0] != '\0')
             fprintf(stderr, "SOK compiler import error: %s\n", loader.error);
         else
-            fprintf(stderr, "SOK compiler runtime error at instruction %zu: %s\n",
-                    execution.instruction_offset, vm_error(execution.code));
+            print_bytecode_runtime_error(
+                "SOK compiler runtime error", driver_bytecode, execution);
         goto cleanup;
     }
     SokValue result_name = sok_string(runtime, "native_code", 11U);

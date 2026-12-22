@@ -107,9 +107,15 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
                 self.assertIn(diagnostic, result.stderr)
 
     def test_native_runtime_diagnostics_report_exact_locations(self):
-        result = self.run_native_result("tulis 1 / 0")
-        self.assertEqual(result.returncode, 70)
-        self.assertIn("SOK runtime error at line 1, column 9", result.stderr)
+        cases = (
+            ("tulis 1 / 0", "line 1, column 9"),
+            ("tulis 1\n  tulis 1 / 0", "line 2, column 11"),
+        )
+        for source, location in cases:
+            with self.subTest(source=source):
+                result = self.run_native_result(source)
+                self.assertEqual(result.returncode, 70)
+                self.assertIn(f"SOK runtime error at {location}", result.stderr)
 
     def test_native_lexical_and_syntax_diagnostics_report_exact_locations(self):
         cases = (
