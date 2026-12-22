@@ -40,6 +40,8 @@ class BootstrapManifestTests(unittest.TestCase):
         self.stage3_driver = self.stage3 / "compile_native.sokbc"
         self.stage4_driver = self.stage4 / "compile_native.sokbc"
         self.output = self.root / "manifest.json"
+        self.runtime_binary = self.root / "sok-native"
+        self.runtime_binary.write_bytes(b"native-runtime-binary")
 
         for module in MODULES:
             (self.compiler / f"{module}.sok").write_text(
@@ -63,6 +65,8 @@ class BootstrapManifestTests(unittest.TestCase):
                 str(WRITER),
                 "--compiler-dir",
                 str(self.compiler),
+                "--runtime-binary",
+                str(self.runtime_binary),
                 "--source-commit",
                 self.source_commit,
                 "--stage1-driver",
@@ -96,9 +100,11 @@ class BootstrapManifestTests(unittest.TestCase):
         self.assertEqual(self.output.read_bytes(), first_bytes)
 
         manifest = json.loads(first_bytes)
-        self.assertEqual(manifest["schema_version"], 2)
+        self.assertEqual(manifest["schema_version"], 3)
         self.assertEqual(manifest["bootstrap_kind"], "sok-compiler-fixed-point-rebuild")
         self.assertEqual(manifest["source_commit"], self.source_commit)
+        self.assertEqual(manifest["runtime"]["kind"], "native-C11-execution-substrate")
+        self.assertEqual(manifest["runtime"]["binary_sha256"], hashlib.sha256(self.runtime_binary.read_bytes()).hexdigest())
         self.assertEqual(manifest["bytecode_format_version"], 1)
         self.assertFalse(manifest["self_hosting"])
         self.assertTrue(manifest["compiler_fixed_point_verified"])
