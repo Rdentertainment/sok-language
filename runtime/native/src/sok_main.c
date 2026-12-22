@@ -540,7 +540,8 @@ static int run_bytecode_file(const char *path, const char *stdlib_directory) {
                 if (loader.error[0] != '\0')
                     fprintf(stderr, "SOK bytecode import error: %s\n", loader.error);
                 else
-                    print_bytecode_runtime_error(program, result);
+                    print_bytecode_runtime_error(
+                        "SOK bytecode runtime error", program, result);
                 status = 70;
             }
         }
@@ -660,7 +661,8 @@ failed:
     return false;
 }
 
-static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
+static void print_bytecode_runtime_error(const char *prefix,
+                                         const SokBytecodeProgram *program,
                                          SokVMResult result) {
     if (result.instruction_offset < program->source_map_count) {
         const SokBytecodeSourceLocation *location =
@@ -668,9 +670,9 @@ static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
         if (location->line > 0U && location->column > 0U &&
             location->source_line != NULL) {
             fprintf(stderr,
-                    "SOK bytecode runtime error at line %u, column %u "
+                    "%s at line %u, column %u "
                     "(instruction %zu): %s\n",
-                    location->line, location->column, result.instruction_offset,
+                    prefix, location->line, location->column, result.instruction_offset,
                     vm_error(result.code));
             fputs("  ", stderr);
             if (location->source_line_length > 0U)
@@ -684,7 +686,7 @@ static void print_bytecode_runtime_error(const SokBytecodeProgram *program,
             return;
         }
     }
-    fprintf(stderr, "SOK bytecode runtime error at instruction %zu: %s\n",
+    fprintf(stderr, "%s at instruction %zu: %s\n", prefix,
             result.instruction_offset, vm_error(result.code));
 }
 
@@ -816,8 +818,8 @@ static int compile_native_file(const char *compiler_directory,
         if (loader.error[0] != '\0')
             fprintf(stderr, "SOK compiler import error: %s\n", loader.error);
         else
-            fprintf(stderr, "SOK compiler runtime error at instruction %zu: %s\n",
-                    execution.instruction_offset, vm_error(execution.code));
+            print_bytecode_runtime_error(
+                "SOK compiler runtime error", driver_bytecode, execution);
         goto cleanup;
     }
     SokValue result_name = sok_string(runtime, "native_code", 11U);
