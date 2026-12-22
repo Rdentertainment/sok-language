@@ -310,6 +310,10 @@ Tingali [matriks palaksanaan jeung kamapanjuran Basa Sunda](matriks-palaksanaan.
 
 [Rujukan paréntah terminal Basa Sunda](rujukan-paréntah.md) ngajelaskeun paréntah Python jeung asli katut wates kamapanjuranna.
 
+## Audit bukti palaksanaan
+
+[Audit tatabasa, opcode, jeung pungsi bawaan](audit-tatabasa-opcode-pungsi.md) nyatet tatabasa rujukan, parentah mesin VM ékspérimén, jeung rujukan tés langsung.
+
 ## Bacaan salajengna
 
 - [Pituduh mimiti](README.md)
