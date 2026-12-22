@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Audited branch:** `main`  
-**Audited commit:** `ebcba81b82ecb439c8a72ace0511101ea8945aa0`  
+**Audited commit:** `e002779bd4a77eb23e368b794d3b01d648e9d613`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 yet.**
 
 This file is an evidence-based snapshot, not a declaration that the release work is complete. Re-check the branch, pull requests, workflow runs, package metadata, and deployment before changing this decision.
@@ -17,7 +17,7 @@ This file is an evidence-based snapshot, not a declaration that the release work
 - No GitHub releases were returned by the Releases API at audit time.
 - The repository has Python tests and a native C11 test workflow. The native workflow builds with strict C11 warnings and also runs AddressSanitizer and UndefinedBehaviorSanitizer.
 - PR #153 (`test: add native module differential conformance`) has been merged into `main` as `0138190c051db978d9ad88e794797e64bfede269`.
-- Both required CI workflows passed on PR #153 head `a4de7583defda39f8450e291e437d2ccd79dd8cd`: SOK Tests and Native Runtime. The native job completed strict C11 compilation, bootstrap provenance verification, AddressSanitizer, and UndefinedBehaviorSanitizer successfully.
+- Both required CI workflows passed on PR #153 head `a4de7583defda39f8450e291e437d2ccd79dd8cd`: SOK Tests and Native Runtime. The native job completed strict C11 compilation, bootstrap provenance verification, AddressSanitizer, and UndefinedBehaviorSanitizer successfully. PR #167 added native `nilai(dictionary)`, indexed dictionary-value access, direct C VM tests, and a Python/native differential smoke case. Both SOK Tests and Native Runtime passed on exact PR head `39c533f8c26532d1d06fb9968f063f0adaf9070e`; Native Runtime included strict C11, staged install/run/bytecode/uninstall, and ASan/UBSan. PR #167 merged as `e002779bd4a77eb23e368b794d3b01d648e9d613`.
 
 ## Capability boundary
 
@@ -52,7 +52,8 @@ This file is an evidence-based snapshot, not a declaration that the release work
 - [x] Cover installation, primary CLI usage, syntax, values/types, operators, control flow, functions, scope, modules, built-ins, and the experimental standard-library APIs in separate English and Sundanese editions. See PRs #156, #158, and #159. Example execution remains a separate gate.
 - [x] Publish a bilingual implementation/stability matrix for the major language and tooling feature groups, including target-specific boundaries. See PR #163.
 - [x] Publish a bilingual grammar, opcode, and built-in inventory with direct reference-test links and explicit VM boundaries. See the current audit pages and PR #166.
-- [ ] Resolve target-specific gaps exposed by the audit. Native `nilai` support and direct C VM/differential smoke coverage are proposed in PR #167; its exact-head CI must pass. Native dictionary iteration remains unspecified rather than Python insertion-ordered, so the v1.0 contract must either align it or explicitly exclude ordering parity.
+- [x] Close the audited native `nilai` availability gap and add direct C VM plus Python/native differential smoke coverage. PR #167 merged after both required workflows passed on exact head `39c533f8c26532d1d06fb9968f063f0adaf9070e`; native CI included strict C11, staged installation, and ASan/UBSan.
+- [ ] Decide and specify dictionary iteration semantics for the v1.0 contract. The current native runtime's dictionary iteration order is explicitly unspecified and does not promise Python insertion order; this remains a target-specific compatibility boundary.
 - [x] Discover and execute every fenced `sok` example in the English and Sundanese documentation pages using the Python reference interpreter. See PR #161 and exact-head CI evidence.
 - [ ] Expand validation of shell-command examples, Python-bytecode/native-specific examples, and supported platform combinations using their declared execution targets. PR #165 verifies the primary Linux Python wheel and staged native install/CLI/uninstall paths; do not treat Python-reference example tests as native or bytecode conformance.
 - [ ] Establish a tested v1.0 language contract, supported-platform matrix, compatibility policy, and known limitations.
@@ -109,7 +110,7 @@ The native standard-library directory remains a repository source directory; ins
 
 ## Audit references
 
-- Main commit: https://github.com/Rdentertainment/sok-language/commit/ebcba81b82ecb439c8a72ace0511101ea8945aa0
+- Main commit audited: https://github.com/Rdentertainment/sok-language/commit/e002779bd4a77eb23e368b794d3b01d648e9d613
 - Merged conformance PR: https://github.com/Rdentertainment/sok-language/pull/153
 - Merged first-pass bilingual guides: https://github.com/Rdentertainment/sok-language/pull/156
 - Merged detailed bilingual language references: https://github.com/Rdentertainment/sok-language/pull/158
@@ -119,6 +120,7 @@ The native standard-library directory remains a repository source directory; ins
 - Merged bilingual implementation/stability matrix: https://github.com/Rdentertainment/sok-language/pull/163
 - Merged release-audit refresh: https://github.com/Rdentertainment/sok-language/pull/164
 - Merged bilingual CLI and clean-install smoke tests: https://github.com/Rdentertainment/sok-language/pull/165
+- Merged native `nilai` builtin and exact-head conformance tests: https://github.com/Rdentertainment/sok-language/pull/167
 - Release tracking issue: https://github.com/Rdentertainment/sok-language/issues/154
 - Bootstrap plan: https://github.com/Rdentertainment/sok-language/blob/main/SELF_HOSTING_BOOTSTRAP.md
 - Native runtime contract: https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md
