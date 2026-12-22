@@ -140,7 +140,9 @@ def vm_lines(binary: Path, compiler: Path, directory: Path, source: str, index: 
     bytecode_path = directory / ("fixture-" + str(index) + ".sokbc")
     source_path.write_text(program, encoding="utf-8")
     compile_source(binary, compiler, source_path, bytecode_path)
-    completed = subprocess.run([str(binary), "run-bytecode", "--stdlib", str(compiler), str(bytecode_path)], check=True, capture_output=True, text=True)
+    module_dir = os.environ.get("SOK_COMPILER_MODULE_DIR")
+    runtime_modules = Path(module_dir).resolve() if module_dir else compiler
+    completed = subprocess.run([str(binary), "run-bytecode", "--stdlib", str(runtime_modules), str(bytecode_path)], check=True, capture_output=True, text=True)
     return completed.stdout.splitlines()
 
 
