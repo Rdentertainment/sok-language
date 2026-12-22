@@ -60,6 +60,6 @@ Ayeuna can aya daptar fitur SOK 1.0 anu geus dikonci. Hiji fitur kakara bisa dis
 
 - [Katerangan basa Sunda](katerangan-basa.md)
 - [Katerangan pustaka baku Basa Sunda](pustaka-baku.md)
-- [Kontrak palaksanaan asli](../NATIVE_RUNTIME_SPEC.md)
-- [Daptar kasaluyuan mesin asli](../NATIVE_VM_COMPATIBILITY.md)
-- [Pancén kesiapan rilis](../RELEASE_READINESS.md)
+- [Kontrak palaksanaan asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md)
+- [Daptar kasaluyuan mesin asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md)
+- [Pancén kesiapan rilis](https://github.com/Rdentertainment/sok-language/blob/main/RELEASE_READINESS.md)

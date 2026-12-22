@@ -71,7 +71,7 @@ Fungsi angka ngarepkeun asupan anu wangunna angka bulat lamun algoritmana merluk
 - Modul-modul ieu masih ékspérimén sarta can boga jaminan kasaluyuan vérsi semantik.
 - Modul henteu otomatis dipasang babarengan jeung binér palaksanaan asli.
 - Pilih diréktori sumberna sacara écés ku `--stdlib DIR`.
-- Palaksanaan asli ayeuna maké angka C `double` sarta konci kamus anu ngan narima téks; tingali [kontrak palaksanaan asli](../NATIVE_RUNTIME_SPEC.md).
+- Palaksanaan asli ayeuna maké angka C `double` sarta konci kamus anu ngan narima téks; tingali [kontrak palaksanaan asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md).
 - Pustaka ieu lain pangatur pakét sarta henteu nyadiakeun daptar pakét, manifest, panyusun kagumantungan, atawa panangtuan vérsi.
 - Uji paripolah modul ku palaksanaan jeung vérsi anu sarua jeung anu dipaké ku aplikasi.
 
@@ -79,5 +79,5 @@ Fungsi angka ngarepkeun asupan anu wangunna angka bulat lamun algoritmana merluk
 
 - [Pituduh mimiti Basa Sunda](README.md)
 - [Katerangan basa Sunda](katerangan-basa.md)
-- [Kontrak palaksanaan asli](../NATIVE_RUNTIME_SPEC.md)
-- [Pedaran sumber pustaka baku](../stdlib/README.md)
+- [Kontrak palaksanaan asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md)
+- [Pedaran sumber pustaka baku](https://github.com/Rdentertainment/sok-language/blob/main/stdlib/README.md)

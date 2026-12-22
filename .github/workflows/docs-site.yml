@@ -1,0 +1,53 @@
+name: Documentation Site
+
+on:
+  pull_request:
+    paths:
+      - "en/**"
+      - "su/**"
+      - "site-root/**"
+      - "scripts/build-docs-site.sh"
+      - "requirements-docs.txt"
+      - ".github/workflows/docs-site.yml"
+  push:
+    branches: [main]
+    paths:
+      - "en/**"
+      - "su/**"
+      - "site-root/**"
+      - "scripts/build-docs-site.sh"
+      - "requirements-docs.txt"
+      - ".github/workflows/docs-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install documentation dependencies
+        run: python -m pip install -r requirements-docs.txt
+      - name: Build both language editions
+        run: sh scripts/build-docs-site.sh "$RUNNER_TEMP/sok-docs-site"
+      - name: Verify language selector and generated pages
+        run: |
+          test -s "$RUNNER_TEMP/sok-docs-site/index.html"
+          test -s "$RUNNER_TEMP/sok-docs-site/en/index.html"
+          test -s "$RUNNER_TEMP/sok-docs-site/su/index.html"
+          grep -q 'English documentation' "$RUNNER_TEMP/sok-docs-site/index.html"
+          grep -q 'Dokuméntasi Basa Sunda' "$RUNNER_TEMP/sok-docs-site/index.html"
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sok-bilingual-documentation-site
+          path: ${{ runner.temp }}/sok-docs-site
+          if-no-files-found: error
+          retention-days: 14

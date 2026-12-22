@@ -317,9 +317,9 @@ Tingali [matriks palaksanaan jeung kamapanjuran Basa Sunda](matriks-palaksanaan.
 ## Bacaan salajengna
 
 - [Pituduh mimiti](README.md)
-- [Spésifikasi basa utama](../SPECIFICATION.md)
-- [Kontrak palaksanaan asli](../NATIVE_RUNTIME_SPEC.md)
-- [Daptar kasaluyuan mesin asli](../NATIVE_VM_COMPATIBILITY.md)
-- [Wates komponén kompilator](../compiler/README.md)
-- [Rarancang bootstrap](../SELF_HOSTING_BOOTSTRAP.md)
-- [Kesiapan rilis](../RELEASE_READINESS.md)
+- [Spésifikasi basa utama](https://github.com/Rdentertainment/sok-language/blob/main/SPECIFICATION.md)
+- [Kontrak palaksanaan asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md)
+- [Daptar kasaluyuan mesin asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md)
+- [Wates komponén kompilator](https://github.com/Rdentertainment/sok-language/blob/main/compiler/README.md)
+- [Rarancang bootstrap](https://github.com/Rdentertainment/sok-language/blob/main/SELF_HOSTING_BOOTSTRAP.md)
+- [Kesiapan rilis](https://github.com/Rdentertainment/sok-language/blob/main/RELEASE_READINESS.md)

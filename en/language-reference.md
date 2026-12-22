@@ -317,9 +317,9 @@ The [grammar, opcode, and built-in evidence audit](grammar-opcode-builtin-audit.
 ## Further reading
 
 - [Getting started](README.md)
-- [Root language specification](../SPECIFICATION.md)
-- [Native runtime contract](../NATIVE_RUNTIME_SPEC.md)
-- [Native VM compatibility inventory](../NATIVE_VM_COMPATIBILITY.md)
-- [Compiler component boundaries](../compiler/README.md)
-- [Bootstrap plan](../SELF_HOSTING_BOOTSTRAP.md)
-- [Release readiness](../RELEASE_READINESS.md)
+- [Root language specification](https://github.com/Rdentertainment/sok-language/blob/main/SPECIFICATION.md)
+- [Native runtime contract](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md)
+- [Native VM compatibility inventory](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md)
+- [Compiler component boundaries](https://github.com/Rdentertainment/sok-language/blob/main/compiler/README.md)
+- [Bootstrap plan](https://github.com/Rdentertainment/sok-language/blob/main/SELF_HOSTING_BOOTSTRAP.md)
+- [Release readiness](https://github.com/Rdentertainment/sok-language/blob/main/RELEASE_READINESS.md)

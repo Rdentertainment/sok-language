@@ -10,7 +10,7 @@
 |---|---|---|
 | Juru basa rujukan Python | Nangtukeun harti paripolah basa ayeuna sarta miboga kamampuh panglengkepna | Merlukeun Python vérsi 3.10 atawa leuwih anyar |
 | Kompilator jeung mesin bytecode Python | Jalur ngajalankeun anu masih ékspérimén | Ngarojong sabagian fitur; wangun anu teu dirojong bakal ditolak sacara écés |
-| Palaksanaan asli C11 | Palaksanaan mandiri jeung paréntah terminal anu masih ékspérimén | Teu acan sarua lengkep jeung Python; tingali [daptar kasaluyuan](../NATIVE_VM_COMPATIBILITY.md) |
+| Palaksanaan asli C11 | Palaksanaan mandiri jeung paréntah terminal anu masih ékspérimén | Teu acan sarua lengkep jeung Python; tingali [daptar kasaluyuan](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md) |
 | Mesin bytecode mandiri asli | Ngajalankeun berkas `.sokbc` anu geus dikompilasi | Teu bisa ngompilasi berkas sumber |
 
 Pikeun diajar basana, mimitian ku juru basa rujukan Python. Paké palaksanaan asli lamun memang merlukeun jalur mandiri sarta daék narima wates-watesna.
@@ -182,7 +182,7 @@ make -C runtime/native install PREFIX=/usr/local
 
 Dina Termux, paké `PREFIX="$PREFIX"`. Pikeun miceunana, jalankeun `make -C runtime/native uninstall PREFIX=...`.
 
-Palaksanaan asli ngarojong sabagian fitur anu geus didaptarkeun, di antarana variabel, éksprési, sarat, pangulangan, fungsi, panutupan fungsi, daptar, kamus, nyokot jeung ngarobah unsur, fungsi bawaan, sarta modul lokal. Tapi éta **can sarua lengkep** jeung juru basa rujukan Python. Angka asli maké C `double`, konci kamus ngan narima téks, ari Unicode jeung sabagian paripolah fungsi bawaan masih béda. Baca [Katerangan Palaksanaan Asli](../NATIVE_RUNTIME_SPEC.md) jeung [Daptar Kasaluyuan Mesin Asli](../NATIVE_VM_COMPATIBILITY.md) saméméh ngandelkeun paripolah husus palaksanaan asli.
+Palaksanaan asli ngarojong sabagian fitur anu geus didaptarkeun, di antarana variabel, éksprési, sarat, pangulangan, fungsi, panutupan fungsi, daptar, kamus, nyokot jeung ngarobah unsur, fungsi bawaan, sarta modul lokal. Tapi éta **can sarua lengkep** jeung juru basa rujukan Python. Angka asli maké C `double`, konci kamus ngan narima téks, ari Unicode jeung sabagian paripolah fungsi bawaan masih béda. Baca [Katerangan Palaksanaan Asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md) jeung [Daptar Kasaluyuan Mesin Asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md) saméméh ngandelkeun paripolah husus palaksanaan asli.
 
 ### Parabot bytecode
 
@@ -215,9 +215,9 @@ Tingali [audit bukti tatabasa, opcode, jeung pungsi bawaan](audit-tatabasa-opcod
 ## Bacaan salajengna
 
 - [Katerangan basa lengkep](katerangan-basa.md)
-- [Katerangan lengkep basa utama](../SPECIFICATION.md)
-- [Katerangan palaksanaan asli](../NATIVE_RUNTIME_SPEC.md)
-- [Daptar kasaluyuan mesin asli](../NATIVE_VM_COMPATIBILITY.md)
-- [Wates komponén kompilator](../compiler/README.md)
-- [Rarancang ngamimitian kompilator](../SELF_HOSTING_BOOTSTRAP.md)
-- [Kesiapan rilis jeung pancén anu can réngsé](../RELEASE_READINESS.md)
+- [Katerangan lengkep basa utama](https://github.com/Rdentertainment/sok-language/blob/main/SPECIFICATION.md)
+- [Katerangan palaksanaan asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md)
+- [Daptar kasaluyuan mesin asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md)
+- [Wates komponén kompilator](https://github.com/Rdentertainment/sok-language/blob/main/compiler/README.md)
+- [Rarancang ngamimitian kompilator](https://github.com/Rdentertainment/sok-language/blob/main/SELF_HOSTING_BOOTSTRAP.md)
+- [Kesiapan rilis jeung pancén anu can réngsé](https://github.com/Rdentertainment/sok-language/blob/main/RELEASE_READINESS.md)
