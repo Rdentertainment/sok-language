@@ -108,8 +108,8 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
 
     def test_native_lexical_and_syntax_diagnostics_report_exact_locations(self):
         cases = (
-            ("lexical", "tulis 1\\n  @", "at 2:3"),
-            ("syntax", "tulis 1\\n  tulis )", "at 2:9"),
+            ("lexical", "tulis 1\n  @", "at 2:3"),
+            ("syntax", "tulis 1\n  tulis )", "at 2:9"),
         )
         for name, source, location in cases:
             with self.subTest(error=name):
