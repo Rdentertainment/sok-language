@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Audited branch:** `main`  
-**Audited commit:** `ed67dceb576ffab49ab0fec13ecc91cd0bcb4a14`  
+**Audited commit:** `37fa2cee8feef55f56d36f7dd6404e6c269de129`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 yet.**
 
 This file is an evidence-based snapshot, not a declaration that the release work is complete. Re-check the branch, pull requests, workflow runs, package metadata, and deployment before changing this decision.
@@ -13,7 +13,7 @@ This file is an evidence-based snapshot, not a declaration that the release work
 - The default branch is `main`.
 - The project metadata in `pyproject.toml` still reports `0.1.0.dev0`.
 - The README describes SOK as early development and identifies Python as the semantic reference, with experimental bytecode and native C11 execution paths.
-- Separately authored English `/en/` and Sundanese `/su/` editions were added in PR #156. Detailed language references were merged in PR #158, with CI passing on exact head `c713cfa313d73dcfcb63c848c30c0f32dddbb4e9`. Separate English and Sundanese standard-library API references were merged in PR #159; the SOK Tests workflow passed on exact head `6a96e24159c807a89bced3d65ea86eeaee65b9a1`. PR #161 added an automated test that discovers and executes every fenced `sok` example in the English and Sundanese documentation pages with the Python reference interpreter; its exact-head SOK Tests workflow passed. PR #165 merged the bilingual CLI reference and clean-install smoke tests. All five required checks passed on exact head `da347b4a6f516cc1e51e0364afd4e0f3ee2e2cea`, including Python 3.10/3.11/3.12, wheel installation outside the checkout, strict C11, staged native install/run/bytecode/uninstall, and ASan/UBSan. A documentation-site configuration, release packaging workflow, and published GitHub release are still absent. PR #173 refreshed the audit after the expanded CI matrix (all 12 checks passed on exact head `938f8d6d14d2cf37ecd19e22a3876d59e30bd430`; merge `a6142e4773005ac1980de4baf87a13219a9cdfde`). PR #174 changed documentation example discovery to cover every Markdown page in both language editions; all 12 checks passed on exact head `43dcdbc62e3d915ac96431740aac978fe4a864a0`; merge `ef5c9ac3c1e3b1f93996490cc45a421828b6f83c`. PR #172 expanded Python and wheel smoke validation to Ubuntu 22.04 and 24.04 with CPython 3.10–3.14, and pinned native sanitizer CI to Ubuntu 24.04. All 13 required checks passed on exact PR head `987456d2e54b08ddc3dcfab8fecf3aa7545782dd`; PR #172 merged as `ed67dceb576ffab49ab0fec13ecc91cd0bcb4a14`.
+- Separately authored English `/en/` and Sundanese `/su/` editions were added in PR #156. Detailed language references were merged in PR #158, with CI passing on exact head `c713cfa313d73dcfcb63c848c30c0f32dddbb4e9`. Separate English and Sundanese standard-library API references were merged in PR #159; the SOK Tests workflow passed on exact head `6a96e24159c807a89bced3d65ea86eeaee65b9a1`. PR #161 added an automated test that discovers and executes every fenced `sok` example in the English and Sundanese documentation pages with the Python reference interpreter; its exact-head SOK Tests workflow passed. PR #165 merged the bilingual CLI reference and clean-install smoke tests. All five required checks passed on exact head `da347b4a6f516cc1e51e0364afd4e0f3ee2e2cea`, including Python 3.10/3.11/3.12, wheel installation outside the checkout, strict C11, staged native install/run/bytecode/uninstall, and ASan/UBSan. PR #176 adds separate English and Sundanese Material for MkDocs sites, a language chooser, strict CI builds, and a preview artifact. Both site builds and all 12 Python/package CI jobs passed on exact head `127107cf9b783fae7c4e3f59760b6065f037fa68`; the PR merged as `37fa2cee8feef55f56d36f7dd6404e6c269de129`. The repository's Pages setting is still disabled, so the site is built but not publicly deployed. A release packaging workflow and published GitHub release are still absent. PR #173 refreshed the audit after the expanded CI matrix (all 12 checks passed on exact head `938f8d6d14d2cf37ecd19e22a3876d59e30bd430`; merge `a6142e4773005ac1980de4baf87a13219a9cdfde`). PR #174 changed documentation example discovery to cover every Markdown page in both language editions; all 12 checks passed on exact head `43dcdbc62e3d915ac96431740aac978fe4a864a0`; merge `ef5c9ac3c1e3b1f93996490cc45a421828b6f83c`. PR #172 expanded Python and wheel smoke validation to Ubuntu 22.04 and 24.04 with CPython 3.10–3.14, and pinned native sanitizer CI to Ubuntu 24.04. All 13 required checks passed on exact PR head `987456d2e54b08ddc3dcfab8fecf3aa7545782dd`; PR #172 merged as `ed67dceb576ffab49ab0fec13ecc91cd0bcb4a14`.
 - No GitHub releases were returned by the Releases API at audit time.
 - The repository has Python tests and a native C11 test workflow. The native workflow builds with strict C11 warnings and also runs AddressSanitizer and UndefinedBehaviorSanitizer.
 - PR #153 (`test: add native module differential conformance`) has been merged into `main` as `0138190c051db978d9ad88e794797e64bfede269`.
@@ -64,8 +64,9 @@ This file is an evidence-based snapshot, not a declaration that the release work
 - [ ] Establish and accept the final tested v1.0 language contract, supported-platform matrix, compatibility policy, and known limitations.
 - [ ] Decide explicitly whether v1.0 requires self-hosting. If it does, keep the release NO-GO until the bootstrap acceptance gates pass. Never claim self-hosting based on a SOK program that invokes the native compiler.
 - [ ] Set a consistent release version in package metadata and user-facing documentation only after the scope is frozen.
-- [ ] Add a dated changelog, release notes, source archive, supported binary packages (if reproducible), checksums, and installation/uninstallation instructions.
-- [ ] Add a documentation-site build and deployment configuration with a visible language selector; verify the deployed site and domain before calling it published.
+- [ ] Add a reproducible versioned release workflow, dated release notes, source archive, supported distribution packages (if reproducible), checksums, and installation/uninstallation instructions.
+- [x] Add separate English and Sundanese documentation-site configurations, language selector, reproducible build script, strict CI, and preview artifact. See PR #176 and exact-head CI.
+- [ ] Enable GitHub Pages with **Settings → Pages → GitHub Actions**, deploy the site, and verify the public URL before calling it published.
 - [x] Test Python wheel and native staged installation from clean environments without relying on the developer checkout, cached build output, or undeclared tools on the Linux CI target. See PR #165 and exact-head workflow evidence.
 - [x] Extend Linux clean-install verification across Ubuntu 22.04/24.04 and CPython 3.10–3.14. See PR #172 exact-head checks.
 - [ ] Extend clean-install verification to any additionally declared supported operating systems and distribution formats; Windows and macOS remain unverified.
@@ -116,7 +117,7 @@ The native standard-library directory remains a repository source directory; ins
 
 ## Audit references
 
-- Main commit audited: https://github.com/Rdentertainment/sok-language/commit/ed67dceb576ffab49ab0fec13ecc91cd0bcb4a14
+- Main commit audited: https://github.com/Rdentertainment/sok-language/commit/37fa2cee8feef55f56d36f7dd6404e6c269de129
 - Merged conformance PR: https://github.com/Rdentertainment/sok-language/pull/153
 - Merged first-pass bilingual guides: https://github.com/Rdentertainment/sok-language/pull/156
 - Merged detailed bilingual language references: https://github.com/Rdentertainment/sok-language/pull/158
@@ -132,6 +133,8 @@ The native standard-library directory remains a repository source directory; ins
 - Merged expanded Linux/Python compatibility CI matrix: https://github.com/Rdentertainment/sok-language/pull/172
 - Merged release audit refresh after PR #172: https://github.com/Rdentertainment/sok-language/pull/173
 - Merged automatic discovery of all bilingual documentation example pages: https://github.com/Rdentertainment/sok-language/pull/174
+- Merged bilingual documentation-site build and preview workflow: https://github.com/Rdentertainment/sok-language/pull/176
+- Documentation site deployment instructions: https://github.com/Rdentertainment/sok-language/blob/main/DOCS_SITE.md
 - Merged release-audit refresh after PR #167: https://github.com/Rdentertainment/sok-language/pull/168
 - Release tracking issue: https://github.com/Rdentertainment/sok-language/issues/154
 - Bootstrap plan: https://github.com/Rdentertainment/sok-language/blob/main/SELF_HOSTING_BOOTSTRAP.md
