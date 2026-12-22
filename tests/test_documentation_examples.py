@@ -14,14 +14,16 @@ from sok.interpreter import Interpreter
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCUMENTS = (
-    "en/README.md",
-    "en/language-reference.md",
-    "en/standard-library.md",
-    "su/README.md",
-    "su/katerangan-basa.md",
-    "su/pustaka-baku.md",
-)
+DOCUMENTATION_LANGUAGES = ("en", "su")
+
+
+def documentation_pages():
+    """Discover every Markdown page in each separate language edition."""
+    return tuple(
+        path
+        for language in DOCUMENTATION_LANGUAGES
+        for path in sorted((ROOT / language).glob("*.md"))
+    )
 SOK_FENCE = re.compile(r"```sok[ \t]*\r?\n(.*?)\r?\n```", re.DOTALL)
 MODULE_MARKER = re.compile(r"^#\s+([A-Za-z_][A-Za-z0-9_]*\.sok)\s*$")
 
@@ -68,9 +70,10 @@ def materialize_example(source, directory):
 class DocumentationExampleTests(unittest.TestCase):
     def test_all_bilingual_sok_fenced_examples_execute(self):
         executed = 0
-        for relative_path in DOCUMENTS:
-            document = ROOT / relative_path
-            self.assertTrue(document.is_file(), f"missing documentation page: {relative_path}")
+        pages = documentation_pages()
+        self.assertTrue(pages, "no bilingual documentation pages were discovered")
+        for document in pages:
+            relative_path = document.relative_to(ROOT).as_posix()
             markdown = document.read_text(encoding="utf-8")
             examples = list(SOK_FENCE.finditer(markdown))
             for index, match in enumerate(examples, start=1):
