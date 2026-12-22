@@ -122,11 +122,13 @@ class BootstrapManifestTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("stage-4 bytecode differs from stage 3 for semantic", result.stderr)
 
-    def test_rejects_driver_mismatch_across_generations(self) -> None:
-        self.stage4_driver.write_bytes(b"different-driver")
+    def test_rejects_driver_argument_that_does_not_match_stage_tree(self) -> None:
+        external_driver = self.root / "external-driver.sokbc"
+        external_driver.write_bytes(b"different-driver")
+        self.stage4_driver = external_driver
         result = self.run_writer()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("compiler driver changed across stage-2, stage-3, and stage-4 rebuilds", result.stderr)
+        self.assertIn("stage4 driver does not match its compiler-tree module artifact", result.stderr)
 
 
 if __name__ == "__main__":
