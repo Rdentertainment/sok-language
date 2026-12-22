@@ -60,6 +60,6 @@ There is currently no frozen SOK 1.0 feature set. A feature may be called stable
 
 - [English language reference](language-reference.md)
 - [English standard-library reference](standard-library.md)
-- [Native runtime contract](../NATIVE_RUNTIME_SPEC.md)
-- [Native VM compatibility inventory](../NATIVE_VM_COMPATIBILITY.md)
-- [Release readiness gates](../RELEASE_READINESS.md)
+- [Native runtime contract](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md)
+- [Native VM compatibility inventory](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md)
+- [Release readiness gates](https://github.com/Rdentertainment/sok-language/blob/main/RELEASE_READINESS.md)
