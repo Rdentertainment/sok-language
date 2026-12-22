@@ -35,7 +35,7 @@ def reference_lines(source: str) -> list[str]:
         detail = ""
         if node.kind == "literal":
             value = values[0]
-            detail = "kosong" if value is None else str(value)
+            detail = "kosong" if value is None else ("leres" if value is True else ("salah" if value is False else str(value)))
         elif node.kind == "variable":
             detail = str(values[0])
         elif node.kind == "binary":
