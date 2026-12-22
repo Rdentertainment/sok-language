@@ -35,7 +35,6 @@ extra:
       lang: su
 
 nav:
-  - Imah: index.md
   - Mimiti: README.md
   - Katerangan Basa: katerangan-basa.md
   - Pustaka Baku: pustaka-baku.md
