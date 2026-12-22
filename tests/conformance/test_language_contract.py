@@ -346,5 +346,111 @@ paké data"""
 
 
 
+    def test_specification_types_operators_and_mixed_collections(self):
+        source = """
+        tulis 2 + 3 * 4
+        tulis (20 - 5) / 3
+        tulis 17 % 5
+        tulis 5 == 5
+        tulis 5 != 4
+        tulis 5 >= 5
+        tulis 4 < 5
+        tulis teu salah
+        tulis !salah
+        tetep campuran = [1, "dua", leres, kosong]
+        tulis campuran
+        tulis "SOK"[1]
+        """
+        self.assertEqual(
+            self.run_program(source),
+            [14, 5.0, 2, True, True, True, True, True, True,
+             [1, "dua", True, None], "O"],
+        )
+
+    def test_specification_truthiness_and_block_scope(self):
+        source = """
+        mun [] { tulis "salah" } lain { tulis "kosong" }
+        mun [1] { tulis "leres" }
+        robah jumlah = 0
+        salila jumlah < 2 {
+            tetep lokal = jumlah
+            jumlah = jumlah + 1
+        }
+        tulis jumlah
+        """
+        self.assertEqual(self.run_program(source), ["kosong", "leres", 2])
+        with self.assertRaises(SOKRuntimeError):
+            self.run_program("mun leres { tetep lokal = 1 }\ntulis lokal")
+
+    def test_specification_iteration_string_empty_and_immutable_variable(self):
+        source = """
+        keur hurup dina "é🌍" { tulis hurup }
+        keur item dina [] { tulis item }
+        """
+        self.assertEqual(self.run_program(source), ["é", "🌍"])
+        with self.assertRaises(SOKRuntimeError):
+            self.run_program("keur item dina [1] { item = 2 }")
+        with self.assertRaises(SOKRuntimeError):
+            self.run_program("keur item dina 42 { tulis item }")
+
+    def test_specification_dictionary_keys_duplicate_and_missing_key(self):
+        source = """
+        tetep data = {"a": 1, 2: "dua", "a": 3}
+        tulis data[2]
+        tulis data["a"]
+        tulis konci(data)
+        tulis nilai(data)
+        """
+        self.assertEqual(
+            self.run_program(source),
+            ["dua", 3, ["a", 2], [3, "dua"]],
+        )
+        with self.assertRaises(SOKRuntimeError):
+            self.run_program('tulis {"a": 1}["teu aya"]')
+
+    def test_specification_function_closure_and_implicit_null_return(self):
+        source = """
+        fungsi pembuat() {
+            robah angka = 0
+            fungsi tambah() {
+                angka = angka + 1
+                balikeun angka
+            }
+            balikeun tambah
+        }
+        robah fungsi_tambah = pembuat()
+        tulis fungsi_tambah()
+        tulis fungsi_tambah()
+        fungsi tanpa_hasil() { tulis "jalan" }
+        tulis tanpa_hasil()
+        """
+        self.assertEqual(self.run_program(source), [1, 2, "jalan", None])
+
+    def test_specification_builtin_type_names_and_edge_cases(self):
+        source = """
+        tulis jinis(1)
+        tulis jinis("SOK")
+        tulis jinis(leres)
+        tulis jinis(kosong)
+        tulis jinis([])
+        tulis jinis({})
+        tulis panjang({})
+        tulis kana_teks(24)
+        tulis kana_teks("SOK")
+        tulis kana_teks(salah)
+        tulis kana_teks(kosong)
+        """
+        self.assertEqual(
+            self.run_program(source),
+            ["angka", "teks", "boolean", "kosong", "list", "kamus",
+             0, "24", "SOK", "salah", "kosong"],
+        )
+        for source in ('potong("abc", "")', "pangluhurna([leres])",
+                       'kana_angka("inf")', "cabut([1], 3)"):
+            with self.subTest(source=source):
+                with self.assertRaises(SOKRuntimeError):
+                    self.run_program(source)
+
+
 if __name__ == "__main__":
     unittest.main()
