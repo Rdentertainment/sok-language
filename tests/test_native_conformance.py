@@ -109,7 +109,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
     def test_native_runtime_diagnostics_report_exact_locations(self):
         result = self.run_native_result("tulis 1 / 0")
         self.assertEqual(result.returncode, 70)
-        self.assertIn("SOK bytecode runtime error at line 1, column 9", result.stderr)
+        self.assertIn("SOK runtime error at line 1, column 9", result.stderr)
 
     def test_native_lexical_and_syntax_diagnostics_report_exact_locations(self):
         cases = (
