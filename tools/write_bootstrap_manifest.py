@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write a deterministic provenance manifest for a SOK bytecode bootstrap run."""
+"""Write a deterministic provenance manifest for the multi-generation SOK compiler bootstrap."""
 
 from __future__ import annotations
 
@@ -34,8 +34,11 @@ def main() -> int:
     parser.add_argument("--compiler-dir", type=Path, required=True)
     parser.add_argument("--stage1-driver", type=Path, required=True)
     parser.add_argument("--stage2-dir", type=Path, required=True)
+    parser.add_argument("--stage3-dir", type=Path, required=True)
+    parser.add_argument("--stage4-dir", type=Path, required=True)
     parser.add_argument("--stage2-driver", type=Path, required=True)
     parser.add_argument("--stage3-driver", type=Path, required=True)
+    parser.add_argument("--stage4-driver", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
@@ -47,55 +50,75 @@ def main() -> int:
             if name == "compile_native"
             else args.compiler_dir / f"{name}.sokbc"
         )
-        stage2 = args.stage2_dir / f"{name}.sokbc"
-
-        for artifact in (source, stage1, stage2):
+        stages = {
+            "stage2": args.stage2_dir / f"{name}.sokbc",
+            "stage3": args.stage3_dir / f"{name}.sokbc",
+            "stage4": args.stage4_dir / f"{name}.sokbc",
+        }
+        artifacts = [source, stage1, *stages.values()]
+        for artifact in artifacts:
             if not artifact.is_file():
                 parser.error(f"required bootstrap artifact is missing: {artifact}")
 
-        source_hash = sha256(source)
-        stage1_hash = sha256(stage1)
-        stage2_hash = sha256(stage2)
-        if stage1_hash != stage2_hash:
+        hashes = {
+            "source_sha256": sha256(source),
+            "stage1_bytecode_sha256": sha256(stage1),
+            "stage2_bytecode_sha256": sha256(stages["stage2"]),
+            "stage3_bytecode_sha256": sha256(stages["stage3"]),
+            "stage4_bytecode_sha256": sha256(stages["stage4"]),
+        }
+        if hashes["stage1_bytecode_sha256"] != hashes["stage2_bytecode_sha256"]:
             parser.error(f"stage-2 bytecode differs from stage 1 for {name}")
+        if hashes["stage2_bytecode_sha256"] != hashes["stage3_bytecode_sha256"]:
+            parser.error(f"stage-3 bytecode differs from stage 2 for {name}")
+        if hashes["stage3_bytecode_sha256"] != hashes["stage4_bytecode_sha256"]:
+            parser.error(f"stage-4 bytecode differs from stage 3 for {name}")
 
-        modules.append(
-            {
-                "name": name,
-                "source_sha256": source_hash,
-                "stage1_bytecode_sha256": stage1_hash,
-                "stage2_bytecode_sha256": stage2_hash,
-                "bytecode_identical": True,
-            }
-        )
+        modules.append({"name": name, **hashes, "fixed_point_verified": True})
 
-    stage2_driver_hash = sha256(args.stage2_driver)
-    stage3_driver_hash = sha256(args.stage3_driver)
-    if stage2_driver_hash != sha256(args.stage2_dir / "compile_native.sokbc"):
-        parser.error("stage-2 compiler driver does not match its module artifact")
-    if stage2_driver_hash != stage3_driver_hash:
-        parser.error("repeated bytecode compiler generation is not deterministic")
+    driver_paths = {
+        "stage2": args.stage2_driver,
+        "stage3": args.stage3_driver,
+        "stage4": args.stage4_driver,
+    }
+    driver_hashes = {name: sha256(path) for name, path in driver_paths.items()}
+    for stage, path in driver_paths.items():
+        if driver_hashes[stage] != sha256(
+            {"stage2": args.stage2_dir, "stage3": args.stage3_dir, "stage4": args.stage4_dir}[stage]
+            / "compile_native.sokbc"
+        ):
+            parser.error(f"{stage} driver does not match its compiler-tree module artifact")
+    if len(set(driver_hashes.values())) != 1:
+        parser.error("compiler driver changed across stage-2, stage-3, and stage-4 rebuilds")
 
     manifest = {
-        "schema_version": 1,
-        "bootstrap_kind": "bytecode-module-rebuild",
+        "schema_version": 2,
+        "bootstrap_kind": "sok-compiler-fixed-point-rebuild",
         "self_hosting": False,
-        "stage1_compiler": "native-host",
-        "stage2_compiler": "SOK-bytecode-driver",
+        "compiler_fixed_point_verified": True,
+        "stage1_compiler": "native-host-seed",
+        "stage2_compiler": "SOK-bytecode-driver with stage-1 modules",
+        "stage3_compiler": "SOK-bytecode-driver with stage-2 modules",
+        "stage4_compiler": "SOK-bytecode-driver with stage-3 modules",
         "module_count": len(modules),
         "modules": modules,
         "driver_chain": {
-            "stage1_sha256": sha256(args.stage1_driver),
-            "stage2_sha256": stage2_driver_hash,
-            "stage3_sha256": stage3_driver_hash,
-            "stage2_stage3_identical": True,
+            "stage1_seed_sha256": sha256(args.stage1_driver),
+            "stage2_sha256": driver_hashes["stage2"],
+            "stage3_sha256": driver_hashes["stage3"],
+            "stage4_sha256": driver_hashes["stage4"],
+            "stage2_stage3_stage4_identical": True,
         },
         "runtime_boundary": [
-            "native VM",
-            "bytecode codec",
-            "runtime services",
-            "native stage-1 artifact production",
+            "native VM executes the SOK-written compiler",
+            "native bytecode decoder and encoder",
+            "native runtime services",
+            "native stage-1 seed artifact production only",
         ],
+        "release_gate_status": (
+            "compiler fixed-point verified; full self-hosting acceptance remains open "
+            "until the documented differential-conformance and clean-release gates pass"
+        ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
@@ -103,7 +126,10 @@ def main() -> int:
         encoding="utf-8",
     )
     print(f"bootstrap manifest written: {args.output}")
-    print(f"verified {len(modules)} compiler modules; stage-1/stage-2 bytecode identical")
+    print(
+        f"verified {len(modules)} compiler modules across stages 1–4; "
+        "stage-2/stage-3/stage-4 outputs are byte-identical"
+    )
     return 0
 
 
