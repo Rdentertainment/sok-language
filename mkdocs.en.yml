@@ -34,7 +34,6 @@ extra:
       lang: su
 
 nav:
-  - Home: index.md
   - Getting Started: README.md
   - Language Reference: language-reference.md
   - Standard Library: standard-library.md
