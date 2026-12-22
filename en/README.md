@@ -202,6 +202,8 @@ Use the [English language reference](language-reference.md) for the detailed gra
 
 The [English implementation matrix](implementation-matrix.md) compares feature support and stability boundaries across execution targets.
 
+The [proposed SOK 1.0 compatibility contract](v1-compatibility-contract.md) defines a candidate stable-target scope and explicitly separates experimental execution paths. It is a proposal, not an accepted release promise.
+
 ## Command-line reference
 
 See the [English CLI reference](cli-reference.md) for Python and native commands, formatting, bytecode, LSP, installation, and exit behavior.
