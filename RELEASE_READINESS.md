@@ -2,11 +2,19 @@
 
 **Audit date:** 2026-12-22  
 **Audited branch:** `main`  
-**Audited commit:** `b2216462c209ebfcbd8bbc117b9e5fc6949c238f`  
+**Audited commit:** `01e38c55307ac47aa25a1e91d7cad543936759a5`  
 **Package version:** `0.1.0.dev0`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 yet.**
 
 This is an evidence-based release gate, not a statement that SOK 1.0 is complete. Re-check the exact branch head, CI, package metadata, and deployment state before changing the decision.
+
+## Latest-head verification (2026-12-22)
+
+- The current `main` head is `01e38c55307ac47aa25a1e91d7cad543936759a5` (`docs: close stable Python specification audit (#189)`).
+- GitHub Actions push run **SOK tests #1405** completed successfully for this exact commit (run ID `50983960435`). This verifies that workflow run only; it does not replace the full release-candidate matrix.
+- The connected repository query returned no open pull requests at the time of this audit.
+- The package metadata still declares `0.1.0.dev0`; no stable tag or release should be inferred from a successful CI run.
+- The Pages activation and public deployment status remain a manual release gate. The repository documentation records Pages as disabled; an administrator must verify Settings → Pages, enable GitHub Actions publishing, run the deployment workflow, and verify the public URL before this gate can be checked.
 
 ## Verified baseline
 
@@ -25,7 +33,7 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 - Official documentation exists in two separate editions: English under `en/` and Basa Sunda under `su/`. Do not mix the languages within a page.
 - The documentation-example test automatically discovers every Markdown page in both editions and executes each fenced `sok` example with the Python reference interpreter. This does not verify shell commands or bytecode/native-specific examples.
 - PR #176 added separate Material for MkDocs builds, the root language chooser, a language selector, strict build validation, and a preview artifact. Both language builds and all 12 Python/package jobs passed on exact head `127107cf9b783fae7c4e3f59760b6065f037fa68`; merge commit `37fa2cee8feef55f56d36f7dd6404e6c269de129`.
-- PR #178 added a manually triggered GitHub Pages deployment workflow. The repository still reports `has_pages=false`; therefore the generated site is not publicly deployed.
+- PR #178 added a manually triggered GitHub Pages deployment workflow. The repository still reports `has_pages=false` in the last recorded repository audit; verify the current setting before release.
 - Deployment procedure is documented in `DOCS_SITE.md`: a repository administrator must select **Settings → Pages → GitHub Actions**, then run **Actions → Deploy Documentation Site → Run workflow**. Do not call the site live until the deployment succeeds and the public URL is verified.
 
 ### Platform and packaging evidence
@@ -112,6 +120,7 @@ The script builds separate English and Sundanese sites under `site/en/` and `sit
 - Bilingual compatibility evidence refresh: [PR #184](https://github.com/Rdentertainment/sok-language/pull/184)
 - Comments, block statements, and diagnostic conformance: [PR #187](https://github.com/Rdentertainment/sok-language/pull/187)
 - Bilingual specification-to-test matrices: [PR #188](https://github.com/Rdentertainment/sok-language/pull/188)
+- Stable Python specification audit closure: [PR #189](https://github.com/Rdentertainment/sok-language/pull/189)
 - Release tracking issue: [#154](https://github.com/Rdentertainment/sok-language/issues/154)
 - Documentation deployment instructions: [DOCS_SITE.md](DOCS_SITE.md)
 - Bootstrap acceptance plan: [SELF_HOSTING_BOOTSTRAP.md](SELF_HOSTING_BOOTSTRAP.md)
