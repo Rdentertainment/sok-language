@@ -1,0 +1,113 @@
+# SOK Stage 6 Release Readiness
+
+**Audit date:** 2026-12-22  
+**Audited branch:** `main`  
+**Audited commit:** `0138190c051db978d9ad88e794797e64bfede269`  
+**Release decision:** **NO-GO — do not publish SOK 1.0 yet.**
+
+This file is an evidence-based snapshot, not a declaration that the release work is complete. Re-check the branch, pull requests, workflow runs, package metadata, and deployment before changing this decision.
+
+## Verified repository state
+
+- The repository is public and the connected GitHub identity has repository push/admin permissions.
+- The default branch is `main`.
+- The project metadata in `pyproject.toml` still reports `0.1.0.dev0`.
+- The README describes SOK as early development and identifies Python as the semantic reference, with experimental bytecode and native C11 execution paths.
+- The root tree does not currently contain `/en/` or `/su/` documentation editions, a documentation-site configuration, a release packaging workflow, or a published GitHub release.
+- No GitHub releases were returned by the Releases API at audit time.
+- The repository has Python tests and a native C11 test workflow. The native workflow builds with strict C11 warnings and also runs AddressSanitizer and UndefinedBehaviorSanitizer.
+- PR #153 (`test: add native module differential conformance`) has been merged into `main` as `0138190c051db978d9ad88e794797e64bfede269`.
+- Both required CI workflows passed on PR #153 head `a4de7583defda39f8450e291e437d2ccd79dd8cd`: SOK Tests and Native Runtime. The native job completed strict C11 compilation, bootstrap provenance verification, AddressSanitizer, and UndefinedBehaviorSanitizer successfully.
+
+## Capability boundary
+
+### Implemented, with documented scope
+
+- Python reference interpreter, parser, and lexer.
+- Python-hosted experimental bytecode compiler and VM.
+- Standalone C11 native runtime with lexer, parser, compiler, bytecode validation, VM, and CLI.
+- Native local source-module loading with project-root confinement and an explicit `--stdlib` search root.
+- Initial pure-SOK source modules under `stdlib/`.
+- Initial SOK-written compiler components under `compiler/`: lexer, parser, semantic analysis, symbolic bytecode generation, verifier, and native descriptor lowering.
+
+### Experimental or incomplete
+
+- The native runtime is not feature-equivalent to the Python reference. Documented differences include binary64 numeric representation, string-only native dictionary keys, incomplete Unicode behavior, and differences in selected built-ins and diagnostics.
+- The pure-SOK standard library is experimental, explicitly selected with `--stdlib`, and is not automatically installed or covered by a stable module compatibility policy.
+- The SOK-written parser, semantic analyzer, symbolic bytecode generator, verifier, and descriptor-lowering stages have bounded contracts. Their own compiler documentation lists incomplete parity and unsupported cases. In particular, do not imply general language coverage from the existence of these components.
+- The bootstrap driver uses native runtime services, a bytecode VM, a descriptor bridge, and prebuilt compiler-module bytecode artifacts.
+
+### Not implemented / not demonstrated
+
+- SOK is **not self-hosting**. `SELF_HOSTING_BOOTSTRAP.md` explicitly states this, and the acceptance chain for compiling the compiler with itself and performing a reproducible rebuild has not been demonstrated.
+- Full Python/native semantic parity.
+- A stable, versioned, automatically installed standard-library package.
+- A published v1.0 package or release artifact.
+- A deployed documentation website at a verified domain.
+
+## Release gates
+
+- [x] Review and merge PR #153 after both Python and native checks passed on its exact head commit.
+- [ ] Create matching, separately authored documentation editions at `/en/` and `/su/`. Do not mix languages within a page.
+- [ ] Cover installation, CLI usage, syntax, values/types, operators, control flow, functions, scope, modules, built-ins, and standard-library modules in both editions.
+- [ ] Label every feature by implementation and stability: stable-for-the-declared-target, experimental, unsupported, or planned.
+- [ ] Execute every documentation code example using the implementation named by that page. Keep Python, Python-bytecode, and native examples distinct where behavior differs.
+- [ ] Establish a tested v1.0 language contract, supported-platform matrix, compatibility policy, and known limitations.
+- [ ] Decide explicitly whether v1.0 requires self-hosting. If it does, keep the release NO-GO until the bootstrap acceptance gates pass. Never claim self-hosting based on a SOK program that invokes the native compiler.
+- [ ] Set a consistent release version in package metadata and user-facing documentation only after the scope is frozen.
+- [ ] Add a dated changelog, release notes, source archive, supported binary packages (if reproducible), checksums, and installation/uninstallation instructions.
+- [ ] Add a documentation-site build and deployment configuration with a visible language selector; verify the deployed site and domain before calling it published.
+- [ ] Test installation from clean environments without relying on the developer checkout, cached build output, or undeclared tools.
+- [ ] Run Python and native test suites, differential tests, sanitizer checks, package smoke tests, and all documentation examples on the release candidate.
+- [ ] Tag and publish SOK 1.0 only after all declared release gates pass.
+
+## Installation paths currently evidenced in the repository
+
+### Python reference implementation
+
+Requires Python 3.10 or newer:
+
+```sh
+git clone https://github.com/Rdentertainment/sok-language.git
+cd sok-language
+python -m pip install -e .
+sok examples/hello.sok
+python -m unittest discover -s tests -v
+```
+
+This is an editable source installation, not yet a versioned wheel/sdist release workflow.
+
+### Native C11 runtime
+
+From a source checkout with a C11 compiler and make:
+
+```sh
+make -C runtime/native clean test
+make -C runtime/native
+./runtime/native/build/sok run examples/hello.sok
+./runtime/native/build/sok run --stdlib stdlib examples/stdlib_demo.sok
+```
+
+Install and uninstall commands are defined by the native Makefile:
+
+```sh
+make -C runtime/native install PREFIX=/usr/local
+make -C runtime/native uninstall PREFIX=/usr/local
+```
+
+The native standard-library directory remains a repository source directory; installation of the executables does not automatically install or configure that library.
+
+## Deployment and execution limitations at audit time
+
+- The connected remote development device `konterpro-gateway-16486` was offline (last seen 41 hours earlier). Therefore no live VPS checkout, clean-environment test, or deployment verification was performed during this audit.
+- GitHub source and workflow metadata were accessible. CI evidence must be read from the exact commit/PR being evaluated; a successful workflow on a parent commit is not proof that a newer patch passes.
+- No deployment target, verified documentation domain, or deploy credentials were established by this repository audit. Do not invent them.
+
+## Audit references
+
+- Main commit: https://github.com/Rdentertainment/sok-language/commit/0138190c051db978d9ad88e794797e64bfede269
+- Merged conformance PR: https://github.com/Rdentertainment/sok-language/pull/153
+- Release tracking issue: https://github.com/Rdentertainment/sok-language/issues/154
+- Bootstrap plan: https://github.com/Rdentertainment/sok-language/blob/main/SELF_HOSTING_BOOTSTRAP.md
+- Native runtime contract: https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md
+- Compiler component boundaries: https://github.com/Rdentertainment/sok-language/blob/main/compiler/README.md
