@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-22  
 **Audited branch:** `main`  
-**Audited commit:** `9f5220dd9058460e42c5040eeec77f6870e44109`  
+**Audited commit:** `209d65d78afa597a42735b7ed2bf74326c34b313`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 yet.**
 
 This file is an evidence-based snapshot, not a declaration that the release work is complete. Re-check the branch, pull requests, workflow runs, package metadata, and deployment before changing this decision.
@@ -50,7 +50,8 @@ This file is an evidence-based snapshot, not a declaration that the release work
 - [x] Review and merge PR #153 after both Python and native checks passed on its exact head commit.
 - [x] Create matching, separately authored first-pass documentation editions at `/en/` and `/su/`. Do not mix languages within a page. See PR #156. Full release coverage and example verification remain separate gates.
 - [x] Cover installation, primary CLI usage, syntax, values/types, operators, control flow, functions, scope, modules, built-ins, and the experimental standard-library APIs in separate English and Sundanese editions. See PRs #156, #158, and #159. Example execution remains a separate gate.
-- [ ] Label every feature by implementation and stability: stable-for-the-declared-target, experimental, unsupported, or planned.
+- [x] Publish a bilingual implementation/stability matrix for the major language and tooling feature groups, including target-specific boundaries. See PR #163.
+- [ ] Complete the feature-by-feature audit at grammar, opcode, and built-in level with direct test references before freezing the v1.0 contract.
 - [x] Discover and execute every fenced `sok` example in the English and Sundanese documentation pages using the Python reference interpreter. See PR #161 and exact-head CI evidence.
 - [ ] Validate shell-command examples, native CLI examples, clean-install commands, and any Python-bytecode/native-specific examples using their declared execution targets. Do not treat Python-reference example tests as native or bytecode conformance.
 - [ ] Establish a tested v1.0 language contract, supported-platform matrix, compatibility policy, and known limitations.
@@ -106,13 +107,14 @@ The native standard-library directory remains a repository source directory; ins
 
 ## Audit references
 
-- Main commit: https://github.com/Rdentertainment/sok-language/commit/9f5220dd9058460e42c5040eeec77f6870e44109
+- Main commit: https://github.com/Rdentertainment/sok-language/commit/209d65d78afa597a42735b7ed2bf74326c34b313
 - Merged conformance PR: https://github.com/Rdentertainment/sok-language/pull/153
 - Merged first-pass bilingual guides: https://github.com/Rdentertainment/sok-language/pull/156
 - Merged detailed bilingual language references: https://github.com/Rdentertainment/sok-language/pull/158
 - Merged bilingual standard-library API references: https://github.com/Rdentertainment/sok-language/pull/159
 - Merged release-audit refresh: https://github.com/Rdentertainment/sok-language/pull/160
 - Merged bilingual SOK documentation-example execution tests: https://github.com/Rdentertainment/sok-language/pull/161
+- Merged bilingual implementation/stability matrix: https://github.com/Rdentertainment/sok-language/pull/163
 - Release tracking issue: https://github.com/Rdentertainment/sok-language/issues/154
 - Bootstrap plan: https://github.com/Rdentertainment/sok-language/blob/main/SELF_HOSTING_BOOTSTRAP.md
 - Native runtime contract: https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md
