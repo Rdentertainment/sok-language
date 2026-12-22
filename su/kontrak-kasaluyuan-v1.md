@@ -74,6 +74,7 @@ Saméméh usulan ieu bisa dijadikeun kontrak ahir vérsi 1.0:
 - [x] Mariksa conto SOK dina unggal kaca dokuméntasi basa Inggris jeung basa Sunda ku juru basa rujukan Python.
 - [x] Ngadokuméntasikeun wates sasaran ékspérimén dina dua édisi basa.
 - [x] Nambahkeun pakét wheel jeung source distribution anu dipariksa tag/verisina, validasi Twine, checksum SHA-256, tés pamasangan artefak anu beresih, jeung ngahijikeun changelog.
-- [x] Ngajaga self-hosting jeung kasaluyuan asli lengkep minangka tujuan misah; runtime native jeung mesin bytecode tetep ékspérimén.
+- [x] Ngajaga kasaluyuan native lengkep minangka tujuan konformansi anu misah; netepkeun self-hosting anu sabenerna minangka sarat wajib rilis SOK 1.0.
+- [ ] Lulus sakabéh sarat panarimaan self-hosting Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` saméméh nyieun tag rilis stabil.
 
 Saméméh sakabéh sarat ditarima jeung diverifikasi, ieu dokumén tetep mangrupa usulan sarta status SOK 1.0 tetep NO-GO.
