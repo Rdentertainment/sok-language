@@ -979,15 +979,15 @@ int main(void) {
     };
     const SokBytecodeInstruction nilai_bad_code[] = {
         { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
-        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_HALT, 0U, 0U }
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
     };
-    const SokBytecodeSourceLocation nilai_bad_locations[4] = {{0}};
+    const SokBytecodeSourceLocation nilai_bad_locations[5] = {{0}};
     const SokBytecodeProgram nilai_bad_program = {
         SOK_BYTECODE_FORMAT_VERSION, nilai_bad_constants, 2U,
-        nilai_bad_code, 4U, NULL, 0U, nilai_bad_locations, 4U
+        nilai_bad_code, 5U, NULL, 0U, nilai_bad_locations, 5U
     };
     result = sok_vm_execute(runtime, &nilai_bad_program, NULL, NULL);
-    if (result.code != SOK_VM_TYPE_ERROR) fprintf(stderr, "nilai bad-argument result code: %d\\n", (int)result.code);
     assert(result.code == SOK_VM_TYPE_ERROR);
     assert(sok_root_depth(runtime) == 0U);
     (void)sok_gc_collect(runtime);
