@@ -39,6 +39,14 @@ PROGRAMS = (
 )
 
 
+NEGATIVE_PROGRAMS = (
+    ("undefined variable", "tulis teuAya", "Variabel 'teuAya' teu kapanggih"),
+    ("immutable reassignment", "tetep angka = 1\\nangka = 2", "'angka' teu bisa dirobah sabab make tetep"),
+    ("duplicate declaration", "tetep angka = 1\\ntetep angka = 2", "'angka' geus dideklarasikeun dina lingkup ieu"),
+    ("return outside function", "balikeun 1", "'balikeun' ngan bisa dipake di jero fungsi"),
+    ("immutable loop variable", "keur item dina [1] { item = 2 }", "'item' teu bisa dirobah sabab make tetep"),
+)
+
 def reference_text(value: object) -> str:
     if value is None:
         return "kosong"
@@ -109,6 +117,47 @@ def run_sok_compiler(source: str, directory: Path, index: int) -> list[str]:
     return executed.stdout.splitlines()
 
 
+def assert_sok_compiler_rejects(source: str, expected_diagnostic: str, directory: Path, index: int) -> None:
+    source_path = directory / f"invalid-{index}.sok"
+    bytecode_path = directory / f"invalid-{index}.sokbc"
+    source_path.write_text(source + "\\n", encoding="utf-8")
+    driver_bytecode = os.environ.get("SOK_COMPILER_DRIVER_BYTECODE")
+    module_dir = os.environ.get("SOK_COMPILER_MODULE_DIR")
+    if bool(driver_bytecode) != bool(module_dir):
+        raise AssertionError(
+            "SOK_COMPILER_DRIVER_BYTECODE and SOK_COMPILER_MODULE_DIR must be set together"
+        )
+    if driver_bytecode and module_dir:
+        command = [
+            str(NATIVE_BIN), "compile-native",
+            "--driver-bytecode", driver_bytecode,
+            "--bytecode-modules-only", "--compiler", module_dir,
+            str(source_path), str(bytecode_path),
+        ]
+    else:
+        command = [
+            str(NATIVE_BIN), "compile-native", "--compiler", str(COMPILER),
+            str(source_path), str(bytecode_path),
+        ]
+    rejected = subprocess.run(
+        command, check=False, capture_output=True, text=True, encoding="utf-8",
+    )
+    if rejected.returncode == 0:
+        raise AssertionError(f"SOK-written compiler accepted invalid semantic fixture {index}: {source!r}")
+    if "SOK compiler stage: semantic" not in rejected.stderr:
+        raise AssertionError(
+            f"fixture {index} failed outside the semantic stage: "
+            f"stdout={rejected.stdout!r}, stderr={rejected.stderr!r}"
+        )
+    if expected_diagnostic not in rejected.stderr:
+        raise AssertionError(
+            f"fixture {index} missing expected diagnostic {expected_diagnostic!r}: "
+            f"stderr={rejected.stderr!r}"
+        )
+    if bytecode_path.exists():
+        raise AssertionError(f"rejected fixture {index} unexpectedly produced bytecode")
+
+
 def main() -> int:
     if not NATIVE_BIN.is_file():
         raise SystemExit(f"native SOK binary not found: {NATIVE_BIN}")
@@ -123,9 +172,15 @@ def main() -> int:
                 print(f"Python reference: {expected!r}", file=sys.stderr)
                 print(f"SOK-written compiler: {actual!r}", file=sys.stderr)
                 return 1
+        for index, (name, source, diagnostic) in enumerate(NEGATIVE_PROGRAMS, start=1):
+            try:
+                assert_sok_compiler_rejects(source, diagnostic, directory, index)
+            except AssertionError as error:
+                print(f"negative fixture {index} ({name}) failed: {error}", file=sys.stderr)
+                return 1
     print(
         "SOK-written compiler pipeline differential tests passed "
-        f"({len(PROGRAMS)} programs)"
+        f"({len(PROGRAMS)} valid programs, {len(NEGATIVE_PROGRAMS)} semantic rejection cases)"
     )
     return 0
 
