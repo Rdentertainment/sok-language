@@ -12,6 +12,7 @@ tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 cp -R "$compiler" "$tmp_dir/compiler"
 compiler="$tmp_dir/compiler"
+source_commit=$(git rev-parse --verify HEAD)
 
 modules="lexer parser semantic verifier bytecode native pipeline module_interfaces"
 all_modules="$modules compile_native"
@@ -135,6 +136,7 @@ echo "bootstrap: stage-2, stage-3, and stage-4 compiler trees are byte-identical
 manifest_output=${SOK_BOOTSTRAP_MANIFEST_OUTPUT:-"$tmp_dir/bootstrap-manifest.json"}
 python3 ../../tools/write_bootstrap_manifest.py \
     --compiler-dir "$compiler" \
+    --source-commit "$source_commit" \
     --stage1-driver "$driver1" \
     --stage2-dir "$stage2_compiler" \
     --stage3-dir "$stage3_compiler" \
