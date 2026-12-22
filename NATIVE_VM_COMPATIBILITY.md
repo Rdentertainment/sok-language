@@ -1,12 +1,13 @@
 # Native VM Compatibility Inventory
 
-**Status:** design baseline only; this document does not implement native bytecode execution.
+**Status:** compatibility inventory for the implemented ISO C11 native VM; this document records the Python bytecode instruction semantics used as a reference, not the native `.sokbc` file format.
 **Reference:** `src/sok/bytecode.py`; Python bytecode format version 1.
+**Native serialized format:** version 2; see `runtime/native/BYTECODE_FORMAT.md`.
 **Target:** ISO C11 native VM.
 
 ## Compatibility rule
 
-The Python VM is the semantic reference. Its instruction tuples and Python object layouts are not a serialized ABI. Native code must use explicitly tagged constants and validated C structures; it must never interpret Python runtime memory. Unsupported instructions must be rejected, not skipped.
+The Python VM is the semantic reference. Its instruction tuples and Python object layouts are not a serialized ABI. Native code uses explicitly tagged constants and validated C structures; it must never interpret Python runtime memory. The native serialized `.sokbc` container is a separate version-2 format documented in `runtime/native/BYTECODE_FORMAT.md`. Unsupported instructions must be rejected, not skipped.
 
 ## Version 1 opcode inventory
 
@@ -45,7 +46,7 @@ All instructions require validation of operand types, stack depth, target ranges
 
 ## Constants and operands
 
-Version 1 currently embeds host-language values in tuples: null, booleans, numbers and strings; names and operators are strings; jump offsets/counts/function ranges are integers; parameter names are Python lists. The native representation must define tagged constant kinds, string encoding and lengths, integer widths, floating-point semantics, maximum counts and bounds. Endianness is required only if/when a serialized format is specified.
+Version 1 currently embeds host-language values in tuples: null, booleans, numbers and strings; names and operators are strings; jump offsets/counts/function ranges are integers; parameter names are Python lists. The native representation defines tagged constant kinds, string encoding and lengths, integer widths, floating-point semantics, maximum counts and bounds. The native version-2 serialized container specifies little-endian integer fields and IEEE-754 binary64 numeric payloads; see `runtime/native/BYTECODE_FORMAT.md`.
 
 ## Function and closure semantics
 
