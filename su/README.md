@@ -206,6 +206,10 @@ Baca [katerangan basa lengkep dina Basa Sunda](katerangan-basa.md) pikeun pedara
 
 Tingali [rujukan paréntah terminal Basa Sunda](rujukan-paréntah.md) pikeun paréntah Python jeung asli, rapih kodeu, bytecode, LSP, pamasangan, jeung status kaluar.
 
+## Audit tatabasa jeung palaksanaan
+
+Tingali [audit bukti tatabasa, opcode, jeung pungsi bawaan](audit-tatabasa-opcode-pungsi.md) pikeun daptar fitur jeung bukti tésna.
+
 ## Bacaan salajengna
 
 - [Katerangan basa lengkep](katerangan-basa.md)

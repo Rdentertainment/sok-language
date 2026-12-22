@@ -310,6 +310,10 @@ See the [English implementation and stability matrix](implementation-matrix.md) 
 
 The [English CLI reference](cli-reference.md) lists supported Python and native commands and their stability boundaries.
 
+## Implementation evidence audit
+
+The [grammar, opcode, and built-in evidence audit](grammar-opcode-builtin-audit.md) records the reference grammar, experimental VM instruction sets, and direct test references.
+
 ## Further reading
 
 - [Getting started](README.md)

@@ -206,6 +206,10 @@ The [English implementation matrix](implementation-matrix.md) compares feature s
 
 See the [English CLI reference](cli-reference.md) for Python and native commands, formatting, bytecode, LSP, installation, and exit behavior.
 
+## Grammar and implementation audit
+
+See the [English grammar, opcode, and built-in evidence audit](grammar-opcode-builtin-audit.md) for the feature-level inventory and test evidence.
+
 ## Further reading
 
 - [Full language reference](language-reference.md)
