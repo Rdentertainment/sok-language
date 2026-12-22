@@ -163,9 +163,11 @@ python3 ../../tools/write_bootstrap_manifest.py \
     --stage2-dir "$stage2_compiler" \
     --stage3-dir "$stage3_compiler" \
     --stage4-dir "$stage4_compiler" \
+    --stage5-dir "$stage5_compiler" \
     --stage2-driver "$stage2_compiler/compile_native.sokbc" \
     --stage3-driver "$stage3_compiler/compile_native.sokbc" \
     --stage4-driver "$stage4_compiler/compile_native.sokbc" \
+    --stage5-driver "$stage5_compiler/compile_native.sokbc" \
     --output "$manifest_output"
 
-echo "compiler fixed-point bootstrap verified across three SOK-built generations"
+echo "compiler fixed-point bootstrap verified across four SOK-built generations"
