@@ -95,8 +95,8 @@ Operator `jeung` jeung `atawa` bisa eureun ngitung bagian katuhu lamun hasilna g
 
 ```sok
 tetep bisa_lanjut = leres jeung teu salah
-tetep kudu eureun = salah atawa bisa_lanjut
-mun kudu eureun {
+tetep kudu_eureun = salah atawa bisa_lanjut
+mun kudu_eureun {
     tulis "lanjut"
 }
 ```
