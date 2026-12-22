@@ -1,7 +1,7 @@
 # Kontrak Kasaluyuan SOK 1.0 — Usulan
 
 **Kaayaan:** usulan wengkuan rilis; can ditarima minangka kontrak ahir vérsi 1.0.  
-**Dasar pamariksaan:** cabang `main` sanggeus PR #183, 22 Désémber 2026.
+**Dasar pamariksaan:** cabang `main` sanggeus PR #201, 22 Désémber 2026.
 
 Usulan ieu ngawatesan rilis stabil munggaran kana paripolah anu miboga hiji palaksanaan rujukan sarta tés konformansi anu bisa dijalankeun. Jalur palaksanaan ékspérimén henteu otomatis dijadikeun jangji kasaluyuan.
 
@@ -55,11 +55,13 @@ Tés anu lulus dina hiji sasaran ngan ngabuktikeun paripolah anu diuji dina sasa
 - Diréktori `stdlib/` mangrupa kode sumber SOK ékspérimén. Éta can jadi pakét stabil anu dipasang otomatis sarta miboga vérsi.
 - `paké` ngan pikeun ngamuat modul lokal, lain pangatur pakét. Can aya daptar pakét, panyusun kagumantungan, manifest, atawa panangtuan vérsi.
 
-## 5. Usulan kawijakan self-hosting
+## 5. Sarat self-hosting pikeun rilis
 
-Kamampuh self-hosting lengkep diusulkeun jadi tahap anu misah, lain sarat wajib pikeun SOK 1.0. Rilis 1.0 kudu ngajelaskeun bootstrap kompilator anu ayeuna kalayan bener sarta henteu meunang ngaku yén SOK geus bisa ngompilasi jeung ngawangun deui kompilatorna sorangan sacara bisa diulang.
+Kamampuh self-hosting anu sabenerna mangrupa sarat wajib saméméh rilis stabil SOK 1.0 munggaran. Ieu kaputusan rilis ti nu boga proyék sarta ngagantikeun sakabéh usulan saméméhna anu rék nunda self-hosting sanggeus vérsi 1.0.
 
-Tahap self-hosting tetep can réngsé nepi ka sakabéh panarimaan dina `SELF_HOSTING_BOOTSTRAP.md` lulus, kaasup ngagunakeun kompilator SOK pikeun ngompilasi kodeu kompilatorna sorangan sarta ngawangun deui vérsi salajengna.
+SOK teu meunang disebut self-hosting saméméh sakabéh sarat Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` lulus. Bootstrap lima tahap anu diisolasi jeung hasil rebuild fixed-point anu sarua byte-na mangrupa bukti réproduksibilitas anu penting, tapi can nyumponan B1: sakabéh kode sumber kompilator kudu dikompilasi ku kompilator anu ditulis dina SOK, tuluy kompilator hasil bootstrap kudu ngawangun deui kode sumber anu sarua tanpa Python atawa C ngalakukeun pagawéan pipeline kompilator. Native VM/runtime anu dipercaya ngan meunang nyadiakeun palaksanaan jeung layanan serialisasi tingkat handap.
+
+Saméméh B1 lulus, metadata pakét jeung status rilis kudu tetep pra-1.0 sarta teu meunang nyieun tag atawa rilis stabil.
 
 ## 6. Sarat panarimaan rilis
 
@@ -72,6 +74,7 @@ Saméméh usulan ieu bisa dijadikeun kontrak ahir vérsi 1.0:
 - [x] Mariksa conto SOK dina unggal kaca dokuméntasi basa Inggris jeung basa Sunda ku juru basa rujukan Python.
 - [x] Ngadokuméntasikeun wates sasaran ékspérimén dina dua édisi basa.
 - [x] Nambahkeun pakét wheel jeung source distribution anu dipariksa tag/verisina, validasi Twine, checksum SHA-256, tés pamasangan artefak anu beresih, jeung ngahijikeun changelog.
-- [x] Ngajaga self-hosting jeung kasaluyuan asli lengkep minangka tujuan misah; runtime native jeung mesin bytecode tetep ékspérimén.
+- [x] Ngajaga kasaluyuan native lengkep minangka tujuan konformansi anu misah; netepkeun self-hosting anu sabenerna minangka sarat wajib rilis SOK 1.0.
+- [ ] Lulus sakabéh sarat panarimaan self-hosting Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` saméméh nyieun tag rilis stabil.
 
 Saméméh sakabéh sarat ditarima jeung diverifikasi, ieu dokumén tetep mangrupa usulan sarta status SOK 1.0 tetep NO-GO.
