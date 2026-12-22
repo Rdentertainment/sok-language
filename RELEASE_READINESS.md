@@ -17,6 +17,7 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 - The PR #204 merge commit passed the main-branch SOK tests workflow (run [51153050344](https://github.com/Rdentertainment/sok-language/actions/runs/51153050344)).
 - The package version remains `0.1.0.dev0`; no stable tag or GitHub Release has been created. The release decision remains **NO-GO** because Gate B1 and the compatibility-contract acceptance gates remain open.
 - The current compiler bootstrap still reports `self_hosting: false`. Five isolated build generations, byte-identical stage rebuilds, stage-5 compiler execution, and 15-program compiler plus lexer differential corpora are valuable evidence, but they do not satisfy Gate B1 by themselves.
+- A proposed Stage 6 extension is under review in PR #206: the Stage 5 compiler rebuilds all nine compiler modules into a separate Stage 6 tree using only Stage 5 bytecode modules, then the Stage 6 driver is exercised with a fresh-VM smoke fixture and both compiler/lexer differential corpora. The manifest is upgraded to schema v5 to record Stage 6 hashes. This is pending CI and review; it must not be counted as verified until the exact PR head passes.
 
 ## Historical verification (2026-12-22)
 
