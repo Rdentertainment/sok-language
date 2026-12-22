@@ -12,16 +12,22 @@ tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 cp -R "$compiler" "$tmp_dir/compiler"
 compiler="$tmp_dir/compiler"
+source_commit=$(git rev-parse --verify HEAD)
 
 modules="lexer parser semantic verifier bytecode native pipeline module_interfaces"
-for module in $modules; do
-    source="$compiler/$module.sok"
-    output="$tmp_dir/$module.sokbc"
-    echo "bootstrap smoke: compile $module.sok"
-    timeout 180s "$binary" compile-native --compiler "$compiler" "$source" "$output"
-    echo "bootstrap smoke: execute $module.sokbc"
-    timeout 60s "$binary" run-bytecode --stdlib "$compiler" "$output" >/dev/null
-done
+all_modules="$modules compile_native"
+
+# Keep the bootstrap source inventory explicit. A new SOK compiler source
+# must join the generation loop rather than silently escaping the test.
+expected_sources=$(printf '%s\n' $all_modules | sed 's/$/.sok/' | sort)
+actual_sources=$(find "$compiler" -maxdepth 1 -type f -name '*.sok' -printf '%f\n' | sort)
+if [ "$actual_sources" != "$expected_sources" ]; then
+    echo "compiler source inventory differs from the bootstrap module list" >&2
+    printf '%s\n' "$expected_sources" > "$tmp_dir/expected-sources.txt"
+    printf '%s\n' "$actual_sources" > "$tmp_dir/actual-sources.txt"
+    diff -u "$tmp_dir/expected-sources.txt" "$tmp_dir/actual-sources.txt" || true
+    exit 1
+fi
 
 forward_source="../../examples/self_hosting_forward_function.sok"
 forward_expected="../../examples/self_hosting_forward_function.expected"
@@ -48,26 +54,30 @@ echo "bootstrap smoke: compile forward function fixture"
 diff -u "$forward_expected" "$forward_output"
 
 driver1="$tmp_dir/compile-native-1.sokbc"
-driver2="$tmp_dir/compile-native-2.sokbc"
-driver3="$tmp_dir/compile-native-3.sokbc"
 
-# Build compiler modules as SOKBC beside their sources. The compiler driver
-# should prefer these artifacts and must not invoke the C-host source compiler.
+# Stage 1: create trusted seed artifacts with the native host compiler.
+# These are bootstrap inputs only; later generations must not load them.
 for module in $modules; do
-    echo "bootstrap bytecode modules: compile $module.sokbc"
+    echo "bootstrap stage 1: compile seed module $module.sokbc"
     timeout 180s "$binary" compile-native --compiler "$compiler" \
         "$compiler/$module.sok" "$compiler/$module.sokbc"
 done
 
-echo "bootstrap driver: build first compiler bytecode with native host"
+echo "bootstrap stage 1: build seed compiler driver"
 timeout 180s "$binary" compile-native --compiler "$compiler" \
     "$compiler/compile_native.sok" "$driver1"
 
-# Prove that bytecode-only mode does not silently fall back to source modules.
+# Execute the seed module artifacts once all compiler dependencies exist.
+for module in $modules; do
+    echo "bootstrap smoke: execute seed module $module.sokbc"
+    timeout 60s "$binary" run-bytecode --stdlib "$compiler" "$compiler/$module.sokbc" >/dev/null
+done
+
+# Prove bytecode-only mode never falls back to C-host source compilation.
 missing_compiler="$tmp_dir/missing-bytecode-compiler"
 cp -R "$compiler" "$missing_compiler"
 rm "$missing_compiler/lexer.sokbc"
-echo "bootstrap driver: reject missing bytecode even when source exists"
+echo "bootstrap: reject missing bytecode even when source exists"
 if timeout 180s "$binary" compile-native --driver-bytecode "$driver1" \
     --bytecode-modules-only --compiler "$missing_compiler" \
     "$missing_compiler/compile_native.sok" "$tmp_dir/should-not-exist.sokbc" \
@@ -78,44 +88,59 @@ fi
 grep -q "bytecode-only mode: module 'lexer' has no .sokbc artifact" \
     "$tmp_dir/bytecode-only.err"
 
-# Stage 2: use the SOK bytecode compiler to rebuild every compiler module.
-# Stage-1 artifacts remain the import set; generated outputs live elsewhere.
+# Stage 2: the seed compiler rebuilds every compiler module. The resulting
+# bytecode artifacts form an isolated import tree for the next generation.
 stage2="$tmp_dir/stage2"
-mkdir "$stage2"
-for module in $modules compile_native; do
-    source="$compiler/$module.sok"
-    output="$stage2/$module.sokbc"
-    echo "bootstrap stage 2: compile $module.sok with bytecode-only driver"
+stage2_compiler="$stage2/compiler"
+mkdir -p "$stage2_compiler"
+cp "$compiler"/*.sok "$stage2_compiler/"
+for module in $all_modules; do
+    echo "bootstrap stage 2: rebuild $module.sok using seed SOK compiler"
     timeout 180s "$binary" compile-native --driver-bytecode "$driver1" \
-        --bytecode-modules-only --compiler "$compiler" "$source" "$output"
-    if [ "$module" = "compile_native" ]; then
-        cmp "$driver1" "$output"
-    else
-        cmp "$compiler/$module.sokbc" "$output"
-    fi
+        --bytecode-modules-only --compiler "$compiler" \
+        "$compiler/$module.sok" "$stage2_compiler/$module.sokbc"
 done
 
-echo "bootstrap driver: use bytecode-only driver to rebuild itself"
-timeout 180s "$binary" compile-native --driver-bytecode "$driver1" \
-    --bytecode-modules-only --compiler "$compiler" \
-    "$compiler/compile_native.sok" "$driver2"
+# Stage 3: use only stage-2 bytecode modules while rebuilding the complete
+# compiler source tree. No stage-1 module artifact is on this import path.
+stage3="$tmp_dir/stage3"
+stage3_compiler="$stage3/compiler"
+mkdir -p "$stage3_compiler"
+cp "$compiler"/*.sok "$stage3_compiler/"
+for module in $all_modules; do
+    echo "bootstrap stage 3: rebuild $module.sok using stage-2 compiler"
+    timeout 180s "$binary" compile-native --driver-bytecode "$stage2_compiler/compile_native.sokbc" \
+        --bytecode-modules-only --compiler "$stage2_compiler" \
+        "$compiler/$module.sok" "$stage3_compiler/$module.sokbc"
+    cmp "$stage2_compiler/$module.sokbc" "$stage3_compiler/$module.sokbc"
+done
 
-echo "bootstrap driver: use rebuilt bytecode-only driver for a second generation"
-timeout 180s "$binary" compile-native --driver-bytecode "$driver2" \
-    --bytecode-modules-only --compiler "$compiler" \
-    "$compiler/compile_native.sok" "$driver3"
+# Stage 4: repeat the complete rebuild with stage-3 artifacts as the only
+# compiler-module import set. This checks the fixed point across generations.
+stage4="$tmp_dir/stage4"
+stage4_compiler="$stage4/compiler"
+mkdir -p "$stage4_compiler"
+cp "$compiler"/*.sok "$stage4_compiler/"
+for module in $all_modules; do
+    echo "bootstrap stage 4: rebuild $module.sok using stage-3 compiler"
+    timeout 180s "$binary" compile-native --driver-bytecode "$stage3_compiler/compile_native.sokbc" \
+        --bytecode-modules-only --compiler "$stage3_compiler" \
+        "$compiler/$module.sok" "$stage4_compiler/$module.sokbc"
+    cmp "$stage3_compiler/$module.sokbc" "$stage4_compiler/$module.sokbc"
+done
 
-cmp "$stage2/compile_native.sokbc" "$driver2"
-cmp "$driver2" "$driver3"
-echo "bootstrap driver: repeated bytecode output is deterministic"
-
+echo "bootstrap: stage-2, stage-3, and stage-4 compiler trees are byte-identical"
 manifest_output=${SOK_BOOTSTRAP_MANIFEST_OUTPUT:-"$tmp_dir/bootstrap-manifest.json"}
 python3 ../../tools/write_bootstrap_manifest.py \
     --compiler-dir "$compiler" \
+    --source-commit "$source_commit" \
     --stage1-driver "$driver1" \
-    --stage2-dir "$stage2" \
-    --stage2-driver "$driver2" \
-    --stage3-driver "$driver3" \
+    --stage2-dir "$stage2_compiler" \
+    --stage3-dir "$stage3_compiler" \
+    --stage4-dir "$stage4_compiler" \
+    --stage2-driver "$stage2_compiler/compile_native.sokbc" \
+    --stage3-driver "$stage3_compiler/compile_native.sokbc" \
+    --stage4-driver "$stage4_compiler/compile_native.sokbc" \
     --output "$manifest_output"
 
-echo "all SOK compiler modules compiled and executed through SOKBC"
+echo "compiler fixed-point bootstrap verified across three SOK-built generations"

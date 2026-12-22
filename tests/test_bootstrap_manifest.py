@@ -30,11 +30,15 @@ class BootstrapManifestTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.compiler = self.root / "compiler"
         self.stage2 = self.root / "stage2"
-        self.compiler.mkdir()
-        self.stage2.mkdir()
+        self.stage3 = self.root / "stage3"
+        self.stage4 = self.root / "stage4"
+        for directory in (self.compiler, self.stage2, self.stage3, self.stage4):
+            directory.mkdir()
+        self.source_commit = "a" * 40
         self.stage1_driver = self.root / "driver1.sokbc"
-        self.stage2_driver = self.root / "driver2.sokbc"
-        self.stage3_driver = self.root / "driver3.sokbc"
+        self.stage2_driver = self.stage2 / "compile_native.sokbc"
+        self.stage3_driver = self.stage3 / "compile_native.sokbc"
+        self.stage4_driver = self.stage4 / "compile_native.sokbc"
         self.output = self.root / "manifest.json"
 
         for module in MODULES:
@@ -46,11 +50,8 @@ class BootstrapManifestTests(unittest.TestCase):
                 self.stage1_driver.write_bytes(bytecode)
             else:
                 (self.compiler / f"{module}.sokbc").write_bytes(bytecode)
-            (self.stage2 / f"{module}.sokbc").write_bytes(bytecode)
-
-        driver = b"bytecode:compile_native\\n"
-        self.stage2_driver.write_bytes(driver)
-        self.stage3_driver.write_bytes(driver)
+            for directory in (self.stage2, self.stage3, self.stage4):
+                (directory / f"{module}.sokbc").write_bytes(bytecode)
 
     def tearDown(self) -> None:
         self.temp.cleanup()
@@ -62,14 +63,22 @@ class BootstrapManifestTests(unittest.TestCase):
                 str(WRITER),
                 "--compiler-dir",
                 str(self.compiler),
+                "--source-commit",
+                self.source_commit,
                 "--stage1-driver",
                 str(self.stage1_driver),
                 "--stage2-dir",
                 str(self.stage2),
+                "--stage3-dir",
+                str(self.stage3),
+                "--stage4-dir",
+                str(self.stage4),
                 "--stage2-driver",
                 str(self.stage2_driver),
                 "--stage3-driver",
                 str(self.stage3_driver),
+                "--stage4-driver",
+                str(self.stage4_driver),
                 "--output",
                 str(self.output),
             ],
@@ -78,7 +87,7 @@ class BootstrapManifestTests(unittest.TestCase):
             text=True,
         )
 
-    def test_writes_deterministic_provenance_manifest(self) -> None:
+    def test_writes_deterministic_fixed_point_manifest(self) -> None:
         first = self.run_writer()
         self.assertEqual(first.returncode, 0, first.stderr)
         first_bytes = self.output.read_bytes()
@@ -87,15 +96,18 @@ class BootstrapManifestTests(unittest.TestCase):
         self.assertEqual(self.output.read_bytes(), first_bytes)
 
         manifest = json.loads(first_bytes)
-        self.assertEqual(manifest["schema_version"], 1)
-        self.assertEqual(manifest["bootstrap_kind"], "bytecode-module-rebuild")
+        self.assertEqual(manifest["schema_version"], 2)
+        self.assertEqual(manifest["bootstrap_kind"], "sok-compiler-fixed-point-rebuild")
+        self.assertEqual(manifest["source_commit"], self.source_commit)
+        self.assertEqual(manifest["bytecode_format_version"], 1)
         self.assertFalse(manifest["self_hosting"])
+        self.assertTrue(manifest["compiler_fixed_point_verified"])
         self.assertEqual(manifest["module_count"], len(MODULES))
         self.assertEqual([item["name"] for item in manifest["modules"]], list(MODULES))
-        self.assertTrue(all(item["bytecode_identical"] for item in manifest["modules"]))
+        self.assertTrue(all(item["fixed_point_verified"] for item in manifest["modules"]))
         expected = hashlib.sha256((self.compiler / "lexer.sok").read_bytes()).hexdigest()
         self.assertEqual(manifest["modules"][0]["source_sha256"], expected)
-        self.assertTrue(manifest["driver_chain"]["stage2_stage3_identical"])
+        self.assertTrue(manifest["driver_chain"]["stage2_stage3_stage4_identical"])
 
     def test_rejects_stage_two_bytecode_mismatch(self) -> None:
         (self.stage2 / "semantic.sokbc").write_bytes(b"different")
@@ -103,11 +115,25 @@ class BootstrapManifestTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("stage-2 bytecode differs from stage 1 for semantic", result.stderr)
 
-    def test_rejects_nondeterministic_driver_chain(self) -> None:
-        self.stage3_driver.write_bytes(b"different-driver")
+    def test_rejects_stage_three_bytecode_mismatch(self) -> None:
+        (self.stage3 / "semantic.sokbc").write_bytes(b"different")
         result = self.run_writer()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("repeated bytecode compiler generation is not deterministic", result.stderr)
+        self.assertIn("stage-3 bytecode differs from stage 2 for semantic", result.stderr)
+
+    def test_rejects_stage_four_bytecode_mismatch(self) -> None:
+        (self.stage4 / "semantic.sokbc").write_bytes(b"different")
+        result = self.run_writer()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("stage-4 bytecode differs from stage 3 for semantic", result.stderr)
+
+    def test_rejects_driver_argument_that_does_not_match_stage_tree(self) -> None:
+        external_driver = self.root / "external-driver.sokbc"
+        external_driver.write_bytes(b"different-driver")
+        self.stage4_driver = external_driver
+        result = self.run_writer()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("stage4 driver does not match its compiler-tree module artifact", result.stderr)
 
 
 if __name__ == "__main__":
