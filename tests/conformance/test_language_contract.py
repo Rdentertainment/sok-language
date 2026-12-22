@@ -332,6 +332,18 @@ paké data"""
                 with self.assertRaises(SOKRuntimeError):
                     self.run_program(source)
 
+        wrong_arity_calls = (
+            "panjang()", "konci()", "nilai()", "jinis()",
+            "asupkeun([])", "cabut([])", "gedekeun()", "leutikkeun()",
+            'potong("a")', "mutlak()", "buleudkeun()", "handap()",
+            "luhur()", "pangluhurna()", "panghandapna()", "rapihkeun()",
+            'ganti("a", "b")', 'aya("a")', "kana_teks()", "kana_angka()",
+        )
+        for source in wrong_arity_calls:
+            with self.subTest(wrong_arity=source):
+                with self.assertRaises(SOKRuntimeError):
+                    self.run_program(source)
+
 
 
 if __name__ == "__main__":
