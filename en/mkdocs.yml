@@ -1,3 +1,6 @@
+docs_dir: .
+exclude_docs: mkdocs.yml
+
 site_name: SOK Programming Language
 site_description: Official English documentation for the SOK programming language.
 site_url: https://rdentertainment.github.io/sok-language/en/
