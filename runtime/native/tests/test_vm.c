@@ -987,6 +987,7 @@ int main(void) {
         nilai_bad_code, 4U, NULL, 0U, nilai_bad_locations, 4U
     };
     result = sok_vm_execute(runtime, &nilai_bad_program, NULL, NULL);
+    if (result.code != SOK_VM_TYPE_ERROR) fprintf(stderr, "nilai bad-argument result code: %d\\n", (int)result.code);
     assert(result.code == SOK_VM_TYPE_ERROR);
     assert(sok_root_depth(runtime) == 0U);
     (void)sok_gc_collect(runtime);
