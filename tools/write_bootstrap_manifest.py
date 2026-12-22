@@ -78,6 +78,7 @@ def main() -> int:
             "stage2_bytecode_sha256": sha256(stages["stage2"]),
             "stage3_bytecode_sha256": sha256(stages["stage3"]),
             "stage4_bytecode_sha256": sha256(stages["stage4"]),
+            "stage5_bytecode_sha256": sha256(stages["stage5"]),
         }
         if hashes["stage1_bytecode_sha256"] != hashes["stage2_bytecode_sha256"]:
             parser.error(f"stage-2 bytecode differs from stage 1 for {name}")
@@ -129,6 +130,7 @@ def main() -> int:
             "stage2_sha256": driver_hashes["stage2"],
             "stage3_sha256": driver_hashes["stage3"],
             "stage4_sha256": driver_hashes["stage4"],
+            "stage5_sha256": driver_hashes["stage5"],
             "stage2_stage3_stage4_stage5_identical": True,
         },
         "runtime_boundary": [
