@@ -1,14 +1,24 @@
 # SOK Stage 6 Release Readiness
 
-**Audit date:** 2026-12-22  
+**Audit date:** 2026-12-23  
 **Audited branch:** `main`  
-**Audited commit:** `3a7612c2db5a3daae1a1b28b189949b5dc9c1a55`  
+**Audited commit:** `0f8c9aa7b40b600f334201b2d17dd83fbf68eeee`  
 **Package version:** `0.1.0.dev0`  
 **Release decision:** **NO-GO — do not publish SOK 1.0 until the self-hosting bootstrap gate and every other release gate pass.**
 
 This is an evidence-based release gate, not a statement that SOK 1.0 is complete. Re-check the exact branch head, CI, package metadata, and deployment state before changing the decision.
 
-## Latest-head verification (2026-12-22)
+## Latest verification (2026-12-23)
+
+- Current `main` head: `0f8c9aa7b40b600f334201b2d17dd83fbf68eeee` (PR #204 merge).
+- PR #202 aligned the English and Basa Sunda compatibility contracts and retained genuine self-hosting as a mandatory SOK 1.0 release gate. PR #203 added the lexer differential corpus to the stage-5 bootstrapped-driver path.
+- PR #204 added automatic GitHub Pages deployment on relevant documentation changes. Exact-head pull-request checks passed; after merge, the `Deploy Documentation Site` workflow on `main` completed successfully (run [51153050388](https://github.com/Rdentertainment/sok-language/actions/runs/51153050388)). Its build, bilingual output checks, Pages artifact upload, Pages configuration, and deployment steps all succeeded. The separate `Documentation Site` validation workflow also passed (run [51153050642](https://github.com/Rdentertainment/sok-language/actions/runs/51153050642)).
+- Repository metadata now reports `has_pages=true`. The Pages deployment action succeeded. The expected default project-site address is `https://rdentertainment.github.io/sok-language/`; external URL reachability was not independently verified during this audit, so do not treat an HTTP availability check as completed evidence.
+- The PR #204 merge commit passed the main-branch SOK tests workflow (run [51153050344](https://github.com/Rdentertainment/sok-language/actions/runs/51153050344)).
+- The package version remains `0.1.0.dev0`; no stable tag or GitHub Release has been created. The release decision remains **NO-GO** because Gate B1 and the compatibility-contract acceptance gates remain open.
+- The current compiler bootstrap still reports `self_hosting: false`. Five isolated build generations, byte-identical stage rebuilds, stage-5 compiler execution, and 15-program compiler plus lexer differential corpora are valuable evidence, but they do not satisfy Gate B1 by themselves.
+
+## Historical verification (2026-12-22)
 
 - Current `main` head: `3a7612c2db5a3daae1a1b28b189949b5dc9c1a55` (PR #201 merge).
 - PR #193 made genuine full self-hosting a mandatory first-release gate; PR #194 strengthened multi-generation bootstrap isolation and provenance; PR #195 added expression-AST differential tests; PR #196 added statement-AST differential tests; PR #197 added end-to-end SOK-written compiler-pipeline behavioral differential fixtures.
@@ -68,7 +78,7 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 - [ ] Review and explicitly accept the v1.0 compatibility contract: Python reference interpreter as the only stable execution target; bytecode/native execution remain experimental. Section 19 compatibility policy is the remaining normative decision; the matrix records all other stable-reference sections as covered.
 - [ ] Accept the proposed support matrix: CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64. Windows and macOS must remain unadvertised unless separate CI evidence is added.
 - [ ] Review the exact language/API stability boundary and known limitations in both language editions.
-- [ ] Enable GitHub Pages in repository settings, run the deployment workflow, and verify the actual deployed URL.
+- [x] Enable GitHub Pages in repository settings and run the deployment workflow; GitHub reports `has_pages=true` and the deployment job succeeded. External public URL reachability remains to be independently checked.
 - [ ] **MANDATORY RELEASE BLOCKER — achieve and prove SOK self-hosting before SOK 1.0.** Complete Gates L1, L2, P1, C1, and B1 in `SELF_HOSTING_BOOTSTRAP.md`: the SOK-written lexer, parser, and compiler pipeline must compile their own source through a documented bootstrap chain, then the resulting compiler must rebuild itself reproducibly. Run the shared conformance suite on the bootstrapped compiler and preserve exact commands, source revisions, hashes, and outputs as release evidence. Python/C may provide the trusted runtime/VM substrate during bootstrap, but must not perform compiler front-end or compiler-pipeline work on behalf of the SOK compiler. A SOK program that shells out to the existing Python or C compiler does not satisfy this gate.
 - [ ] Freeze the accepted specification and compatibility contract, then update user-facing version/status references consistently.
 - [ ] Change package metadata from `0.1.0.dev0` to the approved stable version only after the scope is frozen.
