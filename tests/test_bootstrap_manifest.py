@@ -34,6 +34,7 @@ class BootstrapManifestTests(unittest.TestCase):
         self.stage4 = self.root / "stage4"
         for directory in (self.compiler, self.stage2, self.stage3, self.stage4):
             directory.mkdir()
+        self.source_commit = "a".repeat(40)
         self.stage1_driver = self.root / "driver1.sokbc"
         self.stage2_driver = self.stage2 / "compile_native.sokbc"
         self.stage3_driver = self.stage3 / "compile_native.sokbc"
@@ -62,6 +63,8 @@ class BootstrapManifestTests(unittest.TestCase):
                 str(WRITER),
                 "--compiler-dir",
                 str(self.compiler),
+                "--source-commit",
+                self.source_commit,
                 "--stage1-driver",
                 str(self.stage1_driver),
                 "--stage2-dir",
@@ -95,6 +98,8 @@ class BootstrapManifestTests(unittest.TestCase):
         manifest = json.loads(first_bytes)
         self.assertEqual(manifest["schema_version"], 2)
         self.assertEqual(manifest["bootstrap_kind"], "sok-compiler-fixed-point-rebuild")
+        self.assertEqual(manifest["source_commit"], self.source_commit)
+        self.assertEqual(manifest["bytecode_format_version"], 1)
         self.assertFalse(manifest["self_hosting"])
         self.assertTrue(manifest["compiler_fixed_point_verified"])
         self.assertEqual(manifest["module_count"], len(MODULES))
