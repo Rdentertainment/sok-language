@@ -4,7 +4,7 @@ This page maps the numbered sections of the root `SPECIFICATION.md` to executabl
 
 | Specification section | Observable behavior under review | Main test evidence | Status |
 |---|---|---|---|
-| 1. Identity | Package identity, `.sok` source execution, reference interpreter | [Package metadata](../pyproject.toml), [CLI smoke tests](https://github.com/Rdentertainment/sok-language/blob/main/tests/test_cli_smoke.py) | Covered |
+| 1. Identity | Package identity, `.sok` source execution, reference interpreter | [Package metadata](https://github.com/Rdentertainment/sok-language/blob/main/pyproject.toml), [CLI smoke tests](https://github.com/Rdentertainment/sok-language/blob/main/tests/test_cli_smoke.py) | Covered |
 | 2. Keywords | Keyword recognition and statement parsing | [Lexer/parser tests](https://github.com/Rdentertainment/sok-language/blob/main/tests/test_sok.py), [language conformance](https://github.com/Rdentertainment/sok-language/blob/main/tests/conformance/test_language_contract.py) | Covered |
 | 3. Variables | Mutable and immutable bindings, assignment, undefined names | [Reference tests](https://github.com/Rdentertainment/sok-language/blob/main/tests/test_sok.py), [conformance tests](https://github.com/Rdentertainment/sok-language/blob/main/tests/conformance/test_language_contract.py) | Covered |
 | 4. Types | Numbers, strings, booleans, null, lists, dictionaries, mixed values | [Type and built-in conformance](https://github.com/Rdentertainment/sok-language/blob/main/tests/conformance/test_language_contract.py) | Covered |
