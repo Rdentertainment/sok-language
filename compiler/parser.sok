@@ -20,6 +20,10 @@ fungsi check(state, jenis) {
     balikeun peek(state)["kind"] == jenis
 }
 
+fungsi last_token(state) {
+    balikeun state["tokens"][state["index"] - 1]
+}
+
 fungsi expect(state, jenis, pesen) {
     mun check(state, jenis) {
         balikeun advance(state)
@@ -366,8 +370,8 @@ fungsi parse_statement(state) {
             "condition": kaayaan,
             "then": lamun_leres,
             "else": lamun_salah,
-            "line": token["line"],
-            "column": token["column"]
+            "line": last_token(state)["line"],
+            "column": last_token(state)["column"]
         }
     }
 
@@ -381,8 +385,8 @@ fungsi parse_statement(state) {
             "kind": "while",
             "condition": kaayaan,
             "body": awak,
-            "line": token["line"],
-            "column": token["column"]
+            "line": last_token(state)["line"],
+            "column": last_token(state)["column"]
         }
     }
 
@@ -401,8 +405,8 @@ fungsi parse_statement(state) {
             "name": ngaran["value"],
             "iterable": iterable,
             "body": awak,
-            "line": token["line"],
-            "column": token["column"]
+            "line": last_token(state)["line"],
+            "column": last_token(state)["column"]
         }
     }
 
@@ -433,8 +437,8 @@ fungsi parse_statement(state) {
             "name": ngaran["value"],
             "parameters": parameter,
             "body": awak,
-            "line": token["line"],
-            "column": token["column"]
+            "line": last_token(state)["line"],
+            "column": last_token(state)["column"]
         }
     }
 
@@ -442,7 +446,8 @@ fungsi parse_statement(state) {
         advance(state)
         robah nilai = parse_or(state)
         mun state["error"] != kosong { balikeun kosong }
-        balikeun {"kind": "print", "value": nilai, "line": token["line"], "column": token["column"]}
+        robah lokasi = last_token(state)
+        balikeun {"kind": "print", "value": nilai, "line": lokasi["line"], "column": lokasi["column"]}
     }
 
     mun jenis == "ROBAH" atawa jenis == "TETEP" {
@@ -458,8 +463,8 @@ fungsi parse_statement(state) {
             "name": ngaran["value"],
             "value": nilai,
             "mutable": jenis == "ROBAH",
-            "line": token["line"],
-            "column": token["column"]
+            "line": last_token(state)["line"],
+            "column": last_token(state)["column"]
         }
     }
 
@@ -470,7 +475,8 @@ fungsi parse_statement(state) {
             nilai = parse_or(state)
         }
         mun state["error"] != kosong { balikeun kosong }
-        balikeun {"kind": "return", "value": nilai, "line": token["line"], "column": token["column"]}
+        robah lokasi = last_token(state)
+        balikeun {"kind": "return", "value": nilai, "line": lokasi["line"], "column": lokasi["column"]}
     }
 
     mun jenis == "IDENT" jeung state["index"] + 1 < panjang(state["tokens"]) jeung state["tokens"][state["index"] + 1]["kind"] == "=" {
@@ -478,7 +484,8 @@ fungsi parse_statement(state) {
         advance(state)
         robah nilai = parse_or(state)
         mun state["error"] != kosong { balikeun kosong }
-        balikeun {"kind": "assign", "name": ngaran["value"], "value": nilai, "line": ngaran["line"], "column": ngaran["column"]}
+        robah lokasi = last_token(state)
+        balikeun {"kind": "assign", "name": ngaran["value"], "value": nilai, "line": lokasi["line"], "column": lokasi["column"]}
     }
 
     robah nilai = parse_or(state)
@@ -492,8 +499,8 @@ fungsi parse_statement(state) {
                 "kind": "index_assign",
                 "target": nilai,
                 "value": anyar,
-                "line": token["line"],
-                "column": token["column"]
+                "line": last_token(state)["line"],
+                "column": last_token(state)["column"]
             }
         }
         state["error"] = {
@@ -503,7 +510,8 @@ fungsi parse_statement(state) {
         }
         balikeun kosong
     }
-    balikeun {"kind": "expression", "value": nilai, "line": token["line"], "column": token["column"]}
+    robah lokasi = last_token(state)
+    balikeun {"kind": "expression", "value": nilai, "line": lokasi["line"], "column": lokasi["column"]}
 }
 
 fungsi skip_newlines(state) {
@@ -535,7 +543,7 @@ fungsi parse_block(state) {
     mun state["error"] != kosong { balikeun kosong }
     robah tutup = expect(state, "}", "kudu aya kurung kurawal tutup pikeun blok")
     mun tutup == kosong { balikeun kosong }
-    balikeun {"kind": "block", "statements": pernyataan, "line": mimiti["line"], "column": mimiti["column"]}
+    balikeun {"kind": "block", "statements": pernyataan, "line": tutup["line"], "column": tutup["column"]}
 }
 
 fungsi parse_program(sumber) {
