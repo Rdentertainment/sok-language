@@ -1,4 +1,9 @@
-# Current release-candidate audit — SOK v0.1.0
+# Historical release-candidate audit — SOK v0.1.0 (pre-publication)
+
+> **Current release status (verified 2026-12-23): SOK v0.1.0 is published.** The annotated tag `v0.1.0` points to commit `e98b71bb58f751d4074b238af61bb7ba796f64ac`; the GitHub Release is public at https://github.com/Rdentertainment/sok-language/releases/tag/v0.1.0 and contains `sok_language-0.1.0-py3-none-any.whl`, `sok_language-0.1.0.tar.gz`, and `SHA256SUMS`. The pre-publication checklists and NO-GO statements below are retained as historical audit records, not current publication instructions. The stable v0.1.0 contract remains the Python reference interpreter; the bytecode compiler/VM and native C11 runtime remain experimental.
+>
+> **Post-tag correction:** PR #232 corrected the runtime version identity on `main` after the v0.1.0 tag was created. The published v0.1.0 artifacts are immutable and were not retroactively rebuilt; the correction applies to current source and subsequent package builds.
+
 
 **Audit date:** 2026-12-23  
 **Audited main commit:** `4f34896eab8fe8fdd971eb339220a0e7888632e7`  
