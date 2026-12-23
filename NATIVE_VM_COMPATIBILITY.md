@@ -48,6 +48,8 @@ All instructions require validation of operand types, stack depth, target ranges
 
 Version 1 currently embeds host-language values in tuples: null, booleans, numbers and strings; names and operators are strings; jump offsets/counts/function ranges are integers; parameter names are Python lists. The native representation defines tagged constant kinds, string encoding and lengths, integer widths, floating-point semantics, maximum counts and bounds. The native version-2 serialized container specifies little-endian integer fields and IEEE-754 binary64 numeric payloads; see `runtime/native/BYTECODE_FORMAT.md`.
 
+The native VM stores numeric values as IEEE-754 binary64. Integers through `2^53` are exact; above that, adjacent integers may collapse to the same value (for example, native `9007199254740992 == 9007199254740993` is true). Arithmetic, comparisons and numeric dictionary keys inherit this limitation. This differs from the Python reference interpreter's arbitrary-precision integers; do not use the native runtime for exact large-integer or financial arithmetic.
+
 ## Function and closure semantics
 
 Python `VMFunction` contains name, parameter names, instruction start/end offsets and captured `Frame`. `Frame.capture()` retains references to lexical scope dictionaries, preserving shared mutation. A call creates a child frame with the captured frame as parent. Native closures now retain an environment and opaque function ID; the native VM must define a validated prototype table and the meaning/range of that ID.
