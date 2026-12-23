@@ -1,3 +1,55 @@
+# Current audit addendum — owner-approved contract and verified public documentation
+
+**Audit date:** 2026-12-23  
+**Audited main commit:** `93b471c089a03b75b36257267daa43a68c1841c4`  
+**Package version:** `0.1.0.dev0`  
+**Decision:** **NO-GO. SOK 1.0 remains blocked pending Gate B1 acceptance and final release-candidate checks.**
+
+This addendum supersedes earlier readiness statements where they conflict.
+
+## Owner approval and exact-main CI
+
+The owner explicitly approved the SOK 1.0 compatibility contract and support matrix on 2026-12-23. PR #220 recorded that approval in `RELEASE_READINESS.md`, `en/v1-compatibility-contract.md`, and `su/kontrak-kasaluyuan-v1.md`. PR #220 merged at `93b471c089a03b75b36257267daa43a68c1841c4`.
+
+The approved stable matrix is CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64, with the Python reference interpreter as the sole stable execution target. Python bytecode compiler/VM and native C11 runtime/VM remain experimental. This decision is separate from the previously approved frozen bootstrap compiler subset.
+
+All checks on exact main commit `93b471c089a03b75b36257267daa43a68c1841c4` passed:
+
+- SOK tests: [run 51227613483](https://github.com/Rdentertainment/sok-language/actions/runs/51227613483) — all 12 Python/package matrix and package-smoke jobs passed.
+- Documentation Site: [run 51227613501](https://github.com/Rdentertainment/sok-language/actions/runs/51227613501) — build succeeded.
+- Deploy Documentation Site: [run 51227613437](https://github.com/Rdentertainment/sok-language/actions/runs/51227613437) — build and deploy jobs succeeded.
+
+## Public documentation reachability — PASS
+
+A live HTTPS fetch of each public GitHub Pages URL succeeded on 2026-12-23:
+
+- Root: `https://rdentertainment.github.io/sok-language/` — returned the SOK Documentation landing page.
+- English: `https://rdentertainment.github.io/sok-language/en/` — returned the English SOK Programming Language guide.
+- Basa Sunda: `https://rdentertainment.github.io/sok-language/su/` — returned the Basa Pamrograman SOK guide.
+
+The two language editions are separately served and identify their respective language. This closes the earlier external reachability blocker. It does not establish language implementation completeness or self-hosting.
+
+## Current Gate B1 assessment
+
+The existing six-stage bootstrap evidence remains technically significant: Stage 1 is an explicitly trusted native seed; Stages 2–6 rebuild the complete ten-entry compiler source inventory using the prior generation's SOK bytecode modules; deterministic artifact comparisons, bytecode-only loading, the negative source-fallback test, provenance, and the frozen bounded differential suite are recorded in prior audit addenda and CI artifacts.
+
+However, do not infer that the project is self-hosting solely from the six-stage run. The release owner has not yet accepted the final Gate B1 evidence matrix as complete. The final review must explicitly re-check the call-path boundary: SOK source performs lexing, parsing, semantic analysis, verification, and code generation; C may only provide the trusted execution substrate, VM, codec, CLI orchestration, and descriptor adaptation; Python may only provide test/provenance harnesses, not compiler-pipeline work after the trusted seed.
+
+Until that final Gate B1 review is recorded as PASS:
+- keep the bootstrap manifest at `self_hosting: false`;
+- keep package version `0.1.0.dev0`;
+- do not create a stable tag or GitHub Release.
+
+## Remaining release blockers
+
+1. Complete and record the final criterion-by-criterion Gate B1 evidence review against `SELF_HOSTING_BOOTSTRAP.md`, including reproducible clean-checkout execution and the precise SOK/C/Python responsibility boundary.
+2. Complete the final release-candidate gate on the exact candidate: section-by-section normative `SPECIFICATION.md` audit against reference conformance tests, all bilingual examples, clean wheel/sdist installation, accepted-matrix tests, bootstrap, strict C11, ASan, and UBSan.
+3. Only after all gates pass may the project set `self_hosting: true`, advance from `0.1.0.dev0`, or create a stable tag/release.
+
+**Release remains NO-GO.** Owner approvals and public Pages reachability are complete; mandatory self-hosting Gate B1 and final technical release checks are not yet accepted as complete.
+
+---
+
 # Current audit addendum — owner approval of SOK 1.0 compatibility contract
 
 **Audit date:** 2026-12-23  
