@@ -52,7 +52,7 @@ Tés anu lulus dina hiji sasaran ngan ngabuktikeun paripolah anu diuji dina sasa
 - Bukti tés juru basa rujukan ngawengku CPython 3.10–3.14 dina runner x86_64 GitHub Actions Ubuntu 22.04 jeung Ubuntu 24.04.
 - Pamasangan wheel anu beresih geus diuji dina dua vérsi Ubuntu éta. Wheel jeung source distribution hasil prosés rilis geus dipasang sarta diuji dina lingkungan virtual anu beresih dina Ubuntu 24.04.
 - Pamariksaan native strict C11, pamasangan staged, ASan, jeung UBSan dijalankeun dina Ubuntu 24.04; éta henteu ngalegaan jangji platform pikeun sasaran Python stabil.
-- Windows, macOS, arsitéktur séjén, jeung distribusi Linux séjén can diverifikasi sarta henteu kaasup kana matriks rojongan SOK 1.0 anu diusulkeun.
+- Windows, macOS, arsitéktur séjén, jeung distribusi Linux séjén can diverifikasi sarta henteu kaasup kana matriks rojongan SOK 1.0 anu geus disatujuan.
 - Diréktori `stdlib/` mangrupa kode sumber SOK ékspérimén. Éta can jadi pakét stabil anu dipasang otomatis sarta miboga vérsi.
 - `paké` ngan pikeun ngamuat modul lokal, lain pangatur pakét. Can aya daptar pakét, panyusun kagumantungan, manifest, atawa panangtuan vérsi.
 
@@ -60,7 +60,7 @@ Tés anu lulus dina hiji sasaran ngan ngabuktikeun paripolah anu diuji dina sasa
 
 Kamampuh self-hosting anu sabenerna mangrupa sarat wajib saméméh rilis stabil SOK 1.0 munggaran. Ieu kaputusan rilis ti nu boga proyék sarta ngagantikeun sakabéh usulan saméméhna anu rék nunda self-hosting sanggeus vérsi 1.0.
 
-SOK teu meunang disebut self-hosting saméméh sakabéh sarat Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` lulus. Bootstrap genep tahap anu diisolasi jeung hasil rebuild fixed-point anu sarua byte-na mangrupa bukti réproduksibilitas anu leuwih kuat. Artefak provenance dina cabang utama ayeuna ogé nyimpen log bootstrap lengkep sarta nyatet vérsi CPython, kompilator C, platform, jeung Make; commit sumberna cocog jeung commit utama anu dipariksa. Ieu nutup kakurangan bukti vérsi toolchain jeung log saméméhna, tapi henteu hartina kontrak ieu geus ditarima atawa ngarobah status `self_hosting: false` dina manifest. Tahap 5 ngawangun deui sakabéh daptar kode sumber kompilator kana Tahap 6, sarta Tahap 6 diuji ku kumpulan tés diferensial pipeline kompilator, lexer, parser éksprési, jeung parser pernyataan; kumpulan tés kompilator ogé ngawengku lima tés panolakan semantik. Tapi éta can cukup pikeun nyumponan B1: sakabéh kode sumber kompilator kudu dikompilasi ku kompilator anu ditulis dina SOK, tuluy kompilator hasil bootstrap kudu ngawangun deui kode sumber anu sarua tanpa Python atawa C ngalakukeun pagawéan pipeline kompilator. Native VM/runtime anu dipercaya ngan meunang nyadiakeun palaksanaan jeung layanan serialisasi tingkat handap.
+SOK teu meunang disebut self-hosting saméméh sakabéh sarat Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` lulus. Bootstrap genep tahap anu diisolasi jeung hasil rebuild fixed-point anu sarua byte-na mangrupa bukti réproduksibilitas anu leuwih kuat. Artefak provenance dina cabang utama ayeuna ogé nyimpen log bootstrap lengkep sarta nyatet vérsi CPython, kompilator C, platform, jeung Make; commit sumberna cocog jeung commit utama anu dipariksa. Ieu nutup kakurangan bukti vérsi toolchain jeung log saméméhna, kontrak kasaluyuan SOK 1.0 jeung matriks rojongan ayeuna geus disatujuan ku nu boga proyék. Bukti bootstrap ieu henteu otomatis ngabuktikeun Gate B1 atawa ngidinan rilis stabil. Manifest tetep `self_hosting: false` nepi ka Gate B1 ditarima. Tahap 5 ngawangun deui sakabéh daptar kode sumber kompilator kana Tahap 6, sarta Tahap 6 diuji ku kumpulan tés diferensial pipeline kompilator, lexer, parser éksprési, jeung parser pernyataan; kumpulan tés kompilator ogé ngawengku lima tés panolakan semantik. Tapi éta can cukup pikeun nyumponan B1: sakabéh kode sumber kompilator kudu dikompilasi ku kompilator anu ditulis dina SOK, tuluy kompilator hasil bootstrap kudu ngawangun deui kode sumber anu sarua tanpa Python atawa C ngalakukeun pagawéan pipeline kompilator. Native VM/runtime anu dipercaya ngan meunang nyadiakeun palaksanaan jeung layanan serialisasi tingkat handap.
 
 Saméméh B1 lulus, metadata pakét jeung status rilis kudu tetep pra-1.0 sarta teu meunang nyieun tag atawa rilis stabil.
 
@@ -71,7 +71,7 @@ Wengkuan kontrak 1.0 geus disatujuan; sarat panarimaan rilis anu masih kudu dir�
 - [x] Nu boga proyék geus satuju kana wengkuan sasaran stabil: ngan juru basa rujukan Python (23 Désémber 2026).
 - [ ] Ngaréngsékeun pamariksaan unggal aturan normatif dina `SPECIFICATION.md` sangkan luyu jeung tés konformansi rujukan.
 - [x] Nambahkeun tés paripolah anu bener, jumlah argumén salah, jeung jinis argumén salah pikeun fungsi bawaan anu didokuméntasikeun; kaasup tés jinis jeung kaayaan husus.
-- [x] Nangtukeun matriks rojongan anu diusulkeun: CPython 3.10–3.14 dina Ubuntu 22.04/24.04 x86_64, sarta nguji sakabéh matriks ku CI.
+- [x] Nangtukeun matriks rojongan anu geus disatujuan: CPython 3.10–3.14 dina Ubuntu 22.04/24.04 x86_64, sarta nguji sakabéh matriks ku CI.
 - [x] Mariksa conto SOK dina unggal kaca dokuméntasi basa Inggris jeung basa Sunda ku juru basa rujukan Python.
 - [x] Ngadokuméntasikeun wates sasaran ékspérimén dina dua édisi basa.
 - [x] Nambahkeun pakét wheel jeung source distribution anu dipariksa tag/verisina, validasi Twine, checksum SHA-256, tés pamasangan artefak anu beresih, jeung ngahijikeun changelog.
@@ -82,7 +82,7 @@ Wengkuan kasaluyuan geus disatujuan ku nu boga proyék. Status SOK 1.0 tetep NO-
 
 ## 6. Wengkuan konformansi kompilator bootstrap anu geus dibekukeun (disatujuan ku nu boga proyék)
 
-Bagian ieu ngajelaskeun subset anu ayeuna dirojong ku **kompilator bootstrap anu ditulis dina SOK**. Ieu lain klaim yén runtime C11 asli atawa mesin bytecode Python geus jadi sasaran stabil SOK 1.0. Sasaran palaksanaan stabil 1.0 anu diusulkeun tetep juru basa rujukan Python.
+Bagian ieu ngajelaskeun subset anu ayeuna dirojong ku **kompilator bootstrap anu ditulis dina SOK**. Ieu lain klaim yén runtime C11 asli atawa mesin bytecode Python geus jadi sasaran stabil SOK 1.0. Sasaran palaksanaan stabil 1.0 anu geus disatujuan tetep juru basa rujukan Python.
 
 ### Wates léksikal
 
