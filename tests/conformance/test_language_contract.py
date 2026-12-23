@@ -506,6 +506,27 @@ paké data"""
         with self.assertRaises(SOKRuntimeError):
             self.run_program('tulis {"a": 1}["teu aya"]')
 
+    def test_reference_dictionary_numeric_key_equivalence(self):
+        source = """
+        tetep data = {
+            1: "integer",
+            1.0: "float",
+            leres: "boolean",
+            0: "zero",
+            salah: "false",
+        }
+        tulis panjang(data)
+        tulis konci(data)
+        tulis nilai(data)
+        tulis data[1.0]
+        tulis data[leres]
+        tulis data[0.0]
+        """
+        self.assertEqual(
+            self.run_program(source),
+            [2, [1, 0], ["boolean", "false"], "boolean", "boolean", "false"],
+        )
+
     def test_specification_function_closure_and_implicit_null_return(self):
         source = """
         fungsi pembuat() {
