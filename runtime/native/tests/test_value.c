@@ -33,6 +33,8 @@ int main(void) {
     assert(sok_dictionary_get(r, dict, k2, &got) && sok_value_as_string(got, &bytes, &len) && len == 4);
     assert(sok_dictionary_set(r, dict, k2, sok_number(7)));
     assert(sok_dictionary_length(r, dict) == 1);
+    assert(sok_dictionary_key_at(r, dict, 0U, &got));
+    assert(sok_value_as_string(got, &bytes, &len) && len == 5U && memcmp(bytes, "alpha", 5U) == 0);
     assert(sok_dictionary_get(r, dict, k1, &got) && sok_value_as_number(got, &d) && d == 7);
     for (int i = 0; i < 40; i++) {
         char key[16]; int count = snprintf(key, sizeof(key), "key-%d", i);
@@ -40,14 +42,13 @@ int main(void) {
         assert(sok_dictionary_set(r, dict, key_value, sok_number((double)i)));
     }
     assert(sok_dictionary_length(r, dict) == 41);
-    bool seen_alpha = false, seen_key_39 = false;
     for (size_t i = 0U; i < sok_dictionary_length(r, dict); i++) {
         assert(sok_dictionary_key_at(r, dict, i, &got));
         assert(sok_value_as_string(got, &bytes, &len));
-        if (len == 5U && memcmp(bytes, "alpha", 5U) == 0) seen_alpha = true;
-        if (len == 6U && memcmp(bytes, "key-39", 6U) == 0) seen_key_39 = true;
+        if (i == 0U) assert(len == 5U && memcmp(bytes, "alpha", 5U) == 0);
+        if (i == 1U) assert(len == 5U && memcmp(bytes, "key-0", 5U) == 0);
+        if (i == 40U) assert(len == 6U && memcmp(bytes, "key-39", 6U) == 0);
     }
-    assert(seen_alpha && seen_key_39);
     assert(!sok_dictionary_key_at(r, dict, 41U, &got));
     assert(sok_gc_collect(r) == 1);
     assert(sok_dictionary_get(r, dict, k1, &got) && sok_value_as_number(got, &d) && d == 7);
