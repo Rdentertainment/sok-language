@@ -79,7 +79,7 @@ Before this proposal can become the final 1.0 contract:
 
 Until those gates are accepted and verified, this document remains a proposal and SOK 1.0 remains NO-GO.
 
-## 6. Proposed bootstrap-compiler conformance subset (owner review required)
+## 6. Frozen bootstrap-compiler conformance subset (owner-approved)
 
 This section describes the current **SOK-written bootstrap compiler** subset. It is not a claim that the native C11 runtime or Python bytecode VM is a stable SOK 1.0 target. The overall proposed 1.0 stable execution target remains the Python reference interpreter.
 
@@ -118,4 +118,4 @@ The negative compiler fixtures currently cover undefined variables, immutable re
 
 The bootstrap subset does not claim full Python-reference parity, complete Unicode identifiers, full language grammar, complete static type checking, call-arity validation, control-flow return analysis, arbitrary dynamic module interfaces, stable bytecode ABI, or stable native-runtime behavior. Unsupported syntax and semantic cases must remain explicit failures rather than being silently described as supported.
 
-**Owner decision still required:** this inventory is a proposed acceptance boundary. It becomes the frozen Gate B1 conformance scope only after the project owner reviews and explicitly accepts the included constructs, exclusions, and finite fixture inventory. Until then, the compatibility contract remains proposed and `self_hosting: false` remains unchanged.
+**Owner decision recorded (2026-12-23):** the project owner explicitly approved this exact subset, its exclusions, and its finite fixture inventory as the frozen Gate B1 bootstrap-compiler conformance boundary. This approval does not accept the separate SOK 1.0 compatibility contract or support matrix. The SOK 1.0 release remains NO-GO until every remaining Gate B1 and release criterion passes; `self_hosting: false` remains unchanged for now.
