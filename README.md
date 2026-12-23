@@ -2,7 +2,7 @@
 
 SOK is an experimental, open-source programming language whose syntax is inspired by everyday Sundanese (basa Sunda loma).
 
-**Status:** early development (0.1.0-dev)  
+**Status:** initial release (0.1.0); the Python reference interpreter is the stable implementation, while the bytecode compiler/VM and native C11 runtime remain experimental.  
 **Implementations:** Python reference interpreter, experimental Python bytecode VM, and experimental standalone native C11 runtime  
 **Source extension:** `.sok`
 

@@ -1,8 +1,8 @@
 # SOK Programming Language
 
-**SOK** (*Sunda Objektif Kreatif*) is an experimental programming language whose keywords and everyday syntax are inspired by Sundanese (basa Sunda loma). Source files use the `.sok` extension.
+**SOK** (*Sunda Objektif Kreatif*) is an early-release programming language whose keywords and everyday syntax are inspired by Sundanese (basa Sunda loma). Source files use the `.sok` extension.
 
-> **Project status:** experimental, version `0.1.0.dev0`. This guide describes the current repository implementation, not a promise of SOK 1.0 compatibility.
+ > **Project status:** version `0.1.0`. The Python reference interpreter is the stable implementation for this release; the bytecode compiler/VM and native C11 runtime remain experimental. This release defines an initial, limited language contract and is not SOK 1.0.
 
 ## Choose an implementation
 
