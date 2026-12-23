@@ -17,6 +17,9 @@ NATIVE_BIN = NATIVE_DIR / "build" / "sok"
 PROGRAMS = (
     ("arithmetic and precedence", "tulis 2 + 3 * 4\ntulis (20 - 5) / 3", ["14", "5"]),
     ("boolean unary negation", "tulis -leres\ntulis -salah", ["-1", "0"]),
+    ("boolean numeric arithmetic and comparison",
+     "tulis leres + 1\ntulis salah + 2\ntulis leres < 2\ntulis salah == 0\ntulis leres == 1\ntulis leres % 2",
+     ["2", "2", "leres", "leres", "leres", "1"]),
     ("builtin shadowing is scoped", 'mun leres { tetep panjang = 1\ntulis panjang }\ntulis panjang("SOK")', ["1", "3"]),
     ("function parameter can shadow builtin", 'fungsi ukur(panjang) { balikeun panjang }\ntulis ukur(7)\ntulis panjang("SOK")', ["7", "3"]),
     ("variables and assignment", "robah angka = 8\nangka = angka - 3\ntulis angka", ["5"]),
