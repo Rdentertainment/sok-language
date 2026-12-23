@@ -149,7 +149,7 @@ def main() -> int:
             "c_compiler_version": tool_version(os.environ.get("CC", "cc")),
             "make_version": tool_version("make"),
         },
-        "bytecode_format_version": 1,
+        "bytecode_format_version": 2,
         "self_hosting": True,
         "self_hosting_scope": (
             "SOK-written compiler self-hosts its complete nine-file source tree within "
