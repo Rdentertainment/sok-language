@@ -91,10 +91,15 @@ class Parser:
         if self.match("FUNGSI"):
             name = self.expect("IDENT", "Expected function name").value
             self.expect("(")
+            self.separators()
             params = []
             if not self.check(")"):
                 params.append(self.expect("IDENT").value)
-                while self.match(","): params.append(self.expect("IDENT").value)
+                self.separators()
+                while self.match(","):
+                    self.separators()
+                    params.append(self.expect("IDENT").value)
+                    self.separators()
             self.expect(")")
             return self.make_node("function", (name, params, self.block()))
         if self.match("BALIKEUN"):
@@ -136,51 +141,73 @@ class Parser:
         node = self.logical_and()
         while self.check("ATAWA"):
             operator_token = self.take()
+            self.separators()
             node = self.make_node("binary", (node, "atawa", self.logical_and()), operator_token)
         return node
     def logical_and(self):
         node = self.equality()
         while self.check("JEUNG"):
             operator_token = self.take()
+            self.separators()
             node = self.make_node("binary", (node, "jeung", self.equality()), operator_token)
         return node
     def equality(self):
         node = self.comparison()
         while self.check("==", "!="):
-            operator_token = self.take(); op = operator_token.kind; node = self.make_node("binary", (node, op, self.comparison()), operator_token)
+            operator_token = self.take()
+            self.separators()
+            op = operator_token.kind
+            node = self.make_node("binary", (node, op, self.comparison()), operator_token)
         return node
     def comparison(self):
         node = self.term()
         while self.check("<", "<=", ">", ">="):
-            operator_token = self.take(); op = operator_token.kind; node = self.make_node("binary", (node, op, self.term()), operator_token)
+            operator_token = self.take()
+            self.separators()
+            op = operator_token.kind
+            node = self.make_node("binary", (node, op, self.term()), operator_token)
         return node
     def term(self):
         node = self.factor()
         while self.check("+", "-"):
-            operator_token = self.take(); op = operator_token.kind; node = self.make_node("binary", (node, op, self.factor()), operator_token)
+            operator_token = self.take()
+            self.separators()
+            op = operator_token.kind
+            node = self.make_node("binary", (node, op, self.factor()), operator_token)
         return node
     def factor(self):
         node = self.unary()
         while self.check("*", "/", "%"):
-            operator_token = self.take(); op = operator_token.kind; node = self.make_node("binary", (node, op, self.unary()), operator_token)
+            operator_token = self.take()
+            self.separators()
+            op = operator_token.kind
+            node = self.make_node("binary", (node, op, self.unary()), operator_token)
         return node
     def unary(self):
         if self.check("-", "!", "TEU"):
             operator_token = self.take()
+            self.separators()
             return self.make_node("unary", (operator_token.kind, self.unary()), operator_token)
         return self.call()
     def call(self):
         node = self.primary()
         while True:
             if self.match("("):
+                self.separators()
                 args = []
                 if not self.check(")"):
                     args.append(self.expression())
-                    while self.match(","): args.append(self.expression())
+                    self.separators()
+                    while self.match(","):
+                        self.separators()
+                        args.append(self.expression())
+                        self.separators()
                 self.expect(")")
                 node = self.make_node("call", (node, args))
             elif self.match("["):
+                self.separators()
                 index = self.expression()
+                self.separators()
                 self.expect("]")
                 node = self.make_node("index", (node, index))
             else:
@@ -195,11 +222,15 @@ class Parser:
         if t.kind == "IDENT": return self.make_node("variable", (t.value,))
         if t.kind == "[":
             items = []
+            self.separators()
             if not self.check("]"):
                 items.append(self.expression())
+                self.separators()
                 while self.match(","):
+                    self.separators()
                     if self.check("]"): break
                     items.append(self.expression())
+                    self.separators()
             self.expect("]")
             return self.make_node("list", (items,))
         if t.kind == "{":
@@ -209,6 +240,7 @@ class Parser:
                 while True:
                     key = self.expression()
                     self.expect(":", "Expected ':' between dictionary key and value")
+                    self.separators()
                     value = self.expression()
                     pairs.append((key, value))
                     self.separators()
@@ -218,7 +250,11 @@ class Parser:
             self.expect("}")
             return self.make_node("dict", (pairs,))
         if t.kind == "(":
-            node = self.expression(); self.expect(")"); return node
+            self.separators()
+            node = self.expression()
+            self.separators()
+            self.expect(")")
+            return node
         raise ParseError(f"Expected expression, got {t.kind}", t)
 
 def parse(source):
