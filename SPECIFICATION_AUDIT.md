@@ -49,12 +49,18 @@
 
 ## Next audit queue
 
-- [ ] Numeric built-in boundaries: very large integers, finite/non-finite floats, negative zero, and exception conversion.
-- [ ] Module loader: nested imports, failed-import retry behavior, shared mutable exports, and REPL path semantics.
+- [x] Arbitrarily large integer handling: `buleudkeun` preserves 400-digit integers (PR #240), and `kana_angka` parses 5,000-digit integer strings exactly without changing CPython's process-global digit limit (PR #242).
+- [ ] Remaining numeric boundaries: finite/non-finite floats, negative zero, and exception conversion.
+- [x] Module loader: nested imports, failed-import retry after correcting module source, and shared mutable exports across importing scopes (PR #241).
+- [ ] Module loader: REPL path semantics, including switching from file execution to REPL execution in the same interpreter.
 - [ ] Lexer/parser: multiline strings, escaped delimiters, Unicode identifiers/digits, and EOF locations.
 - [ ] Compare experimental Python/native bytecode paths only against their explicit contracts; do not infer stable parity.
 - [ ] Record exact findings and test evidence here before marking an item complete.
 
 ## Work log
+
+- 2026-12-23: PR #240 fixed `buleudkeun` for arbitrarily large integer values; added positive/negative 400-digit reference conformance coverage.
+- 2026-12-23: PR #241 added reference conformance tests for nested module imports, retry after failed module initialization, and shared mutable exports across importing scopes. All repository CI checks passed.
+- 2026-12-23: PR #242 fixed `kana_angka` parsing beyond CPython's 4,300-digit default conversion limit using bounded-size decimal chunks; added positive/negative 5,000-digit conformance coverage. All repository CI checks passed.
 
 - 2026-12-23: Initial traceability inventory created after reviewing `SPECIFICATION.md`, `src/sok/interpreter.py`, reference conformance tests, native runtime contract, native VM compatibility inventory, and formatter/LSP/bytecode/native tests.
