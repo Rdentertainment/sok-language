@@ -1,16 +1,27 @@
-# Current audit addendum — string literal escape contract
+# Current release-direction addendum — SOK v0.1.0
 
-**Audit date:** 2026-12-23  
-**Audited main commit:** `95117f89b782904deea54759cd6e2008fba51d7a`  
-**PR #227 merge commit:** `95117f89b782904deea54759cd6e2008fba51d7a`  
-**Package version:** `0.1.0.dev0`  
-**Decision:** **NO-GO — normative specification audit and exact-candidate release gates remain open.**
+**Decision update:** 2026-12-23  
+**Current main baseline:** `95117f89b782904deea54759cd6e2008fba51d7a`  
+**Current package version:** `0.1.0.dev0`
 
-PR #227 documented the Python reference lexer's string-literal behavior in `SPECIFICATION.md` and added executable language-level conformance for newline, tab, carriage return, escaped quote characters, literal backslash, and unknown escapes. Exact-head CI passed all 13 checks: the CPython 3.10–3.14 matrix on Ubuntu 22.04/24.04, package-smoke on both Ubuntu versions, and package build. The publish job was correctly skipped for a non-release change.
+The project owner has changed the release strategy: prioritize an initial **SOK v0.1.0** release once the Python reference implementation, packaging, installation, tests, and documentation are stable within an explicitly limited scope. Do not delay this initial release to pursue full language completeness or SOK 1.0 maturity.
 
-This closes the string-escape documentation gap only. It does not establish that the remaining normative specification has been fully audited. Keep `0.1.0.dev0`; do not create a stable tag or GitHub Release until the complete audit and final release-candidate gates pass.
+For v0.1.0, the stable product contract is the Python reference interpreter on the verified CPython 3.10–3.14 / Ubuntu 22.04 and 24.04 x86_64 matrix. The bytecode compiler/VM and native C11 runtime remain experimental and must be clearly labeled as such. It is acceptable that the initial implementation is written in Python; this does not diminish the language's identity or prevent future self-hosting work.
 
-**Gate B1 remains PASS only for the owner-approved bounded bootstrap compiler subset. SOK 1.0 remains NO-GO.**
+Gate B1 remains a verified achievement for the owner-approved bounded compiler subset, but **full self-hosting is not a blocker for v0.1.0**. The stricter SOK 1.0 contract and roadmap can remain future milestones. The full normative-specification audit should continue as normal development, but only concrete defects affecting the declared v0.1.0 stable surface should block the initial release.
+
+## v0.1.0 release gates
+
+- [ ] Confirm the Python reference interpreter's supported feature set and known limitations are accurately described in README, SPECIFICATION.md, and both documentation editions.
+- [ ] Run the full Python test suite on CPython 3.10–3.14 / Ubuntu 22.04 and 24.04.
+- [ ] Build wheel and source distribution; validate metadata; install each in clean virtual environments outside the checkout; run CLI and documented hello-world smoke tests.
+- [ ] Execute all documented SOK code examples in English and Basa Sunda documentation against the Python reference interpreter.
+- [ ] Build both documentation editions and verify the public Pages URLs.
+- [ ] Review changelog and release notes; replace development-status wording with the v0.1.0 release scope without implying experimental targets are stable.
+- [ ] Confirm the release workflow's exact tag/version check and artifact generation; then tag `v0.1.0` only after all gates pass.
+- [ ] Verify the published GitHub Release contains wheel, sdist, and SHA-256 checksums.
+
+**Do not publish yet:** package metadata remains `0.1.0.dev0` until the release-candidate checks are run on the exact candidate. This addendum supersedes older statements that made full self-hosting a prerequisite for the first release; those statements remain historical records of the previous release policy.
 
 ---
 
