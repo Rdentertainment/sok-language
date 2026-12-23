@@ -408,6 +408,43 @@ class SOKREPLTests(unittest.TestCase):
         self.assertIn("Halo", output)
         self.assertEqual(errors, [])
 
+    def test_repl_accepts_multiline_parentheses_and_lists(self):
+        output, errors = self.run_session([
+            "tulis (", "1 +", "2", ")", "tulis [", "3,", "4", "]", "exit"
+        ])
+        self.assertEqual(output[-2:], [3, [3, 4]])
+        self.assertEqual(errors, [])
+
+    def test_repl_accepts_multiline_calls_and_indexes(self):
+        output, errors = self.run_session([
+            "fungsi tambah(a, b) { balikeun a + b }",
+            "tetep data = [10, 20]",
+            "tulis tambah(",
+            "1,",
+            "2",
+            ")",
+            "tulis data[",
+            "1",
+            "]",
+            "exit",
+        ])
+        self.assertEqual(output[-2:], [3, 20])
+        self.assertEqual(errors, [])
+
+    def test_repl_accepts_multiline_dictionary_and_string(self):
+        output, errors = self.run_session([
+            "tulis {",
+            '"a":',
+            "1,",
+            '"b": 2',
+            "}",
+            'tulis "SOK',
+            'dunya"',
+            "exit",
+        ])
+        self.assertEqual(output[-2:], [{"a": 1, "b": 2}, "SOK\\ndunya"])
+        self.assertEqual(errors, [])
+
     def test_repl_recovers_after_runtime_error(self):
         output, errors = self.run_session([
             "tulis teu_aya", 'tulis "masih jalan"', "exit"
