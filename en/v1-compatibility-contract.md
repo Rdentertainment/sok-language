@@ -42,7 +42,7 @@ The native C11 runtime currently uses string-only dictionary keys and an unspeci
 | Python bytecode compiler/VM | Experimental | No complete semantic-parity or bytecode-ABI promise |
 | Native C11 source runtime | Experimental | Documented subset only; known numeric, dictionary, Unicode, built-in, display, and diagnostic differences remain |
 | Native serialized `.sokbc` VM | Experimental | Format and runtime behavior may change before a separately declared stable ABI |
-| SOK compiler bootstrap | Experimental | Does not establish full self-hosting |
+| SOK compiler bootstrap | Experimental; self-hosting for the frozen subset | Rebuilds its complete nine-file source tree using SOK-generated compiler modules; native C11 VM/codec remain host services; no full language-parity or stable compiler promise |
 
 A target-specific test passing proves only the tested behavior on that target. It does not establish full language parity.
 
@@ -60,7 +60,7 @@ A target-specific test passing proves only the tested behavior on that target. I
 
 Genuine self-hosting is a mandatory prerequisite for the first stable SOK 1.0 release. This requirement is a project-owner release decision and overrides any earlier proposal to defer self-hosting until after 1.0.
 
-SOK must not be described as self-hosting until every Gate B1 criterion in `SELF_HOSTING_BOOTSTRAP.md` passes. The current six-stage isolated bootstrap and byte-identical fixed-point rebuild are stronger reproducibility evidence. The main-branch provenance artifact now also retains the end-to-end bootstrap log and records CPython, C compiler, platform, and Make versions; its source commit matches the audited main commit. This closes the previous missing-toolchain/log evidence gap, the separate SOK 1.0 compatibility contract and support matrix are now owner-approved; this bootstrap evidence does not by itself establish Gate B1 or authorize a stable release. The manifest remains `self_hosting: false` until Gate B1 is accepted. Stage 5 rebuilds the complete compiler source inventory into Stage 6, and Stage 6 is exercised by the end-to-end compiler, lexer, expression-parser, and statement-parser differential suites; the compiler suite also includes five negative semantic fixtures. These results still do not by themselves satisfy B1: the complete compiler source tree must be compiled by the SOK-written compiler, and that bootstrapped compiler must rebuild the same source tree without Python or C performing compiler-pipeline work. The trusted native VM/runtime may provide execution and low-level serialization services only.
+Gate B1 passed on 2026-12-23 for the owner-approved frozen bootstrap compiler subset. The six-stage clean-checkout bootstrap rebuilds all nine compiler source files: Stage 1 creates the trusted native seed, and Stages 2–6 use the preceding generation's SOK bytecode modules to rebuild the complete source tree with byte-identical outputs. The Stage 6 compiler passes 15 positive and five negative compiler fixtures, 18 lexer fixtures, 13 expression-parser fixtures, and 10 statement-parser fixtures. The bytecode-only mode and negative source-fallback test confirm that C-host source compilation is unavailable after the trusted seed. C remains responsible for the native VM, codec, CLI orchestration, and descriptor adaptation; Python is used only for the reference-test and provenance harnesses. The manifest records `self_hosting: true` for this bounded SOK-written compiler. This does not promise full language parity, a self-hosted runtime, or a stable compiler/bytecode ABI. The compatibility contract and support matrix are owner-approved, but SOK 1.0 remains NO-GO until the normative `SPECIFICATION.md` audit and final release-candidate gates pass.
 
 Until B1 passes, package metadata and release status must remain pre-1.0 and no stable tag or release may be published.
 
@@ -76,9 +76,9 @@ The owner-approved 1.0 contract retains these release acceptance gates:
 - [x] Publish the experimental-target boundaries in both language editions.
 - [x] Add tag/version-checked wheel and source-distribution packaging, Twine validation, SHA-256 checksums, clean artifact installation tests, and changelog consolidation.
 - [x] Keep full native parity as a separate compatibility goal; require genuine self-hosting as a mandatory SOK 1.0 release gate.
-- [ ] Pass every Gate B1 self-hosting acceptance criterion in `SELF_HOSTING_BOOTSTRAP.md` before creating the stable release tag.
+- [x] Pass every Gate B1 self-hosting acceptance criterion in `SELF_HOSTING_BOOTSTRAP.md` for the owner-approved frozen compiler subset (2026-12-23).
 
-The compatibility scope is owner-approved. SOK 1.0 remains NO-GO until the remaining technical release gates, especially Gate B1, are verified.
+The compatibility scope is owner-approved and Gate B1 has passed for the frozen compiler subset. SOK 1.0 remains NO-GO until the normative specification audit and final release-candidate gates pass.
 
 ## 6. Frozen bootstrap-compiler conformance subset (owner-approved)
 
@@ -119,4 +119,4 @@ The negative compiler fixtures currently cover undefined variables, immutable re
 
 The bootstrap subset does not claim full Python-reference parity, complete Unicode identifiers, full language grammar, complete static type checking, call-arity validation, control-flow return analysis, arbitrary dynamic module interfaces, stable bytecode ABI, or stable native-runtime behavior. Unsupported syntax and semantic cases must remain explicit failures rather than being silently described as supported.
 
-**Owner decision recorded (2026-12-23):** the project owner explicitly approved this exact subset, its exclusions, and its finite fixture inventory as the frozen Gate B1 bootstrap-compiler conformance boundary. The separate SOK 1.0 compatibility contract/support matrix was approved by the project owner on 2026-12-23; that approval is recorded in the current audit addendum in `RELEASE_READINESS.md`. The SOK 1.0 release remains NO-GO until every remaining Gate B1 and release criterion passes; `self_hosting: false` remains unchanged for now.
+**Owner decisions recorded (2026-12-23):** the project owner approved this exact subset, its exclusions, and finite fixture inventory as the frozen Gate B1 bootstrap-compiler conformance boundary, and separately approved the SOK 1.0 compatibility contract/support matrix. Gate B1 passed on 2026-12-23 for this bounded compiler subset; the bootstrap manifest records `self_hosting: true` with the scope explicitly limited to the SOK-written compiler. The SOK 1.0 release remains NO-GO until the normative specification audit and final release-candidate gates pass.
