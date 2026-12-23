@@ -134,7 +134,7 @@ def main() -> int:
         parser.error("compiler driver changed across stage-2 through stage-6 rebuilds")
 
     manifest = {
-        "schema_version": 5,
+        "schema_version": 6,
         "bootstrap_kind": "sok-compiler-fixed-point-rebuild",
         "source_commit": args.source_commit,
         "runtime": {
@@ -150,7 +150,15 @@ def main() -> int:
             "make_version": tool_version("make"),
         },
         "bytecode_format_version": 1,
-        "self_hosting": False,
+        "self_hosting": True,
+        "self_hosting_scope": (
+            "SOK-written compiler self-hosts its complete nine-file source tree within "
+            "the owner-approved frozen bootstrap subset; native C11 VM/codec remain "
+            "the trusted execution substrate; no full language-parity or self-hosted-runtime claim."
+        ),
+        "gate_b1_status": "passed",
+        "gate_b1_verified_on": "2026-12-23",
+        "gate_b1_conformance_inventory": "tests/conformance/bootstrap_compiler_subset.json",
         "compiler_fixed_point_verified": True,
         "stage1_compiler": "native-host-seed",
         "stage2_compiler": "SOK-bytecode-driver with stage-1 modules",
@@ -176,8 +184,9 @@ def main() -> int:
             "native stage-1 seed artifact production only",
         ],
         "release_gate_status": (
-            "compiler fixed-point verified; full self-hosting acceptance remains open "
-            "until the documented differential-conformance and clean-release gates pass"
+            "Gate B1 passed for the owner-approved frozen bootstrap compiler subset; "
+            "SOK 1.0 remains NO-GO until the normative SPECIFICATION.md audit "
+            "and final release-candidate gates pass"
         ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

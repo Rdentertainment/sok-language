@@ -42,7 +42,7 @@ Palaksanaan asli C11 ayeuna ngan narima konci kamus mangrupa téks sarta maké u
 | Kompilator/mesin bytecode Python | Ékspérimén | Teu aya jangji kasaluyuan harti lengkep atawa ABI bytecode |
 | Palaksanaan sumber C11 asli | Ékspérimén | Ngan subset anu geus dijelaskeun; béda angka, kamus, Unicode, fungsi bawaan, tampilan, jeung diagnostik masih aya |
 | Mesin bytecode asli `.sokbc` | Ékspérimén | Format jeung paripolah runtime bisa robah saméméh ABI stabil ditetepkeun misah |
-| Bootstrap kompilator SOK | Ékspérimén | Henteu ngabuktikeun yén SOK geus self-hosting |
+| Bootstrap kompilator SOK | Ékspérimén; self-hosting pikeun subset anu geus dibekukeun | Ngawangun deui salapan berkas sumber kompilator ku modul kompilator hasil SOK; VM/codec C11 asli tetep jadi layanan host; henteu ngajangjikeun kasaluyuan basa lengkep atawa kompilator stabil |
 
 Tés anu lulus dina hiji sasaran ngan ngabuktikeun paripolah anu diuji dina sasaran éta. Éta henteu ngabuktikeun yén sakabéh palaksanaan geus sarua.
 
@@ -60,7 +60,7 @@ Tés anu lulus dina hiji sasaran ngan ngabuktikeun paripolah anu diuji dina sasa
 
 Kamampuh self-hosting anu sabenerna mangrupa sarat wajib saméméh rilis stabil SOK 1.0 munggaran. Ieu kaputusan rilis ti nu boga proyék sarta ngagantikeun sakabéh usulan saméméhna anu rék nunda self-hosting sanggeus vérsi 1.0.
 
-SOK teu meunang disebut self-hosting saméméh sakabéh sarat Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` lulus. Bootstrap genep tahap anu diisolasi jeung hasil rebuild fixed-point anu sarua byte-na mangrupa bukti réproduksibilitas anu leuwih kuat. Artefak provenance dina cabang utama ayeuna ogé nyimpen log bootstrap lengkep sarta nyatet vérsi CPython, kompilator C, platform, jeung Make; commit sumberna cocog jeung commit utama anu dipariksa. Ieu nutup kakurangan bukti vérsi toolchain jeung log saméméhna, kontrak kasaluyuan SOK 1.0 jeung matriks rojongan ayeuna geus disatujuan ku nu boga proyék. Bukti bootstrap ieu henteu otomatis ngabuktikeun Gate B1 atawa ngidinan rilis stabil. Manifest tetep `self_hosting: false` nepi ka Gate B1 ditarima. Tahap 5 ngawangun deui sakabéh daptar kode sumber kompilator kana Tahap 6, sarta Tahap 6 diuji ku kumpulan tés diferensial pipeline kompilator, lexer, parser éksprési, jeung parser pernyataan; kumpulan tés kompilator ogé ngawengku lima tés panolakan semantik. Tapi éta can cukup pikeun nyumponan B1: sakabéh kode sumber kompilator kudu dikompilasi ku kompilator anu ditulis dina SOK, tuluy kompilator hasil bootstrap kudu ngawangun deui kode sumber anu sarua tanpa Python atawa C ngalakukeun pagawéan pipeline kompilator. Native VM/runtime anu dipercaya ngan meunang nyadiakeun palaksanaan jeung layanan serialisasi tingkat handap.
+Gate B1 geus lulus dina 23 Désémber 2026 pikeun subset kompilator bootstrap anu geus disatujuan ku nu boga proyék. Bootstrap genep tahap tina clean checkout ngawangun deui salapan berkas sumber kompilator: Tahap 1 nyieun seed native anu dipercaya, sedengkeun Tahap 2–6 maké modul bytecode SOK ti generasi saméméhna pikeun ngawangun deui sakabéh tangkal sumber kalayan hasil byte anu sarua. Kompilator Tahap 6 lulus 15 tés positif jeung lima tés panolakan semantik kompilator, 18 tés lexer, 13 tés parser éksprési, jeung 10 tés parser pernyataan. Mode bytecode-only jeung tés négatif fallback ngabuktikeun yén kompilasi sumber ku host C henteu dipaké deui sanggeus seed dipercaya. C tetep nyadiakeun native VM, codec, orkestrasi CLI, jeung adaptasi descriptor; Python ngan dipaké pikeun harness tés rujukan jeung provenance. Manifest ayeuna nyatet `self_hosting: true` pikeun kompilator SOK anu wengkuanana diwatesan ku subset ieu. Ieu henteu ngajangjikeun kasaluyuan basa lengkep, runtime anu ditulis dina SOK, atawa ABI kompilator/bytecode anu stabil. Kontrak kasaluyuan jeung matriks rojongan geus disatujuan, tapi rilis SOK 1.0 tetep NO-GO nepi ka pamariksaan normatif `SPECIFICATION.md` jeung sakabéh tés release candidate ahir lulus.
 
 Saméméh B1 lulus, metadata pakét jeung status rilis kudu tetep pra-1.0 sarta teu meunang nyieun tag atawa rilis stabil.
 
@@ -76,9 +76,9 @@ Wengkuan kontrak 1.0 geus disatujuan; sarat panarimaan rilis anu masih kudu dir�
 - [x] Ngadokuméntasikeun wates sasaran ékspérimén dina dua édisi basa.
 - [x] Nambahkeun pakét wheel jeung source distribution anu dipariksa tag/verisina, validasi Twine, checksum SHA-256, tés pamasangan artefak anu beresih, jeung ngahijikeun changelog.
 - [x] Ngajaga kasaluyuan native lengkep minangka tujuan konformansi anu misah; netepkeun self-hosting anu sabenerna minangka sarat wajib rilis SOK 1.0.
-- [ ] Lulus sakabéh sarat panarimaan self-hosting Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` saméméh nyieun tag rilis stabil.
+- [x] Lulus sakabéh sarat panarimaan self-hosting Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` pikeun subset kompilator anu geus disatujuan (23 Désémber 2026).
 
-Wengkuan kasaluyuan geus disatujuan ku nu boga proyék. Status SOK 1.0 tetep NO-GO nepi ka sakabéh sarat téknis séjén, utamana Gate B1, diverifikasi lulus.
+Wengkuan kasaluyuan geus disatujuan ku nu boga proyék sarta Gate B1 geus lulus pikeun subset kompilator anu dibekukeun. Status SOK 1.0 tetep NO-GO nepi ka pamariksaan normatif spésifikasi jeung tés release candidate ahir lulus.
 
 ## 6. Wengkuan konformansi kompilator bootstrap anu geus dibekukeun (disatujuan ku nu boga proyék)
 
@@ -119,4 +119,4 @@ Lima fixture négatif kompilator ayeuna ngawengku variabel anu teu kapanggih, as
 
 Subset bootstrap ieu henteu ngajangjikeun kasaluyuan lengkep jeung juru basa rujukan Python, identifier Unicode lengkep, sakabéh grammar basa, pamariksaan tipe statis lengkep, validasi jumlah argumén fungsi, analisis return unggal jalur kontrol, antarbeungeut modul dinamis umum, ABI bytecode stabil, atawa paripolah runtime asli anu stabil. Sintaks jeung kasus semantik anu can dirojong kudu tetep jadi panolakan anu écés, lain disebut geus dirojong.
 
-**Kaputusan nu boga proyék geus kacatet (2026-12-23):** nu boga proyék sacara écés satuju kana subset ieu, pangaluaranana, jeung daptar fixture anu kawates minangka wengkuan konformansi kompilator bootstrap Gate B1 anu geus dibekukeun. Kontrak kasaluyuan SOK 1.0 jeung matriks rojongan geus disatujuan ku nu boga proyék dina 23 Désémber 2026; kaputusan éta kacatet dina addendum audit panganyarna dina `RELEASE_READINESS.md`. Rilis SOK 1.0 tetep NO-GO nepi ka sakabéh sarat Gate B1 jeung rilis séjén lulus; `self_hosting: false` tetep dipaké pikeun ayeuna.
+**Kaputusan nu boga proyék kacatet (23 Désémber 2026):** nu boga proyék geus satuju kana subset ieu, pangaluaranana, jeung daptar fixture kawates minangka wengkuan konformansi kompilator bootstrap Gate B1 anu geus dibekukeun, sarta sacara misah geus satuju kana kontrak kasaluyuan jeung matriks rojongan SOK 1.0. Gate B1 geus lulus pikeun subset kompilator ieu; manifest bootstrap nyatet `self_hosting: true` kalayan wengkuan anu écés diwatesan kana kompilator SOK. Rilis SOK 1.0 tetep NO-GO nepi ka pamariksaan normatif spésifikasi jeung tés release candidate ahir lulus.

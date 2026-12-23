@@ -1,6 +1,6 @@
 # SOK Self-Hosting Bootstrap Plan
 
-Status: preparation and capability audit; SOK is **not self-hosting**. Genuine self-hosting is a **mandatory prerequisite for SOK 1.0**; no stable release may be published before Gate B1 passes.
+Status: **Gate B1 PASS (2026-12-23)** for the owner-approved frozen bootstrap compiler subset. The SOK-written compiler is self-hosting within that subset; the native C11 VM/codec remain the trusted execution substrate. Full language parity and a self-hosted runtime are not claimed. SOK 1.0 remains NO-GO until the normative specification audit and final release-candidate gates pass.
 
 This document defines an evidence-based path from the current Python reference implementation and experimental native C11 runtime to a compiler whose front-end and compiler pipeline are implemented in SOK.
 
@@ -74,7 +74,7 @@ The repository contains a bytecode-driven compiler bootstrap and provenance mani
 
 Every compiler module, including `compile_native.sok`, is rebuilt in each generation. The test compares module artifacts across generations, executes the stage-6 compiler against a normal source fixture in a fresh VM process, and runs the 15-program compiler differential corpus plus the lexer differential corpus through the stage-6 driver. The schema-v5 provenance manifest records source hashes for stages 1–6, the source commit, and the SHA-256 digest of the exact native C11 runtime executable.
 
-Stage 6 strengthens the evidence that a compiler produced by the SOK bootstrap can rebuild the complete compiler source tree using only the previous generation's SOKBC module artifacts. It does not, by itself, prove full self-hosting: the native stage-1 seed still exists, the native VM and codec remain trusted host services, and the compiler's supported subset still has known semantic and language-compatibility limitations. The manifest must continue to report `self_hosting: false` until every Gate B1 criterion is independently demonstrated, including the exact boundary that native C does not perform compiler front-end or code-generation work.
+The six-stage bootstrap has passed Gate B1 for the owner-approved frozen subset. Stage 1 is the trusted native seed; Stages 2–6 rebuild all nine compiler source files using only the preceding generation's SOK bytecode modules, and every corresponding artifact is byte-identical. The Stage 6 compiler passes the agreed differential suites. The native VM, codec, CLI orchestration, and descriptor adapter remain trusted host services; source review and the bytecode-only negative fallback test confirm that they do not perform compiler front-end, semantic-analysis, verification, or code-generation work after Stage 1. This establishes a self-hosting SOK compiler for the frozen subset, not full language parity or a self-hosted runtime. The manifest therefore reports `self_hosting: true` with an explicit bounded scope.
 
 ## Acceptance gates
 
@@ -108,7 +108,7 @@ Stage 6 strengthens the evidence that a compiler produced by the SOK bootstrap c
 
 **Release policy:** SOK 1.0 is blocked until every B1 criterion above passes. A compiler that only compiles a small demo, calls the Python/C compiler, or depends on prebuilt compiler bytecode without rebuilding the compiler from source does not qualify.
 
-Only after Gate B1 passes should the project describe that compiler version as self-hosting. For this project, Gate B1 is also a mandatory prerequisite for the first stable SOK 1.0 release. Full language parity beyond the explicitly documented self-hosted compiler subset remains a separate compatibility/conformance concern, but the bootstrap subset and compiler must be reliable, reproducible, and sufficient to compile the compiler itself.
+Gate B1 passed on 2026-12-23, so the compiler may be described as self-hosting within the explicitly approved bootstrap subset. Gate B1 remains a mandatory prerequisite for the first stable SOK 1.0 release and is now complete. Full language parity beyond that subset remains a separate compatibility/conformance concern. SOK 1.0 is still blocked by the normative specification audit and final release-candidate gates.
 
 ## Non-goals for the first milestone
 
