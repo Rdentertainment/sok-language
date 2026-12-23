@@ -2,8 +2,13 @@
 #include "sok_bytecode.h"
 #include <stdint.h>
 #include <stdlib.h>
-#include <math.h>
+#include <float.h>
 #include <string.h>
+
+_Static_assert(sizeof(double) == sizeof(uint64_t),
+               "native numeric dictionary keys require 64-bit double");
+_Static_assert(FLT_RADIX == 2 && DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024,
+               "native numeric dictionary keys require IEEE-754 binary64");
 
 struct SokObject { SokObjectType type; bool marked; struct SokObject *next; struct SokObject *gray_next; };
 typedef struct { SokObject base; size_t length; char bytes[]; } SokStringObject;
