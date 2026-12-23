@@ -1094,14 +1094,16 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
                 goto finished;
             }
             if (sok_value_as_bool(value, &boolean_value)) {
-                number = boolean_value ? 1.0 : 0.0;
+                number = boolean_value ? -1.0 : 0.0;
                 is_boolean = true;
             } else if (!sok_value_as_number(value, &number)) {
                 result = vm_result(SOK_VM_TYPE_ERROR, offset, SOK_BC_VALID);
                 goto finished;
             }
-            if (!stack_push(&stack, (is_boolean || sok_value_is_integer(value))
-                                      ? sok_integer(-number) : sok_float(-number))) {
+            SokValue negated = is_boolean ? sok_integer(number)
+                : (sok_value_is_integer(value) ? sok_integer(-number)
+                                               : sok_float(-number));
+            if (!stack_push(&stack, negated)) {
                 result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
                 goto finished;
             }
