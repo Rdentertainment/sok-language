@@ -546,6 +546,19 @@ paké data"""
         expected = int(digits)
         self.assertEqual(self.run_program(source), [expected, -expected])
 
+    def test_kana_angka_parses_integer_text_beyond_python_digit_limit(self):
+        digits = "9" * 5000
+        source = f"""
+        tulis kana_angka("{digits}")
+        tulis kana_angka("-{digits}")
+        tulis buleudkeun(kana_angka("{digits}"))
+        """
+        expected = 10 ** 5000 - 1
+        self.assertEqual(
+            self.run_program(source),
+            [expected, -expected, expected],
+        )
+
     def test_specification_multiline_grouped_expressions(self):
         source = """
         fungsi tambah(
