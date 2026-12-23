@@ -6,6 +6,55 @@ SOK is an experimental, open-source programming language whose syntax is inspire
 **Implementations:** Python reference interpreter, experimental Python bytecode VM, and experimental standalone native C11 runtime  
 **Source extension:** `.sok`
 
+## Long-term goal: Native self-hosting and language independence
+
+The long-term project goal is for SOK to become an independently implementable and self-hosted programming language: its compiler, bytecode format/codec, virtual machine, command-line tools, interpreter/runtime, and core toolchain should ultimately be implemented in SOK itself, without requiring another programming language to build or execute the SOK toolchain.
+
+Python and C11 are permitted as temporary bootstrap and migration foundations. They are not the final architecture. Replace each dependency only after its SOK implementation has equivalent, tested behavior; do not remove a working bootstrap foundation before its replacement is proven. Operating-system interfaces, system calls, and documented platform ABIs may remain the boundary to the host operating system; using those interfaces is not, by itself, a dependency on another programming language.
+
+### Current verified baseline
+
+- **Gate B1 passed (2026-12-23):** the SOK-written compiler rebuilt its complete nine-file compiler source tree for the owner-approved frozen bootstrap subset.
+- Bytecode hashes for all nine compiler modules were identical across Stage 1–6; compiler-driver outputs for Stage 2–6 were also identical.
+- Gate B1 proves reproducible bootstrap for that bounded subset. It does not prove full language parity, a fully self-hosted compiler for every SOK feature, or a self-hosted runtime.
+- The native C11 VM, bytecode codec, descriptor/ABI bridge, and runtime/CLI host services remain trusted execution substrate.
+- The Python reference interpreter remains the stable implementation for the published v0.1.0 release. This release contract is historical and is not retroactively changed by the long-term roadmap.
+
+### Dependency-removal roadmap
+
+The following are roadmap work items, not claims that these gates have already passed. Define measurable acceptance tests and record evidence before marking each item complete.
+
+1. **Preserve the bootstrap baseline.** Keep Stage 6 and Gate B1 reproducible; retain the existing compiler sources, manifests, provenance, and CI evidence.
+2. **Specify the native SOK runtime boundary.** Inventory every current C11/Python responsibility, define bytecode and runtime contracts, and identify the minimum host-OS ABI required.
+3. **Implement a SOK-owned VM.** Port bytecode execution semantics to SOK, test it against the existing C11 VM and Python reference behavior for the agreed supported subset, and prove deterministic execution.
+4. **Implement a SOK-owned bytecode codec.** Read, validate, and write the agreed bytecode format in SOK; verify round trips, malformed-input rejection, and compatibility with existing fixtures.
+5. **Move compiler orchestration and CLI into SOK.** Replace C/Python orchestration and descriptor adaptation with SOK implementations, retaining only explicitly documented OS ABI calls where necessary.
+6. **Implement the SOK interpreter/runtime in SOK.** Reproduce the stable language semantics incrementally, using differential tests against the Python reference interpreter until parity is demonstrated for the declared scope.
+7. **Expand compiler self-hosting.** Extend beyond the frozen Gate B1 subset through an explicitly approved conformance corpus covering lexer, parser, semantic analysis, modules, code generation, and error behavior.
+8. **Prove clean-room bootstrap without Python/C11 toolchain dependencies.** Starting from a documented minimal bootstrap artifact, build the SOK compiler/toolchain using SOK-owned components; repeat the build and compare outputs/provenance. The final proof must state any remaining platform/OS ABI dependencies honestly.
+9. **Retire temporary implementations only after proof.** Python and C11 implementations may be kept as optional reference/test tools, but they must no longer be required to build or run the production SOK toolchain.
+
+### Progress ledger — avoid duplicate work
+
+| Work item | Current status | Evidence / notes |
+|---|---|---|
+| Python reference interpreter and v0.1.0 release | Complete for the published release contract | Release tag `v0.1.0`; Python reference remains stable implementation |
+| SOK-written compiler bootstrap Stage 1–6 | Complete for the bounded Gate B1 subset | Gate B1 passed 2026-12-23; nine compiler modules; identical bytecode hashes across Stage 1–6 |
+| Full compiler/language conformance beyond Gate B1 | Incomplete; audit and expansion required | Do not infer full parity from Gate B1 |
+| SOK-owned VM | Not yet complete | C11 VM remains trusted substrate |
+| SOK-owned bytecode codec | Not yet complete | C11 codec remains trusted substrate |
+| SOK-owned CLI/orchestration and descriptor bridge | Not yet complete | Native host services/bridge remain |
+| SOK-owned interpreter/runtime | Not yet complete | Python reference and C11 runtime are not yet replaced |
+| Clean-room bootstrap without Python/C11 toolchain dependencies | Not yet demonstrated | Requires all replacement components and reproducible evidence |
+
+### Work-control rules
+
+- Before every implementation change, inspect the current `main`, open pull requests, CI results, relevant source/tests, and this ledger. Historical status must be rechecked; do not assume it is still current.
+- Do not redo completed work. Extend existing implementations and tests; if a task is already covered, record its evidence and move to the next gap.
+- Mark a roadmap item complete only with verifiable code, tests/CI, and commit or pull-request evidence. Keep in-progress, blocked, experimental, and unsupported work distinct.
+- Preserve merged work and the Gate B1 baseline. Do not reset or replace the bootstrap chain just to create a new-looking sequence.
+- Keep release claims separate from roadmap ambitions. The v0.1.0 Python-reference compatibility contract remains unchanged.
+
 ## Example
 
 ```sok
@@ -105,13 +154,13 @@ Imported compiler modules must already have matching `.sokbc` artifacts beside t
 
 Install the native executables:
 
-```sh
+```bash
 make -C runtime/native install PREFIX=/usr/local
 ```
 
 On Termux:
 
-```sh
+```bash
 make -C runtime/native install PREFIX="$PREFIX"
 ```
 
