@@ -112,13 +112,21 @@ class BootstrapManifestTests(unittest.TestCase):
         self.assertEqual(self.output.read_bytes(), first_bytes)
 
         manifest = json.loads(first_bytes)
-        self.assertEqual(manifest["schema_version"], 5)
+        self.assertEqual(manifest["schema_version"], 6)
         self.assertEqual(manifest["bootstrap_kind"], "sok-compiler-fixed-point-rebuild")
         self.assertEqual(manifest["source_commit"], self.source_commit)
         self.assertEqual(manifest["runtime"]["kind"], "native-C11-execution-substrate")
         self.assertEqual(manifest["runtime"]["binary_sha256"], hashlib.sha256(self.runtime_binary.read_bytes()).hexdigest())
         self.assertEqual(manifest["bytecode_format_version"], 1)
-        self.assertFalse(manifest["self_hosting"])
+        self.assertTrue(manifest["self_hosting"])
+        self.assertIn("nine-file source tree", manifest["self_hosting_scope"])
+        self.assertEqual(manifest["gate_b1_status"], "passed")
+        self.assertEqual(manifest["gate_b1_verified_on"], "2026-12-23")
+        self.assertEqual(
+            manifest["gate_b1_conformance_inventory"],
+            "tests/conformance/bootstrap_compiler_subset.json",
+        )
+        self.assertIn("final release-candidate gates pass", manifest["release_gate_status"])
         self.assertTrue(manifest["compiler_fixed_point_verified"])
         self.assertEqual(manifest["module_count"], len(MODULES))
         self.assertEqual([item["name"] for item in manifest["modules"]], list(MODULES))
