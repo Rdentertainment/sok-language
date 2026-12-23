@@ -1,6 +1,6 @@
 # Matriks Palaksanaan jeung Kamapanjuran SOK
 
-**Dasar catetan:** kaayaan gudang kodeu sanggeus pagawéan dokuméntasi jeung konformansi tanggal 2026-12-22.  
+**Dasar catetan:** kaayaan gudang kodeu sanggeus Gate B1 ditarima jeung provenance SOKBC v2 disaluyukeun tanggal 2026-12-23.  
 **Kontrak basa:** juru basa rujukan Python jeung `SPECIFICATION.md` di diréktori utama.  
 **Kaayaan rilis:** saméméh vérsi 1.0; euweuh fitur dina matriks ieu anu jadi jangji kamapanjuran SOK 1.0.
 
@@ -14,7 +14,7 @@ Matriks ieu ngabédakeun harti basa jeung kamampuh unggal sasaran palaksanaan. "
 | Kompilator jeung mesin bytecode Python | **Subset ékspérimén** | Ngompilasi jeung ngajalankeun wangun kodeu anu dirojong ngaliwatan mesin stack dina mémori |
 | Palaksanaan asli C11 | **Subset ékspérimén** | Ngajalankeun kodeu sumber sacara mandiri ku lexer, parser, kompilator, validator, jeung mesin VM sorangan |
 | Mesin bytecode asli (`sok-vm`) | **Ékspérimén** | Ngajalankeun berkas `.sokbc` anu geus divalidasi; henteu ngompilasi kodeu sumber |
-| Bootstrap kompilator SOK (`sok-compile-vm`) | **Ékspérimén; can self-hosting** | Genep tahap rebuild anu diisolasi; kompilator Tahap 5 ngawangun deui sakabéh kode sumber kompilator jadi Tahap 6, kalayan bantuan runtime asli jeung panyambung déskriptor |
+| Bootstrap kompilator SOK (`sok-compile-vm`) | **Self-hosting dina subset Gate B1 anu geus disatujuan; ékspérimén di luar éta** | Genep tahap rebuild anu diisolasi ngawangun deui sakabéh salapan berkas sumber kompilator SOK; VM/codec C11 asli, orkestrasi CLI, jeung adaptasi déskriptor tetep jadi layanan host anu dipercaya |
 
 ## Matriks fitur
 
@@ -45,7 +45,7 @@ Matriks ieu ngabédakeun harti basa jeung kamampuh unggal sasaran palaksanaan. "
 3. **Vérsi bytecode béda.** Format bytecode Python dina mémori vérsi 1 jeung format `.sokbc` asli vérsi 2 mangrupa dua format anu béda.
 4. **Pamuatan modul gumantung kana sasaran.** Juru basa Python jeung pamuat asli boga paripolah modul lokal anu geus dijelaskeun. Subset mesin bytecode Python henteu ngajangjikeun pamuatan modul sumber.
 5. **Pustaka baku SOK murni masih ékspérimén.** Éta mangrupa kodeu sumber dina gudang pikeun paréntah asli, kudu dipilih ku `--stdlib`, henteu dipasang atawa dibéré vérsi otomatis.
-6. **Can meunang nyebut SOK geus self-hosting.** Bootstrap fixed-point genep tahap méré bukti rebuild anu leuwih kuat, tapi masih gumantung kana VM/runtime asli anu dipercaya jeung panyambung déskriptor; Gate B1 can lulus.
+6. **Gate B1 geus lulus pikeun subset kompilator anu diwatesan dina 23 Désémber 2026.** Kompilator anu ditulis dina SOK ngawangun deui sakabéh salapan berkas sumberna ngaliwatan bootstrap genep tahap jeung korpus tés béda-paripolah anu geus dibekukeun. Klaim self-hosting ieu ngan pikeun kompilator dina wengkuan éta: VM C11 asli, codec, orkestrasi CLI, jeung adaptasi déskriptor tetep jadi layanan host anu dipercaya. Ieu henteu ngabuktikeun kasaluyuan basa lengkep atawa runtime anu ditulis ku SOK.
 
 ## Istilah kamapanjuran
 
