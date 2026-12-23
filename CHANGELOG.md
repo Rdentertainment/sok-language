@@ -1,8 +1,8 @@
 # Changelog
 
-All entries are unreleased until a versioned release is published. SOK remains in pre-1.0 development.
+All entries below describe the initial SOK 0.1.0 release. SOK remains pre-1.0; only the Python reference interpreter is stable in this release.
 
-## Unreleased
+## [0.1.0] - 2026-12-23
 
 ### Language and reference implementation
 
