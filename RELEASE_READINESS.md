@@ -1,3 +1,54 @@
+# Current audit addendum — PR #217 canonical inventory and post-merge verification
+
+**Audit date:** 2026-12-23  
+**Audited main commit:** `8ad8e2ae32af6233f7b6dcf064023ac454d42f6a`  
+**Package version:** `0.1.0.dev0`  
+**Decision:** **NO-GO. SOK 1.0 remains blocked.**
+
+This addendum supersedes earlier readiness statements where they conflict.
+
+## Post-merge verification on the audited main commit
+
+PR #217 merged the machine-readable, owner-approved bootstrap compiler subset inventory. The exact main-branch workflows for commit `8ad8e2ae32af6233f7b6dcf064023ac454d42f6a` all completed successfully:
+
+- SOK tests: [run 51226455588](https://github.com/Rdentertainment/sok-language/actions/runs/51226455588) — success, all 14 jobs, including CPython 3.10–3.14 on Ubuntu 22.04/24.04 and wheel package smoke tests on both Ubuntu versions.
+- Documentation Site: [run 51226455549](https://github.com/Rdentertainment/sok-language/actions/runs/51226455549) — success; both language editions built and validated.
+- Deploy Documentation Site: [run 51226455442](https://github.com/Rdentertainment/sok-language/actions/runs/51226455442) — build, Pages artifact upload, Pages configuration, and deploy jobs all succeeded.
+
+## Canonical bootstrap conformance inventory
+
+`tests/conformance/bootstrap_compiler_subset.json` is now the machine-readable, owner-approved frozen Gate B1 subset inventory. It records the pipeline stages, lexical/expression/statement/semantic scope, exclusions, fixture source references, and counts:
+
+- 15 positive end-to-end compiler fixtures;
+- five negative semantic compiler fixtures;
+- 18 lexer fixtures;
+- 13 expression-parser fixtures;
+- 10 statement-parser fixtures.
+
+`tests/conformance/test_bootstrap_inventory.py` checks the inventory schema/status and checks declared fixture counts against the literal fixture collections in the test sources. This is a synchronization guard; it does not mean the test cases are generated from JSON or that the bounded suite proves full SOK language parity.
+
+Owner approval of this bootstrap subset was recorded in PR #216. PR #217 adds the canonical inventory and CI check; it does not expand the approved language subset.
+
+## Updated Gate B1 / release status
+
+- The staged Stage 2–6 bootstrap, complete ten-entry compiler source rebuild, bytecode-only post-seed execution, negative fallback test, provenance bundle, and bounded differential tests remain technical evidence for the isolated bootstrap path.
+- The owner-approved bootstrap compiler subset is frozen and CI-checked.
+- Main-branch Python/package matrix, documentation build, and Pages deployment are green on the exact audited commit.
+- External public reachability of `https://rdentertainment.github.io/sok-language/`, including `/en/` and `/su/`, remains independently unverified. A successful Pages deployment is not equivalent to an external HTTP reachability check.
+- The separate SOK 1.0 compatibility contract and support-matrix decision remains OPEN. The bootstrap subset approval must not be interpreted as acceptance of that contract.
+- The manifest must continue to report `self_hosting: false`; package version remains `0.1.0.dev0`.
+
+## Remaining release blockers
+
+1. Independently verify public HTTP access to the root site and both `/en/` and `/su/` editions.
+2. Obtain the owner's separate explicit acceptance of the proposed SOK 1.0 compatibility contract/support matrix: CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64, with the Python reference interpreter as the only stable execution target.
+3. Complete the final release-candidate gate after those decisions: clean wheel/sdist installation, documentation examples, frozen conformance, bootstrap, strict C11, ASan, and UBSan on the exact candidate.
+4. Only after all release gates pass may the project change `self_hosting: false`, advance from `0.1.0.dev0`, or create a stable tag/release.
+
+**Release remains NO-GO.** No stable tag or GitHub Release is authorized by this audit.
+
+---
+
 # Current audit addendum — owner-approved bootstrap conformance scope
 
 **Audit date:** 2026-12-23  
