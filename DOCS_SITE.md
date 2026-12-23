@@ -22,14 +22,23 @@ The generated site is written to `site/`:
 - `site/en/`
 - `site/su/`
 
-## Continuous integration
+## Continuous integration and deployment
 
-The Documentation Site workflow builds both editions in strict mode on pull requests and pushes affecting documentation sources. It uploads a preview artifact; this is a build verification, not a public deployment.
+The Documentation Site workflow builds both editions in strict mode and verifies the generated language outputs. The separate Deploy Documentation Site workflow uploads the Pages artifact and deploys it through GitHub Actions.
 
-## GitHub Pages activation
+The latest recorded deployment on 23 December 2026 was successful:
 
-The repository currently has GitHub Pages disabled. A repository administrator must open **Settings → Pages** and select **GitHub Actions** as the publishing source. After that, open **Actions → Deploy Documentation Site → Run workflow** to publish the latest bilingual build. Until that deployment succeeds and the public URL is verified, do not describe the site as live.
+- Workflow run: [51210217811](https://github.com/Rdentertainment/sok-language/actions/runs/51210217811)
+- Build job: successful
+- GitHub Pages configuration: successful
+- Deploy site step: successful
 
-Expected project-site URL after Pages is enabled:
+This confirms that the repository's Pages deployment workflow completed. It does not, by itself, prove that the public URL is reachable from every network. The public URL still requires an independent HTTP check.
+
+## Public project-site URL
+
+Expected URL:
 
 `https://rdentertainment.github.io/sok-language/`
+
+If the URL is unavailable, check **Repository Settings → Pages** and the latest **Deploy Documentation Site** workflow run before changing deployment configuration. Do not create a second hosting setup or duplicate the existing workflow without evidence that the current deployment is broken.
