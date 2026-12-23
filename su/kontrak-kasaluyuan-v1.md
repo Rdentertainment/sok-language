@@ -78,3 +78,44 @@ Saméméh usulan ieu bisa dijadikeun kontrak ahir vérsi 1.0:
 - [ ] Lulus sakabéh sarat panarimaan self-hosting Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` saméméh nyieun tag rilis stabil.
 
 Saméméh sakabéh sarat ditarima jeung diverifikasi, ieu dokumén tetep mangrupa usulan sarta status SOK 1.0 tetep NO-GO.
+
+## 6. Usulan wengkuan konformansi kompilator bootstrap (kudu ditilik ku nu boga proyék)
+
+Bagian ieu ngajelaskeun subset anu ayeuna dirojong ku **kompilator bootstrap anu ditulis dina SOK**. Ieu lain klaim yén runtime C11 asli atawa mesin bytecode Python geus jadi sasaran stabil SOK 1.0. Sasaran palaksanaan stabil 1.0 anu diusulkeun tetep juru basa rujukan Python.
+
+### Wates léksikal
+
+Lexer SOK ayeuna mikawanoh kecap konci `tulis`, `tetep`, `robah`, `mun`, `lain`, `salila`, `keur`, `dina`, `fungsi`, `paké`, `balikeun`, `leres`, `salah`, `kosong`, `jeung`, `atawa`, jeung `teu`; literal bilangan bulat jeung desimal; téks anu dikurung ku tanda petik tunggal atawa ganda; koméntar anu dimimitian ku `#`; baris anyar; sarta operator jeung tanda baca anu dipaké ku parser di handap.
+
+Karakter identifier diwatesan ku hurup ASCII, angka sanggeus karakter kahiji, garis handap, jeung `é` (dipikabutuh pikeun kecap konci `paké`). Rojongan identifier Unicode XID lengkep can aya dina lexer bootstrap ieu. Eusi string bisa ngandung téks Unicode; éta henteu hartina identifier Unicode geus sarua rojonganana.
+
+### Wates éksprési jeung pernyataan
+
+Modul parser/kompilator SOK ayeuna nerapkeun subset kawates ieu:
+
+- Literal, rujukan variabel, tanda kurung, négasi unary, jeung NOT logis.
+- Operator aritmetika, babandingan, sarua-teu sarua, jeung logika short-circuit nurutkeun prioritasna.
+- Pamanggilan fungsi, indexing, literal list, jeung literal dictionary.
+- Impor modul, deklarasi immutable jeung mutable, pernyataan output, pernyataan éksprési, return, assignment variabel, jeung assignment ngaliwatan indeks.
+- Déklarasi fungsi jeung parameter, blok nyarang, cabang `mun ... lain`, loop `salila`, jeung iterasi `keur ... dina`.
+
+Pamariksaan semantik SOK ayeuna mariksa néangan ngaran dina lingkup, deklarasi ganda dina hiji lingkup, assignment deui kana binding immutable, variabel loop immutable, jeung posisi return. Ieu can nyieun inferensi tipe éksprési, mariksa jumlah argumén fungsi, atawa ngabuktikeun yén unggal jalur kontrol mulangkeun nilai. Antarbeungeut modul kompilator dihasilkeun pikeun daptar modul kompilator anu geus ditangtukeun; ieu lain panemuan ékspor dinamis umum pikeun sakabéh modul proyék.
+
+### Bukti diferensial ayeuna
+
+Bootstrap CI ngajalankeun driver Tahap 6 jeung tangkal modul Tahap 6 dina mode bytecode-only pikeun kumpulan tés kawates ieu:
+
+| Kumpulan tés | Fixture ayeuna | Nu dibandingkeun |
+|---|---:|---|
+| `tests/test_sok_written_compiler.py` | 15 positif + 5 négatif | Hasil ahir dibandingkeun jeung juru basa rujukan Python; panolakan semantik jeung diagnostik anu dipilih |
+| `tests/test_sok_written_lexer.py` | 18 | Jinis token, leksim, ajén, posisi, jeung kasalahan léksikal |
+| `tests/test_sok_written_parser.py` | 13 | Wangun AST éksprési jeung lokasi kasalahan parsing |
+| `tests/test_sok_written_statements.py` | 10 | Wangun AST pernyataan/blok jeung lokasi sumber |
+
+Lima fixture négatif kompilator ayeuna ngawengku variabel anu teu kapanggih, assignment deui kana variabel immutable, deklarasi ganda, return di luar fungsi, jeung ngarobah variabel loop immutable. Jumlah ieu ngajelaskeun kumpulan tés ayeuna; lain bukti yén sakabéh grammar atawa semantik geus diuji lengkep.
+
+### Pangaluaran jeung wates anu écés
+
+Subset bootstrap ieu henteu ngajangjikeun kasaluyuan lengkep jeung juru basa rujukan Python, identifier Unicode lengkep, sakabéh grammar basa, pamariksaan tipe statis lengkep, validasi jumlah argumén fungsi, analisis return unggal jalur kontrol, antarbeungeut modul dinamis umum, ABI bytecode stabil, atawa paripolah runtime asli anu stabil. Sintaks jeung kasus semantik anu can dirojong kudu tetep jadi panolakan anu écés, lain disebut geus dirojong.
+
+**Kaputusan nu boga proyék masih diperlukeun:** inventaris ieu mangrupa wates panarimaan anu diusulkeun. Ieu kakara jadi wengkuan konformansi Gate B1 anu dibekukeun sanggeus nu boga proyék mariksa sarta sacara écés narima konstruksi, pangaluaran, jeung daptar fixture anu kawates. Saméméh éta, kontrak kasaluyuan tetep usulan sarta `self_hosting: false` henteu robah.
