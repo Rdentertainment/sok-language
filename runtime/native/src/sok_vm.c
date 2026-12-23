@@ -149,29 +149,37 @@ enum {
 };
 #define SOK_BUILTIN_FUNCTION_BASE (SIZE_MAX - 64U)
 
+static const char *const BUILTIN_NAMES[SOK_BUILTIN_NILAI + 1U] = {
+    [SOK_BUILTIN_PANJANG] = "panjang",
+    [SOK_BUILTIN_ASUPKEUN] = "asupkeun",
+    [SOK_BUILTIN_MUTLAK] = "mutlak",
+    [SOK_BUILTIN_BULEUDKEUN] = "buleudkeun",
+    [SOK_BUILTIN_HANDAP] = "handap",
+    [SOK_BUILTIN_LUHUR] = "luhur",
+    [SOK_BUILTIN_GEDEKEUN] = "gedekeun",
+    [SOK_BUILTIN_LEUTIKKEUN] = "leutikkeun",
+    [SOK_BUILTIN_AYA] = "aya",
+    [SOK_BUILTIN_KANA_TEKS] = "kana_teks",
+    [SOK_BUILTIN_JINIS] = "jinis",
+    [SOK_BUILTIN_CABUT] = "cabut",
+    [SOK_BUILTIN_POTONG] = "potong",
+    [SOK_BUILTIN_PANGTINU] = "pangluhurna",
+    [SOK_BUILTIN_PANGHANDAP] = "panghandapna",
+    [SOK_BUILTIN_RAPIHKEUN] = "rapihkeun",
+    [SOK_BUILTIN_GANTI] = "ganti",
+    [SOK_BUILTIN_KANA_ANGKA] = "kana_angka",
+    [SOK_BUILTIN_KONCI] = "konci",
+    [SOK_BUILTIN_NILAI] = "nilai"
+};
+
 static size_t builtin_id(const char *name, size_t length) {
-#define BUILTIN_NAME(text, id) if (length == sizeof(text)-1U && memcmp(name,text,sizeof(text)-1U)==0) return id
-    BUILTIN_NAME("panjang", SOK_BUILTIN_PANJANG);
-    BUILTIN_NAME("asupkeun", SOK_BUILTIN_ASUPKEUN);
-    BUILTIN_NAME("mutlak", SOK_BUILTIN_MUTLAK);
-    BUILTIN_NAME("buleudkeun", SOK_BUILTIN_BULEUDKEUN);
-    BUILTIN_NAME("handap", SOK_BUILTIN_HANDAP);
-    BUILTIN_NAME("luhur", SOK_BUILTIN_LUHUR);
-    BUILTIN_NAME("gedekeun", SOK_BUILTIN_GEDEKEUN);
-    BUILTIN_NAME("leutikkeun", SOK_BUILTIN_LEUTIKKEUN);
-    BUILTIN_NAME("aya", SOK_BUILTIN_AYA);
-    BUILTIN_NAME("kana_teks", SOK_BUILTIN_KANA_TEKS);
-    BUILTIN_NAME("jinis", SOK_BUILTIN_JINIS);
-    BUILTIN_NAME("cabut", SOK_BUILTIN_CABUT);
-    BUILTIN_NAME("potong", SOK_BUILTIN_POTONG);
-    BUILTIN_NAME("pangluhurna", SOK_BUILTIN_PANGTINU);
-    BUILTIN_NAME("panghandapna", SOK_BUILTIN_PANGHANDAP);
-    BUILTIN_NAME("rapihkeun", SOK_BUILTIN_RAPIHKEUN);
-    BUILTIN_NAME("ganti", SOK_BUILTIN_GANTI);
-    BUILTIN_NAME("kana_angka", SOK_BUILTIN_KANA_ANGKA);
-    BUILTIN_NAME("konci", SOK_BUILTIN_KONCI);
-    BUILTIN_NAME("nilai", SOK_BUILTIN_NILAI);
-#undef BUILTIN_NAME
+    for (size_t id = 1U; id <= SOK_BUILTIN_NILAI; id++) {
+        const char *candidate = BUILTIN_NAMES[id];
+        size_t candidate_length = strlen(candidate);
+        if (length == candidate_length &&
+            memcmp(name, candidate, candidate_length) == 0)
+            return id;
+    }
     return 0U;
 }
 
@@ -181,11 +189,23 @@ static bool environment_is_root(SokRuntime *runtime, SokValue environment) {
            sok_value_type(parent) == SOK_VALUE_NULL;
 }
 
-static bool is_builtin_name(SokValue name) {
-    const char *bytes = NULL;
-    size_t length = 0U;
-    return sok_value_as_string(name, &bytes, &length) &&
-           builtin_id(bytes, length) != 0U;
+static bool install_global_builtins(SokRuntime *runtime,
+                                    SokValue environment) {
+    for (size_t id = 1U; id <= SOK_BUILTIN_NILAI; id++) {
+        const char *text = BUILTIN_NAMES[id];
+        size_t length = strlen(text);
+        SokValue name, function;
+        name = sok_string(runtime, text, length);
+        if (sok_value_type(name) != SOK_VALUE_OBJECT) return false;
+        if (sok_environment_has_local(runtime, environment, name)) continue;
+        function = sok_closure_new(runtime, SOK_BUILTIN_FUNCTION_BASE + id,
+                                   environment);
+        if (sok_value_type(function) != SOK_VALUE_OBJECT ||
+            !sok_environment_define_binding(runtime, environment, name,
+                                            function, false))
+            return false;
+    }
+    return true;
 }
 
 static bool make_builtin(SokRuntime *runtime, SokValue environment,
@@ -908,6 +928,11 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
     }
     vm_root_count++;
     environment_root = root_base + 1U;
+    if (environment_is_root(runtime, environment) &&
+        !install_global_builtins(runtime, environment)) {
+        result = vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
+        goto finished;
+    }
 
     while (ip < active_program->instruction_count) {
         size_t offset = ip;
@@ -995,9 +1020,7 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
                     goto finished;
                 }
                 if (instruction->opcode == SOK_BC_DEFINE) {
-                    if (sok_environment_has_local(runtime, environment, name) ||
-                        (environment_is_root(runtime, environment) &&
-                         is_builtin_name(name))) {
+                    if (sok_environment_has_local(runtime, environment, name)) {
                         result = vm_result(SOK_VM_DUPLICATE_BINDING, offset, SOK_BC_VALID);
                         goto finished;
                     }
@@ -1009,8 +1032,7 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
                 } else if (!sok_environment_assign(runtime, environment, name, value)) {
                     SokValue existing = sok_null();
                     bool immutable =
-                        sok_environment_get(runtime, environment, name, &existing) ||
-                        is_builtin_name(name);
+                        sok_environment_get(runtime, environment, name, &existing);
                     result = vm_result(immutable ? SOK_VM_IMMUTABLE_ASSIGNMENT
                                                  : SOK_VM_NAME_ERROR,
                                        offset, SOK_BC_VALID);
