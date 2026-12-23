@@ -68,6 +68,7 @@ mun kudu_pilih {
 ## 6. Conditions
 
 ```sok
+tetep angka = 12
 mun angka > 10 {
     tulis "gedé"
 } lain {
