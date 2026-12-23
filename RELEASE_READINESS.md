@@ -1,3 +1,31 @@
+# Current release-candidate audit — SOK v0.1.0
+
+**Audit date:** 2026-12-23  
+**Audited main commit:** `4f34896eab8fe8fdd971eb339220a0e7888632e7`  
+**Package version:** `0.1.0`  
+**Release status:** candidate checks PASS; Git tag and GitHub Release NOT YET CREATED.
+
+## Verified candidate evidence
+
+- PR #229 merged the v0.1.0 candidate metadata and release-scope documentation at `4f34896eab8fe8fdd971eb339220a0e7888632e7`.
+- Exact-head PR checks passed: 12 SOK test jobs across CPython 3.10–3.14 on Ubuntu 22.04/24.04, two clean wheel package-smoke jobs, Documentation Site, and Build and Publish Release.
+- The release workflow ran the reference test suite, built wheel and sdist, validated metadata with Twine, installed each distribution into a separate clean virtual environment outside the checkout, smoke-tested the CLI and language server, generated SHA-256 checksums, and uploaded the release candidate artifact. The publish step was correctly skipped because no version tag was pushed.
+- Candidate artifact: `sok_language-0.1.0-py3-none-any.whl` and `sok_language-0.1.0.tar.gz`. SHA-256: wheel `f89716ea941a8a784201a4c963e4035c499b5631ee44ed0decb24029dd27cab5`; sdist `3d5f90a178f2336781422331e16ed7ac725ffff3d309aec142beef181ad2f04e`. Both checksums were independently verified against the downloaded artifact.
+- Post-merge main checks on `4f34896eab8fe8fdd971eb339220a0e7888632e7` passed all 15 checks: the CPython matrix, package-smoke, release build, documentation build, and Pages deployment.
+- Public documentation was fetched successfully after deployment: root chooser, `/en/` English edition, and `/su/` Basa Sunda edition. The language editions remain separate.
+- Stable release boundary: Python reference interpreter only; CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64. Python bytecode compiler/VM and native C11 runtime remain experimental. Gate B1 remains PASS for the approved bounded bootstrap subset; full self-hosting is not a v0.1.0 blocker.
+
+## Remaining publication action
+
+- [x] Candidate package build, metadata, clean-install smoke, checksums, full Python matrix, docs build, and Pages deployment.
+- [ ] Create tag `v0.1.0` pointing to the audited main commit `4f34896eab8fe8fdd971eb339220a0e7888632e7`.
+- [ ] Confirm the tag-triggered Build and Publish Release workflow passes its tag/version equality check and publishes the verified wheel, sdist, and SHA-256SUMS.
+- [ ] Fetch the published GitHub Release and verify its assets and release notes.
+
+Do not claim SOK v0.1.0 is published until the tag-triggered workflow completes and the GitHub Release is visible. This initial release is intentionally scoped and does not claim SOK 1.0 maturity or stable bytecode/native interfaces.
+
+---
+
 # Current release-direction addendum — SOK v0.1.0
 
 **Decision update:** 2026-12-23  
