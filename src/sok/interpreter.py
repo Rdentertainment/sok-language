@@ -261,6 +261,9 @@ class Interpreter:
             previous_path = self.current_source_path
             self.current_source_path = path
         else:
+            # REPL imports are rooted at the process working directory, even
+            # if this interpreter previously executed a file from elsewhere.
+            self.module_root = Path.cwd().resolve()
             previous_path = self.current_source_path
             self.current_source_path = self.current_source_path or (self.module_root / "<repl>")
         tree = parse(source)

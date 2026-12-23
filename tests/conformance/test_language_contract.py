@@ -4,6 +4,7 @@ These tests intentionally execute complete .sok programs through the public
 Interpreter API instead of testing lexer/parser implementation details.
 """
 
+import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -254,6 +255,29 @@ tulis angka"""
             main.write_text(source, encoding="utf-8")
             with self.assertRaisesRegex(SOKRuntimeError, "teu kapanggih"):
                 Interpreter(lambda value: None).run(source, source_path=main)
+
+    def test_repl_module_lookup_uses_current_working_directory_after_file_run(self):
+        with TemporaryDirectory() as project, TemporaryDirectory() as repl_directory:
+            project_root = Path(project)
+            repl_root = Path(repl_directory)
+            entry = project_root / "main.sok"
+            entry.write_text('tulis "file"', encoding="utf-8")
+            (repl_root / "repl_mod.sok").write_text(
+                "tetep hasil = 42", encoding="utf-8"
+            )
+
+            output = []
+            interpreter = Interpreter(output.append)
+            original_directory = Path.cwd()
+            try:
+                os.chdir(project_root)
+                interpreter.run('tulis "file"', source_path=entry)
+                os.chdir(repl_root)
+                interpreter.run("paké repl_mod\ntulis hasil")
+            finally:
+                os.chdir(original_directory)
+
+            self.assertEqual(output, ["file", 42])
 
     def test_circular_module_import_is_rejected(self):
         with TemporaryDirectory() as directory:
