@@ -1010,8 +1010,7 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
                     SokValue existing = sok_null();
                     bool immutable =
                         sok_environment_get(runtime, environment, name, &existing) ||
-                        (environment_is_root(runtime, environment) &&
-                         is_builtin_name(name));
+                        is_builtin_name(name);
                     result = vm_result(immutable ? SOK_VM_IMMUTABLE_ASSIGNMENT
                                                  : SOK_VM_NAME_ERROR,
                                        offset, SOK_BC_VALID);
