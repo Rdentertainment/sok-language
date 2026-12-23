@@ -1,3 +1,19 @@
+# Current audit addendum — string literal escape contract
+
+**Audit date:** 2026-12-23  
+**Audited main commit:** `95117f89b782904deea54759cd6e2008fba51d7a`  
+**PR #227 merge commit:** `95117f89b782904deea54759cd6e2008fba51d7a`  
+**Package version:** `0.1.0.dev0`  
+**Decision:** **NO-GO — normative specification audit and exact-candidate release gates remain open.**
+
+PR #227 documented the Python reference lexer's string-literal behavior in `SPECIFICATION.md` and added executable language-level conformance for newline, tab, carriage return, escaped quote characters, literal backslash, and unknown escapes. Exact-head CI passed all 13 checks: the CPython 3.10–3.14 matrix on Ubuntu 22.04/24.04, package-smoke on both Ubuntu versions, and package build. The publish job was correctly skipped for a non-release change.
+
+This closes the string-escape documentation gap only. It does not establish that the remaining normative specification has been fully audited. Keep `0.1.0.dev0`; do not create a stable tag or GitHub Release until the complete audit and final release-candidate gates pass.
+
+**Gate B1 remains PASS only for the owner-approved bounded bootstrap compiler subset. SOK 1.0 remains NO-GO.**
+
+---
+
 # Current audit addendum — Gate B1 passed for the frozen self-hosting compiler subset
 
 **Audit date:** 2026-12-23  
