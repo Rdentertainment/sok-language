@@ -39,7 +39,9 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          make -C runtime/native clean test 2>&1 | tee runtime/native/build/bootstrap-execution.log
+          log="$RUNNER_TEMP/sok-bootstrap-execution.log"
+          make -C runtime/native clean test 2>&1 | tee "$log"
+          cp "$log" runtime/native/build/bootstrap-execution.log
       - name: Differential-test SOK-written parser AST
         run: python tests/test_sok_written_parser.py runtime/native/build/sok compiler
       - name: Differential-test SOK-written statement AST
