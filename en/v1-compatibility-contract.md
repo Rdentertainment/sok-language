@@ -1,6 +1,7 @@
-# SOK 1.0 Compatibility Contract — Proposal
+# SOK 1.0 Compatibility Contract — Owner-Approved Scope
 
-**Status:** proposed release scope; not yet accepted as the final 1.0 contract.  
+**Status:** owner-approved compatibility scope; release acceptance gates remain open.  
+**Owner approval:** 2026-12-23.  
 **Baseline reviewed:** `main` at `6c6f26929caccf31a72389aeff565481e0b9ec5c`, 2026-12-23.
 
 This proposal narrows the first stable release to behavior that has one authoritative implementation and executable conformance tests. It deliberately does not turn experimental execution paths into compatibility promises.
@@ -18,7 +19,7 @@ A behavior not specified or covered by the accepted contract is not automaticall
 
 ## 2. Stable language behavior
 
-The proposed stable target is the Python reference interpreter, including:
+The approved stable target is the Python reference interpreter, including:
 
 - bindings, values, operators, truthiness, conditions, loops, functions, lexical closures, lists, dictionaries, and indexing;
 - the built-ins listed in `SPECIFICATION.md`, including argument validation and documented return behavior;
@@ -65,9 +66,9 @@ Until B1 passes, package metadata and release status must remain pre-1.0 and no 
 
 ## 6. Release acceptance gates
 
-Before this proposal can become the final 1.0 contract:
+The owner-approved 1.0 contract retains these release acceptance gates:
 
-- [ ] Review and accept the stable-target scope: Python reference interpreter only.
+- [x] Owner approved the stable-target scope: Python reference interpreter only (2026-12-23).
 - [ ] Finish the section-by-section audit of every normative statement in `SPECIFICATION.md` against the reference conformance suite.
 - [x] Add positive behavior, invalid-arity, and invalid-type tests for all documented built-ins where applicable; expand type and edge-case coverage.
 - [x] Define the proposed support matrix as CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64 and verify the reference test suite across every entry.
@@ -77,7 +78,7 @@ Before this proposal can become the final 1.0 contract:
 - [x] Keep full native parity as a separate compatibility goal; require genuine self-hosting as a mandatory SOK 1.0 release gate.
 - [ ] Pass every Gate B1 self-hosting acceptance criterion in `SELF_HOSTING_BOOTSTRAP.md` before creating the stable release tag.
 
-Until those gates are accepted and verified, this document remains a proposal and SOK 1.0 remains NO-GO.
+The compatibility scope is owner-approved. SOK 1.0 remains NO-GO until the remaining technical release gates, especially Gate B1, are verified.
 
 ## 6. Frozen bootstrap-compiler conformance subset (owner-approved)
 
@@ -118,4 +119,4 @@ The negative compiler fixtures currently cover undefined variables, immutable re
 
 The bootstrap subset does not claim full Python-reference parity, complete Unicode identifiers, full language grammar, complete static type checking, call-arity validation, control-flow return analysis, arbitrary dynamic module interfaces, stable bytecode ABI, or stable native-runtime behavior. Unsupported syntax and semantic cases must remain explicit failures rather than being silently described as supported.
 
-**Owner decision recorded (2026-12-23):** the project owner explicitly approved this exact subset, its exclusions, and its finite fixture inventory as the frozen Gate B1 bootstrap-compiler conformance boundary. This approval does not accept the separate SOK 1.0 compatibility contract or support matrix. The SOK 1.0 release remains NO-GO until every remaining Gate B1 and release criterion passes; `self_hosting: false` remains unchanged for now.
+**Owner decision recorded (2026-12-23):** the project owner explicitly approved this exact subset, its exclusions, and its finite fixture inventory as the frozen Gate B1 bootstrap-compiler conformance boundary. The separate SOK 1.0 compatibility contract/support matrix was approved by the project owner on 2026-12-23; that approval is recorded in the current audit addendum in `RELEASE_READINESS.md`. The SOK 1.0 release remains NO-GO until every remaining Gate B1 and release criterion passes; `self_hosting: false` remains unchanged for now.
