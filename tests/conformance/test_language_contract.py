@@ -353,8 +353,8 @@ paké data"""
         tulis 'kolom\\tkadua'
         tulis "balik\\rbaris"
         tulis "tanda \\"petik\\""
-        tulis 'apostrof \\' aman'
-        tulis "backslash \\\\"
+        tulis 'apostrof \' aman'
+        tulis "backslash \\"
         tulis "escape teu dipikawanoh: \\q"
         """
         self.assertEqual(
