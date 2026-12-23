@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "status": "owner_approved_frozen",
+  "approved_on": "2026-12-23",
+  "purpose": "Gate B1 conformance boundary for the SOK-written bootstrap compiler; not the SOK 1.0 language compatibility contract.",
+  "compiler_pipeline": ["lexical analysis", "expression and statement parsing", "semantic checks", "symbolic bytecode generation", "symbolic bytecode verification", "native ABI lowering"],
+  "lexical_scope": {
+    "identifier_characters": "ASCII letters, digits after the first character, underscore, and é",
+    "literals": ["integer", "decimal", "single-quoted string", "double-quoted string"],
+    "comments": ["line comments"],
+    "layout": ["newline statement separators"],
+    "operators_and_punctuation": ["arithmetic", "comparison", "equality", "logical", "parentheses", "braces", "brackets", "comma", "assignment"]
+  },
+  "expression_scope": ["literals", "variable references", "parenthesized expressions", "unary negation", "logical NOT", "arithmetic operators", "comparison and equality operators", "short-circuit logical operators", "function calls", "indexing", "lists", "dictionaries"],
+  "statement_scope": ["module imports", "immutable and mutable declarations", "output statements", "expression statements", "return statements", "variable assignment", "indexed assignment", "function declarations", "nested blocks", "if/else branches", "while loops", "for/in loops"],
+  "semantic_checks": ["lexical name lookup", "duplicate declarations in a scope", "immutable binding reassignment", "immutable loop variables", "return placement"],
+  "explicit_exclusions": ["full parity with the Python reference interpreter", "complete Unicode XID identifiers", "full language grammar", "expression type inference", "call arity validation", "all-path return analysis", "arbitrary dynamic module interfaces", "stable bytecode ABI", "stable native runtime behavior"],
+  "fixture_counts": {
+    "compiler_positive": 15,
+    "compiler_negative_semantic": 5,
+    "lexer": 18,
+    "expression_parser": 13,
+    "statement_parser": 10
+  },
+  "fixture_sources": {
+    "compiler_positive": "tests/test_sok_written_compiler.py:PROGRAMS",
+    "compiler_negative_semantic": "tests/test_sok_written_compiler.py:NEGATIVE_PROGRAMS",
+    "lexer": "tests/test_sok_written_lexer.py:main.fixtures",
+    "expression_parser": "tests/test_sok_written_parser.py:main.fixtures",
+    "statement_parser": "tests/test_sok_written_statements.py:main.fixtures"
+  }
+}
