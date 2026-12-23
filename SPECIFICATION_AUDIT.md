@@ -70,3 +70,5 @@
 - 2026-12-23: Initial traceability inventory created after reviewing `SPECIFICATION.md`, `src/sok/interpreter.py`, reference conformance tests, native runtime contract, native VM compatibility inventory, and formatter/LSP/bytecode/native tests.
 
 - 2026-12-23: PR #250 aligned two native C11 runtime cases with the stable reference: boolean unary negation and immutable root-scope built-ins, while preserving nested-scope/function shadowing. Native Runtime CI passed strict C11, compiler differential stages, staged install/CLI/uninstall, and ASan/UBSan. This closes only those cases; native runtime remains experimental.
+
+- 2026-12-23: PR #251 aligned experimental native C11 boolean numeric semantics with the stable Python reference for arithmetic, ordering comparisons, modulo, and boolean-number equality. Differential coverage added; all CI checks passed across Ubuntu 22.04/24.04 and CPython 3.10–3.14, package smoke tests, build/reference suite, strict C11, and sanitizer workflow. Release publishing job was skipped. Native runtime remains experimental; numeric precision limits remain open.
