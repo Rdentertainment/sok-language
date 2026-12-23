@@ -2,6 +2,7 @@
 #include "sok_bytecode.h"
 #include <stdint.h>
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 
 struct SokObject { SokObjectType type; bool marked; struct SokObject *next; struct SokObject *gray_next; };
@@ -204,15 +205,58 @@ static bool owned_string(SokRuntime *runtime, SokValue value, SokStringObject **
     if (object == NULL || object->type != SOK_OBJECT_STRING) return false;
     *out = (SokStringObject *)object; return true;
 }
-static uint64_t hash_string(const SokStringObject *string) {
-    uint64_t hash = UINT64_C(14695981039346656037);
-    for (size_t i = 0U; i < string->length; i++) { hash ^= (unsigned char)string->bytes[i]; hash *= UINT64_C(1099511628211); }
+static uint64_t hash_bytes(const unsigned char *bytes, size_t length,
+                            uint64_t hash) {
+    for (size_t i = 0U; i < length; i++) {
+        hash ^= bytes[i];
+        hash *= UINT64_C(1099511628211);
+    }
     return hash;
 }
-static bool key_matches(SokDictionaryEntry *entry, uint64_t hash, const SokStringObject *key) {
-    SokStringObject *stored = (SokStringObject *)entry->key.as.object;
-    return entry->hash == hash && stored->length == key->length &&
-           (key->length == 0U || memcmp(stored->bytes, key->bytes, key->length) == 0);
+static bool dictionary_key_hash(SokRuntime *runtime, SokValue key,
+                                uint64_t *out) {
+    const uint64_t seed = UINT64_C(14695981039346656037);
+    if (out == NULL) return false;
+    if (key.type == SOK_VALUE_OBJECT) {
+        SokStringObject *string = NULL;
+        if (!owned_string(runtime, key, &string)) return false;
+        *out = hash_bytes((const unsigned char *)string->bytes, string->length,
+                          seed ^ UINT64_C(0x53));
+        return true;
+    }
+    double number;
+    if (key.type == SOK_VALUE_BOOL) number = key.as.boolean ? 1.0 : 0.0;
+    else if (key.type == SOK_VALUE_NUMBER) number = key.as.number;
+    else return false;
+    if (number == 0.0) number = 0.0;
+    uint64_t bits = 0U;
+    memcpy(&bits, &number, sizeof(bits));
+    *out = hash_bytes((const unsigned char *)&bits, sizeof(bits),
+                      seed ^ UINT64_C(0x4e));
+    return true;
+}
+static bool dictionary_keys_equal(SokRuntime *runtime, SokValue left,
+                                  SokValue right) {
+    if (left.type == SOK_VALUE_OBJECT && right.type == SOK_VALUE_OBJECT) {
+        SokStringObject *a = NULL, *b = NULL;
+        if (!owned_string(runtime, left, &a) || !owned_string(runtime, right, &b))
+            return false;
+        return a->length == b->length &&
+               (a->length == 0U || memcmp(a->bytes, b->bytes, a->length) == 0);
+    }
+    double a, b;
+    if (left.type == SOK_VALUE_BOOL) a = left.as.boolean ? 1.0 : 0.0;
+    else if (left.type == SOK_VALUE_NUMBER) a = left.as.number;
+    else return false;
+    if (right.type == SOK_VALUE_BOOL) b = right.as.boolean ? 1.0 : 0.0;
+    else if (right.type == SOK_VALUE_NUMBER) b = right.as.number;
+    else return false;
+    return a == b;
+}
+static bool key_matches(SokRuntime *runtime, SokDictionaryEntry *entry,
+                        uint64_t hash, SokValue key) {
+    return entry->hash == hash &&
+           dictionary_keys_equal(runtime, entry->key, key);
 }
 static bool dictionary_resize(SokDictionaryObject *dict, size_t capacity) {
     if (capacity < 8U || capacity > SIZE_MAX / sizeof(SokDictionaryEntry)) return false;
@@ -253,14 +297,14 @@ static bool dictionary_reserve_order(SokDictionaryObject *dict) {
 }
 
 bool sok_dictionary_set(SokRuntime *runtime, SokValue value, SokValue key, SokValue item) {
-    SokDictionaryObject *dict = owned_dictionary(runtime, value); SokStringObject *string = NULL;
-    if (dict == NULL || !owned_string(runtime, key, &string)) return false;
-    uint64_t hash = hash_string(string);
+    SokDictionaryObject *dict = owned_dictionary(runtime, value);
+    uint64_t hash = 0U;
+    if (dict == NULL || !dictionary_key_hash(runtime, key, &hash)) return false;
     if (dict->capacity != 0U) {
         size_t slot = (size_t)(hash & (uint64_t)(dict->capacity - 1U));
         size_t probes = 0U;
         while (dict->entries[slot].occupied && probes < dict->capacity) {
-            if (key_matches(&dict->entries[slot], hash, string)) {
+            if (key_matches(runtime, &dict->entries[slot], hash, key)) {
                 dict->entries[slot].value = item;
                 return true;
             }
@@ -285,12 +329,14 @@ bool sok_dictionary_set(SokRuntime *runtime, SokValue value, SokValue key, SokVa
     return true;
 }
 bool sok_dictionary_get(SokRuntime *runtime, SokValue value, SokValue key, SokValue *out) {
-    SokDictionaryObject *dict = owned_dictionary(runtime, value); SokStringObject *string = NULL;
-    if (dict == NULL || out == NULL || dict->capacity == 0U || !owned_string(runtime, key, &string)) return false;
-    uint64_t hash = hash_string(string); size_t slot = (size_t)(hash & (uint64_t)(dict->capacity - 1U));
+    SokDictionaryObject *dict = owned_dictionary(runtime, value);
+    uint64_t hash = 0U;
+    if (dict == NULL || out == NULL || dict->capacity == 0U ||
+        !dictionary_key_hash(runtime, key, &hash)) return false;
+    size_t slot = (size_t)(hash & (uint64_t)(dict->capacity - 1U));
     size_t probes = 0U;
     while (dict->entries[slot].occupied && probes < dict->capacity) {
-        if (key_matches(&dict->entries[slot], hash, string)) { *out = dict->entries[slot].value; return true; }
+        if (key_matches(runtime, &dict->entries[slot], hash, key)) { *out = dict->entries[slot].value; return true; }
         slot = (slot + 1U) & (dict->capacity - 1U); probes++;
     }
     return false;
