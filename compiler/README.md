@@ -5,7 +5,7 @@ This directory contains compiler components implemented in SOK itself.
 ## Current components
 
 - `lexer.sok`: first bounded SOK-written tokenizer. It returns structured token records and an error value.
-- `parser.sok`: recursive-descent expression and statement parser. It supports literals, operators, calls, indexing, list/dictionary literals, declarations, output, return, assignment, function declarations with parameters, conditionals, while/for loops, and nested blocks. AST nodes use named dictionary fields.
+- `parser.sok`: recursive-descent expression and statement parser. It supports literals, operators, calls, indexing, list/dictionary literals, declarations, output, return, variable and indexed assignment, function declarations with parameters, conditionals, while/for loops, and nested blocks. AST nodes use named dictionary fields.
 - `semantic.sok`: initial semantic analyzer for lexical name lookup, duplicate declarations, immutable bindings, mutable function parameters, immutable loop variables, and `balikeun` placement. It returns structured diagnostics as data.
 - `bytecode.sok`: initial symbolic bytecode generator for literals, variables, unary/binary operators, short-circuit boolean operators, collections, indexing, calls, declarations, assignments, output, expression statements, returns, `mun` branches, `salila` loops, and `keur ... dina` iteration.
 
@@ -38,8 +38,8 @@ The test executes the Stage 6 compiler against a normal source fixture, then run
 
 ## Parser boundaries
 
-- `parse(source)` still parses one expression. `parse_program(source)` parses a program containing declarations, output, return, simple variable assignment, expression statements, and brace-delimited nested blocks.
-- Indexed assignment is not yet implemented.
+- `parse(source)` still parses one expression. `parse_program(source)` parses a program containing declarations, output, return, variable and indexed assignment, expression statements, imports, functions, conditionals, loops, and brace-delimited nested blocks.
+- Indexed assignment is implemented in the SOK parser and symbolic bytecode generator; its coverage is bounded by the statement-parser and compiler differential fixtures.
 - AST dictionary schema is an initial SOK-native representation, not yet identical to the Python reference Node dataclass.
 - Native-runtime CI compares the expression AST from `parse(source)` and the statement/block AST from `parse_program(source)` against the Python reference parser. The statement suite covers imports, declarations, output, returns, assignments, indexed assignments, conditionals, loops, functions, nested blocks, and source locations. This is fixture-based coverage of the listed constructs, not proof of complete grammar or semantic parity.
 - Syntax errors are returned as data (`error.message`, `error.line`, `error.column`).
