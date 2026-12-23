@@ -1,3 +1,55 @@
+# Current audit addendum — Gate B1 passed for the frozen self-hosting compiler subset
+
+**Audit date:** 2026-12-23  
+**Audited main base before this gate update:** `dea0bd209cbc3c90b0ac8bb6e8b7d7c3b57a1658`  
+**Gate B1 decision:** **PASS for the owner-approved frozen bootstrap compiler subset.**  
+**Package version:** `0.1.0.dev0`  
+**Release decision:** **NO-GO — normative specification audit and final release-candidate gates remain open.**
+
+This addendum supersedes earlier readiness statements where they conflict. It does not claim full SOK language parity or a self-hosted runtime.
+
+## Criterion-by-criterion Gate B1 review
+
+| Gate B1 criterion | Result | Verified evidence |
+|---|---|---|
+| SOK source performs compiler front-end and code generation | PASS | `compiler/lexer.sok`, `parser.sok`, `semantic.sok`, `verifier.sok`, `bytecode.sok`, `native.sok`, and `pipeline.sok` perform tokenization, parsing, semantic checks, verification, symbolic code generation, and ABI lowering. |
+| Complete compiler source tree is rebuilt | PASS | The compiler directory contains exactly nine top-level `.sok` files; the bootstrap script asserts this inventory and rebuilds all nine at Stages 2–6. |
+| Bootstrapped compiler rebuilds the same tree | PASS | Stages 2–6 use the preceding generation's SOK bytecode driver and module tree; every corresponding `.sokbc` artifact is compared byte-for-byte. |
+| No Python/C compiler-pipeline delegation after trusted seed | PASS | Stage 2–6 calls use `--driver-bytecode --bytecode-modules-only`; the loader refuses source fallback, and the negative test removes `lexer.sokbc` while retaining `lexer.sok` and verifies compilation fails. C only provides the VM, codec, CLI orchestration, runtime services, and descriptor adaptation. Python is used for differential-test and provenance harnesses. |
+| Clean-checkout reproducibility and provenance | PASS | Native Runtime workflow run [51221095658](https://github.com/Rdentertainment/sok-language/actions/runs/51221095658) checked out the PR merge commit, ran `make clean test`, retained the bootstrap log and manifest, and passed the native test job. |
+| Frozen supported-subset conformance | PASS | Stage 6 passed 15 positive and five negative compiler fixtures, 18 lexer fixtures, 13 expression-parser fixtures, and 10 statement-parser fixtures against the Python reference. The owner-approved inventory is `tests/conformance/bootstrap_compiler_subset.json`. |
+| CI strict C11, staged installation, ASan, and UBSan | PASS | All corresponding steps in Native Runtime run 51221095658 completed successfully. |
+| English and Basa Sunda documentation | PASS | Separate `en/` and `su/` editions document the same bounded subset, bootstrap process, host boundary, and limitations. |
+
+## Provenance artifact inspected
+
+The retained artifact `sok-bootstrap-provenance` (artifact ID `17615957307`) from Native Runtime run 51221095658 contains `bootstrap-manifest.json` and `bootstrap-execution.log`.
+
+The manifest records:
+- source checkout commit `ee8d77800a816c62144255163f1c7c2d3cddfafa` (the pull-request merge commit for PR #216);
+- nine compiler source modules: lexer, parser, semantic, verifier, bytecode, native, pipeline, module_interfaces, and compile_native;
+- all module fixed-point flags true and identical Stage 2–6 compiler-driver SHA-256 values;
+- native runtime binary SHA-256 `b1f42a24be5f58b208cdfc13db5e3a2bb75bb3700316acf279de71b81e567833`;
+- CPython 3.12.3, Ubuntu 24.04 x86_64, C compiler 13.3.0, and GNU Make 4.3.
+
+The execution log confirms all nine source modules rebuilt at each SOK-built generation, the bytecode-only source-fallback negative test, Stage 6 differential suites, strict C11 compilation, staged install/uninstall, ASan, and UBSan. The workflow was run on PR #216 head `c4796fb39094284b1fb335dfca9a04514f0fc5b3`; the manifest correctly records the synthetic merge commit actually checked out by the runner.
+
+## Meaning and boundary of the PASS
+
+The SOK-written compiler is now accepted as self-hosting **within the owner-approved frozen bootstrap subset**. The native C11 VM and codec remain the trusted execution substrate. This does not make the native runtime self-hosted, does not establish full language parity, and does not make the bytecode ABI or compiler a stable SOK 1.0 target.
+
+The bootstrap manifest is updated to schema version 6 and reports `self_hosting: true` with an explicit bounded scope and `gate_b1_status: passed`. The project remains pre-release at `0.1.0.dev0`.
+
+## Remaining SOK 1.0 release blockers
+
+1. Complete the section-by-section normative audit of every statement in `SPECIFICATION.md` against the Python reference implementation and executable conformance tests; resolve and document any mismatch.
+2. Run the final release-candidate gate on the exact candidate: clean wheel and sdist installation, all supported CPython/Ubuntu matrix entries, bilingual docs and examples, conformance suite, bootstrap, strict C11, ASan, and UBSan.
+3. Only after every release gate passes may package metadata advance from `0.1.0.dev0` and a stable tag or GitHub Release be created.
+
+**Gate B1: PASS for the bounded compiler subset. SOK 1.0: NO-GO pending final release gates.**
+
+---
+
 # Current audit addendum — owner-approved contract and verified public documentation
 
 **Audit date:** 2026-12-23  
