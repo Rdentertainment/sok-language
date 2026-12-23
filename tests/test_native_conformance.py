@@ -211,6 +211,9 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
                 ("collision", "tetep angka = 1\npaké data", {
                     "data.sok": "tetep angka = 99\n",
                 }),
+                ("builtin_collision", "paké data", {
+                    "data.sok": "tetep panjang = 99\n",
+                }),
             )
             for name, source, modules in cases:
                 with self.subTest(error=name):
