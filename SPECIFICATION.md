@@ -153,7 +153,7 @@ The interpreter provides the following built-ins as immutable global names. All 
 | `ganti(text, old, new)` | Replace all occurrences of one text with another |
 | `aya(text, part)` | Return whether `part` occurs inside `text` |
 | `kana_teks(value)` | Convert a number, text, boolean, or null to text |
-| `kana_angka(text)` | Parse numeric text as an integer when integral, otherwise a decimal number |
+| `kana_angka(text)` | Parse integer text exactly (without floating-point precision loss); otherwise parse a decimal number, returning an integer when its parsed value is integral |
 
 Numeric functions reject booleans even though Python represents booleans as a numeric subtype. The list-extreme functions accept only non-empty lists containing numbers. `kana_teks` renders booleans as `leres` or `salah`, and null as `kosong`. `kana_angka` rejects invalid text and non-finite values.
 

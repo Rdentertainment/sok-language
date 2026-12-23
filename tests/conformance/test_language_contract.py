@@ -453,6 +453,17 @@ paké data"""
                     self.run_program(source)
 
 
+    def test_kana_angka_preserves_large_integer_precision(self):
+        source = """
+        tulis kana_angka("9007199254740993")
+        tulis kana_angka("-9007199254740993")
+        tulis kana_angka("42.0")
+        """
+        self.assertEqual(
+            self.run_program(source),
+            [9007199254740993, -9007199254740993, 42],
+        )
+
     def test_specification_multiline_grouped_expressions(self):
         source = """
         fungsi tambah(
