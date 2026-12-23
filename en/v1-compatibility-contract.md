@@ -1,7 +1,7 @@
 # SOK 1.0 Compatibility Contract — Proposal
 
 **Status:** proposed release scope; not yet accepted as the final 1.0 contract.  
-**Baseline reviewed:** `main` at `c62e1d0243bb556c43e5b786fde0c1400968fbff`, 2026-12-23.
+**Baseline reviewed:** `main` at `6c6f26929caccf31a72389aeff565481e0b9ec5c`, 2026-12-23.
 
 This proposal narrows the first stable release to behavior that has one authoritative implementation and executable conformance tests. It deliberately does not turn experimental execution paths into compatibility promises.
 
@@ -59,7 +59,7 @@ A target-specific test passing proves only the tested behavior on that target. I
 
 Genuine self-hosting is a mandatory prerequisite for the first stable SOK 1.0 release. This requirement is a project-owner release decision and overrides any earlier proposal to defer self-hosting until after 1.0.
 
-SOK must not be described as self-hosting until every Gate B1 criterion in `SELF_HOSTING_BOOTSTRAP.md` passes. The current six-stage isolated bootstrap and byte-identical fixed-point rebuild are stronger reproducibility evidence. Stage 5 rebuilds the complete compiler source inventory into Stage 6, and Stage 6 is exercised by the end-to-end compiler, lexer, expression-parser, and statement-parser differential suites; the compiler suite also includes five negative semantic fixtures. These results still do not by themselves satisfy B1: the complete compiler source tree must be compiled by the SOK-written compiler, and that bootstrapped compiler must rebuild the same source tree without Python or C performing compiler-pipeline work. The trusted native VM/runtime may provide execution and low-level serialization services only.
+SOK must not be described as self-hosting until every Gate B1 criterion in `SELF_HOSTING_BOOTSTRAP.md` passes. The current six-stage isolated bootstrap and byte-identical fixed-point rebuild are stronger reproducibility evidence. The main-branch provenance artifact now also retains the end-to-end bootstrap log and records CPython, C compiler, platform, and Make versions; its source commit matches the audited main commit. This closes the previous missing-toolchain/log evidence gap, but does not make the proposed contract accepted or change the manifest's `self_hosting: false` status. Stage 5 rebuilds the complete compiler source inventory into Stage 6, and Stage 6 is exercised by the end-to-end compiler, lexer, expression-parser, and statement-parser differential suites; the compiler suite also includes five negative semantic fixtures. These results still do not by themselves satisfy B1: the complete compiler source tree must be compiled by the SOK-written compiler, and that bootstrapped compiler must rebuild the same source tree without Python or C performing compiler-pipeline work. The trusted native VM/runtime may provide execution and low-level serialization services only.
 
 Until B1 passes, package metadata and release status must remain pre-1.0 and no stable tag or release may be published.
 
