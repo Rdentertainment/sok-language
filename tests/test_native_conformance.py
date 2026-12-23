@@ -16,6 +16,9 @@ NATIVE_BIN = NATIVE_DIR / "build" / "sok"
 
 PROGRAMS = (
     ("arithmetic and precedence", "tulis 2 + 3 * 4\ntulis (20 - 5) / 3", ["14", "5"]),
+    ("boolean unary negation", "tulis -leres\ntulis -salah", ["-1", "0"]),
+    ("builtin shadowing is scoped", 'mun leres { tetep panjang = 1\ntulis panjang }\ntulis panjang("SOK")', ["1", "3"]),
+    ("function parameter can shadow builtin", 'fungsi ukur(panjang) { balikeun panjang }\ntulis ukur(7)\ntulis panjang("SOK")', ["7", "3"]),
     ("variables and assignment", "robah angka = 8\nangka = angka - 3\ntulis angka", ["5"]),
     ("boolean operators", "tulis leres atawa salah jeung salah", ["leres"]),
     ("conditional branches", 'mun 4 > 2 { tulis "enya" } lain { tulis "henteu" }', ["enya"]),
@@ -94,6 +97,15 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
         output = []
         Interpreter(output=lambda value: output.append(reference_text(value))).run(source)
         return output
+
+    def test_native_builtin_names_are_immutable_in_global_scope(self):
+        for source in ("tetep panjang = 1", "robah kana_angka = 2", "panjang = 1"):
+            with self.subTest(source=source):
+                with self.assertRaises(SOKRuntimeError):
+                    Interpreter(output=lambda value: None).run(source)
+                native = self.run_native_result(source)
+                self.assertNotEqual(native.returncode, 0)
+                self.assertIn("SOK runtime error", native.stderr)
 
     def test_native_reports_lexical_syntax_and_runtime_errors(self):
         cases = (
