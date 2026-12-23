@@ -352,7 +352,7 @@ paké data"""
         tulis "baris\\nanyar"
         tulis 'kolom\\tkadua'
         tulis "balik\\rbaris"
-        tulis "tanda \\"petik\\""
+        tulis "tanda \"petik\""
         tulis 'apostrof \' aman'
         tulis "backslash \\"
         tulis "escape teu dipikawanoh: \\q"
