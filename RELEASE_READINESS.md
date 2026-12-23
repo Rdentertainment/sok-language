@@ -31,7 +31,7 @@ The two language editions are separately served and identify their respective la
 
 ## Current Gate B1 assessment
 
-The existing six-stage bootstrap evidence remains technically significant: Stage 1 is an explicitly trusted native seed; Stages 2–6 rebuild the complete ten-entry compiler source inventory using the prior generation's SOK bytecode modules; deterministic artifact comparisons, bytecode-only loading, the negative source-fallback test, provenance, and the frozen bounded differential suite are recorded in prior audit addenda and CI artifacts.
+The existing six-stage bootstrap evidence remains technically significant: Stage 1 is an explicitly trusted native seed; Stages 2–6 rebuild the complete nine-entry compiler source inventory using the prior generation's SOK bytecode modules; deterministic artifact comparisons, bytecode-only loading, the negative source-fallback test, provenance, and the frozen bounded differential suite are recorded in prior audit addenda and CI artifacts.
 
 However, do not infer that the project is self-hosting solely from the six-stage run. The release owner has not yet accepted the final Gate B1 evidence matrix as complete. The final review must explicitly re-check the call-path boundary: SOK source performs lexing, parsing, semantic analysis, verification, and code generation; C may only provide the trusted execution substrate, VM, codec, CLI orchestration, and descriptor adaptation; Python may only provide test/provenance harnesses, not compiler-pipeline work after the trusted seed.
 
@@ -126,7 +126,7 @@ Owner approval of this bootstrap subset was recorded in PR #216. PR #217 adds th
 
 ## Updated Gate B1 / release status
 
-- The staged Stage 2–6 bootstrap, complete ten-entry compiler source rebuild, bytecode-only post-seed execution, negative fallback test, provenance bundle, and bounded differential tests remain technical evidence for the isolated bootstrap path.
+- The staged Stage 2–6 bootstrap, complete nine-entry compiler source rebuild, bytecode-only post-seed execution, negative fallback test, provenance bundle, and bounded differential tests remain technical evidence for the isolated bootstrap path.
 - The owner-approved bootstrap compiler subset is frozen and CI-checked.
 - Main-branch Python/package matrix, documentation build, and Pages deployment are green on the exact audited commit.
 - External public reachability of `https://rdentertainment.github.io/sok-language/`, including `/en/` and `/su/`, remains independently unverified. A successful Pages deployment is not equivalent to an external HTTP reachability check.
@@ -172,7 +172,7 @@ The conformance inventory itself remains the one tested in PR #215: 15 positive 
 | Criterion | Status | Evidence / remaining work |
 |---|---|---|
 | SOK-written compiler owns the frozen bootstrap subset | PASS for the tested path | Stage 6 differential suites and bytecode-only module execution. |
-| Complete ten-entry compiler source inventory rebuilt | PASS | Six-stage bootstrap evidence and provenance artifact. |
+| Complete nine-entry compiler source inventory rebuilt | PASS | Six-stage bootstrap evidence and provenance artifact. |
 | SOK-built generations rebuild complete compiler tree | PASS as staged bootstrap experiment | Stages 2–6 and deterministic comparisons; Stage 1 remains a trusted seed. |
 | No Python/C compiler-pipeline delegation after Stage 1 in the isolated path | PASS for the tested path | Bytecode-only driver/module loading, negative fallback test, and call-path audit. |
 | Clean-checkout provenance and retained execution log | PASS for the current CI experiment | Inspected main artifact records source commit, runtime hash, toolchain versions, module/driver hashes, and full log. |

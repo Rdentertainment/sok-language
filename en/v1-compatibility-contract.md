@@ -52,7 +52,7 @@ A target-specific test passing proves only the tested behavior on that target. I
 - Current reference-test evidence covers CPython 3.10–3.14 on GitHub-hosted Ubuntu 22.04 and Ubuntu 24.04 x86_64 runners.
 - Clean wheel installation is verified on both Ubuntu releases. The exact wheel and source distribution produced by the release build are installed and smoke-tested in clean virtual environments on Ubuntu 24.04.
 - Native strict-C11, staged-install, ASan, and UBSan checks run on Ubuntu 24.04; these do not extend the stable Python target's platform promise.
-- Windows, macOS, alternate architectures, and other Linux distributions are not verified and are excluded from the proposed SOK 1.0 support matrix.
+- Windows, macOS, alternate architectures, and other Linux distributions are not verified and are excluded from the approved SOK 1.0 support matrix.
 - The pure-SOK `stdlib/` directory is experimental source code. It is not yet a stable, automatically installed, versioned package.
 - `paké` is local module loading, not a package manager. There is no package registry, dependency solver, manifest, or version resolution.
 
@@ -60,7 +60,7 @@ A target-specific test passing proves only the tested behavior on that target. I
 
 Genuine self-hosting is a mandatory prerequisite for the first stable SOK 1.0 release. This requirement is a project-owner release decision and overrides any earlier proposal to defer self-hosting until after 1.0.
 
-SOK must not be described as self-hosting until every Gate B1 criterion in `SELF_HOSTING_BOOTSTRAP.md` passes. The current six-stage isolated bootstrap and byte-identical fixed-point rebuild are stronger reproducibility evidence. The main-branch provenance artifact now also retains the end-to-end bootstrap log and records CPython, C compiler, platform, and Make versions; its source commit matches the audited main commit. This closes the previous missing-toolchain/log evidence gap, but does not make the proposed contract accepted or change the manifest's `self_hosting: false` status. Stage 5 rebuilds the complete compiler source inventory into Stage 6, and Stage 6 is exercised by the end-to-end compiler, lexer, expression-parser, and statement-parser differential suites; the compiler suite also includes five negative semantic fixtures. These results still do not by themselves satisfy B1: the complete compiler source tree must be compiled by the SOK-written compiler, and that bootstrapped compiler must rebuild the same source tree without Python or C performing compiler-pipeline work. The trusted native VM/runtime may provide execution and low-level serialization services only.
+SOK must not be described as self-hosting until every Gate B1 criterion in `SELF_HOSTING_BOOTSTRAP.md` passes. The current six-stage isolated bootstrap and byte-identical fixed-point rebuild are stronger reproducibility evidence. The main-branch provenance artifact now also retains the end-to-end bootstrap log and records CPython, C compiler, platform, and Make versions; its source commit matches the audited main commit. This closes the previous missing-toolchain/log evidence gap, the separate SOK 1.0 compatibility contract and support matrix are now owner-approved; this bootstrap evidence does not by itself establish Gate B1 or authorize a stable release. The manifest remains `self_hosting: false` until Gate B1 is accepted. Stage 5 rebuilds the complete compiler source inventory into Stage 6, and Stage 6 is exercised by the end-to-end compiler, lexer, expression-parser, and statement-parser differential suites; the compiler suite also includes five negative semantic fixtures. These results still do not by themselves satisfy B1: the complete compiler source tree must be compiled by the SOK-written compiler, and that bootstrapped compiler must rebuild the same source tree without Python or C performing compiler-pipeline work. The trusted native VM/runtime may provide execution and low-level serialization services only.
 
 Until B1 passes, package metadata and release status must remain pre-1.0 and no stable tag or release may be published.
 
@@ -71,7 +71,7 @@ The owner-approved 1.0 contract retains these release acceptance gates:
 - [x] Owner approved the stable-target scope: Python reference interpreter only (2026-12-23).
 - [ ] Finish the section-by-section audit of every normative statement in `SPECIFICATION.md` against the reference conformance suite.
 - [x] Add positive behavior, invalid-arity, and invalid-type tests for all documented built-ins where applicable; expand type and edge-case coverage.
-- [x] Define the proposed support matrix as CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64 and verify the reference test suite across every entry.
+- [x] Define the approved support matrix as CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64 and verify the reference test suite across every entry.
 - [x] Verify fenced SOK examples on every English and Sundanese documentation page with the Python reference interpreter.
 - [x] Publish the experimental-target boundaries in both language editions.
 - [x] Add tag/version-checked wheel and source-distribution packaging, Twine validation, SHA-256 checksums, clean artifact installation tests, and changelog consolidation.
@@ -82,7 +82,7 @@ The compatibility scope is owner-approved. SOK 1.0 remains NO-GO until the remai
 
 ## 6. Frozen bootstrap-compiler conformance subset (owner-approved)
 
-This section describes the current **SOK-written bootstrap compiler** subset. It is not a claim that the native C11 runtime or Python bytecode VM is a stable SOK 1.0 target. The overall proposed 1.0 stable execution target remains the Python reference interpreter.
+This section describes the current **SOK-written bootstrap compiler** subset. It is not a claim that the native C11 runtime or Python bytecode VM is a stable SOK 1.0 target. The overall approved 1.0 stable execution target remains the Python reference interpreter.
 
 ### Lexical boundary
 
