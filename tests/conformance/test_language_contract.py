@@ -582,7 +582,7 @@ paké data"""
         for builtin in ("buleudkeun", "handap", "luhur"):
             for expression in ("gede", "gede - gede"):
                 source = f"""
-                robah gede = kana_angka("1e308") * 10
+                robah gede = kana_angka("1e308") * 1.5 * 1.5
                 tulis {builtin}({expression})
                 """
                 with self.subTest(builtin=builtin, expression=expression):
