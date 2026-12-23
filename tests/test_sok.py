@@ -442,7 +442,7 @@ class SOKREPLTests(unittest.TestCase):
             'dunya"',
             "exit",
         ])
-        self.assertEqual(output[-2:], [{"a": 1, "b": 2}, "SOK\\ndunya"])
+        self.assertEqual(output[-2:], [{"a": 1, "b": 2}, "SOK\ndunya"])
         self.assertEqual(errors, [])
 
     def test_repl_recovers_after_runtime_error(self):
