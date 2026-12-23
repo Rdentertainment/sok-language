@@ -175,6 +175,19 @@ static size_t builtin_id(const char *name, size_t length) {
     return 0U;
 }
 
+static bool environment_is_root(SokRuntime *runtime, SokValue environment) {
+    SokValue parent = sok_null();
+    return sok_environment_parent(runtime, environment, &parent) &&
+           sok_value_type(parent) == SOK_VALUE_NULL;
+}
+
+static bool is_builtin_name(SokValue name) {
+    const char *bytes = NULL;
+    size_t length = 0U;
+    return sok_value_as_string(name, &bytes, &length) &&
+           builtin_id(bytes, length) != 0U;
+}
+
 static bool make_builtin(SokRuntime *runtime, SokValue environment,
                          SokValue name, SokValue *out) {
     const char *bytes = NULL;
@@ -982,7 +995,9 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
                     goto finished;
                 }
                 if (instruction->opcode == SOK_BC_DEFINE) {
-                    if (sok_environment_has_local(runtime, environment, name)) {
+                    if (sok_environment_has_local(runtime, environment, name) ||
+                        (environment_is_root(runtime, environment) &&
+                         is_builtin_name(name))) {
                         result = vm_result(SOK_VM_DUPLICATE_BINDING, offset, SOK_BC_VALID);
                         goto finished;
                     }
@@ -993,10 +1008,13 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
                     }
                 } else if (!sok_environment_assign(runtime, environment, name, value)) {
                     SokValue existing = sok_null();
-                    result = vm_result(
-                        sok_environment_get(runtime, environment, name, &existing)
-                            ? SOK_VM_IMMUTABLE_ASSIGNMENT : SOK_VM_NAME_ERROR,
-                        offset, SOK_BC_VALID);
+                    bool immutable =
+                        sok_environment_get(runtime, environment, name, &existing) ||
+                        (environment_is_root(runtime, environment) &&
+                         is_builtin_name(name));
+                    result = vm_result(immutable ? SOK_VM_IMMUTABLE_ASSIGNMENT
+                                                 : SOK_VM_NAME_ERROR,
+                                       offset, SOK_BC_VALID);
                     goto finished;
                 }
             }
@@ -1070,15 +1088,21 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
         }
         case SOK_BC_NEG: {
             double number;
+            bool boolean_value = false;
+            bool is_boolean = false;
             if (!stack_pop(&stack, &value)) {
                 result = vm_result(SOK_VM_STACK_UNDERFLOW, offset, SOK_BC_VALID);
                 goto finished;
             }
-            if (!sok_value_as_number(value, &number)) {
+            if (sok_value_as_bool(value, &boolean_value)) {
+                number = boolean_value ? 1.0 : 0.0;
+                is_boolean = true;
+            } else if (!sok_value_as_number(value, &number)) {
                 result = vm_result(SOK_VM_TYPE_ERROR, offset, SOK_BC_VALID);
                 goto finished;
             }
-            if (!stack_push(&stack, sok_value_is_integer(value) ? sok_integer(-number) : sok_float(-number))) {
+            if (!stack_push(&stack, (is_boolean || sok_value_is_integer(value))
+                                      ? sok_integer(-number) : sok_float(-number))) {
                 result = vm_result(SOK_VM_OUT_OF_MEMORY, offset, SOK_BC_VALID);
                 goto finished;
             }
