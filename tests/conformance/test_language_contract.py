@@ -349,20 +349,20 @@ paké data"""
 
     def test_string_literal_escape_sequences(self):
         source = r"""
-        tulis "baris\\nanyar"
-        tulis 'kolom\\tkadua'
-        tulis "balik\\rbaris"
+        tulis "baris\nanyar"
+        tulis 'kolom\tkadua'
+        tulis "balik\rbaris"
         tulis "tanda \"petik\""
         tulis 'apostrof \' aman'
         tulis "backslash \\"
-        tulis "escape teu dipikawanoh: \\q"
+        tulis "escape teu dipikawanoh: \q"
         """
         self.assertEqual(
             self.run_program(source),
             [
-                "baris\\nanyar".replace("\\n", "\n"),
-                "kolom\\tkadua".replace("\\t", "\t"),
-                "balik\\rbaris".replace("\\r", "\r"),
+                "baris\nanyar",
+                "kolom\tkadua",
+                "balik\rbaris",
                 'tanda "petik"',
                 "apostrof ' aman",
                 "backslash \\",
