@@ -97,6 +97,20 @@ static bool value_truthy(SokValue value, bool *out) {
     }
 }
 
+static bool value_as_sok_number(SokValue value, double *out) {
+    if (sok_value_as_number(value, out)) return true;
+    if (value.type == SOK_VALUE_BOOL && out != NULL) {
+        *out = value.as.boolean ? 1.0 : 0.0;
+        return true;
+    }
+    return false;
+}
+
+static bool value_is_integer_like(SokValue value) {
+    return value.type == SOK_VALUE_BOOL ||
+           (value.type == SOK_VALUE_NUMBER && !value.number_is_float);
+}
+
 static bool constant_to_value(SokRuntime *runtime,
                               const SokBytecodeConstant *constant,
                               SokValue *out) {
@@ -779,7 +793,14 @@ static SokVMExecutionCode binary_operation(SokRuntime *runtime,
     if (op_length == 2U && (memcmp(op, "==", 2U) == 0 ||
                             memcmp(op, "!=", 2U) == 0)) {
         bool equal = false;
-        if (left.type != right.type) {
+        if ((left.type == SOK_VALUE_BOOL && right.type == SOK_VALUE_NUMBER) ||
+            (left.type == SOK_VALUE_NUMBER && right.type == SOK_VALUE_BOOL)) {
+            double left_number, right_number;
+            if (!value_as_sok_number(left, &left_number) ||
+                !value_as_sok_number(right, &right_number))
+                return SOK_VM_TYPE_ERROR;
+            equal = left_number == right_number;
+        } else if (left.type != right.type) {
             equal = false;
         } else if (left.type == SOK_VALUE_NULL) {
             equal = true;
@@ -802,37 +823,37 @@ static SokVMExecutionCode binary_operation(SokRuntime *runtime,
     }
 
     if (op_length == 1U && op[0] == '+' &&
-        sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+        value_as_sok_number(left, &a) && value_as_sok_number(right, &b)) {
         double computed = a + b;
         if (!isfinite(computed)) return SOK_VM_ARITHMETIC_ERROR;
-        *out = (!left.number_is_float && !right.number_is_float &&
+        *out = (value_is_integer_like(left) && value_is_integer_like(right) &&
                 trunc(computed) == computed &&
                 fabs(computed) <= 9007199254740991.0)
             ? sok_integer(computed) : sok_float(computed);
         return SOK_VM_OK;
     }
     if (op_length == 1U && op[0] == '-' &&
-        sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+        value_as_sok_number(left, &a) && value_as_sok_number(right, &b)) {
         double computed = a - b;
         if (!isfinite(computed)) return SOK_VM_ARITHMETIC_ERROR;
-        *out = (!left.number_is_float && !right.number_is_float &&
+        *out = (value_is_integer_like(left) && value_is_integer_like(right) &&
                 trunc(computed) == computed &&
                 fabs(computed) <= 9007199254740991.0)
             ? sok_integer(computed) : sok_float(computed);
         return SOK_VM_OK;
     }
     if (op_length == 1U && op[0] == '*' &&
-        sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+        value_as_sok_number(left, &a) && value_as_sok_number(right, &b)) {
         double computed = a * b;
         if (!isfinite(computed)) return SOK_VM_ARITHMETIC_ERROR;
-        *out = (!left.number_is_float && !right.number_is_float &&
+        *out = (value_is_integer_like(left) && value_is_integer_like(right) &&
                 trunc(computed) == computed &&
                 fabs(computed) <= 9007199254740991.0)
             ? sok_integer(computed) : sok_float(computed);
         return SOK_VM_OK;
     }
     if (op_length == 1U && op[0] == '/' &&
-        sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+        value_as_sok_number(left, &a) && value_as_sok_number(right, &b)) {
         double computed;
         if (b == 0.0) return SOK_VM_ARITHMETIC_ERROR;
         computed = a / b;
@@ -841,7 +862,7 @@ static SokVMExecutionCode binary_operation(SokRuntime *runtime,
         return SOK_VM_OK;
     }
     if (op_length == 1U && op[0] == '%' &&
-        sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+        value_as_sok_number(left, &a) && value_as_sok_number(right, &b)) {
         double remainder;
         if (b == 0.0) return SOK_VM_ARITHMETIC_ERROR;
         remainder = fmod(a, b);
@@ -849,7 +870,9 @@ static SokVMExecutionCode binary_operation(SokRuntime *runtime,
         if (remainder != 0.0 && ((remainder < 0.0) != (b < 0.0)))
             remainder += b;
         if (!isfinite(remainder)) return SOK_VM_ARITHMETIC_ERROR;
-        *out = (!left.number_is_float && !right.number_is_float)
+        *out = (value_is_integer_like(left) && value_is_integer_like(right) &&
+                 trunc(remainder) == remainder &&
+                 fabs(remainder) <= 9007199254740991.0)
             ? sok_integer(remainder) : sok_float(remainder);
         return SOK_VM_OK;
     }
@@ -857,7 +880,7 @@ static SokVMExecutionCode binary_operation(SokRuntime *runtime,
     if ((op_length == 1U && (op[0] == '<' || op[0] == '>')) ||
         (op_length == 2U && (memcmp(op, "<=", 2U) == 0 ||
                              memcmp(op, ">=", 2U) == 0))) {
-        if (sok_value_as_number(left, &a) && sok_value_as_number(right, &b)) {
+        if (value_as_sok_number(left, &a) && value_as_sok_number(right, &b)) {
             comparison = a < b ? -1 : (a > b ? 1 : 0);
         } else if (!string_compare(left, right, &comparison)) {
             return SOK_VM_TYPE_ERROR;
