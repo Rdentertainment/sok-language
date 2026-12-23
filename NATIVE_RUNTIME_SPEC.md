@@ -41,7 +41,7 @@ Use `sok run --stdlib stdlib examples/stdlib_demo.sok` from the repository root.
 
 Values are tagged as null, boolean, binary64 number, or managed object. Implemented heap objects include owned byte strings (embedded NUL supported), mutable ordered lists, mutable dictionaries, lexical environments and native closure records.
 
-Lists store arbitrary tagged values. Native dictionaries currently accept **string keys only** and use byte-exact key comparison. This is narrower than the Python reference runtime, which permits broader hashable dictionary keys. The native `konci(dictionary)` and `nilai(dictionary)` built-ins preserve dictionary insertion order, including when an existing key is overwritten. Native dictionaries still accept string keys only; broader hashable-key compatibility remains open.
+Lists store arbitrary tagged values. Native dictionaries accept string keys and numeric/boolean keys. Numeric keys use value equality: integer-kind and float-kind values with the same binary64 value compare equal, booleans alias numeric 0/1, and negative zero aliases positive zero. Non-string object keys remain unsupported. This is narrower than the Python reference runtime's arbitrary hashable-key support. The native `konci(dictionary)` and `nilai(dictionary)` built-ins preserve dictionary insertion order, including when an existing key is overwritten. Native dictionaries still reject non-string object keys; broader hashable-key compatibility remains open.
 
 Numeric values use C `double`; Python arbitrary-precision integer semantics are not reproduced. Native string length/index operations use UTF-8 code points in the implemented paths, but complete Unicode normalization, identifier-category validation and Unicode case mapping are not implemented.
 
@@ -69,7 +69,7 @@ The format is implemented and documented, but this does not by itself promise in
 
 The Python interpreter remains the semantic reference. Known native differences include:
 - Numeric values use binary64/C `double`, not Python arbitrary-precision integers.
-- Dictionary keys are string-only.
+- Dictionary keys support strings and numeric/boolean scalar values; non-string object keys remain unsupported.
 - Dictionary values currently have abbreviated CLI display.
 - Some built-ins have narrower Unicode, formatting, empty-separator or error semantics than Python.
 - UTF-8 handling is implemented for supported paths but is not a claim of complete Unicode language conformance.

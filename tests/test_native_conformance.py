@@ -41,6 +41,9 @@ PROGRAMS = (
     ("dictionary insertion order and overwrite",
      'tulis konci({"b": 1, "a": 2, "c": 3})\ntulis nilai({"b": 1, "a": 2, "c": 3})\ntulis konci({"a": 1, "b": 2, "a": 3})\ntulis nilai({"a": 1, "b": 2, "a": 3})',
      ["[b, a, c]", "[1, 2, 3]", "[a, b]", "[3, 2]"]),
+    ("dictionary numeric key equivalence",
+     'tetep data = {1: "integer", 1.0: "float", leres: "boolean", 0: "zero", salah: "false"}\ntulis panjang(data)\ntulis konci(data)\ntulis nilai(data)\ntulis data[1.0]\ntulis data[leres]\ntulis data[0.0]',
+     ["2", "[1, 0]", "[boolean, false]", "boolean", "boolean", "false"]),
 )
 
 

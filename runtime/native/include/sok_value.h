@@ -26,7 +26,7 @@ bool sok_list_get(SokRuntime *runtime, SokValue list, size_t index, SokValue *ou
 bool sok_list_set(SokRuntime *runtime, SokValue list, size_t index, SokValue value);
 bool sok_list_remove_at(SokRuntime *runtime, SokValue list, size_t index, SokValue *out);
 size_t sok_list_length(SokRuntime *runtime, SokValue list);
-/* Initial native dictionaries accept string keys only. Keys and values are GC-traced. */
+/* Native dictionaries accept string and numeric/boolean keys. Numeric keys use value equality (bool aliases 0/1); keys and values are GC-traced. */
 SokValue sok_dictionary_new(SokRuntime *runtime);
 bool sok_dictionary_set(SokRuntime *runtime, SokValue dictionary, SokValue key, SokValue value);
 bool sok_dictionary_get(SokRuntime *runtime, SokValue dictionary, SokValue key, SokValue *out);
