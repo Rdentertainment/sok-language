@@ -1,6 +1,7 @@
-# Kontrak Kasaluyuan SOK 1.0 — Usulan
+# Kontrak Kasaluyuan SOK 1.0 — Wengkuan anu Disatujuan
 
-**Kaayaan:** usulan wengkuan rilis; can ditarima minangka kontrak ahir vérsi 1.0.  
+**Kaayaan:** wengkuan kasaluyuan geus disatujuan ku nu boga proyék; sarat panarimaan rilis téknis masih kudu lulus.  
+**Persetujuan nu boga proyék:** 23 Désémber 2026.  
 **Dasar pamariksaan:** cabang `main` dina commit `6c6f26929caccf31a72389aeff565481e0b9ec5c`, 23 Désémber 2026.
 
 Usulan ieu ngawatesan rilis stabil munggaran kana paripolah anu miboga hiji palaksanaan rujukan sarta tés konformansi anu bisa dijalankeun. Jalur palaksanaan ékspérimén henteu otomatis dijadikeun jangji kasaluyuan.
@@ -18,7 +19,7 @@ Paripolah anu henteu ditetepkeun atawa diuji dina kontrak anu geus ditarima hent
 
 ## 2. Paripolah basa anu diusulkeun stabil
 
-Sasaran stabil anu diusulkeun nyaéta juru basa rujukan Python, ngawengku:
+Sasaran stabil anu geus disatujuan nyaéta juru basa rujukan Python, ngawengku:
 
 - ngaran jeung ajén, operator, sipat bener-salah, sarat, pangulangan, fungsi, closure léksikal, daptar, kamus, jeung indéks;
 - fungsi bawaan anu didaptarkeun dina `SPECIFICATION.md`, kaasup mariksa jumlah jeung jinis argumén sarta hasil anu geus dijelaskeun;
@@ -65,9 +66,9 @@ Saméméh B1 lulus, metadata pakét jeung status rilis kudu tetep pra-1.0 sarta 
 
 ## 6. Sarat panarimaan rilis
 
-Saméméh usulan ieu bisa dijadikeun kontrak ahir vérsi 1.0:
+Wengkuan kontrak 1.0 geus disatujuan; sarat panarimaan rilis anu masih kudu diréngsékeun:
 
-- [ ] Tilik jeung tarima wengkuan sasaran stabil: ngan juru basa rujukan Python.
+- [x] Nu boga proyék geus satuju kana wengkuan sasaran stabil: ngan juru basa rujukan Python (23 Désémber 2026).
 - [ ] Ngaréngsékeun pamariksaan unggal aturan normatif dina `SPECIFICATION.md` sangkan luyu jeung tés konformansi rujukan.
 - [x] Nambahkeun tés paripolah anu bener, jumlah argumén salah, jeung jinis argumén salah pikeun fungsi bawaan anu didokuméntasikeun; kaasup tés jinis jeung kaayaan husus.
 - [x] Nangtukeun matriks rojongan anu diusulkeun: CPython 3.10–3.14 dina Ubuntu 22.04/24.04 x86_64, sarta nguji sakabéh matriks ku CI.
@@ -77,7 +78,7 @@ Saméméh usulan ieu bisa dijadikeun kontrak ahir vérsi 1.0:
 - [x] Ngajaga kasaluyuan native lengkep minangka tujuan konformansi anu misah; netepkeun self-hosting anu sabenerna minangka sarat wajib rilis SOK 1.0.
 - [ ] Lulus sakabéh sarat panarimaan self-hosting Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` saméméh nyieun tag rilis stabil.
 
-Saméméh sakabéh sarat ditarima jeung diverifikasi, ieu dokumén tetep mangrupa usulan sarta status SOK 1.0 tetep NO-GO.
+Wengkuan kasaluyuan geus disatujuan ku nu boga proyék. Status SOK 1.0 tetep NO-GO nepi ka sakabéh sarat téknis séjén, utamana Gate B1, diverifikasi lulus.
 
 ## 6. Wengkuan konformansi kompilator bootstrap anu geus dibekukeun (disatujuan ku nu boga proyék)
 
@@ -118,4 +119,4 @@ Lima fixture négatif kompilator ayeuna ngawengku variabel anu teu kapanggih, as
 
 Subset bootstrap ieu henteu ngajangjikeun kasaluyuan lengkep jeung juru basa rujukan Python, identifier Unicode lengkep, sakabéh grammar basa, pamariksaan tipe statis lengkep, validasi jumlah argumén fungsi, analisis return unggal jalur kontrol, antarbeungeut modul dinamis umum, ABI bytecode stabil, atawa paripolah runtime asli anu stabil. Sintaks jeung kasus semantik anu can dirojong kudu tetep jadi panolakan anu écés, lain disebut geus dirojong.
 
-**Kaputusan nu boga proyék geus kacatet (2026-12-23):** nu boga proyék sacara écés satuju kana subset ieu, pangaluaranana, jeung daptar fixture anu kawates minangka wengkuan konformansi kompilator bootstrap Gate B1 anu geus dibekukeun. Ieu henteu hartina kontrak kasaluyuan SOK 1.0 atawa matriks rojongan geus disatujuan. Rilis SOK 1.0 tetep NO-GO nepi ka sakabéh sarat Gate B1 jeung rilis séjén lulus; `self_hosting: false` tetep dipaké pikeun ayeuna.
+**Kaputusan nu boga proyék geus kacatet (2026-12-23):** nu boga proyék sacara écés satuju kana subset ieu, pangaluaranana, jeung daptar fixture anu kawates minangka wengkuan konformansi kompilator bootstrap Gate B1 anu geus dibekukeun. Kontrak kasaluyuan SOK 1.0 jeung matriks rojongan geus disatujuan ku nu boga proyék dina 23 Désémber 2026; kaputusan éta kacatet dina addendum audit panganyarna dina `RELEASE_READINESS.md`. Rilis SOK 1.0 tetep NO-GO nepi ka sakabéh sarat Gate B1 jeung rilis séjén lulus; `self_hosting: false` tetep dipaké pikeun ayeuna.
