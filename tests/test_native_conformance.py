@@ -99,7 +99,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
         return output
 
     def test_native_builtin_names_are_immutable_in_global_scope(self):
-        for source in ("tetep panjang = 1", "robah kana_angka = 2", "panjang = 1"):
+        for source in ("tetep panjang = 1", "robah kana_angka = 2", "panjang = 1", "mun leres { panjang = 1 }"):
             with self.subTest(source=source):
                 with self.assertRaises(SOKRuntimeError):
                     Interpreter(output=lambda value: None).run(source)
