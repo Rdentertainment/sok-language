@@ -18,7 +18,7 @@ tetep greeting = "Halo dunya!"
 tulis greeting
 ```
 
-Identifiers are names used for bindings, parameters, and module names. Keywords have reserved language meaning and should not be used as ordinary identifiers.
+Identifiers are names used for bindings, parameters, and module names. They begin with an ASCII letter, underscore (`_`), or `é`; later characters may also include ASCII digits. Other Unicode letters and non-ASCII digits are not accepted in this version. Keywords are reserved and cannot be used as ordinary identifiers.
 
 ## 2. Keywords
 
