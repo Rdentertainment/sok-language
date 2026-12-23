@@ -417,7 +417,10 @@ class SOKREPLTests(unittest.TestCase):
 
     def test_repl_accepts_multiline_calls_and_indexes(self):
         output, errors = self.run_session([
-            "fungsi tambah(a, b) { balikeun a + b }",
+            "fungsi tambah(",
+            "a,",
+            "b",
+            ") { balikeun a + b }",
             "tetep data = [10, 20]",
             "tulis tambah(",
             "1,",
