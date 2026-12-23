@@ -8,7 +8,7 @@ struct SokObject { SokObjectType type; bool marked; struct SokObject *next; stru
 typedef struct { SokObject base; size_t length; char bytes[]; } SokStringObject;
 typedef struct { SokObject base; size_t length; size_t capacity; SokValue *items; } SokListObject;
 typedef struct { bool occupied; uint64_t hash; SokValue key; SokValue value; } SokDictionaryEntry;
-typedef struct { SokObject base; size_t length; size_t capacity; SokDictionaryEntry *entries; } SokDictionaryObject;
+typedef struct { SokObject base; size_t length; size_t capacity; SokDictionaryEntry *entries; size_t order_capacity; SokValue *order_keys; } SokDictionaryObject;
 typedef struct { SokObject base; SokValue parent; SokValue bindings; } SokEnvironmentObject;
 typedef struct { SokObject base; size_t function_id; SokValue environment; SokBytecodeImage *image; } SokClosureObject;
 typedef struct { SokObject base; SokValue value; bool mutable; } SokBindingObject;
@@ -114,7 +114,7 @@ static void object_index_remove(SokRuntime *runtime, SokObject *object) {
 static SokValue make_value(SokValueType type) { SokValue value = {0}; value.type = type; return value; }
 static void free_object(SokObject *object) {
     if (object->type == SOK_OBJECT_LIST) free(((SokListObject *)object)->items);
-    if (object->type == SOK_OBJECT_DICTIONARY) free(((SokDictionaryObject *)object)->entries);
+    if (object->type == SOK_OBJECT_DICTIONARY) { free(((SokDictionaryObject *)object)->entries); free(((SokDictionaryObject *)object)->order_keys); }
     if (object->type == SOK_OBJECT_CLOSURE)
         sok_bytecode_image_release(((SokClosureObject *)object)->image);
     free(object);
@@ -240,21 +240,49 @@ static SokDictionaryObject *owned_dictionary(SokRuntime *runtime, SokValue value
     SokObject *object = find_object(runtime, value.as.object);
     return object != NULL && object->type == SOK_OBJECT_DICTIONARY ? (SokDictionaryObject *)object : NULL;
 }
+static bool dictionary_reserve_order(SokDictionaryObject *dict) {
+    if (dict->length < dict->order_capacity) return true;
+    size_t capacity = dict->order_capacity == 0U ? 8U : dict->order_capacity * 2U;
+    if (capacity < dict->order_capacity || capacity > SIZE_MAX / sizeof(SokValue))
+        return false;
+    SokValue *keys = (SokValue *)realloc(dict->order_keys, capacity * sizeof(SokValue));
+    if (keys == NULL) return false;
+    dict->order_keys = keys;
+    dict->order_capacity = capacity;
+    return true;
+}
+
 bool sok_dictionary_set(SokRuntime *runtime, SokValue value, SokValue key, SokValue item) {
     SokDictionaryObject *dict = owned_dictionary(runtime, value); SokStringObject *string = NULL;
     if (dict == NULL || !owned_string(runtime, key, &string)) return false;
     uint64_t hash = hash_string(string);
+    if (dict->capacity != 0U) {
+        size_t slot = (size_t)(hash & (uint64_t)(dict->capacity - 1U));
+        size_t probes = 0U;
+        while (dict->entries[slot].occupied && probes < dict->capacity) {
+            if (key_matches(&dict->entries[slot], hash, string)) {
+                dict->entries[slot].value = item;
+                return true;
+            }
+            slot = (slot + 1U) & (dict->capacity - 1U);
+            probes++;
+        }
+    }
+    if (!dictionary_reserve_order(dict)) return false;
     if (dict->capacity == 0U || dict->length + 1U > dict->capacity - dict->capacity / 4U) {
         size_t capacity = dict->capacity == 0U ? 8U : dict->capacity * 2U;
         if (capacity < dict->capacity || !dictionary_resize(dict, capacity)) return false;
     }
     size_t slot = (size_t)(hash & (uint64_t)(dict->capacity - 1U));
-    while (dict->entries[slot].occupied) {
-        if (key_matches(&dict->entries[slot], hash, string)) { dict->entries[slot].value = item; return true; }
+    while (dict->entries[slot].occupied)
         slot = (slot + 1U) & (dict->capacity - 1U);
-    }
-    dict->entries[slot].occupied = true; dict->entries[slot].hash = hash;
-    dict->entries[slot].key = key; dict->entries[slot].value = item; dict->length++; return true;
+    dict->entries[slot].occupied = true;
+    dict->entries[slot].hash = hash;
+    dict->entries[slot].key = key;
+    dict->entries[slot].value = item;
+    dict->order_keys[dict->length] = key;
+    dict->length++;
+    return true;
 }
 bool sok_dictionary_get(SokRuntime *runtime, SokValue value, SokValue key, SokValue *out) {
     SokDictionaryObject *dict = owned_dictionary(runtime, value); SokStringObject *string = NULL;
@@ -270,22 +298,13 @@ bool sok_dictionary_get(SokRuntime *runtime, SokValue value, SokValue key, SokVa
 bool sok_dictionary_key_at(SokRuntime *runtime, SokValue value, size_t index, SokValue *out) {
     SokDictionaryObject *dict = owned_dictionary(runtime, value);
     if (dict == NULL || out == NULL || index >= dict->length) return false;
-    for (size_t slot = 0U; slot < dict->capacity; slot++) {
-        if (!dict->entries[slot].occupied) continue;
-        if (index == 0U) { *out = dict->entries[slot].key; return true; }
-        index--;
-    }
-    return false;
+    *out = dict->order_keys[index];
+    return true;
 }
 bool sok_dictionary_value_at(SokRuntime *runtime, SokValue value, size_t index, SokValue *out) {
     SokDictionaryObject *dict = owned_dictionary(runtime, value);
     if (dict == NULL || out == NULL || index >= dict->length) return false;
-    for (size_t slot = 0U; slot < dict->capacity; slot++) {
-        if (!dict->entries[slot].occupied) continue;
-        if (index == 0U) { *out = dict->entries[slot].value; return true; }
-        index--;
-    }
-    return false;
+    return sok_dictionary_get(runtime, value, dict->order_keys[index], out);
 }
 size_t sok_dictionary_length(SokRuntime *runtime, SokValue value) {
     SokDictionaryObject *dict = owned_dictionary(runtime, value); return dict == NULL ? 0U : dict->length;
