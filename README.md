@@ -199,6 +199,7 @@ Choose one language edition; each page is written entirely in its selected langu
 
 
 - [Language specification](SPECIFICATION.md)
+- [Specification audit and evidence ledger](SPECIFICATION_AUDIT.md)
 - [Native runtime contract](NATIVE_RUNTIME_SPEC.md)
 - [Native VM compatibility inventory](NATIVE_VM_COMPATIBILITY.md)
 - [Proposed SOK 1.0 compatibility contract (English)](en/v1-compatibility-contract.md)
