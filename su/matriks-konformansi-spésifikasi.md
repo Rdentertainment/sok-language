@@ -34,3 +34,8 @@ Kaca ieu ngahubungkeun unggal bagian dina `SPECIFICATION.md` jeung bukti tés an
 - Kawijakan kasaluyuan dina bagian 19 tetep mangrupa usulan nepi ka proyék sacara écés narima sasaran stabil jeung matriks platform.
 - Bagian bytecode jeung runtime native ngajelaskeun sasaran ékspérimén. Tésna henteu ngajadikeun éta bagian tina kontrak stabil SOK 1.0.
 - Sakabéh conto SOK anu maké code fence dina dua édisi dokuméntasi resmi dipanggihan sarta dijalankeun ku tés dokuméntasi. Conto paréntah terminal jeung conto husus bytecode/native masih kudu dipariksa ku sasaran masing-masing.
+
+
+## Bootstrap compiler inventory
+
+Wengkuan kompilator bootstrap Gate B1 anu geus disatujuan ku nu boga proyék disimpen dina inventaris anu bisa dibaca ku mesin: [`tests/conformance/bootstrap_compiler_subset.json`](https://github.com/Rdentertainment/sok-language/blob/main/tests/conformance/bootstrap_compiler_subset.json). CI mariksa jumlah fixture anu dinyatakeun sangkan sarua jeung daptar tés diferensial anu dijalankeun. Wengkuan bootstrap ieu misah ti usulan kontrak kasaluyuan SOK 1.0.
