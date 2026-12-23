@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from sok.interpreter import Interpreter, SOKRuntimeError
+from sok.parser import ParseError
 
 
 class SOKConformanceTests(unittest.TestCase):
@@ -451,6 +452,51 @@ paké data"""
                 with self.assertRaises(SOKRuntimeError):
                     self.run_program(source)
 
+
+    def test_specification_multiline_grouped_expressions(self):
+        source = """
+        fungsi tambah(
+            a,
+            b
+        ) {
+            balikeun a +
+                b
+        }
+        tulis (
+            tambah(
+                1,
+                2
+            )
+        )
+        tulis [
+            3,
+            4
+        ]
+        tulis {
+            "a":
+                5,
+            "b": 6
+        }
+        tulis [10, 20][
+            1
+        ]
+        """
+        self.assertEqual(
+            self.run_program(source),
+            [3, [3, 4], {"a": 5, "b": 6}, 20],
+        )
+
+    def test_specification_newlines_separate_statements_and_comments(self):
+        source = """
+        # full-line comment
+        tulis 1 # trailing comment
+        tulis 2
+        """
+        self.assertEqual(self.run_program(source), [1, 2])
+        for invalid in ("tulis 1 tulis 2", "mun leres { tulis 1 tulis 2 }"):
+            with self.subTest(source=invalid):
+                with self.assertRaises(ParseError):
+                    Interpreter(lambda value: None).run(invalid)
 
     def test_specification_comments_and_statement_separation(self):
         source = """

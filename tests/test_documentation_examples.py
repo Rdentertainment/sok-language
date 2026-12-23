@@ -1,4 +1,4 @@
-"""Execute every fenced SOK example in the two documentation editions.
+"""Execute every fenced SOK example in the specification and two documentation editions.
 
 The examples are run by the Python reference interpreter. Multi-file module
 examples use comment markers such as "# matematika.sok" and "# main.sok" to
@@ -15,11 +15,12 @@ from sok.interpreter import Interpreter
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTATION_LANGUAGES = ("en", "su")
+SPECIFICATION_PAGE = ROOT / "SPECIFICATION.md"
 
 
 def documentation_pages():
-    """Discover every Markdown page in each separate language edition."""
-    return tuple(
+    """Discover the normative specification and every page in both editions."""
+    return (SPECIFICATION_PAGE,) + tuple(
         path
         for language in DOCUMENTATION_LANGUAGES
         for path in sorted((ROOT / language).glob("*.md"))
@@ -68,10 +69,10 @@ def materialize_example(source, directory):
 
 
 class DocumentationExampleTests(unittest.TestCase):
-    def test_all_bilingual_sok_fenced_examples_execute(self):
+    def test_specification_and_bilingual_sok_fenced_examples_execute(self):
         executed = 0
         pages = documentation_pages()
-        self.assertTrue(pages, "no bilingual documentation pages were discovered")
+        self.assertTrue(pages, "no specification or bilingual documentation pages were discovered")
         for document in pages:
             relative_path = document.relative_to(ROOT).as_posix()
             markdown = document.read_text(encoding="utf-8")

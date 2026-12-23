@@ -68,6 +68,7 @@ mun kudu_pilih {
 ## 6. Conditions
 
 ```sok
+tetep angka = 12
 mun angka > 10 {
     tulis "gedé"
 } lain {
@@ -187,15 +188,15 @@ Functions accept positional arguments. Returning without an expression produces 
 
 ## 13. Comments
 
-A line beginning with `#` is a comment.
+A `#` begins a comment anywhere outside a quoted string. The comment continues to the end of that line; a comment-only line is ignored.
 
 ## 14. Blocks and statement endings
 
-Braces delimit blocks. Newlines are not significant to the parser; statements are separated by their grammar and braces. Semicolons are not required.
+Braces delimit blocks. At the top level and inside blocks, one or more newlines separate adjacent statements; two adjacent statements without a newline are a syntax error. A block may contain a single statement on the same line as its braces. Within grouped expressions and collection/call/index delimiters, newlines may continue after an opening delimiter, after a comma or dictionary colon, after a binary/unary expression operator, and before the matching closing delimiter. Semicolons are not required.
 
 ## 15. Interactive shell (REPL)
 
-Run `sok` or `python -m sok` without a source-file argument to start an interactive session. Each submission runs in the same interpreter environment, so variables and functions remain available between submissions. Open parentheses, brackets, braces, and quoted strings can continue across lines. Enter `keluar` or `exit` on an empty prompt to leave the shell. EOF exits the shell; an unfinished multiline submission is reported as an input error.
+Run `sok` or `python -m sok` without a source-file argument to start an interactive session. Each submission runs in the same interpreter environment, so variables and functions remain available between submissions. Open parentheses, brackets, braces, and quoted strings can continue across lines. Multiline expressions are supported in parenthesized expressions, list and dictionary literals, function parameter and call argument lists, and index expressions; line breaks are accepted after opening delimiters, around commas and dictionary colons, after binary or unary expression operators, and before closing delimiters. Enter `keluar` or `exit` on an empty prompt to leave the shell. EOF exits the shell; an unfinished multiline submission is reported as an input error.
 
 ## 16. Modules
 
