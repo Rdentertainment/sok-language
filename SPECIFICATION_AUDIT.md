@@ -52,11 +52,13 @@
 - [x] Arbitrarily large integer handling: `buleudkeun` preserves 400-digit integers (PR #240), and `kana_angka` parses 5,000-digit integer strings exactly without changing CPython's process-global digit limit (PR #242).
 - [x] Numeric boundaries: kana_angka rejects non-finite text values; negative-zero conversion and half-away-from-zero rounding are covered; ValueError/OverflowError from numeric built-ins are converted to SOKRuntimeError (PR #246).
 - [x] Module loader: nested imports, failed-import retry after correcting module source, shared mutable exports across importing scopes (PR #241), and REPL lookup from the current working directory after prior file execution (PR #244).
-- [ ] Lexer/parser: multiline strings, escaped delimiters, Unicode identifiers/digits, and EOF locations.
+- [x] Lexer/parser audit: multiline strings and escaped delimiters are covered; identifier policy is explicitly ASCII letters/underscore/`é` plus ASCII digits, with non-ASCII digits rejected; parser EOF locations are asserted exactly (`tests/test_sok.py`, `tests/conformance/test_language_contract.py`).
 - [ ] Compare experimental Python/native bytecode paths only against their explicit contracts; do not infer stable parity.
 - [ ] Record exact findings and test evidence here before marking an item complete.
 
 ## Work log
+
+- 2026-12-23: Lexer/parser audit confirmed existing executable coverage for multiline strings, escape sequences, identifier character policy, non-ASCII digit rejection, and exact EOF diagnostics. The source specification and both language reference editions now state the identifier policy explicitly.
 
 - 2026-12-23: PR #244 fixed REPL module lookup after file execution by resetting the project root to the current working directory when run() has no source_path; regression test passed on the full CI matrix.
 - 2026-12-23: PR #246 completed numeric boundary coverage for non-finite input rejection, negative zero, half-away rounding, and conversion of non-finite math failures into SOK runtime errors; full CI and package smoke checks passed.
