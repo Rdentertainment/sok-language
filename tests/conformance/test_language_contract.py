@@ -454,12 +454,13 @@ paké data"""
 
 
     def test_kana_angka_preserves_large_integer_precision(self):
+        source = """
+        tulis kana_angka("9007199254740993")
+        tulis kana_angka("-9007199254740993")
+        tulis kana_angka("42.0")
+        """
         self.assertEqual(
-            self.run_program(
-                'tulis kana_angka("9007199254740993")\\n'
-                'tulis kana_angka("-9007199254740993")\\n'
-                'tulis kana_angka("42.0")'
-            ),
+            self.run_program(source),
             [9007199254740993, -9007199254740993, 42],
         )
 
