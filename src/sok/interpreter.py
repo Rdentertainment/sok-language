@@ -130,6 +130,10 @@ class Interpreter:
                     return math.floor(value)
                 if name == "luhur":
                     return math.ceil(value)
+                # An integer is already exactly rounded. Avoid coercing huge
+                # Python integers to float via the half-away-from-zero formula.
+                if isinstance(value, int):
+                    return value
                 return math.floor(value + 0.5) if value >= 0 else math.ceil(value - 0.5)
             except (ValueError, OverflowError) as exc:
                 raise SOKRuntimeError(f"Nilai teu bisa diolah ku '{name}'") from exc
