@@ -1,8 +1,8 @@
 # Basa Pemrograman SOK
 
-**SOK** (*Sunda Objektif Kreatif*) nyaéta basa pamrograman ékspérimén anu kecap paréntah jeung wangun kalimahna nyokot ilham tina basa Sunda sapopoé (basa Sunda loma). Berkas sumberna maké tungtung ngaran `.sok`.
+**SOK** (*Sunda Objektif Kreatif*) nyaéta basa pamrograman vérsi awal anu kecap paréntah jeung wangun kalimahna nyokot ilham tina basa Sunda sapopoé (basa Sunda loma). Berkas sumberna maké tungtung ngaran `.sok`.
 
-> **Kaayaan proyék:** masih ékspérimén, vérsi `0.1.0.dev0`. Ieu pituduh ngajelaskeun kaayaan kodeu dina gudang ayeuna, lain jangji yén sakabéh paripolahna geus jadi baku dina SOK 1.0.
+ > **Kaayaan proyék:** vérsi `0.1.0`. Juru basa rujukan Python mangrupa palaksanaan anu stabil pikeun vérsi ieu; kompilator/mesin bytecode jeung palaksanaan asli C11 masih ékspérimén. Ieu rilis netepkeun kontrak basa awal anu kawates, lain SOK 1.0.
 
 ## Milih palaksanaan
 
