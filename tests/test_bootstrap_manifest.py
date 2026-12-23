@@ -117,7 +117,7 @@ class BootstrapManifestTests(unittest.TestCase):
         self.assertEqual(manifest["source_commit"], self.source_commit)
         self.assertEqual(manifest["runtime"]["kind"], "native-C11-execution-substrate")
         self.assertEqual(manifest["runtime"]["binary_sha256"], hashlib.sha256(self.runtime_binary.read_bytes()).hexdigest())
-        self.assertEqual(manifest["bytecode_format_version"], 1)
+        self.assertEqual(manifest["bytecode_format_version"], 2)
         self.assertTrue(manifest["self_hosting"])
         self.assertIn("nine-file source tree", manifest["self_hosting_scope"])
         self.assertEqual(manifest["gate_b1_status"], "passed")

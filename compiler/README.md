@@ -84,8 +84,8 @@ The bootstrap architecture and acceptance gates are defined in [SELF_HOSTING_BOO
 
 - `native.sok` lowers verified symbolic IR into the native C ABI's structured descriptor: numeric opcode IDs, typed constants, interned string references, and prototype constant indices.
 - The descriptor is still an in-memory SOK dictionary/list structure. It includes one `source_map` record per instruction and copies line/column coordinates from the symbolic instruction. The regular `lower(program)` entry point leaves source text null; `lower_with_source(program, source_lines)` fills it during descriptor construction. Instructions emitted after recursive expression traversal may inherit the last visited child node's location; terminal `HALT` uses 0, 0.
-- The native C runtime now has a version-1 byte-buffer encoder/decoder documented in `runtime/native/BYTECODE_FORMAT.md`. The decoder creates a validated, deep-copied bytecode image.
-- `compiler/compile_native.sok` runs the source-aware SOK-written end-to-end pipeline using source text and a 1-based source-line table injected by the native CLI. The pipeline passes that table into `lower_with_source`, which fills each source-map entry's `source_line` during lowering. `sok compile-native --compiler compiler input.sok output.sokbc` converts its descriptor into `SokBytecodeProgram`, validates/encodes it with the native C codec, and writes SOKBC v1. The resulting file can be executed in a separate process with `sok run-bytecode output.sokbc`.
+- The native C runtime now has a version-2 byte-buffer encoder/decoder documented in `runtime/native/BYTECODE_FORMAT.md`. The decoder creates a validated, deep-copied bytecode image.
+- `compiler/compile_native.sok` runs the source-aware SOK-written end-to-end pipeline using source text and a 1-based source-line table injected by the native CLI. The pipeline passes that table into `lower_with_source`, which fills each source-map entry's `source_line` during lowering. `sok compile-native --compiler compiler input.sok output.sokbc` converts its descriptor into `SokBytecodeProgram`, validates/encodes it with the native C codec, and writes SOKBC v2. The resulting file can be executed in a separate process with `sok run-bytecode output.sokbc`.
 - When bytecode execution fails at an instruction with a complete source-map entry, `sok run-bytecode` reports the source line and column, prints the original source line, and places a caret below the recorded column. Bytecode without source text retains the instruction-offset-only diagnostic.
 - The CLI bridge is C orchestration around SOK-written parsing, semantic analysis, symbolic code generation, verification, and lowering. The CLI and binary codec are still native C; this is not yet a fully self-hosted compiler or a replacement for the Python development toolchain.
 - The current pipeline supports only syntax and runtime operations implemented by all SOK compiler stages and the native VM. Imported module names are emitted into bytecode and `run-bytecode` resolves them at runtime from the bytecode file's directory or an optional `--stdlib` directory. Imported module exports are not yet resolved by the SOK semantic analyzer, and imported modules are not bundled into the bytecode output.
@@ -103,12 +103,12 @@ runtime/native/build/sok run-bytecode build/cli_smoke.sokbc
 runtime/native/build/sok run-bytecode --stdlib stdlib build/cli_smoke.sokbc
 ```
 
-The compiler directory must contain `compile_native.sok` and the SOK-written compiler modules. The source is parsed and compiled by `pipeline.sok`; C only hosts that pipeline, converts its validated descriptor to the native ABI structure, and invokes the SOKBC v1 encoder.
+The compiler directory must contain `compile_native.sok` and the SOK-written compiler modules. The source is parsed and compiled by `pipeline.sok`; C only hosts that pipeline, converts its validated descriptor to the native ABI structure, and invokes the SOKBC v2 encoder.
 
 
 ## Compiler module bootstrap smoke test
 
-The native runtime test suite compiles each SOK-written compiler module to a separate SOKBC v1 file and executes each result in a fresh VM process. The test covers `lexer`, `parser`, `semantic`, `verifier`, `bytecode`, `native`, `pipeline`, and the generated `module_interfaces` module. Imported source modules are resolved through the configured compiler directory.
+The native runtime test suite compiles each SOK-written compiler module to a separate SOKBC v2 file and executes each result in a fresh VM process. The test covers `lexer`, `parser`, `semantic`, `verifier`, `bytecode`, `native`, `pipeline`, and the generated `module_interfaces` module. Imported source modules are resolved through the configured compiler directory.
 
 This is a module-level compile-and-execute gate. It does not prove self-hosting by itself; the separate six-stage Gate B1 bootstrap described above is the accepted evidence.
 
