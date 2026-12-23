@@ -347,6 +347,29 @@ paké data"""
 
 
 
+    def test_string_literal_escape_sequences(self):
+        source = r"""
+        tulis "baris\nanyar"
+        tulis 'kolom\tkadua'
+        tulis "balik\rbaris"
+        tulis "tanda \"petik\""
+        tulis 'apostrof \' aman'
+        tulis "backslash \\"
+        tulis "escape teu dipikawanoh: \q"
+        """
+        self.assertEqual(
+            self.run_program(source),
+            [
+                "baris\nanyar",
+                "kolom\tkadua",
+                "balik\rbaris",
+                'tanda "petik"',
+                "apostrof ' aman",
+                "backslash \\",
+                "escape teu dipikawanoh: q",
+            ],
+        )
+
     def test_specification_types_operators_and_mixed_collections(self):
         source = """
         tulis 2 + 3 * 4

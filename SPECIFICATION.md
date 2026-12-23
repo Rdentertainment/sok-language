@@ -46,6 +46,8 @@ A `tetep` binding cannot be reassigned. A `robah` binding can be reassigned.
 
 The runtime supports numbers, strings, booleans, null, mutable lists, and mutable dictionaries. List and dictionary values may contain values of different types. Integer and floating-point values use Python numeric representation in the reference interpreter.
 
+String literals may use either single or double quotes and may span physical lines. A backslash followed by `n`, `t`, or `r` produces a newline, tab, or carriage return. For any other character following a backslash, the backslash is discarded and that character is included literally; this includes escaped quote characters and a backslash. A backslash at the end of the source before a closing quote is an unterminated string error.
+
 ## 5. Expressions and operators
 
 Arithmetic: `+`, `-`, `*`, `/`, `%`  
