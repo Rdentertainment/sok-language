@@ -34,3 +34,8 @@ This page maps the numbered sections of the root `SPECIFICATION.md` to executabl
 - The compatibility policy in section 19 remains proposed until the project explicitly accepts the stable target and supported-platform matrix.
 - Bytecode and native-runtime sections describe experimental targets. Their tests do not elevate them into the stable SOK 1.0 contract.
 - Every fenced SOK example in both official language editions is discovered and executed by the documentation-example test. Shell-command examples and target-specific bytecode/native examples require their own declared-target checks.
+
+
+## Bootstrap compiler inventory
+
+The owner-approved Gate B1 bootstrap compiler boundary is maintained as a machine-readable inventory at [`tests/conformance/bootstrap_compiler_subset.json`](https://github.com/Rdentertainment/sok-language/blob/main/tests/conformance/bootstrap_compiler_subset.json). CI checks its declared fixture counts against the executable differential-test harnesses. This bootstrap boundary is separate from the proposed SOK 1.0 compatibility contract.
