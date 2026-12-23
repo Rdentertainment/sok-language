@@ -1,4 +1,48 @@
-# SOK Stage 6 Release Readiness
+# Current audit addendum — 2026-12-23
+
+**Audited main commit:** `c62e1d0243bb556c43e5b786fde0c1400968fbff`  
+**Package version:** `0.1.0.dev0`  
+**Decision:** **NO-GO. SOK 1.0 remains blocked.** This addendum supersedes older status statements below where they conflict.
+
+## Changes since the previous readiness snapshot
+
+- PR #208 merged: all four Stage 6 differential suites now run through the Stage 6 compiler driver and Stage 6 module tree: end-to-end compiler (15 positive fixtures plus the negative semantic cases added by PR #209), lexer, expression parser, and statement parser.
+- PR #209 merged: five semantic rejection cases verify failure at the semantic stage, exact diagnostics, and absence of emitted bytecode.
+- PR #210 merged: compiler documentation now accurately describes Stage 6 differential coverage.
+- PR #209 exact-head checks passed: Native Runtime C11/sanitizer run `51202609640`; package/Python matrix `51202609651`; release-artifact build `51202609650` (publish correctly skipped for a pull request).
+- PR #210 exact-head checks passed: Native Runtime C11/sanitizer run `51202727428`; package/Python matrix `51202727384`. The PR was documentation-only.
+- Current main commit is `c62e1d0243bb556c43e5b786fde0c1400968fbff`. Its post-merge Native Runtime and SOK test workflows were queued at the time of this audit (runs `51209379083` and `51209379024`); do not mark post-merge CI complete until both report success.
+
+## Gate B1 evidence matrix
+
+| Criterion | Status | Evidence and remaining work |
+|---|---|---|
+| SOK-written lexer, parser, semantic analysis, verifier, and bytecode generation own compiler-pipeline work | PARTIAL | The compiler source modules implement these stages in SOK. Native C remains the VM/runtime, CLI orchestrator, descriptor/bytecode adapter, and trusted Stage 1 seed. Complete boundary review and independent clean-run evidence are still required. |
+| Complete compiler source inventory is rebuilt | PASS (bootstrap test scope) | `tools/test_compiler_module_bootstrap.sh` checks the explicit source inventory and rebuilds all ten entries in `all_modules` (nine imported modules plus `compile_native.sok`) at Stages 2–6. |
+| A SOK-built driver rebuilds the same compiler tree | PASS (staged experiment) | Stage 5 driver and Stage 5 bytecode-only module tree rebuild Stage 6; every corresponding Stage 5/6 `.sokbc` artifact is compared with `cmp`. This is a staged rebuild, not by itself a full self-hosting claim. |
+| No Python reference compiler or native C compiler performs compiler-pipeline work after the trusted seed | PARTIAL | Stages 2–6 invoke the SOK-built driver with `--driver-bytecode --bytecode-modules-only`; the bootstrap test deliberately removes a required `.sokbc` file and confirms source fallback is rejected. `compile_native.sok` delegates to the SOK pipeline, while the native descriptor adapter maps the returned descriptor to VM bytecode. Python scripts are test harness/manifest tooling. A final complete call-graph audit and clean-run evidence are still required before marking this boundary fully accepted. |
+| Reproducible bootstrap from a clean checkout with retained provenance | PARTIAL | `.github/workflows/native-runtime.yml` starts with a fresh `actions/checkout`, runs `make -C runtime/native clean test`, and uploads `sok-bootstrap-provenance`. The schema-v5 manifest records the source commit, native runtime binary SHA-256, source and bytecode hashes for all nine compiler modules plus `compile_native`, and driver hashes for Stages 2–6. The remaining provenance gap is explicit compiler/runtime version metadata and a retained per-stage execution log/evidence bundle; verify the uploaded artifact on the completed main run. |
+| Agreed supported-subset conformance suite passes through the bootstrapped compiler | PARTIAL | Stage 6 runs compiler, lexer, expression-parser, and statement-parser differential suites; compiler suite includes five negative semantic fixtures. The subset is bounded and does not yet have an owner-frozen, exhaustive acceptance inventory. |
+| CI validates native runtime, package matrix, and bootstrap | PASS on PR heads; main pending at audit | Exact PR #209/#210 required workflows passed. Main push runs `51209379083` and `51209379024` were queued when recorded; refresh before treating main as green. |
+| English and Basa Sunda docs explain the bootstrap subset and limitations | PASS (content present) | `SELF_HOSTING_BOOTSTRAP.md` and the separate `en/` and `su/` compatibility pages state that the six-stage experiment is not yet self-hosting and Gate B1 blocks 1.0. Keep the editions separate. |
+| Compatibility contract formally accepted by project owner | FAIL / OPEN | Both compatibility pages remain proposals; stable target and support matrix still require explicit owner acceptance. |
+| Public GitHub Pages URL independently reachable | PARTIAL | Pages configuration and deployment Actions previously succeeded; public HTTP reachability remains unverified. |
+
+## Release blockers and next work
+
+1. Refresh and confirm both post-merge main workflows for commit `c62e1d0243bb556c43e5b786fde0c1400968fbff`.
+2. Produce a clean-checkout Gate B1 evidence bundle: exact commands, source commit, runtime/compiler versions, all stage hashes, generated manifest, and logs showing no compiler-pipeline delegation after Stage 1.
+3. Freeze the precise self-hosted compiler subset and make its positive and negative conformance inventory exhaustive for the promised subset.
+4. Complete and document the C/SOK boundary audit, including the seed-only role and every post-seed call path.
+5. Obtain explicit owner acceptance of the English/Sunda compatibility contract and verify the public Pages URL.
+6. Only after all gates pass, prepare a release candidate, rerun clean wheel/sdist installation and all CI/sanitizer checks, then consider version/tag/release changes.
+
+**Do not change** `self_hosting: false`, package version `0.1.0.dev0`, or publish a stable tag/release while any item above remains open.
+
+---
+
+# SOK Release Readiness
+
 
 **Audit date:** 2026-12-23  
 **Audited branch:** `main`  

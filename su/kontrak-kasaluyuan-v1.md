@@ -1,7 +1,7 @@
 # Kontrak Kasaluyuan SOK 1.0 — Usulan
 
 **Kaayaan:** usulan wengkuan rilis; can ditarima minangka kontrak ahir vérsi 1.0.  
-**Dasar pamariksaan:** cabang `main` sanggeus PR #201, 22 Désémber 2026.
+**Dasar pamariksaan:** cabang `main` dina commit `c62e1d0243bb556c43e5b786fde0c1400968fbff`, 23 Désémber 2026.
 
 Usulan ieu ngawatesan rilis stabil munggaran kana paripolah anu miboga hiji palaksanaan rujukan sarta tés konformansi anu bisa dijalankeun. Jalur palaksanaan ékspérimén henteu otomatis dijadikeun jangji kasaluyuan.
 
@@ -59,7 +59,7 @@ Tés anu lulus dina hiji sasaran ngan ngabuktikeun paripolah anu diuji dina sasa
 
 Kamampuh self-hosting anu sabenerna mangrupa sarat wajib saméméh rilis stabil SOK 1.0 munggaran. Ieu kaputusan rilis ti nu boga proyék sarta ngagantikeun sakabéh usulan saméméhna anu rék nunda self-hosting sanggeus vérsi 1.0.
 
-SOK teu meunang disebut self-hosting saméméh sakabéh sarat Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` lulus. Bootstrap genep tahap anu diisolasi jeung hasil rebuild fixed-point anu sarua byte-na mangrupa bukti réproduksibilitas anu leuwih kuat, kaasup ngawangun deui sakabéh kode sumber kompilator ku kompilator Tahap 5. Tapi éta can cukup pikeun nyumponan B1: sakabéh kode sumber kompilator kudu dikompilasi ku kompilator anu ditulis dina SOK, tuluy kompilator hasil bootstrap kudu ngawangun deui kode sumber anu sarua tanpa Python atawa C ngalakukeun pagawéan pipeline kompilator. Native VM/runtime anu dipercaya ngan meunang nyadiakeun palaksanaan jeung layanan serialisasi tingkat handap.
+SOK teu meunang disebut self-hosting saméméh sakabéh sarat Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` lulus. Bootstrap genep tahap anu diisolasi jeung hasil rebuild fixed-point anu sarua byte-na mangrupa bukti réproduksibilitas anu leuwih kuat. Tahap 5 ngawangun deui sakabéh daptar kode sumber kompilator kana Tahap 6, sarta Tahap 6 diuji ku kumpulan tés diferensial pipeline kompilator, lexer, parser éksprési, jeung parser pernyataan; kumpulan tés kompilator ogé ngawengku lima tés panolakan semantik. Tapi éta can cukup pikeun nyumponan B1: sakabéh kode sumber kompilator kudu dikompilasi ku kompilator anu ditulis dina SOK, tuluy kompilator hasil bootstrap kudu ngawangun deui kode sumber anu sarua tanpa Python atawa C ngalakukeun pagawéan pipeline kompilator. Native VM/runtime anu dipercaya ngan meunang nyadiakeun palaksanaan jeung layanan serialisasi tingkat handap.
 
 Saméméh B1 lulus, metadata pakét jeung status rilis kudu tetep pra-1.0 sarta teu meunang nyieun tag atawa rilis stabil.
 
