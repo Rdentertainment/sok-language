@@ -42,6 +42,8 @@ tulis angka
 
 A `tetep` binding cannot be reassigned. A `robah` binding can be reassigned.
 
+Identifiers begin with an ASCII letter, underscore (`_`), or `é`. Later characters may also include ASCII digits. Other Unicode letters and non-ASCII digits are not accepted in identifiers in this version. Keywords are reserved and cannot be used as ordinary identifiers.
+
 ## 4. Types
 
 The runtime supports numbers, strings, booleans, null, mutable lists, and mutable dictionaries. List and dictionary values may contain values of different types. Integer and floating-point values use Python numeric representation in the reference interpreter.
