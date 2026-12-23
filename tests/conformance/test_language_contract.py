@@ -487,6 +487,15 @@ paké data"""
             [9007199254740993, -9007199254740993, 42],
         )
 
+    def test_buleudkeun_preserves_arbitrarily_large_integer_values(self):
+        digits = "9" * 400
+        source = f"""
+        tulis buleudkeun(kana_angka("{digits}"))
+        tulis buleudkeun(kana_angka("-{digits}"))
+        """
+        expected = int(digits)
+        self.assertEqual(self.run_program(source), [expected, -expected])
+
     def test_specification_multiline_grouped_expressions(self):
         source = """
         fungsi tambah(
