@@ -175,8 +175,13 @@ class Interpreter:
                 raise SOKRuntimeError("'kana_angka' butuh 1 argumen")
             if not isinstance(args[0], str):
                 raise SOKRuntimeError("'kana_angka' ngan narima teks")
+            raw = args[0].strip()
             try:
-                value = float(args[0].strip())
+                return int(raw, 10)
+            except ValueError:
+                pass
+            try:
+                value = float(raw)
             except ValueError as exc:
                 raise SOKRuntimeError("Teks teu bisa dirobah jadi angka") from exc
             if not math.isfinite(value):
