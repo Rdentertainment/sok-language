@@ -583,6 +583,36 @@ paké data"""
             [expected, -expected, expected],
         )
 
+    def test_kana_angka_rejects_non_finite_float_text(self):
+        for value in ("nan", "NaN", "inf", "-inf", "+inf", "1e309", "-1e309"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(SOKRuntimeError, "watesna"):
+                    self.run_program(f'tulis kana_angka("{value}")')
+
+    def test_negative_zero_and_half_away_from_zero_rounding(self):
+        source = """
+        tulis kana_teks(-0.0)
+        tulis kana_angka("-0.0")
+        tulis buleudkeun(-0.0)
+        tulis buleudkeun(-0.5)
+        tulis buleudkeun(0.5)
+        """
+        self.assertEqual(
+            self.run_program(source),
+            ["-0.0", 0, 0, -1, 1],
+        )
+
+    def test_numeric_builtin_converts_non_finite_math_errors_to_runtime_errors(self):
+        for builtin in ("buleudkeun", "handap", "luhur"):
+            for expression in ("gede", "gede - gede"):
+                source = f"""
+                robah gede = kana_angka("1e308") * 1.5 * 1.5
+                tulis {builtin}({expression})
+                """
+                with self.subTest(builtin=builtin, expression=expression):
+                    with self.assertRaisesRegex(SOKRuntimeError, "Nilai teu bisa diolah"):
+                        self.run_program(source)
+
     def test_specification_multiline_grouped_expressions(self):
         source = """
         fungsi tambah(
