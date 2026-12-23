@@ -78,3 +78,44 @@ Before this proposal can become the final 1.0 contract:
 - [ ] Pass every Gate B1 self-hosting acceptance criterion in `SELF_HOSTING_BOOTSTRAP.md` before creating the stable release tag.
 
 Until those gates are accepted and verified, this document remains a proposal and SOK 1.0 remains NO-GO.
+
+## 6. Proposed bootstrap-compiler conformance subset (owner review required)
+
+This section describes the current **SOK-written bootstrap compiler** subset. It is not a claim that the native C11 runtime or Python bytecode VM is a stable SOK 1.0 target. The overall proposed 1.0 stable execution target remains the Python reference interpreter.
+
+### Lexical boundary
+
+The current SOK-written lexer recognizes the documented keywords `tulis`, `tetep`, `robah`, `mun`, `lain`, `salila`, `keur`, `dina`, `fungsi`, `paké`, `balikeun`, `leres`, `salah`, `kosong`, `jeung`, `atawa`, and `teu`; integer and decimal literals; single- and double-quoted strings; comments beginning with `#`; newlines; and the operators and punctuation used by the parser below.
+
+Identifier characters are deliberately restricted to ASCII letters, digits after the first character, underscore, and `é` (needed by `paké`). Full Unicode XID identifier support is not implemented by this bootstrap lexer. String contents may contain Unicode text; this does not imply Unicode identifier parity.
+
+### Expression and statement boundary
+
+The current parser/compiler modules implement this bounded set:
+
+- Literals, variable references, parentheses, unary negation and logical NOT.
+- Arithmetic, comparison, equality, and short-circuit logical operators with precedence.
+- Function calls, indexing, list literals, and dictionary literals.
+- Module imports, immutable and mutable declarations, output statements, expression statements, returns, variable assignment, and indexed assignment.
+- Function declarations with parameters, nested blocks, `mun ... lain` branches, `salila` loops, and `keur ... dina` iteration.
+
+The SOK-written semantic pass currently checks lexical name lookup, duplicate declarations in a scope, reassignment of immutable bindings, immutable loop variables, and return placement. It does not infer expression types, validate function-call arity, or prove that every control-flow path returns. Compiler module interfaces are generated for the enumerated compiler modules; this is not general dynamic export discovery for arbitrary project modules.
+
+### Current differential evidence
+
+The CI bootstrap invokes the Stage 6 driver and Stage 6 module tree in bytecode-only mode for these finite suites:
+
+| Suite | Current fixtures | What is compared |
+|---|---:|---|
+| `tests/test_sok_written_compiler.py` | 15 positive + 5 negative | End-to-end output against the Python reference; selected semantic rejections and diagnostics |
+| `tests/test_sok_written_lexer.py` | 18 | Token kinds, lexemes, values, positions, and lexical errors |
+| `tests/test_sok_written_parser.py` | 13 | Expression AST structure and parse-error locations |
+| `tests/test_sok_written_statements.py` | 10 | Statement/block AST structure and source locations |
+
+The negative compiler fixtures currently cover undefined variables, immutable reassignment, duplicate declarations, return outside a function, and immutable loop-variable reassignment. The test counts describe the current corpus; they do not imply exhaustive grammar or semantic coverage.
+
+### Explicit exclusions and limitations
+
+The bootstrap subset does not claim full Python-reference parity, complete Unicode identifiers, full language grammar, complete static type checking, call-arity validation, control-flow return analysis, arbitrary dynamic module interfaces, stable bytecode ABI, or stable native-runtime behavior. Unsupported syntax and semantic cases must remain explicit failures rather than being silently described as supported.
+
+**Owner decision still required:** this inventory is a proposed acceptance boundary. It becomes the frozen Gate B1 conformance scope only after the project owner reviews and explicitly accepts the included constructs, exclusions, and finite fixture inventory. Until then, the compatibility contract remains proposed and `self_hosting: false` remains unchanged.
