@@ -20,7 +20,7 @@ def assignment_list_size(tree: ast.AST, name: str, *, inside_main: bool = False)
         if isinstance(node, ast.Assign) and any(
             isinstance(target, ast.Name) and target.id == name for target in node.targets
         ):
-            if isinstance(node.value, ast.List):
+            if isinstance(node.value, (ast.List, ast.Tuple)):
                 return len(node.value.elts)
     raise AssertionError(f"could not find literal list assignment for {name}")
 
