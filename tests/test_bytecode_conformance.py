@@ -2,7 +2,7 @@
 import unittest
 
 from sok.bytecode import BytecodeRuntimeError, run as run_bytecode
-from sok.interpreter import Interpreter
+from sok.interpreter import Interpreter, SOKRuntimeError
 
 
 PROGRAMS = (
