@@ -1,3 +1,72 @@
+# Current audit addendum — PR #212 and verified main bootstrap evidence
+
+**Audit date:** 2026-12-23  
+**Audited main commit:** `6c6f26929caccf31a72389aeff565481e0b9ec5c`  
+**Package version:** `0.1.0.dev0`  
+**Decision:** **NO-GO. SOK 1.0 remains blocked.**
+
+This addendum supersedes earlier readiness statements where they conflict. It records the exact main-branch evidence after PR #212.
+
+## Verified changes and CI
+
+- PR #212 merged at `6c6f26929caccf31a72389aeff565481e0b9ec5c`.
+- PR #212 exact-head SOK tests run [51210737263](https://github.com/Rdentertainment/sok-language/actions/runs/51210737263) passed all 12 Python/package jobs, including CPython 3.10–3.14 on Ubuntu 22.04/24.04 and clean package smoke tests.
+- PR #212 exact-head Native Runtime run [51210737439](https://github.com/Rdentertainment/sok-language/actions/runs/51210737439) passed strict C11, parser/statement/compiler differential suites, provenance upload, staged install/uninstall, AddressSanitizer, and UndefinedBehaviorSanitizer.
+- Post-merge main Native Runtime run [51215924342](https://github.com/Rdentertainment/sok-language/actions/runs/51215924342) and SOK tests run [51215924356](https://github.com/Rdentertainment/sok-language/actions/runs/51215924356) both completed successfully on the audited main commit.
+- PR #212 adds toolchain provenance and retains the complete bootstrap execution log in the `sok-bootstrap-provenance` artifact.
+
+## Inspected main-branch provenance artifact
+
+Artifact from main Native Runtime run `51215924342`, artifact ID `17613767298`, was downloaded and inspected. It contains:
+
+- `bootstrap-manifest.json` (schema 5) and `bootstrap-execution.log`.
+- Manifest source commit exactly matches audited main commit `6c6f26929caccf31a72389aeff565481e0b9ec5c`.
+- Toolchain: CPython 3.12.3, Ubuntu 24.04 x86_64 runner, GCC-compatible `cc` 13.3.0, GNU Make 4.3.
+- Native runtime executable SHA-256: `b1f42a24be5f58b208cdfc13db5e3a2bb75bb3700316acf279de71b81e567833`.
+- The log records the complete six-stage bootstrap, including all ten compiler source entries (nine imported modules plus `compile_native.sok`), stage-by-stage rebuilds, bytecode-only negative fallback test, and the Stage 6 differential suites.
+- Stage 6 evidence: 15 positive compiler fixtures plus five semantic rejection fixtures; 18 lexer fixtures; 13 expression-parser fixtures; 10 statement-parser fixtures.
+- Manifest continues to report `self_hosting: false`. Identical outputs across generations are fixed-point evidence, not by themselves proof of release acceptance.
+
+## C/SOK and Python boundary audit
+
+The relevant bootstrap path was traced through `tools/test_compiler_module_bootstrap.sh`, `runtime/native/src/sok_main.c`, `runtime/native/src/sok_compile_vm_main.c`, and the compiler modules:
+
+- Stage 1 uses the trusted native-host compiler to create seed bytecode.
+- Stages 2–6 invoke `compile-native --driver-bytecode ... --bytecode-modules-only`, using only the preceding generation's `.sokbc` compiler-module tree.
+- In this mode, the native module loader refuses source-module fallback; the negative test removes `lexer.sokbc` while leaving `lexer.sok` and confirms compilation fails rather than invoking the C source compiler.
+- The native CLI supplies process orchestration, VM execution, bytecode decoding/encoding, runtime services, and descriptor-to-bytecode data adaptation. The SOK modules implement tokenization, parsing, semantic checks, verification, and symbolic bytecode generation.
+- The C source-compiler fallback remains available in ordinary native CLI modes, but it is not selected by the Stage 2–6 bootstrap commands.
+- Python scripts in the bootstrap path act as test harnesses, fixture comparators, and provenance generation; they do not implement the compiler pipeline used by the Stage 2–6 driver.
+
+**Audit conclusion:** the isolated Stage 2–6 path has direct evidence that compiler-pipeline work is performed by the SOK-written compiler, with the native runtime restricted to the documented execution/serialization boundary. This closes the earlier call-path evidence gap for that bootstrap path. It does not waive the remaining Gate B1 acceptance requirements or turn the experimental native target into a stable target.
+
+## Updated Gate B1 matrix
+
+| Criterion | Status | Evidence / remaining work |
+|---|---|---|
+| SOK-written compiler owns the bounded lexer/parser/semantic/verifier/bytecode pipeline | PASS for the documented bootstrap subset | SOK compiler modules and Stage 6 differential suites; native runtime performs VM/codec/runtime duties. Full language parity is not claimed. |
+| Complete compiler source inventory is rebuilt | PASS | Explicit ten-source inventory rebuilt at Stages 2–6. |
+| SOK-built compiler rebuilds the complete compiler tree | PASS as a staged bootstrap experiment | Stages 3–6 use the preceding generation's compiler and bytecode-only module tree; deterministic outputs are compared. The trusted Stage 1 seed remains part of the bootstrap chain. |
+| No Python/C compiler-pipeline delegation after Stage 1 in the isolated bootstrap path | PASS for the tested path | Explicit bytecode driver and bytecode-only module loading; negative fallback test; source and call-path audit above. |
+| Clean-checkout reproducibility and retained provenance | PASS for the current CI experiment | Fresh GitHub checkout, exact source commit, runtime binary hash, toolchain versions, all module/driver hashes, and retained end-to-end log inspected from the main artifact. |
+| Owner-frozen supported-subset conformance inventory | PARTIAL | Differential suites are bounded and passing, but the exact exhaustive supported-subset inventory and rejection boundary have not been frozen and accepted by the project owner. |
+| CI and sanitizers | PASS on PR #212 and post-merge main | Exact run IDs above; no claim beyond the tested matrix. |
+| English and Basa Sunda docs describe scope and limitations | PASS in existing content | Keep editions separate; this audit refreshes their baseline commit. |
+| Compatibility contract and support matrix formally accepted | OPEN — owner decision required | Proposal remains unaccepted; no implicit acceptance is inferred from technical progress. |
+| Public GitHub Pages URL independently reachable | PARTIAL | Deployment workflow has succeeded; independent public HTTP reachability remains unverified. |
+
+## Remaining release blockers
+
+1. Freeze the exact compiler subset, positive fixtures, negative fixtures, and unsupported syntax/error boundary; add a single authoritative inventory used by tests and both language editions.
+2. Obtain explicit owner acceptance of the compatibility contract and proposed support matrix: CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64; Python reference interpreter as the only stable execution target.
+3. Independently verify the public URL `https://rdentertainment.github.io/sok-language/`.
+4. Complete a final release-candidate run after the above gates pass: clean wheel/sdist install, documentation/examples, full conformance, bootstrap, strict C11, ASan, and UBSan.
+5. Only then consider changing `self_hosting: false`, package version `0.1.0.dev0`, or creating a stable tag/release.
+
+**Release remains NO-GO.** Do not create a v1.0 tag or GitHub Release while any blocker above remains open.
+
+---
+
 # Current audit addendum — 2026-12-23
 
 **Audited main commit:** `c62e1d0243bb556c43e5b786fde0c1400968fbff`  

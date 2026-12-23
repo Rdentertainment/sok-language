@@ -1,7 +1,7 @@
 # Kontrak Kasaluyuan SOK 1.0 — Usulan
 
 **Kaayaan:** usulan wengkuan rilis; can ditarima minangka kontrak ahir vérsi 1.0.  
-**Dasar pamariksaan:** cabang `main` dina commit `c62e1d0243bb556c43e5b786fde0c1400968fbff`, 23 Désémber 2026.
+**Dasar pamariksaan:** cabang `main` dina commit `6c6f26929caccf31a72389aeff565481e0b9ec5c`, 23 Désémber 2026.
 
 Usulan ieu ngawatesan rilis stabil munggaran kana paripolah anu miboga hiji palaksanaan rujukan sarta tés konformansi anu bisa dijalankeun. Jalur palaksanaan ékspérimén henteu otomatis dijadikeun jangji kasaluyuan.
 
@@ -59,7 +59,7 @@ Tés anu lulus dina hiji sasaran ngan ngabuktikeun paripolah anu diuji dina sasa
 
 Kamampuh self-hosting anu sabenerna mangrupa sarat wajib saméméh rilis stabil SOK 1.0 munggaran. Ieu kaputusan rilis ti nu boga proyék sarta ngagantikeun sakabéh usulan saméméhna anu rék nunda self-hosting sanggeus vérsi 1.0.
 
-SOK teu meunang disebut self-hosting saméméh sakabéh sarat Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` lulus. Bootstrap genep tahap anu diisolasi jeung hasil rebuild fixed-point anu sarua byte-na mangrupa bukti réproduksibilitas anu leuwih kuat. Tahap 5 ngawangun deui sakabéh daptar kode sumber kompilator kana Tahap 6, sarta Tahap 6 diuji ku kumpulan tés diferensial pipeline kompilator, lexer, parser éksprési, jeung parser pernyataan; kumpulan tés kompilator ogé ngawengku lima tés panolakan semantik. Tapi éta can cukup pikeun nyumponan B1: sakabéh kode sumber kompilator kudu dikompilasi ku kompilator anu ditulis dina SOK, tuluy kompilator hasil bootstrap kudu ngawangun deui kode sumber anu sarua tanpa Python atawa C ngalakukeun pagawéan pipeline kompilator. Native VM/runtime anu dipercaya ngan meunang nyadiakeun palaksanaan jeung layanan serialisasi tingkat handap.
+SOK teu meunang disebut self-hosting saméméh sakabéh sarat Gate B1 dina `SELF_HOSTING_BOOTSTRAP.md` lulus. Bootstrap genep tahap anu diisolasi jeung hasil rebuild fixed-point anu sarua byte-na mangrupa bukti réproduksibilitas anu leuwih kuat. Artefak provenance dina cabang utama ayeuna ogé nyimpen log bootstrap lengkep sarta nyatet vérsi CPython, kompilator C, platform, jeung Make; commit sumberna cocog jeung commit utama anu dipariksa. Ieu nutup kakurangan bukti vérsi toolchain jeung log saméméhna, tapi henteu hartina kontrak ieu geus ditarima atawa ngarobah status `self_hosting: false` dina manifest. Tahap 5 ngawangun deui sakabéh daptar kode sumber kompilator kana Tahap 6, sarta Tahap 6 diuji ku kumpulan tés diferensial pipeline kompilator, lexer, parser éksprési, jeung parser pernyataan; kumpulan tés kompilator ogé ngawengku lima tés panolakan semantik. Tapi éta can cukup pikeun nyumponan B1: sakabéh kode sumber kompilator kudu dikompilasi ku kompilator anu ditulis dina SOK, tuluy kompilator hasil bootstrap kudu ngawangun deui kode sumber anu sarua tanpa Python atawa C ngalakukeun pagawéan pipeline kompilator. Native VM/runtime anu dipercaya ngan meunang nyadiakeun palaksanaan jeung layanan serialisasi tingkat handap.
 
 Saméméh B1 lulus, metadata pakét jeung status rilis kudu tetep pra-1.0 sarta teu meunang nyieun tag atawa rilis stabil.
 
