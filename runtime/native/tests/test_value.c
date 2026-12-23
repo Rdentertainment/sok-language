@@ -205,6 +205,28 @@ int main(void) {
     assert(sok_root_pop(r, 2U));
     assert(sok_gc_collect(r) == 3U);
     assert(sok_runtime_object_count(r) == 0U);
+    /* Numeric dictionary keys share value equality across int/float/bool. */
+    SokValue numeric_dict = sok_dictionary_new(r), numeric_key = sok_null();
+    assert(sok_root_push(r, numeric_dict));
+    assert(sok_dictionary_set(r, numeric_dict, sok_integer(1.0), sok_integer(10.0)));
+    assert(sok_dictionary_set(r, numeric_dict, sok_float(1.0), sok_integer(20.0)));
+    assert(sok_dictionary_set(r, numeric_dict, sok_bool(true), sok_integer(30.0)));
+    assert(sok_dictionary_set(r, numeric_dict, sok_integer(0.0), sok_integer(40.0)));
+    assert(sok_dictionary_set(r, numeric_dict, sok_bool(false), sok_integer(50.0)));
+    assert(sok_dictionary_length(r, numeric_dict) == 2U);
+    assert(sok_dictionary_get(r, numeric_dict, sok_float(1.0), &got));
+    assert(sok_value_as_number(got, &d) && d == 30.0);
+    assert(sok_dictionary_get(r, numeric_dict, sok_bool(true), &got));
+    assert(sok_value_as_number(got, &d) && d == 30.0);
+    assert(sok_dictionary_get(r, numeric_dict, sok_float(-0.0), &got));
+    assert(sok_value_as_number(got, &d) && d == 50.0);
+    assert(sok_dictionary_key_at(r, numeric_dict, 0U, &numeric_key));
+    assert(sok_value_is_integer(numeric_key) && sok_value_as_number(numeric_key, &d) && d == 1.0);
+    assert(sok_dictionary_key_at(r, numeric_dict, 1U, &numeric_key));
+    assert(sok_value_is_integer(numeric_key) && sok_value_as_number(numeric_key, &d) && d == 0.0);
+    assert(sok_gc_collect(r) == 0U);
+    assert(sok_root_pop(r, 1U));
+    assert(sok_gc_collect(r) == 1U);
     /* The observer reference proves the closure's GC finalizer released its ref. */
     assert(sok_bytecode_image_program(image_observer)->instruction_count == 1U);
     sok_bytecode_image_release(image_observer);
