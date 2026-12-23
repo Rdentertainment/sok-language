@@ -197,6 +197,56 @@ tulis jumlah"""
             Interpreter(output.append).run(source, source_path=main)
             self.assertEqual(output, ["dimuat", 2])
 
+    def test_nested_module_imports_resolve_from_each_importing_file(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "b.sok").write_text("tetep dasar = 40", encoding="utf-8")
+            (root / "a.sok").write_text(
+                "paké b\ntetep hasil = dasar + 2", encoding="utf-8"
+            )
+            main = root / "main.sok"
+            source = "paké a\ntulis hasil"
+            main.write_text(source, encoding="utf-8")
+            output = []
+            Interpreter(output.append).run(source, source_path=main)
+            self.assertEqual(output, [42])
+
+    def test_failed_module_import_can_be_retried_after_source_is_fixed(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            module = root / "modul.sok"
+            module.write_text("paké canAya", encoding="utf-8")
+            main = root / "main.sok"
+            source = "paké modul"
+            main.write_text(source, encoding="utf-8")
+            output = []
+            interpreter = Interpreter(output.append)
+            with self.assertRaises(SOKRuntimeError):
+                interpreter.run(source, source_path=main)
+
+            module.write_text("tetep hasil = 42", encoding="utf-8")
+            interpreter.run("paké modul\ntulis hasil", source_path=main)
+            self.assertEqual(output, [42])
+
+    def test_mutable_module_exports_are_shared_across_importing_scopes(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "data.sok").write_text(
+                "robah angka = [1]", encoding="utf-8"
+            )
+            main = root / "main.sok"
+            source = """paké data
+fungsi mutasi() {
+    paké data
+    asupkeun(angka, 2)
+}
+mutasi()
+tulis angka"""
+            main.write_text(source, encoding="utf-8")
+            output = []
+            Interpreter(output.append).run(source, source_path=main)
+            self.assertEqual(output, [[1, 2]])
+
     def test_missing_module_is_a_runtime_error(self):
         with TemporaryDirectory() as directory:
             main = Path(directory) / "main.sok"
