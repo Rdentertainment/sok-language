@@ -68,3 +68,5 @@
 - 2026-12-23: PR #242 fixed `kana_angka` parsing beyond CPython's 4,300-digit default conversion limit using bounded-size decimal chunks; added positive/negative 5,000-digit conformance coverage. All repository CI checks passed.
 
 - 2026-12-23: Initial traceability inventory created after reviewing `SPECIFICATION.md`, `src/sok/interpreter.py`, reference conformance tests, native runtime contract, native VM compatibility inventory, and formatter/LSP/bytecode/native tests.
+
+- 2026-12-23: PR #250 aligned two native C11 runtime cases with the stable reference: boolean unary negation and immutable root-scope built-ins, while preserving nested-scope/function shadowing. Native Runtime CI passed strict C11, compiler differential stages, staged install/CLI/uninstall, and ASan/UBSan. This closes only those cases; native runtime remains experimental.
