@@ -511,3 +511,34 @@ The script builds separate English and Sundanese sites under `site/en/` and `sit
 - Bootstrap acceptance plan: [SELF_HOSTING_BOOTSTRAP.md](SELF_HOSTING_BOOTSTRAP.md)
 - Native runtime contract: [NATIVE_RUNTIME_SPEC.md](NATIVE_RUNTIME_SPEC.md)
 - Compiler component boundaries: [compiler/README.md](compiler/README.md)
+
+
+---
+
+# Current audit addendum — exact integer conversion conformance
+
+**Audit date:** 2026-12-23  
+**Audited main commit:** `2d570fe189b6d92b50df628d569d8489c0d04803`  
+**Package version:** `0.1.0.dev0`  
+**Decision:** **NO-GO. Normative specification audit and final release-candidate gates remain open.**
+
+## `kana_angka` integer precision correction
+
+PR #225 merged at `2d570fe189b6d92b50df628d569d8489c0d04803`. The Python reference interpreter now attempts base-10 integer parsing before floating-point parsing. This preserves exact integer values beyond IEEE-754 binary64 precision while retaining decimal parsing and rejection of non-finite values.
+
+The language-level regression covers positive and negative integers beyond the exact binary64 integer range and an integral decimal string. The normative built-in table now states the exact-integer behavior. All 13 PR checks passed on the exact PR head, including CPython 3.10–3.14 on Ubuntu 22.04/24.04, both package-smoke jobs, and build. The publish job was intentionally skipped for this pre-release change.
+
+## Remaining audit scope
+
+This correction closes one verified mismatch; it does not mean all 23 specification sections have been audited. Continue section-by-section against the Python reference interpreter and executable language-level tests. In particular, preserve the distinction between stable Python-reference behavior and experimental bytecode/native implementation boundaries.
+
+## Release decision
+
+- Gate B1: PASS for the owner-approved bounded bootstrap compiler subset (see the preceding Gate B1 addendum).
+- Public documentation reachability: PASS (see the preceding Pages addendum).
+- Owner-approved compatibility contract: PASS (see the preceding contract addendum).
+- Normative specification audit: IN PROGRESS.
+- Final release-candidate gate: NOT RUN on a final candidate.
+- Package version remains `0.1.0.dev0`; no stable tag or GitHub Release is authorized.
+
+**SOK 1.0: NO-GO until the complete specification audit and exact-candidate release gates pass.**
