@@ -79,7 +79,7 @@ Saméméh usulan ieu bisa dijadikeun kontrak ahir vérsi 1.0:
 
 Saméméh sakabéh sarat ditarima jeung diverifikasi, ieu dokumén tetep mangrupa usulan sarta status SOK 1.0 tetep NO-GO.
 
-## 6. Usulan wengkuan konformansi kompilator bootstrap (kudu ditilik ku nu boga proyék)
+## 6. Wengkuan konformansi kompilator bootstrap anu geus dibekukeun (disatujuan ku nu boga proyék)
 
 Bagian ieu ngajelaskeun subset anu ayeuna dirojong ku **kompilator bootstrap anu ditulis dina SOK**. Ieu lain klaim yén runtime C11 asli atawa mesin bytecode Python geus jadi sasaran stabil SOK 1.0. Sasaran palaksanaan stabil 1.0 anu diusulkeun tetep juru basa rujukan Python.
 
@@ -118,4 +118,4 @@ Lima fixture négatif kompilator ayeuna ngawengku variabel anu teu kapanggih, as
 
 Subset bootstrap ieu henteu ngajangjikeun kasaluyuan lengkep jeung juru basa rujukan Python, identifier Unicode lengkep, sakabéh grammar basa, pamariksaan tipe statis lengkep, validasi jumlah argumén fungsi, analisis return unggal jalur kontrol, antarbeungeut modul dinamis umum, ABI bytecode stabil, atawa paripolah runtime asli anu stabil. Sintaks jeung kasus semantik anu can dirojong kudu tetep jadi panolakan anu écés, lain disebut geus dirojong.
 
-**Kaputusan nu boga proyék masih diperlukeun:** inventaris ieu mangrupa wates panarimaan anu diusulkeun. Ieu kakara jadi wengkuan konformansi Gate B1 anu dibekukeun sanggeus nu boga proyék mariksa sarta sacara écés narima konstruksi, pangaluaran, jeung daptar fixture anu kawates. Saméméh éta, kontrak kasaluyuan tetep usulan sarta `self_hosting: false` henteu robah.
+**Kaputusan nu boga proyék geus kacatet (2026-12-23):** nu boga proyék sacara écés satuju kana subset ieu, pangaluaranana, jeung daptar fixture anu kawates minangka wengkuan konformansi kompilator bootstrap Gate B1 anu geus dibekukeun. Ieu henteu hartina kontrak kasaluyuan SOK 1.0 atawa matriks rojongan geus disatujuan. Rilis SOK 1.0 tetep NO-GO nepi ka sakabéh sarat Gate B1 jeung rilis séjén lulus; `self_hosting: false` tetep dipaké pikeun ayeuna.
