@@ -18,7 +18,7 @@ tetep salam = "Halo dunya!"
 tulis salam
 ```
 
-Ngaran dipaké pikeun nyebut variabel, parameter, jeung modul. Kecap paréntah miboga harti husus dina basa SOK, ku kituna ulah dipaké minangka ngaran biasa.
+Ngaran dipaké pikeun nyebut variabel, parameter, jeung modul. Ngaran dimimitian ku hurup ASCII, garis handap (`_`), atawa `é`; karakter saterusna bisa ditambahan ku angka ASCII. Hurup Unicode séjén jeung angka non-ASCII can ditarima dina ngaran dina vérsi ieu. Kecap paréntah miboga harti husus dina basa SOK, ku kituna teu bisa dipaké minangka ngaran biasa.
 
 ## 2. Kecap paréntah
 
