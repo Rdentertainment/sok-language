@@ -1,12 +1,15 @@
 """Differential tests that keep the bytecode VM aligned with the reference interpreter."""
 import unittest
 
-from sok.bytecode import run as run_bytecode
-from sok.interpreter import Interpreter
+from sok.bytecode import BytecodeRuntimeError, run as run_bytecode
+from sok.interpreter import Interpreter, SOKRuntimeError
 
 
 PROGRAMS = (
     ("literal and arithmetic", 'tulis 2 + 3 * 4', [14]),
+    ("boolean unary negation", "tulis -leres", [-1]),
+    ("builtin shadowing is scoped", 'mun leres { tetep panjang = 1\ntulis panjang }\ntulis panjang("SOK")', [1, 3]),
+    ("function parameter can shadow builtin", 'fungsi ukur(panjang) { balikeun panjang }\ntulis ukur(7)\ntulis panjang("SOK")', [7, 3]),
     ("variables and reassignment", 'robah angka = 8\nangka = angka - 3\ntulis angka', [5]),
     ("boolean precedence", 'tulis leres atawa salah jeung salah', [True]),
     ("short circuit", 'tulis salah jeung (1 / 0)\ntulis leres atawa (1 / 0)', [False, True]),
@@ -35,6 +38,14 @@ class InterpreterVMConformanceTests(unittest.TestCase):
         Interpreter(output=reference_output.append).run(source)
         run_bytecode(source, vm_output.append)
         return reference_output, vm_output
+
+    def test_builtin_names_cannot_be_redeclared_in_global_scope(self):
+        for source in ("tetep panjang = 1", "robah kana_angka = 2"):
+            with self.subTest(source=source):
+                with self.assertRaises(SOKRuntimeError):
+                    Interpreter(output=lambda value: None).run(source)
+                with self.assertRaises(BytecodeRuntimeError):
+                    run_bytecode(source, lambda value: None)
 
     def test_supported_programs_match_reference_interpreter(self):
         for name, source, expected in PROGRAMS:

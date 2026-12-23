@@ -321,6 +321,8 @@ class VirtualMachine:
         iterators = []
         calls = []
         builtin_runtime = Interpreter(output=self.output)
+        for name in _BUILTINS:
+            frame.define(name, BuiltinFunction(name), False)
         ip = 0
         current_offset = None
         while ip < len(code):
@@ -367,7 +369,7 @@ class VirtualMachine:
                     stack.append(not stack.pop())
                 elif op == "NEG":
                     value = stack.pop()
-                    if not isinstance(value, (int, float)) or isinstance(value, bool):
+                    if not isinstance(value, (int, float)):
                         raise BytecodeRuntimeError("operator '-' ngan narima angka")
                     stack.append(-value)
                 elif op in ("JUMP_IF_FALSE", "JUMP_IF_TRUE"):
