@@ -1,3 +1,46 @@
+# Current audit addendum — owner approval of SOK 1.0 compatibility contract
+
+**Audit date:** 2026-12-23  
+**Audited main commit before this addendum:** `5871e06f5fd9ee445304ee3bdb8952fc4885ac78`  
+**Compatibility contract decision:** **OWNER-APPROVED**  
+**Release decision:** **NO-GO — mandatory Gate B1 and final technical gates remain open.**
+
+## Owner decision
+
+On 2026-12-23, the project owner explicitly approved the SOK 1.0 compatibility contract and support matrix:
+
+- Stable execution target: Python reference interpreter only.
+- Supported interpreter matrix: CPython 3.10–3.14 on Ubuntu 22.04 and Ubuntu 24.04, x86_64.
+- Python bytecode compiler/VM: experimental; no complete semantic-parity or bytecode-ABI promise.
+- Native C11 source runtime and native serialized bytecode VM: experimental; no stable parity or ABI promise.
+- SOK-written compiler bootstrap: experimental until the complete Gate B1 acceptance criteria pass.
+
+This is a separate decision from the earlier owner approval of the bounded bootstrap compiler conformance subset (PR #216). The two approvals must not be conflated.
+
+## PR #219 verification
+
+PR #219 refreshed the prior post-PR-217 audit against main commit `8ad8e2ae32af6233f7b6dcf064023ac454d42f6a`. Its exact-head CI completed successfully: all 12 Python matrix and package-smoke jobs passed. PR #219 was merged as `5871e06f5fd9ee445304ee3bdb8952fc4885ac78`.
+
+## Current release status
+
+- Compatibility contract and support matrix: **owner-approved**; bilingual contract pages are being updated to record the decision.
+- Bootstrap compiler subset: owner-approved and machine-readable in `tests/conformance/bootstrap_compiler_subset.json`.
+- Six-stage bootstrap and Stage 2–6 reproducibility evidence: available, but not sufficient by themselves to claim self-hosting.
+- GitHub Pages deployment workflow: successful on the audited prior main commit; external public reachability of the root, `/en/`, and `/su/` URLs remains independently unverified.
+- Gate B1: **not yet accepted as passed**. Preserve `self_hosting: false`.
+- Package version: `0.1.0.dev0`. No stable tag or GitHub Release.
+
+## Remaining release blockers
+
+1. Independently verify public HTTP access to the root site and both language editions.
+2. Complete and independently review every Gate B1 criterion in `SELF_HOSTING_BOOTSTRAP.md`, including proof that the SOK-written compiler compiles the complete compiler source tree and rebuilds it reproducibly without Python/C compiler-pipeline delegation after the trusted seed.
+3. Run the final release-candidate gate on the exact candidate: accepted-matrix conformance, bilingual docs/examples, clean wheel/sdist install, bootstrap, strict C11, ASan, and UBSan.
+4. Only after every gate passes may package metadata be advanced, `self_hosting: false` be changed, or a stable tag/release be created.
+
+**No release is authorized by this owner approval. SOK 1.0 remains NO-GO.**
+
+---
+
 # Current audit addendum — PR #217 canonical inventory and post-merge verification
 
 **Audit date:** 2026-12-23  
