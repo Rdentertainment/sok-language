@@ -163,10 +163,10 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
 
     def test_native_binary64_integer_precision_boundary_is_explicit(self):
         source = (
-            "tulis 9007199254740991 == 9007199254740992\\n"
-            "tulis 9007199254740992 == 9007199254740993\\n"
-            "tulis 9007199254740993\\n"
-            "tulis (9007199254740992 + 1) == 9007199254740992\\n"
+            "tulis 9007199254740991 == 9007199254740992\n"
+            "tulis 9007199254740992 == 9007199254740993\n"
+            "tulis 9007199254740993\n"
+            "tulis (9007199254740992 + 1) == 9007199254740992\n"
             'tulis panjang({9007199254740992: "a", 9007199254740993: "b"})'
         )
         # Native numeric storage is binary64: integers above 2**53 cannot all
