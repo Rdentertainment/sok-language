@@ -5,6 +5,39 @@ import math
 from .parser import Node, parse
 
 
+def _parse_unbounded_decimal_integer(raw):
+    """Parse a decimal integer without Python's configurable digit limit."""
+    sign = 1
+    digits = raw
+    if digits.startswith(("+", "-")):
+        if digits[0] == "-":
+            sign = -1
+        digits = digits[1:]
+
+    if not digits or digits.startswith("_") or digits.endswith("_") or "__" in digits:
+        raise ValueError("invalid decimal integer")
+
+    normalized = digits.replace("_", "")
+    if not normalized or not normalized.isdecimal():
+        raise ValueError("invalid decimal integer")
+    if any(
+        char == "_" and (
+            index == 0
+            or index == len(digits) - 1
+            or not digits[index - 1].isdecimal()
+            or not digits[index + 1].isdecimal()
+        )
+        for index, char in enumerate(digits)
+    ):
+        raise ValueError("invalid decimal integer")
+
+    value = 0
+    for offset in range(0, len(normalized), 9):
+        chunk = normalized[offset:offset + 9]
+        value = value * (10 ** len(chunk)) + int(chunk, 10)
+    return sign * value
+
+
 class SOKRuntimeError(Exception):
     """An error raised while executing a valid SOK program."""
 
@@ -183,7 +216,10 @@ class Interpreter:
             try:
                 return int(raw, 10)
             except ValueError:
-                pass
+                try:
+                    return _parse_unbounded_decimal_integer(raw)
+                except ValueError:
+                    pass
             try:
                 value = float(raw)
             except ValueError as exc:
