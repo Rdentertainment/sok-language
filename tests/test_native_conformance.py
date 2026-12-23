@@ -38,6 +38,9 @@ PROGRAMS = (
     ("UTF-8 string iteration", 'keur hurup dina "é🌍" { tulis hurup }', ["é", "🌍"]),
     ("string and collection builtins", 'tulis gedekeun("sok")\ntulis mutlak(-9)\ntulis panjang("SOK")\ntulis panjang([1, 2])', ["SOK", "9", "3", "2"]),
     ("dictionary values builtin", 'tulis panjang(nilai({"a": 10, "b": 20}))', ["2"]),
+    ("dictionary insertion order and overwrite",
+     'tulis konci({"b": 1, "a": 2, "c": 3})\\ntulis nilai({"b": 1, "a": 2, "c": 3})\\ntulis konci({"a": 1, "b": 2, "a": 3})\\ntulis nilai({"a": 1, "b": 2, "a": 3})',
+     ["[b, a, c]", "[1, 2, 3]", "[a, b]", "[3, 2]"]),
 )
 
 
