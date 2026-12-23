@@ -1,3 +1,52 @@
+# Current audit addendum — owner-approved bootstrap conformance scope
+
+**Audit date:** 2026-12-23  
+**Audited main commit:** `ae2440dcee84a7daf325cc2c034415ace4d471f2`  
+**Package version:** `0.1.0.dev0`  
+**Decision:** **NO-GO. SOK 1.0 remains blocked.**
+
+This addendum supersedes earlier readiness statements where they conflict.
+
+## Owner decision recorded
+
+On 2026-12-23, the project owner explicitly approved the exact bounded SOK-written bootstrap compiler conformance subset documented in Section 6 of both `en/v1-compatibility-contract.md` and `su/kontrak-kasaluyuan-v1.md`, merged in PR #215. That subset is now the **frozen Gate B1 bootstrap-compiler conformance boundary**. The approval covers its included constructs, explicit exclusions, and finite differential fixture inventory. Do not treat it as approval of the separate SOK 1.0 compatibility contract or support matrix.
+
+## Current main CI after PR #215
+
+PR #215 merged at `ae2440dcee84a7daf325cc2c034415ace4d471f2`. All three post-merge workflows on that exact main commit completed successfully:
+
+- SOK tests: [run 51220724566](https://github.com/Rdentertainment/sok-language/actions/runs/51220724566) — success, all 12 jobs.
+- Documentation Site: [run 51220724530](https://github.com/Rdentertainment/sok-language/actions/runs/51220724530) — success.
+- Deploy Documentation Site: [run 51220724495](https://github.com/Rdentertainment/sok-language/actions/runs/51220724495) — success.
+
+The conformance inventory itself remains the one tested in PR #215: 15 positive plus five negative end-to-end compiler fixtures, 18 lexer fixtures, 13 expression-parser fixtures, and 10 statement-parser fixtures. The fixture counts are bounded evidence, not a claim of exhaustive full-language parity.
+
+## Updated Gate B1 matrix
+
+| Criterion | Status | Evidence / remaining work |
+|---|---|---|
+| SOK-written compiler owns the frozen bootstrap subset | PASS for the tested path | Stage 6 differential suites and bytecode-only module execution. |
+| Complete ten-entry compiler source inventory rebuilt | PASS | Six-stage bootstrap evidence and provenance artifact. |
+| SOK-built generations rebuild complete compiler tree | PASS as staged bootstrap experiment | Stages 2–6 and deterministic comparisons; Stage 1 remains a trusted seed. |
+| No Python/C compiler-pipeline delegation after Stage 1 in the isolated path | PASS for the tested path | Bytecode-only driver/module loading, negative fallback test, and call-path audit. |
+| Clean-checkout provenance and retained execution log | PASS for the current CI experiment | Inspected main artifact records source commit, runtime hash, toolchain versions, module/driver hashes, and full log. |
+| Owner-frozen bootstrap conformance inventory | PASS | Explicit owner approval on 2026-12-23; Section 6 in both language editions; PR #215. |
+| CI after inventory documentation merge | PASS | All three main workflows above succeeded on exact main commit. |
+| English and Basa Sunda scope documentation | PASS | Separate editions; inventory and limitations recorded. |
+| SOK 1.0 compatibility contract/support matrix owner acceptance | OPEN | Separate decision; not included in the approval above. |
+| Independent public Pages URL reachability | PARTIAL | GitHub Pages deployment workflow succeeds; external public HTTP reachability still needs independent verification. |
+
+## Remaining release blockers
+
+1. Independently verify `https://rdentertainment.github.io/sok-language/` and confirm both `/en/` and `/su/` load as public pages.
+2. Obtain the owner's separate explicit acceptance of the proposed SOK 1.0 compatibility contract and support matrix: CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64, with the Python reference interpreter as the only stable execution target.
+3. Run the final release-candidate gate after the preceding decisions: clean wheel/sdist installation, documented examples, frozen conformance suite, bootstrap, strict C11, ASan, and UBSan.
+4. Only after all gates pass may the project change `self_hosting: false`, advance from `0.1.0.dev0`, or create a stable tag/release.
+
+**Release remains NO-GO.** Owner approval of the bootstrap subset is recorded, but it does not itself certify all Gate B1 requirements or authorize SOK 1.0.
+
+---
+
 # Current audit addendum — PR #212 and verified main bootstrap evidence
 
 **Audit date:** 2026-12-23  
