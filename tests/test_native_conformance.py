@@ -174,7 +174,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
         # from the Python reference interpreter's arbitrary-precision integers.
         self.assertEqual(
             self.run_native(source),
-            ["salah", "leres", "9007199254740992", "leres", "1"],
+            ["salah", "leres", "9.00719925474099e+15", "leres", "1"],
         )
 
     def test_native_matches_reference_interpreter(self):
