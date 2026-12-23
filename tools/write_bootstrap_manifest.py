@@ -6,6 +6,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import platform
+import shlex
+import subprocess
 from pathlib import Path
 
 MODULES = (
@@ -27,6 +31,21 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def tool_version(command: str) -> str:
+    try:
+        result = subprocess.run(
+            [*shlex.split(command), "--version"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "unavailable"
+    output = (result.stdout or result.stderr).strip()
+    return output.splitlines()[0] if output else "unavailable"
 
 
 def main() -> int:
@@ -121,6 +140,14 @@ def main() -> int:
         "runtime": {
             "kind": "native-C11-execution-substrate",
             "binary_sha256": sha256(args.runtime_binary),
+        },
+        "toolchain": {
+            "python_version": platform.python_version(),
+            "python_implementation": platform.python_implementation(),
+            "platform": platform.platform(),
+            "c_compiler_command": os.environ.get("CC", "cc"),
+            "c_compiler_version": tool_version(os.environ.get("CC", "cc")),
+            "make_version": tool_version("make"),
         },
         "bytecode_format_version": 1,
         "self_hosting": False,

@@ -36,7 +36,12 @@ jobs:
       - name: Build and test with strict C11 warnings
         env:
           SOK_BOOTSTRAP_MANIFEST_OUTPUT: build/bootstrap-manifest.json
-        run: make -C runtime/native clean test
+        shell: bash
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/sok-bootstrap-execution.log"
+          make -C runtime/native clean test 2>&1 | tee "$log"
+          cp "$log" runtime/native/build/bootstrap-execution.log
       - name: Differential-test SOK-written parser AST
         run: python tests/test_sok_written_parser.py runtime/native/build/sok compiler
       - name: Differential-test SOK-written statement AST
@@ -47,7 +52,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sok-bootstrap-provenance
-          path: runtime/native/build/bootstrap-manifest.json
+          path: |
+            runtime/native/build/bootstrap-manifest.json
+            runtime/native/build/bootstrap-execution.log
           if-no-files-found: error
       - name: Verify staged native installation, CLI entry points, and uninstall
         run: |
