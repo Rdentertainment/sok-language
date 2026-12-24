@@ -1,96 +1,94 @@
-# SOK Byte-Buffer and Binary-I/O Host Contract Proposal
+# SOK Byte-Buffer and Binary-I/O Host Contract
 
 Date: 2026-12-24
 
-Status: **proposal for owner review; not approved for implementation**.
+Status: **approved design baseline; implementation may proceed in staged PRs**.
 
-This document proposes the smallest boundary that would let SOK-written code implement the SOKBC v2 encoder and decoder without delegating serialization logic to C. It does not change the language, native ABI, runtime, bytecode format, release contract, or Gate B1.
+The repository owner delegated the remaining design choices to the maintainer. This document records the selected defaults. It defines a narrow migration seam for implementing the SOKBC v2 codec in SOK; it does not itself implement a byte-buffer, change the language syntax, change the SOKBC wire format, alter the stable Python v0.1.0 contract, or modify Gate B1.
 
 ## Design objective
 
 SOK must own:
 - SOKBC header and record parsing/serialization;
-- little-endian u32 and binary64 bit-pattern packing/unpacking;
+- little-endian integer and binary64 bit-pattern packing/unpacking;
 - constant, instruction, prototype, and source-map validation;
 - codec error classification and byte offsets;
-- module and compiler policy.
+- compiler and module policy.
 
-The host may provide only:
-- storage for arbitrary bytes;
-- bounded binary file input/output;
-- ordinary OS path/file operations when a later module-loader milestone needs them.
+The native host may provide only:
+- storage and primitive access for arbitrary bytes;
+- bounded whole-file binary input/output;
+- later, narrowly scoped OS path/file operations for the module loader.
 
-The host must not expose codec operations such as encode/decode/validate SOKBC, compiler-descriptor conversion, or a generic C-call escape hatch.
+The host must not expose SOKBC encode/decode/validate operations, compiler-descriptor conversion, endian helpers, typed packing helpers, or a generic C-call escape hatch.
 
-## Proposed capability A: byte sequence
+## A. Byte-sequence contract
 
-Introduce a dedicated byte-sequence value, distinct from text strings. Text strings must not be used as arbitrary binary storage: byte sequences can contain NUL and invalid UTF-8 and must preserve every byte exactly.
+Introduce a dedicated byte-buffer object, distinct from text strings.
 
-Required observable semantics:
 1. Each element is an unsigned byte in the range 0..255.
-2. Length is an exact non-negative integer bounded by the implementation resource limit.
-3. Indexed reads are zero-based and fail explicitly when out of range.
-4. Append accepts exactly one byte and fails explicitly for values outside 0..255.
-5. The sequence preserves embedded zero bytes and arbitrary byte values.
-6. Text conversion is explicit; no implicit UTF-8 decoding or normalization.
-7. Ownership and mutation/aliasing semantics must be specified before implementation. The preferred initial model is an owned mutable builder with deterministic append behavior, but this remains an owner decision.
+2. Length is an exact non-negative integer.
+3. Indexing is zero-based. An out-of-range read or write returns a bounds error; it must never read or write outside allocated storage.
+4. Append accepts exactly one byte. Values outside 0..255 return an invalid-byte error.
+5. Embedded NUL and arbitrary byte values, including invalid UTF-8, are preserved exactly.
+6. Conversion between bytes and text is explicit. No implicit UTF-8 decoding, normalization, or NUL termination.
+7. Buffer objects have owned storage and reference semantics: assigning/passing a buffer refers to the same buffer; mutation is visible through aliases. An explicit clone operation creates independent storage. No borrowed pointer may outlive a host call.
+8. A failed append leaves the original buffer and its length unchanged.
+9. The hard maximum buffer size is **64 MiB (67,108,864 bytes)**. Attempts to exceed it return a resource-limit error before allocation or mutation.
 
-No u16/u32/u64, endian, floating-point bit-cast, SOKBC record, or codec operations should be provided by the host. SOK code must implement those algorithms using byte-level operations.
+The first milestone needs only creation, length, indexed read, append, and explicit clone. No host-provided u16/u32/u64, endian, float bit-cast, SOKBC record, or codec operations are allowed. SOK source must implement those algorithms using byte-level operations.
 
-## Proposed capability B: binary file I/O
+## B. Binary file I/O contract
 
-Minimal initial operations:
-- read a file as raw bytes, subject to an explicit maximum byte count;
-- write an exact byte sequence to a file, without text encoding, newline conversion, or NUL termination;
-- return explicit success/error results that distinguish at least not-found, permission, I/O failure, and resource-limit failure.
+Initial host surface is limited to whole-file operations:
 
-The host must not interpret the file as SOKBC. It must not validate, decode, encode, or rewrite the contents.
+- Read a file as raw bytes, with a caller-supplied maximum not exceeding 64 MiB.
+- Write an exact byte sequence to a path, without text encoding, newline conversion, or NUL termination.
+- No streaming, seek, append mode, directory enumeration, or generic file-handle API in the first milestone.
 
-The first codec milestone can use whole-file bounded reads/writes. Streaming I/O, seek, append mode, directory enumeration, and atomic replacement are not prerequisites for proving the first codec and should be considered separately.
+Writes use **atomic replacement**: write a temporary file in the destination directory, flush and close it, then rename it over the destination. If any step before replacement fails, the old destination must remain intact and temporary files must be cleaned up where possible. The implementation must not claim crash-durable persistence unless file and directory synchronization are explicitly implemented and tested. Atomic replacement is defined for the supported Ubuntu POSIX targets; unsupported platforms must report an explicit unsupported-operation error rather than silently falling back to a partial direct write.
 
-## Resource and failure contract
+Reads and writes are each capped at 64 MiB. A file larger than the configured limit is rejected before its contents are exposed as a successful result.
 
-Before implementation, owner and maintainers must decide:
-- maximum byte-buffer size and maximum file read size;
-- whether a failed append/write can leave a partially modified buffer/file;
-- whether file writes are direct or atomic-replace;
-- exact error representation and whether error messages are stable API;
-- byte-buffer mutation/aliasing and lifetime rules;
-- whether allocation failure is catchable by SOK code or terminates the operation.
+## C. Errors and allocation behavior
 
-Regardless of representation:
-- all bounds must be checked before access or allocation;
-- no partial decode may be accepted as a valid image;
-- malformed input must return a codec-level error from SOK, not a host error;
-- host I/O errors must remain distinguishable from malformed-format errors.
+Use structured results with stable machine-readable error codes. Human-readable messages are diagnostic and are not a compatibility guarantee.
 
-## Suggested staged implementation
+Minimum error categories:
+- `invalid_argument`
+- `invalid_byte`
+- `out_of_bounds`
+- `resource_limit`
+- `allocation_failure`
+- `not_found`
+- `permission_denied`
+- `io_error`
+- `unsupported_operation`
 
-1. Approve the byte-sequence semantics and bounded binary file contract.
-2. Add conformance tests for byte values 0, 1, 127, 128, 254, 255, embedded NUL, out-of-range access, and configured size limits.
-3. Implement the smallest byte-sequence storage primitive and binary file adapter in the native trusted substrate. Do not add codec logic there.
-4. Implement SOKBC v2 encoder in SOK and compare byte-for-byte with the fixed golden vector and valid fixture corpus.
-5. Implement SOKBC v2 decoder in SOK and test all valid and malformed fixtures against the native decoder/validator oracle.
+Host I/O errors must remain distinguishable from malformed SOKBC errors. Codec errors (invalid format/program, truncation, trailing data, and byte offset) are produced by SOK code, not the host adapter.
+
+Allocation failure for these operations must be returned as `allocation_failure`; it must not leave a partially modified buffer or terminate the process. All size arithmetic and bounds must be checked before allocation/access. A decoder must not expose a partially decoded image as success.
+
+## D. Implementation sequence and gates
+
+1. Add language/runtime design notes and conformance tests for bytes 0, 1, 127, 128, 254, 255, embedded NUL, invalid UTF-8, bounds, aliasing, clone independence, failed append atomicity, and the 64 MiB boundary.
+2. Implement only the minimal byte-buffer storage/access primitive in the native trusted substrate. Keep all codec logic out of C.
+3. Implement bounded raw file read and atomic write adapters, with failure-injection tests for cleanup and destination preservation.
+4. Implement the SOKBC v2 encoder in SOK. Compare byte-for-byte against the independent golden vector and every valid fixture.
+5. Implement the SOKBC v2 decoder in SOK. Test every malformed fixture against the native C11 decoder/validator oracle, including exact error classes and offsets where specified.
 6. Add cross-process tests: native writes/SOK reads and SOK writes/native reads.
-7. Only after parity, begin moving CLI/module orchestration and later runtime subsystems.
+7. Only after encoder/decoder parity, move CLI and module orchestration policy into SOK.
+8. Retire each C implementation only after SOK parity is demonstrated by tests. Keep the native runtime as trusted substrate until each individual replacement is proven.
 
-This sequence does not remove the C runtime. It creates a narrow, testable migration seam.
+## Non-goals
 
-## Explicit non-goals
-
-- No change to SOKBC v2 wire format.
-- No change to stable Python v0.1.0 support guarantees.
+- No SOKBC v2 wire-format change.
+- No change to the stable Python v0.1.0 support guarantee.
 - No Gate B1 reset or expansion.
-- No claim of a SOK-native codec or self-hosted runtime.
+- No claim that the codec, VM, or runtime is already self-hosted.
 - No broad filesystem API or arbitrary host-function interface.
-- No implementation until the owner approves the semantic contract and unresolved decisions above.
+- No removal of C11 before a tested SOK replacement exists.
 
-## Owner review checklist
+## Approval record
 
-- [ ] Approve a dedicated byte-sequence type separate from text.
-- [ ] Approve byte range, indexing, append, bounds, and aliasing semantics.
-- [ ] Approve bounded whole-file binary read/write as the initial host I/O surface.
-- [ ] Set maximum buffer/file sizes.
-- [ ] Decide direct versus atomic file writes.
-- [ ] Approve error/result representation.
-- [ ] Approve implementation to begin only after the above are settled.
+The repository owner delegated these design choices to the maintainer on 2026-12-24. The values above are the approved baseline for implementation. Any change to the 64 MiB limit, aliasing model, atomic-write guarantee, or error-code contract requires a documented rationale and a compatibility review. Implementation must still proceed through small reviewable PRs with tests; this approval is not permission to bypass CI or merge failing changes.
