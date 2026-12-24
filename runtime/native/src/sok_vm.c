@@ -163,11 +163,13 @@ enum {
     SOK_BUILTIN_JIEUN_BYTE,
     SOK_BUILTIN_BACA_BYTE,
     SOK_BUILTIN_TAMBAH_BYTE,
-    SOK_BUILTIN_SALIN_BYTE
+    SOK_BUILTIN_SALIN_BYTE,
+    SOK_BUILTIN_BACA_FILE_BYTE,
+    SOK_BUILTIN_TULIS_FILE_BYTE
 };
 #define SOK_BUILTIN_FUNCTION_BASE (SIZE_MAX - 64U)
 
-static const char *const BUILTIN_NAMES[SOK_BUILTIN_SALIN_BYTE + 1U] = {
+static const char *const BUILTIN_NAMES[SOK_BUILTIN_TULIS_FILE_BYTE + 1U] = {
     [SOK_BUILTIN_PANJANG] = "panjang",
     [SOK_BUILTIN_ASUPKEUN] = "asupkeun",
     [SOK_BUILTIN_MUTLAK] = "mutlak",
@@ -191,11 +193,13 @@ static const char *const BUILTIN_NAMES[SOK_BUILTIN_SALIN_BYTE + 1U] = {
     [SOK_BUILTIN_JIEUN_BYTE] = "jieun_byte",
     [SOK_BUILTIN_BACA_BYTE] = "baca_byte",
     [SOK_BUILTIN_TAMBAH_BYTE] = "tambah_byte",
-    [SOK_BUILTIN_SALIN_BYTE] = "salin_byte"
+    [SOK_BUILTIN_SALIN_BYTE] = "salin_byte",
+    [SOK_BUILTIN_BACA_FILE_BYTE] = "baca_file_byte",
+    [SOK_BUILTIN_TULIS_FILE_BYTE] = "tulis_file_byte"
 };
 
 static size_t builtin_id(const char *name, size_t length) {
-    for (size_t id = 1U; id <= SOK_BUILTIN_SALIN_BYTE; id++) {
+    for (size_t id = 1U; id <= SOK_BUILTIN_TULIS_FILE_BYTE; id++) {
         const char *candidate = BUILTIN_NAMES[id];
         size_t candidate_length = strlen(candidate);
         if (length == candidate_length &&
@@ -250,7 +254,8 @@ static SokValue builtin_numeric_result(double number, bool prefer_integer) {
 
 static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
                                        const SokValue *args, size_t count,
-                                       SokValue *out) {
+                                       SokValue *out,
+                                       const SokVMFileCapability *file_capability) {
     double number;
     const char *bytes = NULL, *other = NULL;
     size_t length = 0U, other_length = 0U;
@@ -621,6 +626,32 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         *out = sok_byte_buffer_value_clone(runtime, args[0]);
         return sok_value_type(*out) == SOK_VALUE_OBJECT
             ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    case SOK_BUILTIN_BACA_FILE_BYTE: {
+        SokByteBuffer *buffer = NULL;
+        SokVMExecutionCode code;
+        if (count != 1U) return SOK_VM_ARITY_ERROR;
+        if (!sok_value_as_string(args[0], &bytes, &length)) return SOK_VM_TYPE_ERROR;
+        if (memchr(bytes, 0, length) != NULL) return SOK_VM_FILE_PATH_ERROR;
+        if (file_capability == NULL || file_capability->read_file == NULL)
+            return SOK_VM_FILE_ACCESS_UNAVAILABLE;
+        code = file_capability->read_file(file_capability->context, bytes, length, &buffer);
+        if (code != SOK_VM_OK) return code;
+        if (buffer == NULL) return SOK_VM_FILE_IO_ERROR;
+        *out = sok_byte_buffer_value_adopt_native(runtime, buffer);
+        return sok_value_type(*out) == SOK_VALUE_OBJECT ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    }
+    case SOK_BUILTIN_TULIS_FILE_BYTE: {
+        SokByteBuffer *buffer;
+        if (count != 2U) return SOK_VM_ARITY_ERROR;
+        if (!sok_value_as_string(args[0], &bytes, &length) ||
+            sok_object_type(args[1]) != SOK_OBJECT_BYTE_BUFFER) return SOK_VM_TYPE_ERROR;
+        if (memchr(bytes, 0, length) != NULL) return SOK_VM_FILE_PATH_ERROR;
+        if (file_capability == NULL || file_capability->write_file == NULL)
+            return SOK_VM_FILE_ACCESS_UNAVAILABLE;
+        buffer = sok_byte_buffer_value_borrow_native(runtime, args[1]);
+        if (buffer == NULL) return SOK_VM_TYPE_ERROR;
+        return file_capability->write_file(file_capability->context, bytes, length, buffer);
+    }
     default: return SOK_VM_TYPE_ERROR;
     }
 }
@@ -954,14 +985,15 @@ static SokVMExecutionCode binary_operation(SokRuntime *runtime,
     return SOK_VM_TYPE_ERROR;
 }
 
-SokVMResult sok_vm_execute_in_environment_with_importer(
+SokVMResult sok_vm_execute_in_environment_with_capabilities(
                            SokRuntime *runtime,
                            const SokBytecodeProgram *program,
                            SokValue initial_environment,
                            SokVMOutputFn output,
                            void *output_context,
                            SokVMImportFn importer,
-                           void *importer_context) {
+                           void *importer_context,
+                           const SokVMFileCapability *file_capability) {
     SokVMStack stack = { runtime, NULL, 0U, 0U, 0U };
     SokBytecodeValidationResult validation;
     SokVMResult result = vm_result(SOK_VM_OK, 0U, SOK_BC_VALID);
@@ -1446,7 +1478,8 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
                 SokValue builtin_result = sok_null();
                 size_t id = function_id - SOK_BUILTIN_FUNCTION_BASE;
                 SokVMExecutionCode builtin_code =
-                    builtin_call(runtime, id, arguments, argument_count, &builtin_result);
+                    builtin_call(runtime, id, arguments, argument_count, &builtin_result,
+                                 file_capability);
                 free(arguments);
                 if (builtin_code != SOK_VM_OK) {
                     result = vm_result(builtin_code, offset, SOK_BC_VALID);
@@ -1614,13 +1647,26 @@ finished:
     return result;
 }
 
+SokVMResult sok_vm_execute_in_environment_with_importer(
+                           SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context) {
+    return sok_vm_execute_in_environment_with_capabilities(
+        runtime, program, environment, output, output_context, importer,
+        importer_context, NULL);
+}
+
 SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
                            const SokBytecodeProgram *program,
                            SokValue environment,
                            SokVMOutputFn output,
                            void *output_context) {
-    return sok_vm_execute_in_environment_with_importer(
-        runtime, program, environment, output, output_context, NULL, NULL);
+    return sok_vm_execute_in_environment_with_capabilities(
+        runtime, program, environment, output, output_context, NULL, NULL, NULL);
 }
 
 SokVMResult sok_vm_execute(SokRuntime *runtime,
