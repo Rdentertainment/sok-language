@@ -1,0 +1,13 @@
+robah teks = "é🌏"
+tulis panjang(teks)
+tulis panjang_byte(teks)
+tulis baca_byte_teks(teks, 0)
+tulis baca_byte_teks(teks, 1)
+tulis baca_byte_teks(teks, 2)
+tulis baca_byte_teks(teks, 3)
+tulis baca_byte_teks(teks, 4)
+tulis baca_byte_teks(teks, 5)
+tulis panjang_byte("SOK")
+tulis baca_byte_teks("SOK", 0)
+tulis baca_byte_teks("SOK", 1)
+tulis baca_byte_teks("SOK", 2)
