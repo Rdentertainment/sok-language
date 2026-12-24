@@ -4,6 +4,7 @@ LDLIBS ?= -lm
 CPPFLAGS ?= -Iinclude
 BUILD_DIR := build
 TEST_BIN := $(BUILD_DIR)/test_value
+BYTE_BUFFER_TEST_BIN := $(BUILD_DIR)/test_byte_buffer
 BYTECODE_TEST_BIN := $(BUILD_DIR)/test_bytecode
 BYTECODE_GOLDEN_TEST_BIN := $(BUILD_DIR)/test_bytecode_golden
 BYTECODE_FIXTURES_TEST_BIN := $(BUILD_DIR)/test_bytecode_fixtures
@@ -21,13 +22,16 @@ BINDIR ?= $(PREFIX)/bin
 
 .PHONY: all test check-compiler-interfaces install uninstall clean
 
-all: $(TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN)
+all: $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
 $(TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c tests/test_value.c include/sok_value.h include/sok_bytecode.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c tests/test_value.c -o $(TEST_BIN)
+
+$(BYTE_BUFFER_TEST_BIN): src/sok_byte_buffer.c tests/test_byte_buffer.c include/sok_byte_buffer.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_byte_buffer.c tests/test_byte_buffer.c -o $(BYTE_BUFFER_TEST_BIN)
 
 $(BYTECODE_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode.c include/sok_bytecode.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode.c -o $(BYTECODE_TEST_BIN)
@@ -69,8 +73,9 @@ $(SOK_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.
 check-compiler-interfaces:
 	python -m unittest discover -s ../../tests -p 'test_compiler_interfaces.py'
 
-test: check-compiler-interfaces $(TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN) $(VM_LOADER_BINDINGS_TEST_BIN) $(COMPILER_DESCRIPTOR_TEST_BIN)
+test: check-compiler-interfaces $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN) $(VM_LOADER_BINDINGS_TEST_BIN) $(COMPILER_DESCRIPTOR_TEST_BIN)
 	./$(TEST_BIN)
+	./$(BYTE_BUFFER_TEST_BIN)
 	./$(BYTECODE_TEST_BIN)
 	./$(BYTECODE_GOLDEN_TEST_BIN)
 	./$(BYTECODE_FIXTURES_TEST_BIN)
