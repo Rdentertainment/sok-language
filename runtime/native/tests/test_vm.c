@@ -1090,17 +1090,15 @@ int main(void) {
         { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CALL, 0U, 0U },
         { SOK_BC_DEFINE, 3U, 0U }, { SOK_BC_LOAD, 1U, 0U },
         { SOK_BC_LOAD, 3U, 0U }, { SOK_BC_CONST, 2U, 0U },
-        { SOK_BC_CALL, 2U, 0U }, { SOK_BC_HALT, 0U, 0U }
+        { SOK_BC_CALL, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
     };
-    const SokBytecodeSourceLocation byte_fraction_locations[8] = {{0}};
+    const SokBytecodeSourceLocation byte_fraction_locations[9] = {{0}};
     const SokBytecodeProgram byte_fraction_program = {
         SOK_BYTECODE_FORMAT_VERSION, byte_fraction_constants, 4U,
-        byte_fraction_code, 8U, NULL, 0U, byte_fraction_locations, 8U
+        byte_fraction_code, 9U, NULL, 0U, byte_fraction_locations, 9U
     };
     result = sok_vm_execute(runtime, &byte_fraction_program, NULL, NULL);
-    if (result.code != SOK_VM_TYPE_ERROR)
-        fprintf(stderr, "fraction byte builtin result=%d offset=%zu\\n",
-                (int)result.code, result.instruction_offset);
     assert(result.code == SOK_VM_TYPE_ERROR);
     assert(result.instruction_offset == 6U);
     assert(sok_root_depth(runtime) == 0U);
