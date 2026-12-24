@@ -262,7 +262,7 @@ fungsi tambah_source_map(buffer, line, column, source_line) {
     mun jinis(buffer) != "byte" atawa jinis(line) != "angka" atawa jinis(column) != "angka" {
         balikeun salah
     }
-    mun jinis(source_line) != "teks" atawa jinis(source_line) != "kosong" {
+    mun jinis(source_line) != "teks" jeung jinis(source_line) != "kosong" {
         balikeun salah
     }
     mun line < 0 atawa line > 4294967295 atawa line != handap(line) {
