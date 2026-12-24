@@ -1238,6 +1238,35 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+    /* An integer-tagged non-finite offset is malformed input. Reject it
+       before any floating-point-to-size_t conversion (which would be UB). */
+    const SokBytecodeConstant bad_offset_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "jieun_byte", 10U } },
+        { .type = SOK_BC_STRING, .as.string = { "baca_f64_byte", 13U } },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = nan_value }
+    };
+    const SokBytecodeInstruction bad_offset_code[] = {
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CALL, 0U, 0U },
+        { SOK_BC_DEFINE, 3U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 3U, 0U },
+        { SOK_BC_CONST, 2U, 0U }, { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation bad_offset_locations[
+        sizeof(bad_offset_code) / sizeof(bad_offset_code[0])] = {{0}};
+    const SokBytecodeProgram bad_offset_program = {
+        SOK_BYTECODE_FORMAT_VERSION, bad_offset_constants,
+        sizeof(bad_offset_constants) / sizeof(bad_offset_constants[0]),
+        bad_offset_code, sizeof(bad_offset_code) / sizeof(bad_offset_code[0]),
+        NULL, 0U, bad_offset_locations,
+        sizeof(bad_offset_locations) / sizeof(bad_offset_locations[0])
+    };
+    result = sok_vm_execute(runtime, &bad_offset_program, NULL, NULL);
+    assert(result.code == SOK_VM_TYPE_ERROR);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }
