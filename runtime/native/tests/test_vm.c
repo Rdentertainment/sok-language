@@ -1,4 +1,5 @@
 #include "sok_vm.h"
+#include "sok_byte_buffer.h"
 
 #include <assert.h>
 #include <stddef.h>
@@ -11,6 +12,39 @@ static void capture(void *context, SokValue value) {
     OutputBuffer *buffer = (OutputBuffer *)context;
     assert(buffer->count < 16U);
     buffer->values[buffer->count++] = value;
+}
+
+
+typedef struct { size_t reads; size_t writes; } FileCapabilityProbe;
+static SokVMExecutionCode test_file_read(void *context, const char *path,
+                                         size_t path_length, SokByteBuffer **out) {
+    FileCapabilityProbe *probe = (FileCapabilityProbe *)context;
+    assert(path_length == 9U && memcmp(path, "input.bin", 9U) == 0);
+    probe->reads++;
+    if (sok_byte_buffer_new(out) != SOK_BYTE_BUFFER_OK) return SOK_VM_OUT_OF_MEMORY;
+    if (sok_byte_buffer_append(*out, 0U) != SOK_BYTE_BUFFER_OK ||
+        sok_byte_buffer_append(*out, 65U) != SOK_BYTE_BUFFER_OK ||
+        sok_byte_buffer_append(*out, 255U) != SOK_BYTE_BUFFER_OK) {
+        sok_byte_buffer_release(*out);
+        *out = NULL;
+        return SOK_VM_OUT_OF_MEMORY;
+    }
+    return SOK_VM_OK;
+}
+static SokVMExecutionCode test_file_write(void *context, const char *path,
+                                          size_t path_length,
+                                          const SokByteBuffer *buffer) {
+    FileCapabilityProbe *probe = (FileCapabilityProbe *)context;
+    size_t length = 0U;
+    uint8_t byte = 0U;
+    assert(path_length == 10U && memcmp(path, "output.bin", 10U) == 0);
+    assert(sok_byte_buffer_length(buffer, &length) == SOK_BYTE_BUFFER_OK);
+    assert(length == 3U);
+    assert(sok_byte_buffer_get(buffer, 0U, &byte) == SOK_BYTE_BUFFER_OK && byte == 0U);
+    assert(sok_byte_buffer_get(buffer, 1U, &byte) == SOK_BYTE_BUFFER_OK && byte == 65U);
+    assert(sok_byte_buffer_get(buffer, 2U, &byte) == SOK_BYTE_BUFFER_OK && byte == 255U);
+    probe->writes++;
+    return SOK_VM_OK;
 }
 
 typedef struct { size_t calls; } ImportProbe;
@@ -1101,6 +1135,47 @@ int main(void) {
     result = sok_vm_execute(runtime, &byte_fraction_program, NULL, NULL);
     assert(result.code == SOK_VM_TYPE_ERROR);
     assert(result.instruction_offset == 6U);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
+
+    /* File builtins are disabled by default and use only the supplied host capability. */
+    const SokBytecodeConstant file_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "baca_file_byte", 14U } },
+        { .type = SOK_BC_STRING, .as.string = { "input.bin", 9U } },
+        { .type = SOK_BC_STRING, .as.string = { "tulis_file_byte", 15U } },
+        { .type = SOK_BC_STRING, .as.string = { "output.bin", 10U } },
+        { .type = SOK_BC_STRING, .as.string = { "buffer", 6U } }
+    };
+    const SokBytecodeInstruction file_code[] = {
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_DEFINE, 4U, 0U },
+        { SOK_BC_LOAD, 2U, 0U }, { SOK_BC_CONST, 3U, 0U },
+        { SOK_BC_LOAD, 4U, 0U }, { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_POP, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation file_locations[10] = {{0}};
+    const SokBytecodeProgram file_program = {
+        SOK_BYTECODE_FORMAT_VERSION, file_constants, 5U,
+        file_code, 10U, NULL, 0U, file_locations, 10U
+    };
+    result = sok_vm_execute(runtime, &file_program, NULL, NULL);
+    assert(result.code == SOK_VM_FILE_ACCESS_UNAVAILABLE);
+    assert(result.instruction_offset == 2U);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
+    FileCapabilityProbe file_probe = {0U, 0U};
+    const SokVMFileCapability file_capability = {
+        test_file_read, test_file_write, &file_probe
+    };
+    result = sok_vm_execute_in_environment_with_capabilities(
+        runtime, &file_program, sok_null(), NULL, NULL, NULL, NULL,
+        &file_capability);
+    assert(result.code == SOK_VM_OK);
+    assert(file_probe.reads == 1U && file_probe.writes == 1U);
     assert(sok_root_depth(runtime) == 0U);
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);

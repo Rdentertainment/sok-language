@@ -45,6 +45,20 @@ write_program(root / "source-main.sokbc", ["source_only"], [(26, 0, 0), (0, 0, 0
 # The public VM entry point can initialize root bindings before execution.
 write_program(root / "binding-main.sokbc", ["source_text"], [(2, 0, 0), (6, 0, 0), (0, 0, 0)])
 
+# Explicit byte-file capability is inherited by imported modules.
+io_root = root / "io-root"
+io_root.mkdir()
+(io_root / "input.bin").write_bytes(bytes([0, 65, 255]))
+write_program(root / "io_module.sokbc",
+              ["baca_file_byte", "input.bin", "tulis_file_byte", "output.bin", "buffer"],
+              [(2, 0, 0), (1, 1, 0), (24, 1, 0), (3, 4, 0),
+               (2, 2, 0), (1, 3, 0), (2, 4, 0), (24, 2, 0),
+               (7, 0, 0), (0, 0, 0)])
+write_program(root / "io-main.sokbc", ["io_module"], [(26, 0, 0), (0, 0, 0)])
+write_program(root / "io-traversal.sokbc",
+              ["baca_file_byte", "../outside.bin"],
+              [(2, 0, 0), (1, 1, 0), (24, 1, 0), (7, 0, 0), (0, 0, 0)])
+
 # Symlinks cannot escape the configured project root.
 outside = root.parent / "outside.sokbc"
 write_program(outside, ["outside"], emit("outside"))
@@ -83,5 +97,19 @@ if "$binary" "$tmp_dir/invalid.sokbc" >/dev/null 2>&1; then
     exit 1
 fi
 "$bindings_test" "$tmp_dir/binding-main.sokbc"
+"$binary" --io-root "$tmp_dir/io-root" "$tmp_dir/io-main.sokbc"
+python3 - "$tmp_dir/io-root/output.bin" <<'PY'
+from pathlib import Path
+import sys
+assert Path(sys.argv[1]).read_bytes() == bytes([0, 65, 255])
+PY
+if "$binary" "$tmp_dir/io-main.sokbc" >"$tmp_dir/io-disabled.out" 2>"$tmp_dir/io-disabled.err"; then
+    echo "standalone VM allowed byte file access without --io-root" >&2
+    exit 1
+fi
+if "$binary" --io-root "$tmp_dir/io-root" "$tmp_dir/io-traversal.sokbc" >"$tmp_dir/io-traversal.out" 2>"$tmp_dir/io-traversal.err"; then
+    echo "standalone VM accepted a traversal path for byte file access" >&2
+    exit 1
+fi
 "$binary" --help >/dev/null
 echo "standalone bytecode VM tests passed"

@@ -1,11 +1,14 @@
 #define _XOPEN_SOURCE 700
 #include "sok_vm_loader.h"
+#include "sok_byte_io.h"
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -26,7 +29,53 @@ typedef struct {
     char error[768];
     SokVMOutputFn output;
     void *output_context;
+    int io_root_fd;
+    SokVMFileCapability file_capability;
 } Loader;
+
+
+static const char *vm_code_name(SokVMExecutionCode code) {
+    static const char *const names[] = {
+        "ok", "invalid argument", "invalid bytecode", "out of memory",
+        "stack limit", "stack underflow", "type error", "invalid opcode",
+        "name error", "immutable assignment", "duplicate binding", "scope error",
+        "arithmetic error", "index error", "key error", "arity error",
+        "return error", "call depth", "module import error",
+        "file path error", "file not found", "file permission denied",
+        "file resource limit", "file operation unsupported", "file I/O error",
+        "file access unavailable"
+    };
+    size_t index = (size_t)code;
+    return index < sizeof(names) / sizeof(names[0]) ? names[index] : "unknown VM error";
+}
+
+static SokVMExecutionCode map_file_io_code(SokByteIOCode code) {
+    switch (code) {
+    case SOK_BYTE_IO_OK: return SOK_VM_OK;
+    case SOK_BYTE_IO_INVALID_ARGUMENT: return SOK_VM_FILE_PATH_ERROR;
+    case SOK_BYTE_IO_RESOURCE_LIMIT: return SOK_VM_FILE_RESOURCE_LIMIT;
+    case SOK_BYTE_IO_ALLOCATION_FAILURE: return SOK_VM_OUT_OF_MEMORY;
+    case SOK_BYTE_IO_NOT_FOUND: return SOK_VM_FILE_NOT_FOUND;
+    case SOK_BYTE_IO_PERMISSION_DENIED: return SOK_VM_FILE_PERMISSION_DENIED;
+    case SOK_BYTE_IO_UNSUPPORTED_OPERATION: return SOK_VM_FILE_UNSUPPORTED;
+    default: return SOK_VM_FILE_IO_ERROR;
+    }
+}
+static SokVMExecutionCode loader_read_file(void *context, const char *path,
+                                           size_t path_length, SokByteBuffer **out) {
+    Loader *loader = (Loader *)context;
+    if (loader == NULL || loader->io_root_fd < 0) return SOK_VM_FILE_ACCESS_UNAVAILABLE;
+    return map_file_io_code(sok_byte_io_read_file_at(loader->io_root_fd, path,
+        path_length, SOK_BYTE_BUFFER_MAX_SIZE, out));
+}
+static SokVMExecutionCode loader_write_file(void *context, const char *path,
+                                            size_t path_length,
+                                            const SokByteBuffer *buffer) {
+    Loader *loader = (Loader *)context;
+    if (loader == NULL || loader->io_root_fd < 0) return SOK_VM_FILE_ACCESS_UNAVAILABLE;
+    return map_file_io_code(sok_byte_io_write_file_atomic_at(loader->io_root_fd,
+        path, path_length, buffer));
+}
 
 static bool grow(void **items, size_t *capacity, size_t need, size_t item_size) {
     if (need <= *capacity) return true;
@@ -193,16 +242,17 @@ static bool import_module(void *context, SokRuntime *runtime,
     char previous[PATH_MAX];
     memcpy(previous, loader->current, sizeof(previous));
     snprintf(loader->current, sizeof(loader->current), "%s", path);
-    SokVMResult execution = sok_vm_execute_in_environment_with_importer(
+    SokVMResult execution = sok_vm_execute_in_environment_with_capabilities(
         runtime, sok_bytecode_image_program(image), environment,
-        loader->output, loader->output_context, import_module, loader);
+        loader->output, loader->output_context, import_module, loader,
+        loader->io_root_fd >= 0 ? &loader->file_capability : NULL);
     memcpy(loader->current, previous, sizeof(previous));
     sok_bytecode_image_release(image);
     if (execution.code != SOK_VM_OK) {
         if (!loader->error[0])
             snprintf(loader->error, sizeof(loader->error),
-                     "imported module failed at instruction %zu (VM code %d)",
-                     execution.instruction_offset, (int)execution.code);
+                     "imported module failed at instruction %zu: %s",
+                     execution.instruction_offset, vm_code_name(execution.code));
         goto failed;
     }
     if (!grow((void **)&loader->cache, &loader->cache_capacity,
@@ -230,12 +280,13 @@ failed:
     free(loader->loading[--loader->loading_count]);
     return false;
 }
-int sok_vm_run_bytecode_file_with_callbacks(
-    const char *path, const char *stdlib_path, SokVMOutputFn output,
-    SokVMPrepareEnvironmentFn prepare, void *prepare_context,
+static int run_bytecode_file_with_options(
+    const char *path, const char *stdlib_path, const char *io_root_path,
+    SokVMOutputFn output, SokVMPrepareEnvironmentFn prepare, void *prepare_context,
     SokVMFinishEnvironmentFn finish, void *finish_context) {
     if (!path || !*path) return 64;
     char canonical[PATH_MAX], root[PATH_MAX], canonical_stdlib[PATH_MAX] = "";
+    char canonical_io_root[PATH_MAX] = "";
     if (!realpath(path, canonical)) {
         fprintf(stderr, "sok-vm: cannot resolve '%s': %s\n", path, strerror(errno));
         return 66;
@@ -253,6 +304,15 @@ int sok_vm_run_bytecode_file_with_callbacks(
     if (!last) strcpy(root, ".");
     else if (last == root) last[1] = '\0';
     else *last = '\0';
+
+    if (io_root_path != NULL) {
+        struct stat io_info;
+        if (!realpath(io_root_path, canonical_io_root) ||
+            stat(canonical_io_root, &io_info) != 0 || !S_ISDIR(io_info.st_mode)) {
+            fprintf(stderr, "sok-vm: invalid I/O root directory '%s'\n", io_root_path);
+            return 64;
+        }
+    }
 
     size_t length = 0U;
     char *bytes = read_bytes(canonical, &length);
@@ -277,6 +337,18 @@ int sok_vm_run_bytecode_file_with_callbacks(
     Loader loader;
     memset(&loader, 0, sizeof(loader));
     loader.runtime = runtime;
+    loader.io_root_fd = -1;
+    if (io_root_path != NULL) {
+        loader.io_root_fd = open(canonical_io_root, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+        if (loader.io_root_fd < 0) {
+            fprintf(stderr, "sok-vm: cannot open I/O root '%s': %s\n", canonical_io_root, strerror(errno));
+            loader_destroy(&loader);
+            sok_runtime_destroy(runtime);
+            sok_bytecode_image_release(image);
+            return 66;
+        }
+        loader.file_capability = (SokVMFileCapability){loader_read_file, loader_write_file, &loader};
+    }
     loader.output = output;
     loader.output_context = runtime;
     snprintf(loader.root, sizeof(loader.root), "%s", root);
@@ -300,9 +372,10 @@ int sok_vm_run_bytecode_file_with_callbacks(
             fputs("sok-vm: failed to initialize root environment\n", stderr);
             status = 70;
         } else {
-            SokVMResult result = sok_vm_execute_in_environment_with_importer(
+            SokVMResult result = sok_vm_execute_in_environment_with_capabilities(
                 runtime, sok_bytecode_image_program(image), loader.global,
-                output, runtime, import_module, &loader);
+                output, runtime, import_module, &loader,
+                loader.io_root_fd >= 0 ? &loader.file_capability : NULL);
             if (result.code == SOK_VM_OK && finish != NULL &&
                 !finish(runtime, loader.global, finish_context)) {
                 fputs("sok-vm: result callback failed\n", stderr);
@@ -321,11 +394,27 @@ int sok_vm_run_bytecode_file_with_callbacks(
     (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
     (void)sok_gc_collect(runtime);
     loader_destroy(&loader);
+    if (loader.io_root_fd >= 0) (void)close(loader.io_root_fd);
     sok_runtime_destroy(runtime);
     sok_bytecode_image_release(image);
     return status;
 }
 
+
+int sok_vm_run_bytecode_file_with_callbacks(
+    const char *path, const char *stdlib_path, SokVMOutputFn output,
+    SokVMPrepareEnvironmentFn prepare, void *prepare_context,
+    SokVMFinishEnvironmentFn finish, void *finish_context) {
+    return run_bytecode_file_with_options(path, stdlib_path, NULL, output,
+        prepare, prepare_context, finish, finish_context);
+}
+
+int sok_vm_run_bytecode_file_with_io_root(const char *path, const char *stdlib_path,
+                                          const char *io_root_path,
+                                          SokVMOutputFn output) {
+    return run_bytecode_file_with_options(path, stdlib_path, io_root_path,
+        output, NULL, NULL, NULL, NULL);
+}
 
 int sok_vm_run_bytecode_file_with_environment(
     const char *path, const char *stdlib_path, SokVMOutputFn output,

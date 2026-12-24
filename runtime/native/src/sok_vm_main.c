@@ -39,15 +39,32 @@ static void output_value(void *context, SokValue value) {
     fputc('\n', stdout);
 }
 int main(int argc, char **argv) {
+    const char *stdlib = NULL, *io_root = NULL, *program = NULL;
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
-        puts("usage: sok-vm [--stdlib <directory>] <program.sokbc>");
+        puts("usage: sok-vm [--stdlib <directory>] [--io-root <directory>] <program.sokbc>");
         puts("Executes precompiled SOKBC files and imports only precompiled .sokbc modules.");
+        puts("--io-root explicitly enables baca_file_byte/tulis_file_byte within that directory.");
         return 0;
     }
-    if (argc == 2)
-        return sok_vm_run_bytecode_file(argv[1], NULL, output_value);
-    if (argc == 4 && strcmp(argv[1], "--stdlib") == 0)
-        return sok_vm_run_bytecode_file(argv[3], argv[2], output_value);
-    fprintf(stderr, "usage: sok-vm [--stdlib <directory>] <program.sokbc>\n");
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--stdlib") == 0 || strcmp(argv[i], "--io-root") == 0) {
+            if (i + 1 >= argc) goto usage;
+            if (strcmp(argv[i], "--stdlib") == 0) {
+                if (stdlib != NULL) goto usage;
+                stdlib = argv[++i];
+            } else {
+                if (io_root != NULL) goto usage;
+                io_root = argv[++i];
+            }
+        } else if (program == NULL) {
+            program = argv[i];
+        } else goto usage;
+    }
+    if (program == NULL) goto usage;
+    if (io_root != NULL)
+        return sok_vm_run_bytecode_file_with_io_root(program, stdlib, io_root, output_value);
+    return sok_vm_run_bytecode_file(program, stdlib, output_value);
+usage:
+    fprintf(stderr, "usage: sok-vm [--stdlib <directory>] [--io-root <directory>] <program.sokbc>\n");
     return 64;
 }
