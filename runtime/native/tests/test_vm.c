@@ -1066,6 +1066,10 @@ int main(void) {
     OutputBuffer byte_builtin_output = {{{0}}, 0U};
     result = sok_vm_execute(runtime, &byte_builtin_program, capture,
                             &byte_builtin_output);
+    if (result.code != SOK_VM_OK || byte_builtin_output.count != 6U)
+        fprintf(stderr, "byte builtin VM result=%d offset=%zu output=%zu\\n",
+                (int)result.code, result.instruction_offset,
+                byte_builtin_output.count);
     assert(result.code == SOK_VM_OK && byte_builtin_output.count == 6U);
     const double byte_builtin_expected[] = {6.0, 255.0, 42.0, 7.0, 8.0};
     for (size_t i = 0U; i < 5U; i++) {
