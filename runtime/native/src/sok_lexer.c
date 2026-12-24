@@ -1,6 +1,7 @@
 #include "sok_lexer.h"
 
 #include <stdbool.h>
+#include <errno.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -142,8 +143,12 @@ SokLexResult sok_lex(const char *source, size_t length, SokTokenArray *out) {
             if (copy == NULL) goto oom;
             memcpy(copy, source + start, n); copy[n] = '\0';
             char *end = NULL;
+            errno = 0;
             double number = strtod(copy, &end);
-            if (end == copy || *end != '\0') { free(copy); goto invalid_number; }
+            if (end == copy || *end != '\0' || errno == ERANGE) {
+                free(copy);
+                goto invalid_number;
+            }
             free(copy);
             SokToken token = {0};
             token.kind = SOK_TOKEN_NUMBER; token.lexeme = source + start;
