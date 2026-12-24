@@ -643,12 +643,16 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         memcpy(&bits, &args[1].as.number, sizeof(bits));
         for (size_t i = 0U; i < sizeof(raw); i++)
             raw[i] = (uint8_t)(bits >> (i * 8U));
-        SokByteBufferCode code = sok_byte_buffer_append_bytes(
-            buffer, raw, sizeof(raw));
-        return code == SOK_BYTE_BUFFER_OK ? SOK_VM_OK :
-               code == SOK_BYTE_BUFFER_RESOURCE_LIMIT ? SOK_VM_ARITHMETIC_ERROR :
-               code == SOK_BYTE_BUFFER_INVALID_ARGUMENT ? SOK_VM_TYPE_ERROR :
-               SOK_VM_OUT_OF_MEMORY;
+        for (size_t i = 0U; i < sizeof(raw); i++) {
+            SokByteBufferCode code = sok_byte_buffer_append(buffer, raw[i]);
+            if (code != SOK_BYTE_BUFFER_OK)
+                return code == SOK_BYTE_BUFFER_RESOURCE_LIMIT ||
+                       code == SOK_BYTE_BUFFER_INVALID_BYTE
+                    ? SOK_VM_ARITHMETIC_ERROR
+                    : code == SOK_BYTE_BUFFER_INVALID_ARGUMENT
+                    ? SOK_VM_TYPE_ERROR : SOK_VM_OUT_OF_MEMORY;
+        }
+        return SOK_VM_OK;
     }
     case SOK_BUILTIN_BACA_F64_BYTE: {
         uint64_t bits = 0U;
