@@ -166,7 +166,9 @@ enum {
     SOK_BUILTIN_TAMBAH_BYTE,
     SOK_BUILTIN_SALIN_BYTE,
     SOK_BUILTIN_BACA_FILE_BYTE,
-    SOK_BUILTIN_TULIS_FILE_BYTE
+    SOK_BUILTIN_TULIS_FILE_BYTE,
+    SOK_BUILTIN_TAMBAH_F64_BYTE,
+    SOK_BUILTIN_BACA_F64_BYTE
 };
 #define SOK_BUILTIN_FUNCTION_BASE (SIZE_MAX - 64U)
 
@@ -196,7 +198,9 @@ static const char *const BUILTIN_NAMES[SOK_BUILTIN_TULIS_FILE_BYTE + 1U] = {
     [SOK_BUILTIN_TAMBAH_BYTE] = "tambah_byte",
     [SOK_BUILTIN_SALIN_BYTE] = "salin_byte",
     [SOK_BUILTIN_BACA_FILE_BYTE] = "baca_file_byte",
-    [SOK_BUILTIN_TULIS_FILE_BYTE] = "tulis_file_byte"
+    [SOK_BUILTIN_TULIS_FILE_BYTE] = "tulis_file_byte",
+    [SOK_BUILTIN_TAMBAH_F64_BYTE] = "tambah_f64_byte",
+    [SOK_BUILTIN_BACA_F64_BYTE] = "baca_f64_byte"
 };
 
 static size_t builtin_id(const char *name, size_t length) {
@@ -627,6 +631,48 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         *out = sok_byte_buffer_value_clone(runtime, args[0]);
         return sok_value_type(*out) == SOK_VALUE_OBJECT
             ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    case SOK_BUILTIN_TAMBAH_F64_BYTE: {
+        uint64_t bits = 0U;
+        uint8_t raw[8];
+        SokByteBuffer *buffer;
+        if (count != 2U) return SOK_VM_ARITY_ERROR;
+        if (sok_object_type(args[0]) != SOK_OBJECT_BYTE_BUFFER ||
+            args[1].type != SOK_VALUE_NUMBER) return SOK_VM_TYPE_ERROR;
+        buffer = sok_byte_buffer_value_borrow_native(runtime, args[0]);
+        if (buffer == NULL) return SOK_VM_TYPE_ERROR;
+        memcpy(&bits, &args[1].as.number, sizeof(bits));
+        for (size_t i = 0U; i < sizeof(raw); i++)
+            raw[i] = (uint8_t)(bits >> (i * 8U));
+        SokByteBufferCode code = sok_byte_buffer_append_bytes(
+            buffer, raw, sizeof(raw));
+        return code == SOK_BYTE_BUFFER_OK ? SOK_VM_OK :
+               code == SOK_BYTE_BUFFER_RESOURCE_LIMIT ? SOK_VM_ARITHMETIC_ERROR :
+               code == SOK_BYTE_BUFFER_INVALID_ARGUMENT ? SOK_VM_TYPE_ERROR :
+               SOK_VM_OUT_OF_MEMORY;
+    }
+    case SOK_BUILTIN_BACA_F64_BYTE: {
+        uint64_t bits = 0U;
+        uint8_t byte = 0U;
+        double number = 0.0;
+        size_t length = 0U;
+        if (count != 2U) return SOK_VM_ARITY_ERROR;
+        if (sok_object_type(args[0]) != SOK_OBJECT_BYTE_BUFFER ||
+            !sok_value_as_number(args[1], &number) ||
+            !sok_value_is_integer(args[1])) return SOK_VM_TYPE_ERROR;
+        if (number < 0.0 ||
+            !sok_byte_buffer_value_length(runtime, args[0], &length) ||
+            number > (double)length || length - (size_t)number < 8U)
+            return SOK_VM_INDEX_ERROR;
+        for (size_t i = 0U; i < 8U; i++) {
+            if (!sok_byte_buffer_value_get(runtime, args[0],
+                                          (size_t)number + i, &byte))
+                return SOK_VM_INDEX_ERROR;
+            bits |= (uint64_t)byte << (i * 8U);
+        }
+        memcpy(&number, &bits, sizeof(number));
+        *out = sok_float(number);
+        return SOK_VM_OK;
+    }
     case SOK_BUILTIN_BACA_FILE_BYTE: {
         SokByteBuffer *buffer = NULL;
         SokVMExecutionCode code;
