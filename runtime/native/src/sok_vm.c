@@ -1,4 +1,5 @@
 #include "sok_vm.h"
+#include "sok_byte_buffer.h"
 
 #include <math.h>
 #include <errno.h>
@@ -635,7 +636,10 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         if (file_capability == NULL || file_capability->read_file == NULL)
             return SOK_VM_FILE_ACCESS_UNAVAILABLE;
         code = file_capability->read_file(file_capability->context, bytes, length, &buffer);
-        if (code != SOK_VM_OK) return code;
+        if (code != SOK_VM_OK) {
+            sok_byte_buffer_release(buffer);
+            return code;
+        }
         if (buffer == NULL) return SOK_VM_FILE_IO_ERROR;
         *out = sok_byte_buffer_value_adopt_native(runtime, buffer);
         return sok_value_type(*out) == SOK_VALUE_OBJECT ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
