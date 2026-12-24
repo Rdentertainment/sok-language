@@ -165,11 +165,12 @@ fungsi serialize(program) {
             mun teu tambah_f64(buffer, value) {
                 balikeun gagal("Payload binary64 teu bisa ditulis")
             }
-            mun is_float {
-                tambah_byte(buffer, 1)
-            } lain {
-                tambah_byte(buffer, 0)
-            }
+            robah float_flag = 0
+            mun is_float { float_flag = 1 }
+            tambah_byte(buffer, float_flag)
+            tulis is_float
+            tulis float_flag
+            tulis baca_byte(buffer, panjang(buffer) - 1)
             ok = leres
         }
         mun kind == "teks" { ok = tambah_konstanta_string(buffer, value) }
