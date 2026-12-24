@@ -294,7 +294,7 @@ static int run_bytecode_file_with_options(
         struct stat io_info;
         if (!realpath(io_root_path, canonical_io_root) ||
             stat(canonical_io_root, &io_info) != 0 || !S_ISDIR(io_info.st_mode)) {
-            fprintf(stderr, "sok-vm: invalid I/O root directory '%s'\\n", io_root_path);
+            fprintf(stderr, "sok-vm: invalid I/O root directory '%s'\n", io_root_path);
             return 64;
         }
     }
@@ -326,7 +326,7 @@ static int run_bytecode_file_with_options(
     if (io_root_path != NULL) {
         loader.io_root_fd = open(canonical_io_root, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
         if (loader.io_root_fd < 0) {
-            fprintf(stderr, "sok-vm: cannot open I/O root '%s': %s\\n", canonical_io_root, strerror(errno));
+            fprintf(stderr, "sok-vm: cannot open I/O root '%s': %s\n", canonical_io_root, strerror(errno));
             loader_destroy(&loader);
             sok_runtime_destroy(runtime);
             sok_bytecode_image_release(image);
