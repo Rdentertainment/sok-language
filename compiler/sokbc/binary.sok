@@ -1,6 +1,5 @@
 # SOK-owned SOKBC binary primitives.
-# This module deliberately implements u32 packing in SOK source. It does not
-# call the native C codec or delegate byte-order logic to the host.
+# u32 packing and unpacking are implemented in SOK source.
 
 fungsi tambah_u32(buffer, value) {
     mun jinis(buffer) != "byte" atawa jinis(value) != "angka" {
@@ -10,14 +9,18 @@ fungsi tambah_u32(buffer, value) {
         balikeun salah
     }
 
-    robah sisa = value
-    robah i = 0
-    salila i < 4 {
-        robah octet = sisa % 256
-        tambah_byte(buffer, octet)
-        sisa = handap(sisa / 256)
-        i = i + 1
-    }
+    robah b0 = value % 256
+    robah s1 = handap(value / 256)
+    robah b1 = s1 % 256
+    robah s2 = handap(s1 / 256)
+    robah b2 = s2 % 256
+    robah s3 = handap(s2 / 256)
+    robah b3 = s3 % 256
+
+    tambah_byte(buffer, b0)
+    tambah_byte(buffer, b1)
+    tambah_byte(buffer, b2)
+    tambah_byte(buffer, b3)
     balikeun leres
 }
 
