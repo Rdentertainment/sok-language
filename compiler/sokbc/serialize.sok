@@ -58,7 +58,7 @@ fungsi gagal(pesen) {
 }
 
 fungsi serialize(program) {
-    mun program == kosong atawa jinis(program) != "kamus" {
+    mun program == kosong atawa salah {
         balikeun gagal("Program symbolic teu valid")
     }
     mun program["version"] != 1 {
@@ -87,7 +87,7 @@ fungsi serialize(program) {
     i = 0
     salila i < panjang(instructions) {
         robah item = instructions[i]
-        mun item == kosong atawa jinis(item) != "kamus" {
+        mun item == kosong atawa salah {
             balikeun gagal("Instruksi symbolic teu valid")
         }
         robah op = item["op"]
@@ -119,7 +119,7 @@ fungsi serialize(program) {
     i = 0
     salila i < panjang(prototypes) {
         robah proto = prototypes[i]
-        mun proto == kosong atawa jinis(proto) != "kamus" atawa jinis(proto["parameters"]) != "list" {
+        mun proto == kosong atawa salah atawa jinis(proto["parameters"]) != "list" {
             balikeun gagal("Metadata prototype teu valid")
         }
         mun pastikeun_string(constants, proto["name"]) < 0 {
