@@ -257,9 +257,10 @@ int main(void) {
     }
     uint8_t out_of_bounds = 0U;
     assert(!sok_byte_buffer_value_get(r, byte_buffer, byte_length, &out_of_bounds));
-    assert(!sok_byte_buffer_value_length(r, s, &byte_length));
-    assert(!sok_byte_buffer_value_get(r, s, 0U, &out_of_bounds));
-    assert(!sok_byte_buffer_value_append(r, s, 7U));
+    /* Use a live non-object value for wrong-type checks; s was already collected. */
+    assert(!sok_byte_buffer_value_length(r, n, &byte_length));
+    assert(!sok_byte_buffer_value_get(r, n, 0U, &out_of_bounds));
+    assert(!sok_byte_buffer_value_append(r, n, 7U));
     SokValue byte_clone = sok_byte_buffer_value_clone(r, byte_buffer);
     assert(sok_object_type(byte_clone) == SOK_OBJECT_BYTE_BUFFER);
     assert(sok_root_push(r, byte_clone));

@@ -993,6 +993,118 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+    /* SOK-visible byte-buffer builtins: raw bytes, aliases, clone, and type. */
+    const SokBytecodeConstant byte_builtin_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "jieun_byte", 10U } },
+        { .type = SOK_BC_STRING, .as.string = { "tambah_byte", 11U } },
+        { .type = SOK_BC_STRING, .as.string = { "baca_byte", 9U } },
+        { .type = SOK_BC_STRING, .as.string = { "panjang", 7U } },
+        { .type = SOK_BC_STRING, .as.string = { "salin_byte", 10U } },
+        { .type = SOK_BC_STRING, .as.string = { "jinis", 5U } },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 0.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 1.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 127.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 128.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 254.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 255.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 5.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 6.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 42.0 },
+        { .type = SOK_BC_STRING, .as.string = { "buffer", 6U } },
+        { .type = SOK_BC_STRING, .as.string = { "alias", 5U } },
+        { .type = SOK_BC_STRING, .as.string = { "copy", 4U } },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 99.0 }
+    };
+    const SokBytecodeInstruction byte_builtin_code[] = {
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CALL, 0U, 0U },
+        { SOK_BC_DEFINE, 15U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CONST, 6U, 0U }, { SOK_BC_CALL, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CONST, 7U, 0U }, { SOK_BC_CALL, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CONST, 8U, 0U }, { SOK_BC_CALL, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CONST, 9U, 0U }, { SOK_BC_CALL, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CONST, 10U, 0U }, { SOK_BC_CALL, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CONST, 11U, 0U }, { SOK_BC_CALL, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_LOAD, 3U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 2U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CONST, 12U, 0U }, { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 15U, 0U }, { SOK_BC_DEFINE, 16U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 16U, 0U },
+        { SOK_BC_CONST, 14U, 0U }, { SOK_BC_CALL, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_LOAD, 2U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CONST, 13U, 0U }, { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 4U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_DEFINE, 17U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CONST, 18U, 0U }, { SOK_BC_CALL, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_LOAD, 3U, 0U }, { SOK_BC_LOAD, 17U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 3U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 5U, 0U }, { SOK_BC_LOAD, 15U, 0U },
+        { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation byte_builtin_locations[
+        sizeof(byte_builtin_code) / sizeof(byte_builtin_code[0])] = {{0}};
+    const SokBytecodeProgram byte_builtin_program = {
+        SOK_BYTECODE_FORMAT_VERSION, byte_builtin_constants,
+        sizeof(byte_builtin_constants) / sizeof(byte_builtin_constants[0]),
+        byte_builtin_code,
+        sizeof(byte_builtin_code) / sizeof(byte_builtin_code[0]),
+        NULL, 0U, byte_builtin_locations,
+        sizeof(byte_builtin_locations) / sizeof(byte_builtin_locations[0])
+    };
+    OutputBuffer byte_builtin_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, &byte_builtin_program, capture,
+                            &byte_builtin_output);
+    assert(result.code == SOK_VM_OK && byte_builtin_output.count == 6U);
+    const double byte_builtin_expected[] = {6.0, 255.0, 42.0, 7.0, 8.0};
+    for (size_t i = 0U; i < 5U; i++) {
+        assert(sok_value_as_number(byte_builtin_output.values[i], &number));
+        assert(number == byte_builtin_expected[i]);
+        assert(sok_value_is_integer(byte_builtin_output.values[i]));
+    }
+    assert(sok_value_as_string(byte_builtin_output.values[5], &bytes, &length));
+    assert(length == 4U && memcmp(bytes, "byte", 4U) == 0);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
+    /* Byte builtin argument failures are deterministic VM errors. */
+    const SokBytecodeConstant byte_fraction_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "jieun_byte", 10U } },
+        { .type = SOK_BC_STRING, .as.string = { "tambah_byte", 11U } },
+        { .type = SOK_BC_NUMBER, .number_is_float = true, .as.number = 1.5 },
+        { .type = SOK_BC_STRING, .as.string = { "buffer", 6U } }
+    };
+    const SokBytecodeInstruction byte_fraction_code[] = {
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CALL, 0U, 0U },
+        { SOK_BC_DEFINE, 3U, 0U }, { SOK_BC_LOAD, 1U, 0U },
+        { SOK_BC_LOAD, 3U, 0U }, { SOK_BC_CONST, 2U, 0U },
+        { SOK_BC_CALL, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation byte_fraction_locations[9] = {{0}};
+    const SokBytecodeProgram byte_fraction_program = {
+        SOK_BYTECODE_FORMAT_VERSION, byte_fraction_constants, 4U,
+        byte_fraction_code, 9U, NULL, 0U, byte_fraction_locations, 9U
+    };
+    result = sok_vm_execute(runtime, &byte_fraction_program, NULL, NULL);
+    assert(result.code == SOK_VM_TYPE_ERROR);
+    assert(result.instruction_offset == 6U);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }
