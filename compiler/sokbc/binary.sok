@@ -159,3 +159,25 @@ fungsi tambah_konstanta_angka(buffer, value, number_is_float) {
     }
     balikeun leres
 }
+
+# String record: tag + u32 UTF-8 byte length + raw UTF-8 bytes.
+# The VM exposes byte-level string access only; record layout stays in SOK.
+fungsi tambah_konstanta_string(buffer, value) {
+    mun jinis(buffer) != "byte" atawa jinis(value) != "teks" {
+        balikeun salah
+    }
+
+    robah byte_length = panjang_byte(value)
+    mun byte_length > 4294967295 {
+        balikeun salah
+    }
+
+    tambah_byte(buffer, 3)
+    tambah_u32(buffer, byte_length)
+    robah i = 0
+    salila i < byte_length {
+        tambah_byte(buffer, baca_byte_teks(value, i))
+        i = i + 1
+    }
+    balikeun leres
+}
