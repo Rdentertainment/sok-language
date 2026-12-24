@@ -1180,6 +1180,96 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+    /* Binary64 bit primitives preserve exact IEEE-754 payloads through
+       the SOK-visible byte-buffer API, without numeric conversion. */
+    const uint64_t nan_payload = UINT64_C(0x7ff8000000001234);
+    const uint64_t negative_zero_bits = UINT64_C(0x8000000000000000);
+    double nan_value = 0.0;
+    double negative_zero = 0.0;
+    memcpy(&nan_value, &nan_payload, sizeof(nan_value));
+    memcpy(&negative_zero, &negative_zero_bits, sizeof(negative_zero));
+    const SokBytecodeConstant f64_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "jieun_byte", 10U } },
+        { .type = SOK_BC_STRING, .as.string = { "tambah_f64_byte", 15U } },
+        { .type = SOK_BC_NUMBER, .number_is_float = true, .as.number = nan_value },
+        { .type = SOK_BC_NUMBER, .number_is_float = true, .as.number = negative_zero },
+        { .type = SOK_BC_STRING, .as.string = { "buffer", 6U } },
+        { .type = SOK_BC_STRING, .as.string = { "baca_f64_byte", 13U } },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 0.0 },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 8.0 }
+    };
+    const SokBytecodeInstruction f64_code[] = {
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CALL, 0U, 0U },
+        { SOK_BC_DEFINE, 4U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 4U, 0U },
+        { SOK_BC_CONST, 2U, 0U }, { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 4U, 0U },
+        { SOK_BC_CONST, 3U, 0U }, { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_LOAD, 5U, 0U }, { SOK_BC_LOAD, 4U, 0U },
+        { SOK_BC_CONST, 6U, 0U }, { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_LOAD, 5U, 0U }, { SOK_BC_LOAD, 4U, 0U },
+        { SOK_BC_CONST, 7U, 0U }, { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation f64_locations[
+        sizeof(f64_code) / sizeof(f64_code[0])] = {{0}};
+    const SokBytecodeProgram f64_program = {
+        SOK_BYTECODE_FORMAT_VERSION, f64_constants,
+        sizeof(f64_constants) / sizeof(f64_constants[0]),
+        f64_code, sizeof(f64_code) / sizeof(f64_code[0]),
+        NULL, 0U, f64_locations,
+        sizeof(f64_locations) / sizeof(f64_locations[0])
+    };
+    OutputBuffer f64_output = {{{0}}, 0U};
+    result = sok_vm_execute(runtime, &f64_program, capture, &f64_output);
+    assert(result.code == SOK_VM_OK && f64_output.count == 2U);
+    uint64_t observed_bits = 0U;
+    assert(sok_value_as_number(f64_output.values[0], &number));
+    memcpy(&observed_bits, &number, sizeof(observed_bits));
+    assert(observed_bits == nan_payload);
+    assert(sok_value_as_number(f64_output.values[1], &number));
+    memcpy(&observed_bits, &number, sizeof(observed_bits));
+    assert(observed_bits == negative_zero_bits);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
+    /* An integer-tagged non-finite offset is malformed input. Reject it
+       before any floating-point-to-size_t conversion (which would be UB). */
+    const SokBytecodeConstant bad_offset_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "jieun_byte", 10U } },
+        { .type = SOK_BC_STRING, .as.string = { "baca_f64_byte", 13U } },
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = nan_value },
+        { .type = SOK_BC_STRING, .as.string = { "buffer", 6U } }
+    };
+    const SokBytecodeInstruction bad_offset_code[] = {
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CALL, 0U, 0U },
+        { SOK_BC_DEFINE, 3U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 3U, 0U },
+        { SOK_BC_CONST, 2U, 0U }, { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation bad_offset_locations[
+        sizeof(bad_offset_code) / sizeof(bad_offset_code[0])] = {{0}};
+    const SokBytecodeProgram bad_offset_program = {
+        SOK_BYTECODE_FORMAT_VERSION, bad_offset_constants,
+        sizeof(bad_offset_constants) / sizeof(bad_offset_constants[0]),
+        bad_offset_code, sizeof(bad_offset_code) / sizeof(bad_offset_code[0]),
+        NULL, 0U, bad_offset_locations,
+        sizeof(bad_offset_locations) / sizeof(bad_offset_locations[0])
+    };
+    result = sok_vm_execute(runtime, &bad_offset_program, NULL, NULL);
+    /* The bytecode verifier rejects non-finite integer-tagged constants
+       before execution; the builtin also keeps its own defensive guard. */
+    assert(result.code == SOK_VM_INVALID_BYTECODE);
+    assert(sok_root_depth(runtime) == 0U);
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+
     sok_runtime_destroy(runtime);
     return 0;
 }

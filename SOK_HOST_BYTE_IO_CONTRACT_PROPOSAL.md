@@ -20,7 +20,20 @@ The native host may provide only:
 - bounded whole-file binary input/output;
 - later, narrowly scoped OS path/file operations for the module loader.
 
-The host must not expose SOKBC encode/decode/validate operations, compiler-descriptor conversion, endian helpers, typed packing helpers, or a generic C-call escape hatch.
+The host must not expose SOKBC encode/decode/validate operations, compiler-descriptor conversion, general endian helpers, general typed packing helpers, or a generic C-call escape hatch.
+
+### Narrow language-level binary64 primitive exception (owner-approved 2026-12-24)
+
+The repository owner explicitly approved one narrowly scoped exception: the experimental native SOK VM may expose the language-level primitives `tambah_f64_byte(buffer, number)` and `baca_f64_byte(buffer, offset)` for exact IEEE-754 binary64 bit transfer using the defined little-endian byte order. This is a SOK language/runtime semantic primitive, not an expansion of the byte-buffer host API.
+
+This exception:
+- does not add range append or any other byte-buffer host operation; storage still uses append-exactly-one-byte and indexed read;
+- does not add u16/u32/u64, general endian, float-formatting, or arbitrary typed-packing APIs;
+- does not permit C-side SOKBC tags, headers, records, constants, instructions, prototypes, source maps, validation, codec errors, or offset policy;
+- does not change the stable Python v0.1.0 contract; the primitive remains experimental native-VM functionality;
+- requires exact bit-preserving tests for negative zero and NaN payloads, plus explicit compile-time enforcement of IEEE-754 binary64 assumptions.
+
+SOK source remains responsible for the SOKBC format and all higher-level codec behavior.
 
 ## A. Byte-sequence contract
 
