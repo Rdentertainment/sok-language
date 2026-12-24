@@ -58,7 +58,7 @@ fungsi gagal(pesen) {
 }
 
 fungsi serialize(program) {
-    mun program == kosong atawa salah {
+    mun program == kosong {
         balikeun gagal("Program symbolic teu valid")
     }
     mun program["version"] != 1 {
