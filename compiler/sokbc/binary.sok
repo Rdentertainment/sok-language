@@ -208,7 +208,7 @@ fungsi tambah_instruksi(buffer, opcode, a, b) {
 # Prototype record: name index, parameter count, start, exclusive end,
 # followed by parameter-name constant indices. All fields are little-endian u32.
 fungsi tambah_prototipe(buffer, name_constant, parameter_constants, start, end) {
-    mun jinis(buffer) != "byte" atawa jinis(name_constant) != "angka" atawa jinis(parameter_constants) != "daptar" atawa jinis(start) != "angka" atawa jinis(end) != "angka" {
+    mun jinis(buffer) != "byte" atawa jinis(name_constant) != "angka" atawa jinis(parameter_constants) != "list" atawa jinis(start) != "angka" atawa jinis(end) != "angka" {
         balikeun salah
     }
     mun name_constant < 0 atawa name_constant > 4294967295 atawa name_constant != handap(name_constant) {
