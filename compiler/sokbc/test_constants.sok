@@ -1,0 +1,14 @@
+paké binary
+
+robah buffer = jieun_byte()
+tulis tambah_konstanta_null(buffer)
+tulis tambah_konstanta_boolean(buffer, salah)
+tulis tambah_konstanta_boolean(buffer, leres)
+tulis panjang(buffer)
+tulis baca_byte(buffer, 0)
+tulis baca_byte(buffer, 1)
+tulis baca_byte(buffer, 2)
+tulis baca_byte(buffer, 3)
+tulis baca_byte(buffer, 4)
+tulis tambah_konstanta_boolean(buffer, 1)
+tulis tambah_konstanta_null("lain")
