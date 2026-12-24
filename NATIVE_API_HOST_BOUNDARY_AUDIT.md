@@ -3,7 +3,7 @@
 Date: 2026-12-24  
 Baseline: `main` commit `6e6638b2bd761dba54510e2be5df58ba69f1c495`.
 
-Status: source inventory only. No ABI, runtime behavior, release contract, or Gate B1 evidence changes.
+Status: source inventory plus approved migration-boundary decision. No ABI or runtime behavior changes until implementation PRs are reviewed and merged; release contract and Gate B1 remain unchanged.
 
 ## Classification rule
 
@@ -80,13 +80,15 @@ The current CLI/module code performs more than OS calls:
 
 The OS-facing operations used to implement these rules can remain in a narrow host adapter. The rules themselves should not.
 
-## Proposed minimal host capabilities (not owner-approved)
+## Approved minimal host capability for the first codec milestone
 
-1. Binary-safe file open/read/write/close with explicit errors and bounds.
-2. Working-directory, canonical-existing-path and basic file-type queries.
-3. Console byte-slice output.
-4. Process exit status through a thin executable shim.
-5. Raw allocator only if required by the initial SOK runtime; define alignment, failure, resize and release semantics.
+For the first codec milestone, only the following narrow capability is approved:
+
+1. A dedicated raw byte-buffer object with bounded append, indexed read, explicit length and clone; maximum 64 MiB.
+2. Whole-file bounded binary read and atomic-replacement write; maximum 64 MiB.
+3. Stable structured error categories, including allocation failure and I/O errors.
+
+This does **not** approve the broader path, directory, console, process, or generic allocator API listed elsewhere in this audit. Those capabilities require separate scoped designs when a later SOK-owned CLI/module-loader milestone needs them.
 
 Avoid a generic C-function escape hatch and avoid a C function that accepts a compiler descriptor and returns SOKBC bytes. Either would preserve the dependency being removed.
 
@@ -94,7 +96,7 @@ Avoid a generic C-function escape hatch and avoid a C function that accepts a co
 
 1. Preserve Gate B1 and the C runtime as trusted substrate.
 2. Freeze valid golden and malformed/truncated SOKBC v2 fixtures.
-3. Obtain owner approval for byte-buffer and binary-file host contract.
+3. Implement the now-approved minimal byte-buffer and binary-file host contract in small, separately tested PRs.
 4. Implement byte packing, codec validation, encoder and decoder in SOK.
 5. Prove byte-for-byte encoder parity, decoder rejection parity and cross-process C↔SOK compatibility.
 6. Move module policy and CLI orchestration to SOK.
