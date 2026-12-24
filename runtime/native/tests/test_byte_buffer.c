@@ -36,12 +36,30 @@ int main(void) {
     assert(sok_byte_buffer_length(buffer, &length) == SOK_BYTE_BUFFER_OK);
     assert(length == sizeof bytes / sizeof bytes[0]);
 
+    /* Multi-byte append is exact and atomic on validation errors. */
+    static const uint8_t range[] = {0x00U, 0x80U, 0xffU, 0x28U};
+    assert(sok_byte_buffer_append_bytes(buffer, range, sizeof(range)) ==
+           SOK_BYTE_BUFFER_OK);
+    assert(sok_byte_buffer_length(buffer, &length) == SOK_BYTE_BUFFER_OK);
+    assert(length == sizeof bytes / sizeof bytes[0] + sizeof range);
+    for (size_t i = 0U; i < sizeof range; i++) {
+        uint8_t value = 0U;
+        assert(sok_byte_buffer_get(buffer,
+               sizeof bytes / sizeof bytes[0] + i, &value) ==
+               SOK_BYTE_BUFFER_OK);
+        assert(value == range[i]);
+    }
+    assert(sok_byte_buffer_append_bytes(buffer, NULL, 1U) ==
+           SOK_BYTE_BUFFER_INVALID_ARGUMENT);
+    assert(sok_byte_buffer_length(buffer, &length) == SOK_BYTE_BUFFER_OK);
+    assert(length == 12U);
+
     /* Retained aliases observe mutation of the same storage. */
     assert(sok_byte_buffer_retain(buffer) == SOK_BYTE_BUFFER_OK);
     SokByteBuffer *alias = buffer;
     assert(sok_byte_buffer_append(alias, 17U) == SOK_BYTE_BUFFER_OK);
     assert(sok_byte_buffer_length(buffer, &length) == SOK_BYTE_BUFFER_OK);
-    assert(length == 9U);
+    assert(length == 13U);
 
     /* Clone is independent from the original shared object. */
     SokByteBuffer *clone = NULL;
@@ -50,7 +68,7 @@ int main(void) {
     assert(sok_byte_buffer_length(clone, &length) == SOK_BYTE_BUFFER_OK);
     assert(length == 9U);
     assert(sok_byte_buffer_length(buffer, &length) == SOK_BYTE_BUFFER_OK);
-    assert(length == 10U);
+    assert(length == 14U);
 
     sok_byte_buffer_release(alias);
     assert(sok_byte_buffer_length(buffer, &length) == SOK_BYTE_BUFFER_OK);
