@@ -22,6 +22,21 @@ fungsi pastikeun_string(constants, value) {
     balikeun panjang(constants) - 1
 }
 
+# Derive numeric kind from the authoritative CONST instruction metadata.
+# Avoid mutating a side-list: the VM list append semantics must not affect
+# whether a constant is encoded as integer or float.
+fungsi konstanta_float(instructions, constant_index) {
+    robah i = 0
+    salila i < panjang(instructions) {
+        robah item = instructions[i]
+        mun item["op"] == "CONST" jeung item["a"] == constant_index jeung item["b"] == 1 {
+            balikeun leres
+        }
+        i = i + 1
+    }
+    balikeun salah
+}
+
 fungsi opcode_v2(name) {
     mun name == "HALT" { balikeun 0 }
     mun name == "CONST" { balikeun 1 }
@@ -70,7 +85,6 @@ fungsi serialize(program) {
 
     # Copy the source constants; operand names/operators are interned as strings.
     robah constants = []
-    robah float_indices = []
     robah i = 0
     salila i < panjang(program["constants"]) {
         asupkeun(constants, program["constants"][i])
@@ -98,9 +112,6 @@ fungsi serialize(program) {
             }
             mun item["b"] != 0 jeung item["b"] != 1 {
                 balikeun gagal("Jenis angka konstanta teu valid")
-            }
-            mun jinis(constants[index]) == "angka" jeung item["b"] == 1 {
-                asupkeun(float_indices, index)
             }
         }
         mun op == "LOAD" atawa op == "STORE" atawa op == "DEFINE" atawa op == "IMPORT" atawa op == "ITER_NEXT" atawa op == "BINARY" {
@@ -149,12 +160,7 @@ fungsi serialize(program) {
         mun kind == "kosong" { ok = tambah_konstanta_null(buffer) }
         mun kind == "boolean" { ok = tambah_konstanta_boolean(buffer, value) }
         mun kind == "angka" {
-            robah is_float = salah
-            robah j = 0
-            salila j < panjang(float_indices) {
-                mun float_indices[j] == i { is_float = leres }
-                j = j + 1
-            }
+            robah is_float = konstanta_float(instructions, i)
             ok = tambah_konstanta_angka(buffer, value, is_float)
         }
         mun kind == "teks" { ok = tambah_konstanta_string(buffer, value) }
