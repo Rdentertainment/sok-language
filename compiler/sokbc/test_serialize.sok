@@ -1,16 +1,7 @@
 paké binary
 paké serialize
 
-robah program = {
-    "version": 1,
-    "constants": ["name", 42, 42.0],
-    "instructions": [
-        {"op": "CONST", "a": 1, "b": 0, "line": 1, "column": 1},
-        {"op": "PRINT", "a": 0, "b": 0, "line": 1, "column": 1},
-        {"op": "HALT", "a": 0, "b": 0, "line": 0, "column": 0}
-    ],
-    "prototypes": []
-}
+robah program = {"version": 1, "constants": ["name", 42, 42.0], "instructions": [{"op": "CONST", "a": 1, "b": 0, "line": 1, "column": 1}, {"op": "PRINT", "a": 0, "b": 0, "line": 1, "column": 1}, {"op": "HALT", "a": 0, "b": 0, "line": 0, "column": 0}], "prototypes": []}
 
 robah result = serialize(program)
 tulis result["ok"]
