@@ -1,7 +1,9 @@
+#define _GNU_SOURCE
 #include "sok_lexer.h"
 
 #include <stdbool.h>
 #include <errno.h>
+#include <locale.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -142,10 +144,17 @@ SokLexResult sok_lex(const char *source, size_t length, SokTokenArray *out) {
             char *copy = (char *)malloc(n + 1U);
             if (copy == NULL) goto oom;
             memcpy(copy, source + start, n); copy[n] = '\0';
+            locale_t numeric_locale = newlocale(LC_NUMERIC_MASK, "C", (locale_t)0);
+            if (numeric_locale == (locale_t)0) {
+                free(copy);
+                goto oom;
+            }
             char *end = NULL;
             errno = 0;
-            double number = strtod(copy, &end);
-            if (end == copy || *end != '\0' || errno == ERANGE) {
+            double number = strtod_l(copy, &end, numeric_locale);
+            int conversion_errno = errno;
+            freelocale(numeric_locale);
+            if (end == copy || *end != '\0' || conversion_errno == ERANGE) {
                 free(copy);
                 goto invalid_number;
             }
