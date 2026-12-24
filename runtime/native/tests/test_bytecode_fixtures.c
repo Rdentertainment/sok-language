@@ -76,7 +76,9 @@ int main(void) {
         { "invalid-boolean-payload.hex", SOK_BC_CODEC_INVALID_FORMAT },
         { "invalid-operand-b.hex", SOK_BC_CODEC_INVALID_PROGRAM },
         { "invalid-prototype-name.hex", SOK_BC_CODEC_INVALID_PROGRAM },
-        { "invalid-prototype-parameter.hex", SOK_BC_CODEC_INVALID_PROGRAM }
+        { "invalid-prototype-parameter.hex", SOK_BC_CODEC_INVALID_PROGRAM },
+        { "invalid-prototype-empty-range.hex", SOK_BC_CODEC_INVALID_PROGRAM },
+        { "invalid-prototype-end-bound.hex", SOK_BC_CODEC_INVALID_PROGRAM }
     };
 
     for (size_t i = 0U; i < sizeof valid / sizeof valid[0]; i++) {
