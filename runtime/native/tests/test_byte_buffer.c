@@ -12,7 +12,8 @@ int main(void) {
     size_t length = 99U;
     assert(sok_byte_buffer_length(buffer, &length) == SOK_BYTE_BUFFER_OK);
     assert(length == 0U);
-    assert(sok_byte_buffer_get(buffer, 0U, (uint8_t *)&length) ==
+    uint8_t ignored = 0U;
+    assert(sok_byte_buffer_get(buffer, 0U, &ignored) ==
            SOK_BYTE_BUFFER_OUT_OF_BOUNDS);
 
     /* Preserve all byte values, including NUL and invalid UTF-8. */
@@ -57,6 +58,20 @@ int main(void) {
     sok_byte_buffer_release(buffer);
     sok_byte_buffer_release(clone);
     sok_byte_buffer_release(NULL);
+
+    /* Exercise the exact 64 MiB ceiling and prove rejection is atomic. */
+    SokByteBuffer *maximum = NULL;
+    assert(sok_byte_buffer_new(&maximum) == SOK_BYTE_BUFFER_OK);
+    for (size_t i = 0U; i < SOK_BYTE_BUFFER_MAX_SIZE; i++)
+        assert(sok_byte_buffer_append(maximum, (uint32_t)(i & 0xffU)) ==
+               SOK_BYTE_BUFFER_OK);
+    assert(sok_byte_buffer_length(maximum, &length) == SOK_BYTE_BUFFER_OK);
+    assert(length == SOK_BYTE_BUFFER_MAX_SIZE);
+    assert(sok_byte_buffer_append(maximum, 0U) ==
+           SOK_BYTE_BUFFER_RESOURCE_LIMIT);
+    assert(sok_byte_buffer_length(maximum, &length) == SOK_BYTE_BUFFER_OK);
+    assert(length == SOK_BYTE_BUFFER_MAX_SIZE);
+    sok_byte_buffer_release(maximum);
 
     assert(sok_byte_buffer_new(NULL) == SOK_BYTE_BUFFER_INVALID_ARGUMENT);
     assert(sok_byte_buffer_length(NULL, &length) ==
