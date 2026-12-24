@@ -91,6 +91,55 @@ int main(void) {
            SOK_BYTE_IO_RESOURCE_LIMIT);
     assert(rejected == NULL);
 
+    /* Root-confined operations never follow symlinks or accept traversal. */
+    char nested_dir[256], nested_file[256], linked_file[256];
+    assert(snprintf(nested_dir, sizeof(nested_dir), "%s/sub", directory) > 0);
+    assert(snprintf(nested_file, sizeof(nested_file), "%s/data.bin", nested_dir) > 0);
+    assert(snprintf(linked_file, sizeof(linked_file), "%s/linked.bin", directory) > 0);
+    assert(mkdir(nested_dir, 0700) == 0);
+    int root_fd = open(directory, O_RDONLY | O_DIRECTORY);
+    assert(root_fd >= 0);
+    assert(sok_byte_io_write_file_atomic_at(root_fd, "sub/data.bin", 12U,
+                                             buffer) == SOK_BYTE_IO_OK);
+    assert_file_bytes(nested_file, payload, sizeof(payload));
+
+    SokByteBuffer *confined = NULL;
+    assert(sok_byte_io_read_file_at(root_fd, "sub/data.bin", 12U,
+                                    SOK_BYTE_BUFFER_MAX_SIZE, &confined) ==
+           SOK_BYTE_IO_OK);
+    assert(sok_byte_buffer_length(confined, &length) == SOK_BYTE_BUFFER_OK);
+    assert(length == sizeof(payload));
+    for (size_t i = 0U; i < length; i++) {
+        uint8_t value = 0U;
+        assert(sok_byte_buffer_get(confined, i, &value) == SOK_BYTE_BUFFER_OK);
+        assert(value == payload[i]);
+    }
+    sok_byte_buffer_release(confined);
+    confined = NULL;
+
+    assert(sok_byte_io_read_file_at(root_fd, "../data.bin", 11U, 1024U,
+                                    &confined) == SOK_BYTE_IO_INVALID_ARGUMENT);
+    assert(confined == NULL);
+    assert(sok_byte_io_read_file_at(root_fd, "/etc/passwd", 11U, 1024U,
+                                    &confined) == SOK_BYTE_IO_INVALID_ARGUMENT);
+    assert(confined == NULL);
+    assert(sok_byte_io_read_file_at(root_fd, "sub//data.bin", 13U, 1024U,
+                                    &confined) == SOK_BYTE_IO_INVALID_ARGUMENT);
+    assert(confined == NULL);
+    assert(symlink(path, linked_file) == 0);
+    assert(sok_byte_io_read_file_at(root_fd, "linked.bin", 10U, 1024U,
+                                    &confined) != SOK_BYTE_IO_OK);
+    assert(confined == NULL);
+    assert(sok_byte_io_write_file_atomic_at(root_fd, "linked.bin", 10U,
+                                             buffer) == SOK_BYTE_IO_INVALID_ARGUMENT);
+    assert(sok_byte_io_read_file_at(root_fd, "sub/../data.bin", 15U, 1024U,
+                                    &confined) == SOK_BYTE_IO_INVALID_ARGUMENT);
+    assert(confined == NULL);
+    assert(close(root_fd) == 0);
+    assert(unlink(linked_file) == 0);
+    assert(unlink(nested_file) == 0);
+    assert(rmdir(nested_dir) == 0);
+
     sok_byte_buffer_release(loaded);
     sok_byte_buffer_release(buffer);
     assert(unlink(path) == 0);
