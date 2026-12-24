@@ -175,7 +175,9 @@ enum {
     SOK_BUILTIN_BACA_FILE_BYTE,
     SOK_BUILTIN_TULIS_FILE_BYTE,
     SOK_BUILTIN_TAMBAH_F64_BYTE,
-    SOK_BUILTIN_BACA_F64_BYTE
+    SOK_BUILTIN_BACA_F64_BYTE,
+    SOK_BUILTIN_PANJANG_BYTE,
+    SOK_BUILTIN_BACA_BYTE_TEKS
 };
 #define SOK_BUILTIN_FUNCTION_BASE (SIZE_MAX - 64U)
 
@@ -207,7 +209,9 @@ static const char *const BUILTIN_NAMES[SOK_BUILTIN_BACA_F64_BYTE + 1U] = {
     [SOK_BUILTIN_BACA_FILE_BYTE] = "baca_file_byte",
     [SOK_BUILTIN_TULIS_FILE_BYTE] = "tulis_file_byte",
     [SOK_BUILTIN_TAMBAH_F64_BYTE] = "tambah_f64_byte",
-    [SOK_BUILTIN_BACA_F64_BYTE] = "baca_f64_byte"
+    [SOK_BUILTIN_BACA_F64_BYTE] = "baca_f64_byte",
+    [SOK_BUILTIN_PANJANG_BYTE] = "panjang_byte",
+    [SOK_BUILTIN_BACA_BYTE_TEKS] = "baca_byte_teks"
 };
 
 static size_t builtin_id(const char *name, size_t length) {
@@ -593,6 +597,24 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         else if (sok_object_type(args[0]) == SOK_OBJECT_BYTE_BUFFER) type = "byte";
         *out = sok_string(runtime, type, strlen(type));
         return sok_value_type(*out) == SOK_VALUE_OBJECT ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
+    }
+    case SOK_BUILTIN_PANJANG_BYTE:
+        if (count != 1U) return SOK_VM_ARITY_ERROR;
+        if (!sok_value_as_string(args[0], &bytes, &length))
+            return SOK_VM_TYPE_ERROR;
+        *out = sok_integer((double)length);
+        return SOK_VM_OK;
+    case SOK_BUILTIN_BACA_BYTE_TEKS: {
+        double raw_index;
+        if (count != 2U) return SOK_VM_ARITY_ERROR;
+        if (!sok_value_as_string(args[0], &bytes, &length) ||
+            !sok_value_as_number(args[1], &raw_index) ||
+            !sok_value_is_integer(args[1]) || !isfinite(raw_index))
+            return SOK_VM_TYPE_ERROR;
+        if (raw_index < 0.0 || raw_index >= (double)length)
+            return SOK_VM_INDEX_ERROR;
+        *out = sok_integer((double)(unsigned char)bytes[(size_t)raw_index]);
+        return SOK_VM_OK;
     }
     case SOK_BUILTIN_JIEUN_BYTE:
         if (count != 0U) return SOK_VM_ARITY_ERROR;
