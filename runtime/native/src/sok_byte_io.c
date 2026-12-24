@@ -172,8 +172,8 @@ static atomic_ulong temporary_sequence = ATOMIC_VAR_INIT(1UL);
 
 static bool valid_relative_path(const char *path, size_t length) {
     if (path == NULL || length == 0U || length > SOK_BYTE_IO_MAX_PATH ||
-        path[0] == '/' || memchr(path, '\\0', length) != NULL ||
-        memchr(path, '\\\\', length) != NULL)
+        path[0] == '/' || memchr(path, '\0', length) != NULL ||
+        memchr(path, '\\', length) != NULL)
         return false;
     size_t component_start = 0U;
     for (size_t i = 0U; i <= length; i++) {
@@ -208,7 +208,7 @@ static SokByteIOCode open_parent_at(int root_fd, const char *path,
     char *copy = (char *)malloc(path_length + 1U);
     if (copy == NULL) return SOK_BYTE_IO_ALLOCATION_FAILURE;
     memcpy(copy, path, path_length);
-    copy[path_length] = '\\0';
+    copy[path_length] = '\0';
 
     int current = dup(root_fd);
     if (current < 0) {
@@ -227,7 +227,7 @@ static SokByteIOCode open_parent_at(int root_fd, const char *path,
             *base_out = component;
             return SOK_BYTE_IO_OK;
         }
-        *slash = '\\0';
+        *slash = '\0';
         int next = openat(current, component,
                           O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
         if (next < 0) {
