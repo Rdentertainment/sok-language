@@ -80,11 +80,23 @@
       "byte_length": 146,
       "expected": "SOK_BC_CODEC_TRAILING_DATA",
       "reason": "One byte follows the final source-map record."
+    },
+    {
+      "file": "invalid-boolean-payload.hex",
+      "byte_length": 137,
+      "expected": "SOK_BC_CODEC_INVALID_FORMAT",
+      "reason": "Boolean constant payload is 2; only 0 or 1 is valid."
+    },
+    {
+      "file": "invalid-operand-b.hex",
+      "byte_length": 145,
+      "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
+      "reason": "CONST instruction operand b is 2; only 0 or 1 is valid."
     }
   ],
   "scope_notes": [
     "Expected codes describe current native C11 decoder behavior, not yet an independently implemented SOK decoder contract.",
-    "The corpus currently covers header, constant tag/number flag, truncation, source-map validation, instruction validation, and trailing data.",
+    "The corpus covers header, boolean and numeric constant flags, truncation, source-map validation, instruction operands/opcodes, and trailing data.",
     "Boolean payload, prototype payload, instruction operand-b, and allocation/resource-limit cases are not yet represented.",
     "These files are immutable byte inputs; consumers must decode hex and pass the exact bytes without adding a NUL terminator."
   ]
