@@ -7,6 +7,7 @@ Implementation reference:
 - `runtime/native/src/sok_bytecode.c`
 - `runtime/native/include/sok_bytecode.h`
 - `runtime/native/tests/test_bytecode.c`
+- `runtime/native/tests/test_bytecode_golden.c`
 
 ## Encoding conventions
 
@@ -21,7 +22,7 @@ Implementation reference:
 
 | Offset | Width | Field | Meaning |
 |---:|---:|---|---|
-| 0 | 8 | Magic | Bytes `53 4F 4B 42 43 0D 0A 1A` (`SOKBC\r\n\x1A`) |
+| 0 | 8 | Magic | Bytes `53 4F 4B 42 43 0D 0A 1A` (`SOKBC\\r\\n\\x1A`) |
 | 8 | 4 | Version | Must equal 2 |
 | 12 | 4 | Constant count | Number of constant records |
 | 16 | 4 | Instruction count | Number of instructions; must be nonzero |
@@ -116,11 +117,15 @@ The native decoder reports a `SokBytecodeCodecCode` and byte offset. The structu
 
 ## First shared conformance fixture
 
-The current C test `runtime/native/tests/test_bytecode.c` contains a small valid program with:
+PR #263 added `runtime/native/tests/test_bytecode_golden.c`, a fixed 145-byte golden vector for a minimal valid SOKBC v2 program. The test asserts that the C encoder output matches the vector byte-for-byte, independently of the decoder round-trip test.
+
+The golden program contains:
 - string constant `name`;
 - integer-kind number `42`;
 - float-kind number `42.0`;
 - three instructions: CONST, PRINT, HALT;
 - three source-map entries, including a null source-line entry.
 
-The test also mutates version, numeric-kind flag, source-map column, magic, truncates the final byte, and appends trailing data. These cases are the seed set for shared C/SOK codec fixtures. The test currently asserts semantic round-trip and rejection codes; it does not yet publish a standalone golden byte array. A golden fixture should be added before implementing the SOK codec so both implementations can be compared independently.
+The existing `runtime/native/tests/test_bytecode.c` also mutates version, numeric-kind flag, source-map column, and magic, truncates the final byte, and appends trailing data. These malformed cases remain inline test mutations rather than a published shared invalid-fixture corpus. A SOK reader/writer and shared malformed-byte corpus remain future work.
+
+See `SOKBC_CODEC_PREREQUISITES.md` for the current audit of missing SOK byte-buffer and binary-I/O capabilities.
