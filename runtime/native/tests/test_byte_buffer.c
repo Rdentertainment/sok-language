@@ -66,13 +66,13 @@ int main(void) {
     assert(sok_byte_buffer_clone(buffer, &clone) == SOK_BYTE_BUFFER_OK);
     assert(sok_byte_buffer_append(buffer, 18U) == SOK_BYTE_BUFFER_OK);
     assert(sok_byte_buffer_length(clone, &length) == SOK_BYTE_BUFFER_OK);
-    assert(length == 9U);
+    assert(length == 13U);
     assert(sok_byte_buffer_length(buffer, &length) == SOK_BYTE_BUFFER_OK);
     assert(length == 14U);
 
     sok_byte_buffer_release(alias);
     assert(sok_byte_buffer_length(buffer, &length) == SOK_BYTE_BUFFER_OK);
-    assert(length == 10U);
+    assert(length == 14U);
     sok_byte_buffer_release(buffer);
     sok_byte_buffer_release(clone);
     sok_byte_buffer_release(NULL);
