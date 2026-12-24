@@ -1,5 +1,9 @@
 # SOK-owned SOKBC binary primitives.
 # u32 packing and unpacking are implemented in SOK source.
+#
+# tambah_byte returns no success value: successful appends return kosong,
+# while failures propagate as VM runtime errors. Do not compare its result
+# with leres/salah; the runtime aborts the current execution on append failure.
 
 fungsi tambah_u32(buffer, value) {
     mun jinis(buffer) != "byte" atawa jinis(value) != "angka" {
