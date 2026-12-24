@@ -3,7 +3,7 @@
 Date: 2026-12-24  
 Audited baseline: `main` commit `7fda7b3690c70f6b111b4d371117158dbdd13f53`.
 
-Status: source-level capability inventory only. No runtime ABI, language syntax, production behavior, or release contract is changed by this document.
+Status: capability inventory updated after owner-approved byte-buffer/binary-I/O contract. No byte-buffer implementation or runtime ABI change is included yet.
 
 ## Findings
 
@@ -34,21 +34,21 @@ This is meaningful SOK-written compiler work, but not a SOK-owned binary codec.
 - SOK currently has no exposed primitives for little-endian u32/u64 packing or preserving arbitrary binary64 bit patterns.
 - SOK currently has no exposed binary file read/write API for independent cross-process tests.
 
-## Proposed prerequisite (not yet owner-approved)
+## Approved prerequisite contract
 
-Specify the smallest versioned host-facing interface required by SOK:
-- owned byte buffer with bounded append, indexed read, and explicit length;
-- fixed-width byte operations or equivalent SOK-level packing logic;
-- bounded binary file read/write exposed as host services;
-- explicit ownership, allocation-failure, I/O-error, and resource-limit behavior.
+The owner-approved baseline is recorded in `SOK_HOST_BYTE_IO_CONTRACT_PROPOSAL.md`: 
+- a dedicated owned byte-buffer object, distinct from text, with 0..255 bytes, zero-based indexed reads, append, explicit clone, and reference semantics;
+- 64 MiB hard limit for buffers and whole-file operations;
+- bounded whole-file binary reads and atomic-replacement writes;
+- stable machine-readable error categories, including allocation failure, bounds, resource limit, and host I/O errors.
 
 The host adapter may provide memory and operating-system file services. It must not parse SOKBC headers, encode records, validate programs, or decide codec errors. Those responsibilities belong in SOK.
 
-Before implementing a new byte type, builtin, or host ABI, obtain owner approval. Keep the C codec as the trusted oracle until the SOK implementation passes byte-for-byte valid-fixture parity, malformed-input rejection tests, and cross-process read/write tests.
+The contract is approved for staged implementation. The C codec remains the trusted oracle until the SOK implementation passes byte-for-byte valid-fixture parity, malformed-input rejection tests, and cross-process read/write tests.
 
 ## Golden fixture status
 
-PR #263 is merged. `runtime/native/tests/test_bytecode_golden.c` now asserts the C encoder matches a fixed 145-byte SOKBC v2 vector independently of the C decoder round trip. Malformed-input tests remain inline mutations in `test_bytecode.c`; a reusable shared invalid-fixture corpus has not yet been created.
+PR #263 is merged. `runtime/native/tests/test_bytecode_golden.c` now asserts the C encoder matches a fixed 145-byte SOKBC v2 vector independently of the C decoder round trip. A shared malformed-input fixture corpus is now present under `fixtures/sokbc-v2/` and is exercised by the native fixture harness. Prototype range cases and additional allocation/resource-limit cases remain to be expanded.
 
 ## Non-goals
 
