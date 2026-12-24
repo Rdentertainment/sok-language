@@ -253,3 +253,49 @@ fungsi tambah_prototipe(buffer, name_constant, parameter_constants, start, end) 
     }
     balikeun leres
 }
+
+
+# Source-map record: line, column, byte length, then optional raw source bytes.
+# 0xFFFFFFFF is reserved for a null source-line pointer; zero is a present
+# empty string. SOK owns the record layout and source-location invariants.
+fungsi tambah_source_map(buffer, line, column, source_line) {
+    mun jinis(buffer) != "byte" atawa jinis(line) != "angka" atawa jinis(column) != "angka" {
+        balikeun salah
+    }
+    mun jinis(source_line) != "teks" jeung jinis(source_line) != "kosong" {
+        balikeun salah
+    }
+    mun line < 0 atawa line > 4294967295 atawa line != handap(line) {
+        balikeun salah
+    }
+    mun column < 0 atawa column > 4294967295 atawa column != handap(column) {
+        balikeun salah
+    }
+    mun line == 0 jeung column != 0 {
+        balikeun salah
+    }
+    mun line != 0 jeung column == 0 {
+        balikeun salah
+    }
+
+    robah byte_length = 4294967295
+    mun jinis(source_line) == "teks" {
+        byte_length = panjang_byte(source_line)
+        # 0xFFFFFFFF is the null sentinel and cannot be a present length.
+        mun byte_length >= 4294967295 {
+            balikeun salah
+        }
+    }
+
+    tambah_u32(buffer, line)
+    tambah_u32(buffer, column)
+    tambah_u32(buffer, byte_length)
+    mun jinis(source_line) == "teks" {
+        robah i = 0
+        salila i < byte_length {
+            tambah_byte(buffer, baca_byte_teks(source_line, i))
+            i = i + 1
+        }
+    }
+    balikeun leres
+}

@@ -1,0 +1,30 @@
+paké binary
+
+robah buffer = jieun_byte()
+tulis tambah_source_map(buffer, 0, 0, kosong)
+tulis tambah_source_map(buffer, 1, 1, "")
+tulis tambah_source_map(buffer, 2, 3, "é🌏")
+tulis panjang(buffer)
+
+tulis baca_u32(buffer, 0)["value"]
+tulis baca_u32(buffer, 4)["value"]
+tulis baca_u32(buffer, 8)["value"]
+tulis baca_u32(buffer, 12)["value"]
+tulis baca_u32(buffer, 16)["value"]
+tulis baca_u32(buffer, 20)["value"]
+tulis baca_u32(buffer, 24)["value"]
+tulis baca_u32(buffer, 28)["value"]
+tulis baca_u32(buffer, 32)["value"]
+tulis baca_byte(buffer, 36)
+tulis baca_byte(buffer, 37)
+tulis baca_byte(buffer, 38)
+tulis baca_byte(buffer, 39)
+tulis baca_byte(buffer, 40)
+tulis baca_byte(buffer, 41)
+
+tulis tambah_source_map(buffer, 0, 1, kosong)
+tulis tambah_source_map(buffer, 1, 0, kosong)
+tulis tambah_source_map(buffer, -1, 1, kosong)
+tulis tambah_source_map(buffer, 1.5, 1, kosong)
+tulis tambah_source_map(buffer, 1, 1.5, kosong)
+tulis tambah_source_map(buffer, 1, 1, 42)
