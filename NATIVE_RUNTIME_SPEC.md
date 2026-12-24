@@ -43,7 +43,7 @@ Values are tagged as null, boolean, binary64 number, or managed object. Implemen
 
 Lists store arbitrary tagged values. Native dictionaries accept string keys and numeric/boolean keys. Numeric keys use value equality: integer-kind and float-kind values with the same binary64 value compare equal, booleans alias numeric 0/1, and negative zero aliases positive zero. Non-string object keys remain unsupported. This is narrower than the Python reference runtime's arbitrary hashable-key support. The native `konci(dictionary)` and `nilai(dictionary)` built-ins preserve dictionary insertion order, including when an existing key is overwritten. Native dictionaries still reject non-string object keys; broader hashable-key compatibility remains open.
 
-Numeric values use C `double`; Python arbitrary-precision integer semantics are not reproduced. Native string length/index operations use UTF-8 code points in the implemented paths, but complete Unicode normalization, identifier-category validation and Unicode case mapping are not implemented.
+Numeric values use IEEE-754 binary64 (`double`); Python arbitrary-precision integer semantics are not reproduced. Every integer through `2^53` is exactly representable, but above `2^53` adjacent integers are not all distinct: for example, `9007199254740992` and `9007199254740993` parse to the same native value. Arithmetic, equality and numeric dictionary keys inherit this precision limit. Do not use the native runtime for exact large-integer or financial arithmetic. Native string length/index operations use UTF-8 code points in the implemented paths, but complete Unicode normalization, identifier-category validation and Unicode case mapping are not implemented.
 
 ## Memory management
 

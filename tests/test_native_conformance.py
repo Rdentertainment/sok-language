@@ -161,6 +161,22 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
         self.assertEqual(self.run_reference(source), ["42"])
         self.assertEqual(self.run_native(source), ["42"])
 
+    def test_native_binary64_integer_precision_boundary_is_explicit(self):
+        source = (
+            "tulis 9007199254740991 == 9007199254740992\n"
+            "tulis 9007199254740992 == 9007199254740993\n"
+            "tulis 9007199254740993\n"
+            "tulis (9007199254740992 + 1) == 9007199254740992\n"
+            'tulis panjang({9007199254740992: "a", 9007199254740993: "b"})'
+        )
+        # Native numeric storage is binary64: integers above 2**53 cannot all
+        # be represented distinctly. This is an intentional, documented gap
+        # from the Python reference interpreter's arbitrary-precision integers.
+        self.assertEqual(
+            self.run_native(source),
+            ["salah", "leres", "9.00719925474099e+15", "leres", "1"],
+        )
+
     def test_native_matches_reference_interpreter(self):
         for name, source, expected in PROGRAMS:
             with self.subTest(program=name):
