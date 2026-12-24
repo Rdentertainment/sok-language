@@ -207,11 +207,7 @@ fungsi serialize(program) {
         mun op == "MAKE_FUNCTION" {
             a = item["a"]
         }
-        tulis op
-        tulis code
-        tulis a
-        tulis b
-        mun teu tambah_instruksi(buffer, code, a, b) {
+        mun teu tambah_u32(buffer, code) atawa teu tambah_u32(buffer, a) atawa teu tambah_u32(buffer, b) {
             balikeun gagal("Record instruksi teu bisa ditulis")
         }
         i = i + 1
