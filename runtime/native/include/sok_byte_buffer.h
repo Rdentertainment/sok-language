@@ -37,10 +37,6 @@ SokByteBufferCode sok_byte_buffer_get(const SokByteBuffer *buffer,
 /* Appends one byte (0..255); failure never changes the buffer. */
 SokByteBufferCode sok_byte_buffer_append(SokByteBuffer *buffer,
                                          uint32_t byte);
-/* Appends an exact byte range atomically; failure leaves the buffer unchanged. */
-SokByteBufferCode sok_byte_buffer_append_bytes(SokByteBuffer *buffer,
-                                               const uint8_t *bytes,
-                                               size_t length);
 /* Makes an independent copy with one owned reference. */
 SokByteBufferCode sok_byte_buffer_clone(const SokByteBuffer *buffer,
                                         SokByteBuffer **out);
