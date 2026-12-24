@@ -244,6 +244,5 @@ fungsi serialize(program) {
     }
 
     robah output_bytes = salin_byte(buffer)
-    tulis baca_byte(output_bytes, 56)
     balikeun {"ok": leres, "bytes": output_bytes, "length": panjang(output_bytes), "version": 2}
 }
