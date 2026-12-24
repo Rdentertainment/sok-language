@@ -168,9 +168,6 @@ fungsi serialize(program) {
             robah float_flag = 0
             mun is_float { float_flag = 1 }
             tambah_byte(buffer, float_flag)
-            tulis is_float
-            tulis float_flag
-            tulis baca_byte(buffer, panjang(buffer) - 1)
             ok = leres
         }
         mun kind == "teks" { ok = tambah_konstanta_string(buffer, value) }
@@ -246,5 +243,6 @@ fungsi serialize(program) {
         i = i + 1
     }
 
+    tulis baca_byte(buffer, 56)
     balikeun {"ok": leres, "bytes": buffer, "length": panjang(buffer), "version": 2}
 }
