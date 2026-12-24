@@ -181,11 +181,18 @@ static SokValue byte_buffer_value_adopt(SokRuntime *runtime, SokByteBuffer *buff
     value.as.object = &object->base;
     return value;
 }
+SokValue sok_byte_buffer_value_adopt_native(SokRuntime *runtime, SokByteBuffer *buffer) {
+    return byte_buffer_value_adopt(runtime, buffer);
+}
 static SokByteBufferObject *owned_byte_buffer(SokRuntime *runtime, SokValue value) {
     if (runtime == NULL || value.type != SOK_VALUE_OBJECT) return NULL;
     SokObject *object = find_object(runtime, value.as.object);
     return object != NULL && object->type == SOK_OBJECT_BYTE_BUFFER
         ? (SokByteBufferObject *)object : NULL;
+}
+SokByteBuffer *sok_byte_buffer_value_borrow_native(SokRuntime *runtime, SokValue value) {
+    SokByteBufferObject *object = owned_byte_buffer(runtime, value);
+    return object != NULL ? object->buffer : NULL;
 }
 SokValue sok_byte_buffer_value_new(SokRuntime *runtime) {
     SokByteBuffer *buffer = NULL;
