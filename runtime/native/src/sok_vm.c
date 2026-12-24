@@ -658,7 +658,8 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
         if (count != 2U) return SOK_VM_ARITY_ERROR;
         if (sok_object_type(args[0]) != SOK_OBJECT_BYTE_BUFFER ||
             !sok_value_as_number(args[1], &number) ||
-            !sok_value_is_integer(args[1])) return SOK_VM_TYPE_ERROR;
+            !sok_value_is_integer(args[1]) || !isfinite(number))
+            return SOK_VM_TYPE_ERROR;
         if (number < 0.0 ||
             !sok_byte_buffer_value_length(runtime, args[0], &length) ||
             number > (double)length || length - (size_t)number < 8U)
