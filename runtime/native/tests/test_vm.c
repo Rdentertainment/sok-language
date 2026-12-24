@@ -1033,7 +1033,7 @@ int main(void) {
         { SOK_BC_LOAD, 3U, 0U }, { SOK_BC_LOAD, 15U, 0U },
         { SOK_BC_CALL, 1U, 0U }, { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_LOAD, 2U, 0U }, { SOK_BC_LOAD, 15U, 0U },
-        { SOK_BC_CONST, 11U, 0U }, { SOK_BC_CALL, 2U, 0U },
+        { SOK_BC_CONST, 12U, 0U }, { SOK_BC_CALL, 2U, 0U },
         { SOK_BC_PRINT, 0U, 0U },
         { SOK_BC_LOAD, 15U, 0U }, { SOK_BC_DEFINE, 16U, 0U },
         { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_LOAD, 16U, 0U },
@@ -1066,10 +1066,6 @@ int main(void) {
     OutputBuffer byte_builtin_output = {{{0}}, 0U};
     result = sok_vm_execute(runtime, &byte_builtin_program, capture,
                             &byte_builtin_output);
-    if (result.code != SOK_VM_OK || byte_builtin_output.count != 6U)
-        fprintf(stderr, "byte builtin VM result=%d offset=%zu output=%zu\\n",
-                (int)result.code, result.instruction_offset,
-                byte_builtin_output.count);
     assert(result.code == SOK_VM_OK && byte_builtin_output.count == 6U);
     const double byte_builtin_expected[] = {6.0, 255.0, 42.0, 7.0, 8.0};
     for (size_t i = 0U; i < 5U; i++) {
