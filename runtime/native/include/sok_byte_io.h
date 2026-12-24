@@ -27,6 +27,16 @@ SokByteIOCode sok_byte_io_read_file(const char *path, size_t max_size,
 SokByteIOCode sok_byte_io_write_file_atomic(const char *path,
                                             const SokByteBuffer *buffer);
 
+/* Root-confined variants. root_fd is an open directory descriptor owned by
+ * the caller. Paths are relative UTF-8 byte strings; no symlink component is
+ * followed. The caller retains ownership of root_fd. */
+SokByteIOCode sok_byte_io_read_file_at(int root_fd, const char *relative_path,
+                                       size_t path_length, size_t max_size,
+                                       SokByteBuffer **out);
+SokByteIOCode sok_byte_io_write_file_atomic_at(
+    int root_fd, const char *relative_path, size_t path_length,
+    const SokByteBuffer *buffer);
+
 #ifdef __cplusplus
 }
 #endif
