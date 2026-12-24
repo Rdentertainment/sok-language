@@ -121,7 +121,7 @@ fungsi tambah_header(buffer, version, constant_count, instruction_count, prototy
 }
 
 # SOKBC v2 constant records: null = tag; boolean = tag + one-byte payload.
-# Tags are the enum values from sok_bytecode.h: null=0, boolean=1.
+# Tags are the enum values from sok_bytecode.h: null=0, boolean=1, number=2.
 fungsi tambah_konstanta_null(buffer) {
     mun jinis(buffer) != "byte" {
         balikeun salah
@@ -136,6 +136,23 @@ fungsi tambah_konstanta_boolean(buffer, value) {
     }
     tambah_byte(buffer, 1)
     mun value {
+        tambah_byte(buffer, 1)
+    } lain {
+        tambah_byte(buffer, 0)
+    }
+    balikeun leres
+}
+
+# Number record: tag + exact binary64 payload + number_is_float byte.
+# The binary64 transfer is the previously approved experimental VM primitive;
+# record structure and numeric-kind flag remain implemented in SOK source.
+fungsi tambah_konstanta_angka(buffer, value, number_is_float) {
+    mun jinis(buffer) != "byte" atawa jinis(value) != "angka" atawa jinis(number_is_float) != "boolean" {
+        balikeun salah
+    }
+    tambah_byte(buffer, 2)
+    tambah_f64(buffer, value)
+    mun number_is_float {
         tambah_byte(buffer, 1)
     } lain {
         tambah_byte(buffer, 0)
