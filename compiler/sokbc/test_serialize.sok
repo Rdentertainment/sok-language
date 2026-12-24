@@ -3,6 +3,8 @@ paké serialize
 
 robah program = {"version": 1, "constants": ["name", 42, 42.0], "instructions": [{"op": "CONST", "a": 1, "b": 0, "line": 1, "column": 1}, {"op": "POP", "a": 0, "b": 0, "line": 1, "column": 1}, {"op": "CONST", "a": 2, "b": 1, "line": 1, "column": 1}, {"op": "POP", "a": 0, "b": 0, "line": 1, "column": 1}, {"op": "HALT", "a": 0, "b": 0, "line": 0, "column": 0}], "prototypes": []}
 
+tulis konstanta_float(program["instructions"], 2)
+tulis program["instructions"][2]["b"]
 robah result = serialize(program)
 tulis result["ok"]
 tulis result["length"]
