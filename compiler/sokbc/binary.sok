@@ -203,3 +203,53 @@ fungsi tambah_instruksi(buffer, opcode, a, b) {
     tambah_u32(buffer, b)
     balikeun leres
 }
+
+
+# Prototype record: name index, parameter count, start, exclusive end,
+# followed by parameter-name constant indices. All fields are little-endian u32.
+fungsi tambah_prototipe(buffer, name_constant, parameter_constants, start, end) {
+    mun jinis(buffer) != "byte" atawa jinis(name_constant) != "angka" atawa jinis(parameter_constants) != "daptar" atawa jinis(start) != "angka" atawa jinis(end) != "angka" {
+        balikeun salah
+    }
+    mun name_constant < 0 atawa name_constant > 4294967295 atawa name_constant != handap(name_constant) {
+        balikeun salah
+    }
+    mun start < 0 atawa start > 4294967295 atawa start != handap(start) {
+        balikeun salah
+    }
+    mun end < 0 atawa end > 4294967295 atawa end != handap(end) atawa start >= end {
+        balikeun salah
+    }
+
+    robah parameter_count = panjang(parameter_constants)
+    mun parameter_count > 4294967295 {
+        balikeun salah
+    }
+
+    robah i = 0
+    salila i < parameter_count {
+        robah parameter_index = parameter_constants[i]
+        mun jinis(parameter_index) != "angka" atawa parameter_index < 0 atawa parameter_index > 4294967295 atawa parameter_index != handap(parameter_index) {
+            balikeun salah
+        }
+        robah j = 0
+        salila j < i {
+            mun parameter_constants[j] == parameter_index {
+                balikeun salah
+            }
+            j = j + 1
+        }
+        i = i + 1
+    }
+
+    tambah_u32(buffer, name_constant)
+    tambah_u32(buffer, parameter_count)
+    tambah_u32(buffer, start)
+    tambah_u32(buffer, end)
+    i = 0
+    salila i < parameter_count {
+        tambah_u32(buffer, parameter_constants[i])
+        i = i + 1
+    }
+    balikeun leres
+}
