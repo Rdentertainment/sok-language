@@ -1,6 +1,8 @@
+#define _GNU_SOURCE
 #include "sok_lexer.h"
 
 #include <assert.h>
+#include <locale.h>
 #include <stdbool.h>
 #include <string.h>
 
@@ -107,6 +109,23 @@ int main(void) {
     assert(tokens.items[0].kind == SOK_TOKEN_NUMBER &&
            tokens.items[0].number == 12.5);
     sok_token_array_destroy(&tokens);
+
+    /* When a decimal-comma locale is installed, SOK's dot syntax must still work. */
+    locale_t decimal_comma_locale = newlocale(
+        LC_NUMERIC_MASK, "de_DE.UTF-8", (locale_t)0);
+    if (decimal_comma_locale == (locale_t)0)
+        decimal_comma_locale = newlocale(LC_NUMERIC_MASK, "fr_FR.UTF-8", (locale_t)0);
+    if (decimal_comma_locale != (locale_t)0) {
+        locale_t previous_locale = uselocale(decimal_comma_locale);
+        assert(previous_locale != (locale_t)0);
+        result = sok_lex("12.5", 4U, &tokens);
+        uselocale(previous_locale);
+        freelocale(decimal_comma_locale);
+        assert(result.code == SOK_LEX_OK && tokens.count == 2U);
+        assert(tokens.items[0].kind == SOK_TOKEN_NUMBER &&
+               tokens.items[0].number == 12.5);
+        sok_token_array_destroy(&tokens);
+    }
 
     result = sok_lex("1 1.0 42.5", 10U, &tokens);
     assert(result.code == SOK_LEX_OK && tokens.count == 4U);
