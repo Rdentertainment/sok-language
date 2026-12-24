@@ -86,6 +86,22 @@ int main(void) {
     assert(result.code == SOK_LEX_INVALID_CHARACTER);
     assert(tokens.items == NULL && tokens.count == 0U);
 
+    /* Decimal literals outside the finite binary64 range are rejected. */
+    char overflow_number[402];
+    memset(overflow_number, '9', sizeof(overflow_number) - 1U);
+    overflow_number[sizeof(overflow_number) - 1U] = '\0';
+    result = sok_lex(overflow_number, strlen(overflow_number), &tokens);
+    assert(result.code == SOK_LEX_INVALID_NUMBER);
+    assert(tokens.items == NULL && tokens.count == 0U);
+
+    char underflow_number[406] = "0.";
+    memset(underflow_number + 2U, '0', sizeof(underflow_number) - 4U);
+    underflow_number[sizeof(underflow_number) - 2U] = '1';
+    underflow_number[sizeof(underflow_number) - 1U] = '\0';
+    result = sok_lex(underflow_number, strlen(underflow_number), &tokens);
+    assert(result.code == SOK_LEX_INVALID_NUMBER);
+    assert(tokens.items == NULL && tokens.count == 0U);
+
     result = sok_lex("12.5", 4U, &tokens);
     assert(result.code == SOK_LEX_OK && tokens.count == 2U);
     assert(tokens.items[0].kind == SOK_TOKEN_NUMBER &&
