@@ -1243,7 +1243,8 @@ int main(void) {
     const SokBytecodeConstant bad_offset_constants[] = {
         { .type = SOK_BC_STRING, .as.string = { "jieun_byte", 10U } },
         { .type = SOK_BC_STRING, .as.string = { "baca_f64_byte", 13U } },
-        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = nan_value }
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = nan_value },
+        { .type = SOK_BC_STRING, .as.string = { "buffer", 6U } }
     };
     const SokBytecodeInstruction bad_offset_code[] = {
         { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CALL, 0U, 0U },
