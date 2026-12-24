@@ -1098,6 +1098,9 @@ int main(void) {
         byte_fraction_code, 8U, NULL, 0U, byte_fraction_locations, 8U
     };
     result = sok_vm_execute(runtime, &byte_fraction_program, NULL, NULL);
+    if (result.code != SOK_VM_TYPE_ERROR)
+        fprintf(stderr, "fraction byte builtin result=%d offset=%zu\\n",
+                (int)result.code, result.instruction_offset);
     assert(result.code == SOK_VM_TYPE_ERROR);
     assert(result.instruction_offset == 6U);
     assert(sok_root_depth(runtime) == 0U);
