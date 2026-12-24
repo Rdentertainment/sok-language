@@ -34,6 +34,21 @@ typedef struct {
 } Loader;
 
 
+static const char *vm_code_name(SokVMExecutionCode code) {
+    static const char *const names[] = {
+        "ok", "invalid argument", "invalid bytecode", "out of memory",
+        "stack limit", "stack underflow", "type error", "invalid opcode",
+        "name error", "immutable assignment", "duplicate binding", "scope error",
+        "arithmetic error", "index error", "key error", "arity error",
+        "return error", "call depth", "module import error",
+        "file path error", "file not found", "file permission denied",
+        "file resource limit", "file operation unsupported", "file I/O error",
+        "file access unavailable"
+    };
+    size_t index = (size_t)code;
+    return index < sizeof(names) / sizeof(names[0]) ? names[index] : "unknown VM error";
+}
+
 static SokVMExecutionCode map_file_io_code(SokByteIOCode code) {
     switch (code) {
     case SOK_BYTE_IO_OK: return SOK_VM_OK;
@@ -236,8 +251,8 @@ static bool import_module(void *context, SokRuntime *runtime,
     if (execution.code != SOK_VM_OK) {
         if (!loader->error[0])
             snprintf(loader->error, sizeof(loader->error),
-                     "imported module failed at instruction %zu (VM code %d)",
-                     execution.instruction_offset, (int)execution.code);
+                     "imported module failed at instruction %zu: %s",
+                     execution.instruction_offset, vm_code_name(execution.code));
         goto failed;
     }
     if (!grow((void **)&loader->cache, &loader->cache_capacity,
