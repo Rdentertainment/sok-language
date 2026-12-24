@@ -137,7 +137,7 @@ fungsi tambah_konstanta_boolean(buffer, value) {
     tambah_byte(buffer, 1)
     mun value {
         tambah_byte(buffer, 1)
-    } lamun_henteu {
+    } lain {
         tambah_byte(buffer, 0)
     }
     balikeun leres
