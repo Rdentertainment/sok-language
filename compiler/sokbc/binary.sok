@@ -77,3 +77,45 @@ fungsi baca_f64(buffer, offset) {
 
     balikeun {"ok": leres, "value": baca_f64_byte(buffer, offset)}
 }
+
+# SOKBC v2 header: 8-byte magic followed by five little-endian u32 fields.
+# Header layout is fixed at 28 bytes. The decoder requires at least one
+# instruction; reject zero here so the SOK encoder cannot emit an image
+# rejected by the current native decoder.
+fungsi tambah_header(buffer, version, constant_count, instruction_count, prototype_count, source_map_count) {
+    mun jinis(buffer) != "byte" {
+        balikeun salah
+    }
+    mun jinis(version) != "angka" atawa jinis(constant_count) != "angka" atawa jinis(instruction_count) != "angka" atawa jinis(prototype_count) != "angka" atawa jinis(source_map_count) != "angka" {
+        balikeun salah
+    }
+
+    mun version != 2 atawa instruction_count < 1 {
+        balikeun salah
+    }
+    mun version != handap(version) atawa constant_count != handap(constant_count) atawa instruction_count != handap(instruction_count) atawa prototype_count != handap(prototype_count) atawa source_map_count != handap(source_map_count) {
+        balikeun salah
+    }
+    mun constant_count < 0 atawa instruction_count < 0 atawa prototype_count < 0 atawa source_map_count < 0 {
+        balikeun salah
+    }
+    mun constant_count > 4294967295 atawa instruction_count > 4294967295 atawa prototype_count > 4294967295 atawa source_map_count > 4294967295 {
+        balikeun salah
+    }
+
+    tambah_byte(buffer, 83)
+    tambah_byte(buffer, 79)
+    tambah_byte(buffer, 75)
+    tambah_byte(buffer, 66)
+    tambah_byte(buffer, 67)
+    tambah_byte(buffer, 13)
+    tambah_byte(buffer, 10)
+    tambah_byte(buffer, 26)
+
+    tambah_u32(buffer, version)
+    tambah_u32(buffer, constant_count)
+    tambah_u32(buffer, instruction_count)
+    tambah_u32(buffer, prototype_count)
+    tambah_u32(buffer, source_map_count)
+    balikeun leres
+}
