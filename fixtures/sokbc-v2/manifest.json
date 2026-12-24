@@ -1,0 +1,91 @@
+{
+  "format": "SOKBC",
+  "version": 2,
+  "encoding": "hex-lowercase-no-separators",
+  "valid_fixture": {
+    "file": "valid-minimal.hex",
+    "byte_length": 145,
+    "expected": "SOK_BC_CODEC_OK",
+    "description": "Canonical 145-byte vector already checked byte-for-byte against the native C encoder."
+  },
+  "invalid_fixtures": [
+    {
+      "file": "invalid-magic.hex",
+      "byte_length": 145,
+      "expected": "SOK_BC_CODEC_INVALID_FORMAT",
+      "reason": "Header magic mismatch."
+    },
+    {
+      "file": "unsupported-version.hex",
+      "byte_length": 145,
+      "expected": "SOK_BC_CODEC_UNSUPPORTED_VERSION",
+      "reason": "Version field is not 2."
+    },
+    {
+      "file": "unknown-constant-tag.hex",
+      "byte_length": 145,
+      "expected": "SOK_BC_CODEC_INVALID_FORMAT",
+      "reason": "First constant tag is undefined."
+    },
+    {
+      "file": "invalid-number-kind.hex",
+      "byte_length": 145,
+      "expected": "SOK_BC_CODEC_INVALID_FORMAT",
+      "reason": "Numeric kind flag is not 0 or 1."
+    },
+    {
+      "file": "truncated-header.hex",
+      "byte_length": 27,
+      "expected": "SOK_BC_CODEC_TRUNCATED",
+      "reason": "Header is shorter than 28 bytes."
+    },
+    {
+      "file": "truncated-string-payload.hex",
+      "byte_length": 36,
+      "expected": "SOK_BC_CODEC_TRUNCATED",
+      "reason": "String record declares four bytes but contains three."
+    },
+    {
+      "file": "truncated-instruction-table.hex",
+      "byte_length": 92,
+      "expected": "SOK_BC_CODEC_TRUNCATED",
+      "reason": "Instruction table is one byte short."
+    },
+    {
+      "file": "truncated-source-map-payload.hex",
+      "byte_length": 112,
+      "expected": "SOK_BC_CODEC_TRUNCATED",
+      "reason": "Source-map payload declares eight bytes but contains seven."
+    },
+    {
+      "file": "invalid-source-map-column.hex",
+      "byte_length": 145,
+      "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
+      "reason": "Source-map column violates program validation."
+    },
+    {
+      "file": "invalid-constant-operand.hex",
+      "byte_length": 145,
+      "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
+      "reason": "CONST references an out-of-range constant index."
+    },
+    {
+      "file": "unknown-opcode.hex",
+      "byte_length": 145,
+      "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
+      "reason": "Opcode value is not defined by v2."
+    },
+    {
+      "file": "trailing-byte.hex",
+      "byte_length": 146,
+      "expected": "SOK_BC_CODEC_TRAILING_DATA",
+      "reason": "One byte follows the final source-map record."
+    }
+  ],
+  "scope_notes": [
+    "Expected codes describe current native C11 decoder behavior, not yet an independently implemented SOK decoder contract.",
+    "The corpus currently covers header, constant tag/number flag, truncation, source-map validation, instruction validation, and trailing data.",
+    "Boolean payload, prototype payload, instruction operand-b, and allocation/resource-limit cases are not yet represented.",
+    "These files are immutable byte inputs; consumers must decode hex and pass the exact bytes without adding a NUL terminator."
+  ]
+}
