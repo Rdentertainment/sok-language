@@ -2,10 +2,17 @@
 #include "sok_byte_buffer.h"
 
 #include <math.h>
+#include <float.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Exact binary64 bit primitives require an IEEE-754 binary64 double. */
+_Static_assert(sizeof(double) == sizeof(uint64_t),
+               "SOK binary64 primitive requires 64-bit double");
+_Static_assert(FLT_RADIX == 2 && DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024,
+               "SOK binary64 primitive requires IEEE-754 binary64");
 
 typedef struct {
     SokValue iterable;
