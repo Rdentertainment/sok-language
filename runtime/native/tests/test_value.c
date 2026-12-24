@@ -236,5 +236,46 @@ int main(void) {
     assert(sok_dictionary_length(r, dict) == 0);
     assert(!sok_list_append(r, s, n) && !sok_list_get(r, parent, 0, NULL));
     assert(!sok_root_pop(r, 1)); assert(!sok_root_push(NULL, n)); assert(sok_gc_collect(NULL) == 0);
+
+    /* VM-owned byte buffers: aliasing, clone independence, type checks, and GC. */
+    SokValue byte_buffer = sok_byte_buffer_value_new(r);
+    assert(sok_object_type(byte_buffer) == SOK_OBJECT_BYTE_BUFFER);
+    assert(sok_root_push(r, byte_buffer));
+    SokValue byte_alias = byte_buffer;
+    const uint32_t byte_values[] = {0U, 1U, 127U, 128U, 254U, 255U};
+    for (size_t i = 0U; i < sizeof(byte_values) / sizeof(byte_values[0]); i++)
+        assert(sok_byte_buffer_value_append(r, byte_buffer, byte_values[i]));
+    assert(!sok_byte_buffer_value_append(r, byte_buffer, 256U));
+    assert(!sok_byte_buffer_value_append(r, byte_buffer, UINT32_MAX));
+    size_t byte_length = 0U;
+    assert(sok_byte_buffer_value_length(r, byte_alias, &byte_length));
+    assert(byte_length == sizeof(byte_values) / sizeof(byte_values[0]));
+    for (size_t i = 0U; i < byte_length; i++) {
+        uint8_t actual = 0U;
+        assert(sok_byte_buffer_value_get(r, byte_alias, i, &actual));
+        assert(actual == byte_values[i]);
+    }
+    uint8_t out_of_bounds = 0U;
+    assert(!sok_byte_buffer_value_get(r, byte_buffer, byte_length, &out_of_bounds));
+    assert(!sok_byte_buffer_value_length(r, s, &byte_length));
+    assert(!sok_byte_buffer_value_get(r, s, 0U, &out_of_bounds));
+    assert(!sok_byte_buffer_value_append(r, s, 7U));
+    SokValue byte_clone = sok_byte_buffer_value_clone(r, byte_buffer);
+    assert(sok_object_type(byte_clone) == SOK_OBJECT_BYTE_BUFFER);
+    assert(sok_root_push(r, byte_clone));
+    assert(sok_byte_buffer_value_append(r, byte_buffer, 42U));
+    assert(sok_byte_buffer_value_length(r, byte_clone, &byte_length) &&
+           byte_length == sizeof(byte_values) / sizeof(byte_values[0]));
+    assert(sok_byte_buffer_value_length(r, byte_alias, &byte_length) &&
+           byte_length == sizeof(byte_values) / sizeof(byte_values[0]) + 1U);
+    assert(sok_byte_buffer_value_append(r, byte_clone, 99U));
+    assert(sok_byte_buffer_value_length(r, byte_clone, &byte_length) &&
+           byte_length == sizeof(byte_values) / sizeof(byte_values[0]) + 1U);
+    assert(sok_gc_collect(r) == 0U);
+    assert(sok_root_pop(r, 2U));
+    assert(sok_gc_collect(r) == 2U);
+    assert(sok_runtime_object_count(r) == 0U);
+
+    assert(!sok_byte_buffer_value_length(r, byte_buffer, &byte_length));
     sok_runtime_destroy(r); return 0;
 }
