@@ -49,12 +49,12 @@ write_program(root / "binding-main.sokbc", ["source_text"], [(2, 0, 0), (6, 0, 0
 io_root = root / "io-root"
 io_root.mkdir()
 (io_root / "input.bin").write_bytes(bytes([0, 65, 255]))
-write_program(root / "io-module.sokbc",
+write_program(root / "io_module.sokbc",
               ["baca_file_byte", "input.bin", "tulis_file_byte", "output.bin", "buffer"],
               [(2, 0, 0), (1, 1, 0), (24, 1, 0), (3, 4, 0),
                (2, 2, 0), (1, 3, 0), (2, 4, 0), (24, 2, 0),
                (7, 0, 0), (0, 0, 0)])
-write_program(root / "io-main.sokbc", ["io-module"], [(26, 0, 0), (0, 0, 0)])
+write_program(root / "io-main.sokbc", ["io_module"], [(26, 0, 0), (0, 0, 0)])
 write_program(root / "io-traversal.sokbc",
               ["baca_file_byte", "../outside.bin"],
               [(2, 0, 0), (1, 1, 0), (24, 1, 0), (7, 0, 0), (0, 0, 0)])
