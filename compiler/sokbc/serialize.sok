@@ -161,6 +161,7 @@ fungsi serialize(program) {
         mun kind == "boolean" { ok = tambah_konstanta_boolean(buffer, value) }
         mun kind == "angka" {
             robah is_float = konstanta_float(instructions, i)
+            tulis is_float
             ok = tambah_konstanta_angka(buffer, value, is_float)
         }
         mun kind == "teks" { ok = tambah_konstanta_string(buffer, value) }
