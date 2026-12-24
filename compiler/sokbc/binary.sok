@@ -119,3 +119,26 @@ fungsi tambah_header(buffer, version, constant_count, instruction_count, prototy
     tambah_u32(buffer, source_map_count)
     balikeun leres
 }
+
+# SOKBC v2 constant records: null = tag; boolean = tag + one-byte payload.
+# Tags are the enum values from sok_bytecode.h: null=0, boolean=1.
+fungsi tambah_konstanta_null(buffer) {
+    mun jinis(buffer) != "byte" {
+        balikeun salah
+    }
+    tambah_byte(buffer, 0)
+    balikeun leres
+}
+
+fungsi tambah_konstanta_boolean(buffer, value) {
+    mun jinis(buffer) != "byte" atawa jinis(value) != "boolean" {
+        balikeun salah
+    }
+    tambah_byte(buffer, 1)
+    mun value {
+        tambah_byte(buffer, 1)
+    } lamun_henteu {
+        tambah_byte(buffer, 0)
+    }
+    balikeun leres
+}
