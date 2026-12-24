@@ -34,8 +34,25 @@ typedef enum {
     SOK_VM_ARITY_ERROR,
     SOK_VM_RETURN_ERROR,
     SOK_VM_CALL_DEPTH,
-    SOK_VM_IMPORT_ERROR
+    SOK_VM_IMPORT_ERROR,
+    SOK_VM_FILE_PATH_ERROR,
+    SOK_VM_FILE_NOT_FOUND,
+    SOK_VM_FILE_PERMISSION_DENIED,
+    SOK_VM_FILE_RESOURCE_LIMIT,
+    SOK_VM_FILE_UNSUPPORTED,
+    SOK_VM_FILE_IO_ERROR,
+    SOK_VM_FILE_ACCESS_UNAVAILABLE
 } SokVMExecutionCode;
+
+typedef SokVMExecutionCode (*SokVMFileReadFn)(void *context,
+    const char *path, size_t path_length, SokByteBuffer **out);
+typedef SokVMExecutionCode (*SokVMFileWriteFn)(void *context,
+    const char *path, size_t path_length, const SokByteBuffer *buffer);
+typedef struct {
+    SokVMFileReadFn read_file;
+    SokVMFileWriteFn write_file;
+    void *context;
+} SokVMFileCapability;
 
 typedef struct {
     SokVMExecutionCode code;
@@ -53,6 +70,18 @@ SokVMResult sok_vm_execute_in_environment_with_importer(
                            void *output_context,
                            SokVMImportFn importer,
                            void *importer_context);
+
+/* Executes with optional importer and explicit host file capability. A NULL
+ * capability disables file I/O builtins. */
+SokVMResult sok_vm_execute_in_environment_with_capabilities(
+                           SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context,
+                           const SokVMFileCapability *file_capability);
 
 /* Compatibility wrapper; imports fail unless an importer callback is supplied. */
 SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
