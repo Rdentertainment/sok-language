@@ -126,6 +126,6 @@ The golden program contains:
 - three instructions: CONST, PRINT, HALT;
 - three source-map entries, including a null source-line entry.
 
-The existing `runtime/native/tests/test_bytecode.c` also mutates version, numeric-kind flag, source-map column, and magic, truncates the final byte, and appends trailing data. These malformed cases remain inline test mutations rather than a published shared invalid-fixture corpus. A SOK reader/writer and shared malformed-byte corpus remain future work.
+The shared corpus under `fixtures/sokbc-v2/` contains two valid fixtures and eighteen malformed fixtures covering header, tags, flags, operands, prototypes, truncation, and trailing data. The native fixture harness checks these against the C decoder oracle. A SOK-written reader/writer remains future work.
 
-See `SOKBC_CODEC_PREREQUISITES.md` for the current audit of missing SOK byte-buffer and binary-I/O capabilities.
+The native experimental VM now exposes GC-owned byte buffers and capability-gated raw binary file I/O (`baca_file_byte`, `tulis_file_byte`, `--io-root`). This removes the prior storage and file-access blockers, but does not implement any SOKBC encoding, decoding, or validation logic. See `SOKBC_CODEC_PREREQUISITES.md` for remaining codec risks.

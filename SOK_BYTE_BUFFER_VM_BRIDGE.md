@@ -1,9 +1,9 @@
 # SOK Byte Buffer VM Bridge Design
 
 Date: 2026-12-24  
-Baseline: `main` after PR #273 (bounded atomic binary file I/O host adapter).
+Baseline: `main` after PR #279 (merge `7cc41968e73591a2f8196203ea4739fddbf7081a`).
 
-Status: implementation design for the next migration step. This document does not claim that byte buffers are currently visible to SOK programs, and it does not change the SOKBC v2 wire format or the stable v0.1.0 contract.
+Status: Bridges A, B, and C are implemented in the experimental native C11 VM/CLI. Codec D remains unimplemented. No SOKBC v2 wire-format or stable Python v0.1.0 contract change.
 
 ## 1. Current boundary
 
@@ -13,7 +13,7 @@ The native host layer now provides:
 - `sok_byte_io_read_file`: bounded whole-file binary read.
 - `sok_byte_io_write_file_atomic`: same-directory temporary-file write followed by atomic rename.
 
-These APIs are not yet represented by `SokValue`, traced by the VM garbage collector, or callable from SOK code. The SOK-written compiler still emits a structured descriptor; the C adapter and C codec remain responsible for conversion and serialization.
+The native runtime now represents byte buffers as GC-owned `SokValue` objects; SOK-visible byte builtins and capability-gated file builtins are implemented. The SOK-written compiler still emits a structured descriptor; the C adapter and C codec remain responsible for descriptor conversion and serialization.
 
 ## 2. Ownership and lifetime decision
 
@@ -45,7 +45,7 @@ The first integration milestone should expose only the operations needed to impl
 
 No implicit conversion between text and byte buffers is permitted. No indexing syntax or overloaded string behavior is added in this milestone unless separately specified and tested.
 
-The exact public Sundanese builtin spellings and error-result shape must be documented alongside their implementation before they are treated as stable language API. Internal C helper names are not themselves public SOK syntax.
+Implemented experimental SOK-visible byte builtins are `jieun_byte()`, `panjang_byte(buffer)`, `baca_byte(buffer, index)`, `tambah_byte(buffer, byte)`, and `salin_byte(buffer)`. File builtins are `baca_file_byte(path)` and `tulis_file_byte(path, buffer)`. These belong to the native experimental surface, not the stable Python v0.1.0 contract.
 
 ## 4. Binary file I/O host boundary
 
@@ -59,7 +59,7 @@ File access is a host capability, not part of the SOKBC codec algorithm.
 - Atomic rename is not a claim of crash-durable persistence; no `fsync` durability guarantee is currently made.
 - The host layer must not inspect SOKBC magic, version, tags, instructions, prototypes, source maps, or semantic validity.
 
-The SOK-facing file API should surface host errors without collapsing all failures into a success-shaped empty buffer. Its exact public result representation must be specified before implementation.
+The current file builtins surface failures as VM execution error codes and instruction offsets; successful reads return a GC-owned byte-buffer value and successful writes return `kosong`. This is an exception-based VM error path, not a result object.
 
 ## 5. Codec responsibilities that remain in SOK
 
@@ -80,34 +80,31 @@ C may continue to provide raw memory storage and OS file operations. It must not
 
 ## 6. Staged implementation and gates
 
-### Bridge A — VM-owned byte-buffer object
+### Bridge A — VM-owned byte-buffer object — IMPLEMENTED
 
-- Add the opaque object kind and GC lifecycle.
-- Add internal C value APIs for create, length, read, append, and clone.
-- Add unit tests for runtime ownership, alias visibility, clone independence, invalid type, bounds, byte range, GC reclamation, and allocation/resource failures where deterministic injection is available.
-- Do not add file I/O builtins or codec logic in this stage.
+- Opaque object kind and GC lifecycle are implemented.
+- Internal C value APIs cover create, length, read, append, and clone.
+- Native tests cover runtime ownership, alias visibility, clone independence, invalid type, bounds, byte range, GC reclamation, and sanitizer execution.
 
-Exit condition: native VM tests prove correct ownership and byte semantics under GC and sanitizers.
+Evidence: PR #275.
 
-### Bridge B — SOK-visible primitive API
+### Bridge B — SOK-visible primitive API — IMPLEMENTED
 
-- Select and document public Sundanese builtin names and error semantics.
-- Add builtins for create, length, read, append, and clone.
-- Add SOK-level tests proving bytes 0, 1, 127, 128, 254, and 255 round-trip exactly, and 256 / negative / fractional values are rejected.
-- Verify aliases share mutations and clones do not.
+- Native experimental builtins: `jieun_byte`, `panjang_byte`, `baca_byte`, `tambah_byte`, and `salin_byte`.
+- SOK-level/native VM tests cover byte values, invalid ranges, aliases, and independent clones.
 
-Exit condition: a SOK program can construct and inspect arbitrary byte sequences without treating them as text.
+Evidence: PR #276.
 
-### Bridge C — bounded file capabilities
+### Bridge C — bounded file capabilities — IMPLEMENTED, WITH HARDENING GAPS
 
-- Expose bounded binary read and atomic write through a narrow host-facing VM capability.
-- Keep OS paths and syscalls in the host adapter.
-- Test cross-process write/read, missing files, oversize files, invalid paths, permission errors where testable, and preservation of existing destinations on failed replacement.
-- Keep codec parsing entirely in SOK.
+- `baca_file_byte(path)` and `tulis_file_byte(path, buffer)` call explicit host callbacks.
+- The standalone VM enables the callbacks only with `--io-root <directory>`; default execution is disabled.
+- Root-confined `openat`/no-follow host APIs enforce path confinement; imported modules inherit the capability.
+- Tests cover raw-byte round-trip, capability-disabled behavior, and traversal rejection.
 
-Exit condition: SOK programs can persist and reload raw byte buffers, with structured host errors.
+Evidence: PRs #277–#279. The broader proposed matrix still includes additional permission, injected-failure, and symlink-race tests.
 
-### Codec D — SOKBC v2 encoder/decoder
+### Codec D — SOKBC v2 encoder/decoder — NEXT, NOT IMPLEMENTED
 
 - Implement SOKBC v2 serialization and parsing in SOK source modules.
 - Use the existing 145-byte golden vector and shared valid/malformed fixture corpus.

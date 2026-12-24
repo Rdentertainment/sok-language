@@ -1,9 +1,9 @@
 # SOKBC Codec Implementation Prerequisite Audit
 
 Date: 2026-12-24  
-Audited baseline: `main` commit `7fda7b3690c70f6b111b4d371117158dbdd13f53`.
+Audited baseline: `main` after PR #279 (merge `7cc41968e73591a2f8196203ea4739fddbf7081a`).
 
-Status: capability inventory updated after owner-approved byte-buffer/binary-I/O contract. No byte-buffer implementation or runtime ABI change is included yet.
+Status: byte-buffer and root-confined binary file capabilities are implemented in the experimental native VM. SOKBC v2 codec logic remains in C.
 
 ## Findings
 
@@ -11,9 +11,9 @@ Status: capability inventory updated after owner-approved byte-buffer/binary-I/O
 |---|---|---|
 | Structured compiler IR | `compiler/bytecode.sok` uses lists and dictionaries | Available |
 | Scalar values | Native VM exposes null, boolean, binary64 number, and string | Available; native precision is limited |
-| Byte-buffer value | No byte-array/buffer type in the current SOK runtime API | Missing |
-| Byte-level operations | No SOK-visible byte read/write, bit extraction, or fixed-width little-endian packing primitives found in current builtins | Missing |
-| Binary file I/O | SOKBC file read/write remains in C CLI and codec | Missing from SOK |
+| Byte-buffer value | GC-owned native VM object; aliases share mutation; clone is independent | Implemented in experimental native VM |
+| Byte-level operations | `jieun_byte`, `panjang_byte`, `baca_byte`, `tambah_byte`, `salin_byte` | Byte storage/read/append available; bitwise and fixed-width packing APIs not yet established |
+| Binary file I/O | `baca_file_byte`, `tulis_file_byte`; explicit `--io-root`; root-confined host callbacks | Implemented in experimental native VM/CLI |
 | Compiler descriptor | `compiler/pipeline.sok` and `compiler/native.sok` produce structured descriptor data | Implemented |
 | Descriptor-to-native conversion | `runtime/native/src/sok_compiler_descriptor.c` traverses SOK values and allocates C tables | C implementation |
 | SOKBC v2 encoder/decoder | `runtime/native/src/sok_bytecode_io.c` owns byte serialization and parsing | C implementation |
@@ -27,12 +27,17 @@ Status: capability inventory updated after owner-approved byte-buffer/binary-I/O
 
 This is meaningful SOK-written compiler work, but not a SOK-owned binary codec.
 
-## Why codec implementation cannot safely start yet
+## Remaining codec prerequisites and risks
 
-- Existing lists and dictionaries are suitable for symbolic IR, not a defined arbitrary-byte container.
-- Text strings must not be treated as arbitrary serialized bytes without an explicit byte contract; NUL bytes, invalid UTF-8, and exact byte preservation matter.
-- SOK currently has no exposed primitives for little-endian u32/u64 packing or preserving arbitrary binary64 bit patterns.
-- SOK currently has no exposed binary file read/write API for independent cross-process tests.
+The byte container and file persistence prerequisites are now available in the experimental native VM. Codec implementation can begin with bounded byte-level readers/writers, but the following must be designed or verified before claiming complete v2 support:
+
+- SOK-level unsigned little-endian u32 helpers, with overflow checks and no reliance on lossy binary64 arithmetic for 32-bit values.
+- Exact preservation of all 64 binary64 payload bits, including NaN payloads and signed zero. Current SOK numeric operations are not automatically a safe bit-casting API.
+- A deterministic way to construct/inspect all constant kinds and structured bytecode records from SOK, or a documented bridge that does not hide serialization logic in C.
+- Decoder bounds checks before count-driven loops/allocations, strict malformed-input errors, and byte offsets.
+- Fixture-driven interoperability against the C codec, including cross-process write/read.
+
+The first codec milestone should explicitly define what can be encoded exactly with the currently available SOK primitives. Do not silently normalize binary64 values or narrow the v2 contract.
 
 ## Approved prerequisite contract
 
@@ -44,7 +49,7 @@ The owner-approved baseline is recorded in `SOK_HOST_BYTE_IO_CONTRACT_PROPOSAL.m
 
 The host adapter may provide memory and operating-system file services. It must not parse SOKBC headers, encode records, validate programs, or decide codec errors. Those responsibilities belong in SOK.
 
-The contract is approved for staged implementation. The C codec remains the trusted oracle until the SOK implementation passes byte-for-byte valid-fixture parity, malformed-input rejection tests, and cross-process read/write tests.
+The contract has been implemented in stages: native byte-buffer storage, SOK-visible byte primitives, bounded binary file adapter, and VM capability wiring (PRs #272–#279). The C codec remains the trusted oracle until the SOK implementation passes byte-for-byte valid-fixture parity, malformed-input rejection tests, and cross-process read/write tests.
 
 ## Golden fixture status
 
