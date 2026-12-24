@@ -70,11 +70,10 @@ fungsi serialize(program) {
 
     # Copy the source constants; operand names/operators are interned as strings.
     robah constants = []
-    robah number_kinds = []
+    robah float_indices = []
     robah i = 0
     salila i < panjang(program["constants"]) {
         asupkeun(constants, program["constants"][i])
-        asupkeun(number_kinds, salah)
         i = i + 1
     }
 
@@ -101,15 +100,12 @@ fungsi serialize(program) {
                 balikeun gagal("Jenis angka konstanta teu valid")
             }
             mun jinis(constants[index]) == "angka" jeung item["b"] == 1 {
-                number_kinds[index] = leres
+                asupkeun(float_indices, index)
             }
         }
         mun op == "LOAD" atawa op == "STORE" atawa op == "DEFINE" atawa op == "IMPORT" atawa op == "ITER_NEXT" atawa op == "BINARY" {
             mun pastikeun_string(constants, item["a"]) < 0 {
                 balikeun gagal("Operand ngaran/operator kudu teks")
-            }
-            salila panjang(number_kinds) < panjang(constants) {
-                asupkeun(number_kinds, salah)
             }
         }
         i = i + 1
@@ -125,16 +121,10 @@ fungsi serialize(program) {
         mun pastikeun_string(constants, proto["name"]) < 0 {
             balikeun gagal("Ngaran prototype kudu teks")
         }
-        salila panjang(number_kinds) < panjang(constants) {
-            asupkeun(number_kinds, salah)
-        }
         robah j = 0
         salila j < panjang(proto["parameters"]) {
             mun pastikeun_string(constants, proto["parameters"][j]) < 0 {
                 balikeun gagal("Ngaran parameter kudu teks")
-            }
-            salila panjang(number_kinds) < panjang(constants) {
-                asupkeun(number_kinds, salah)
             }
             j = j + 1
         }
@@ -158,7 +148,15 @@ fungsi serialize(program) {
         robah kind = jinis(value)
         mun kind == "kosong" { ok = tambah_konstanta_null(buffer) }
         mun kind == "boolean" { ok = tambah_konstanta_boolean(buffer, value) }
-        mun kind == "angka" { ok = tambah_konstanta_angka(buffer, value, number_kinds[i]) }
+        mun kind == "angka" {
+            robah is_float = salah
+            robah j = 0
+            salila j < panjang(float_indices) {
+                mun float_indices[j] == i { is_float = leres }
+                j = j + 1
+            }
+            ok = tambah_konstanta_angka(buffer, value, is_float)
+        }
         mun kind == "teks" { ok = tambah_konstanta_string(buffer, value) }
         mun teu ok { balikeun gagal("Tipe konstanta teu dirojong") }
         i = i + 1
