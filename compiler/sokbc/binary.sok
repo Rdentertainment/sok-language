@@ -50,3 +50,30 @@ fungsi baca_u32(buffer, offset) {
         "value": b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
     }
 }
+
+
+# Exact binary64 byte transfer is provided only by the experimental native VM.
+# SOK owns bounds/type policy and the SOKBC record layout around this primitive.
+fungsi tambah_f64(buffer, value) {
+    mun jinis(buffer) != "byte" atawa jinis(value) != "angka" {
+        balikeun salah
+    }
+    tambah_f64_byte(buffer, value)
+    balikeun leres
+}
+
+fungsi baca_f64(buffer, offset) {
+    mun jinis(buffer) != "byte" atawa jinis(offset) != "angka" {
+        balikeun {"ok": salah, "error": "tipe argumen teu valid"}
+    }
+    mun offset < 0 atawa offset != handap(offset) {
+        balikeun {"ok": salah, "error": "offset teu valid"}
+    }
+
+    robah panjang_buffer = panjang(buffer)
+    mun offset > panjang_buffer atawa panjang_buffer - offset < 8 {
+        balikeun {"ok": salah, "error": "data teuing pondok"}
+    }
+
+    balikeun {"ok": leres, "value": baca_f64_byte(buffer, offset)}
+}
