@@ -1,0 +1,48 @@
+# SOK-owned SOKBC binary primitives.
+# u32 packing and unpacking are implemented in SOK source.
+
+fungsi tambah_u32(buffer, value) {
+    mun jinis(buffer) != "byte" atawa jinis(value) != "angka" {
+        balikeun salah
+    }
+    mun value < 0 atawa value > 4294967295 atawa value != handap(value) {
+        balikeun salah
+    }
+
+    robah b0 = value % 256
+    robah s1 = handap(value / 256)
+    robah b1 = s1 % 256
+    robah s2 = handap(s1 / 256)
+    robah b2 = s2 % 256
+    robah s3 = handap(s2 / 256)
+    robah b3 = s3 % 256
+
+    tambah_byte(buffer, b0)
+    tambah_byte(buffer, b1)
+    tambah_byte(buffer, b2)
+    tambah_byte(buffer, b3)
+    balikeun leres
+}
+
+fungsi baca_u32(buffer, offset) {
+    mun jinis(buffer) != "byte" atawa jinis(offset) != "angka" {
+        balikeun {"ok": salah, "error": "tipe argumen teu valid"}
+    }
+    mun offset < 0 atawa offset != handap(offset) {
+        balikeun {"ok": salah, "error": "offset teu valid"}
+    }
+
+    robah panjang_buffer = panjang(buffer)
+    mun panjang_buffer < 4 atawa offset + 4 > panjang_buffer {
+        balikeun {"ok": salah, "error": "data teuing pondok"}
+    }
+
+    robah b0 = baca_byte(buffer, offset)
+    robah b1 = baca_byte(buffer, offset + 1)
+    robah b2 = baca_byte(buffer, offset + 2)
+    robah b3 = baca_byte(buffer, offset + 3)
+    balikeun {
+        "ok": leres,
+        "value": b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
+    }
+}
