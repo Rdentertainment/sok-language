@@ -1263,7 +1263,9 @@ int main(void) {
         sizeof(bad_offset_locations) / sizeof(bad_offset_locations[0])
     };
     result = sok_vm_execute(runtime, &bad_offset_program, NULL, NULL);
-    assert(result.code == SOK_VM_TYPE_ERROR);
+    /* The bytecode verifier rejects non-finite integer-tagged constants
+       before execution; the builtin also keeps its own defensive guard. */
+    assert(result.code == SOK_VM_INVALID_BYTECODE);
     assert(sok_root_depth(runtime) == 0U);
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
