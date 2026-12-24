@@ -90,6 +90,36 @@ SokByteBufferCode sok_byte_buffer_append(SokByteBuffer *buffer,
     return SOK_BYTE_BUFFER_OK;
 }
 
+SokByteBufferCode sok_byte_buffer_append_bytes(SokByteBuffer *buffer,
+                                               const uint8_t *bytes,
+                                               size_t length) {
+    if (!valid_buffer(buffer) || (length != 0U && bytes == NULL))
+        return SOK_BYTE_BUFFER_INVALID_ARGUMENT;
+    if (length > SOK_BYTE_BUFFER_MAX_SIZE - buffer->length)
+        return SOK_BYTE_BUFFER_RESOURCE_LIMIT;
+    if (length == 0U) return SOK_BYTE_BUFFER_OK;
+    size_t needed = buffer->length + length;
+    if (needed > buffer->capacity) {
+        size_t capacity = buffer->capacity == 0U ? 16U : buffer->capacity;
+        while (capacity < needed) {
+            if (capacity > SOK_BYTE_BUFFER_MAX_SIZE / 2U) {
+                capacity = SOK_BYTE_BUFFER_MAX_SIZE;
+                break;
+            }
+            capacity *= 2U;
+        }
+        if (capacity < needed || capacity > SOK_BYTE_BUFFER_MAX_SIZE)
+            return SOK_BYTE_BUFFER_RESOURCE_LIMIT;
+        uint8_t *grown = (uint8_t *)realloc(buffer->bytes, capacity);
+        if (grown == NULL) return SOK_BYTE_BUFFER_ALLOCATION_FAILURE;
+        buffer->bytes = grown;
+        buffer->capacity = capacity;
+    }
+    memcpy(buffer->bytes + buffer->length, bytes, length);
+    buffer->length = needed;
+    return SOK_BYTE_BUFFER_OK;
+}
+
 SokByteBufferCode sok_byte_buffer_clone(const SokByteBuffer *buffer,
                                         SokByteBuffer **out) {
     if (!valid_buffer(buffer) || out == NULL)
