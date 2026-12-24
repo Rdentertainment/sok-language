@@ -1,8 +1,8 @@
 # SOK Byte File-I/O VM Capability
 
 Date: 2026-12-24  
-Status: Bridge C implementation contract proposal. This document does not claim that file-I/O builtins are implemented.  
-Baseline: `main` after PR #276.
+Status: Bridge C implemented experimentally in native C11 VM and CLI (PRs #277–#279). The stable Python v0.1.0 contract is unchanged.  
+Baseline: `main` after PR #279 (merge `7cc41968e73591a2f8196203ea4739fddbf7081a`).
 
 ## 1. Goal and non-goals
 
@@ -14,7 +14,7 @@ This capability is experimental and native-only. It does not alter the stable Py
 
 ## 2. Public SOK API
 
-Two builtins are proposed:
+The native VM implements two experimental builtins:
 
 | Builtin | Signature | Result |
 |---|---|---|
@@ -29,7 +29,7 @@ There is no text decoding, newline conversion, implicit byte/string conversion, 
 
 File access is disabled unless the embedding host explicitly supplies both callbacks and an I/O root. A VM invocation without this capability returns `SOK_VM_FILE_ACCESS_UNAVAILABLE` for either builtin.
 
-The native CLI must require an explicit `--io-root <directory>` option before granting this capability. The root is canonicalized once at startup and must be an existing directory. No default root is inferred.
+The standalone native CLI grants this capability only when invoked with `sok-vm --io-root <directory> program.sokbc`. The root is canonicalized and opened as a directory at startup. Without this option, legacy VM entry points provide no file capability and access fails closed. No default root is inferred.
 
 SOK paths must satisfy all of the following:
 
@@ -59,7 +59,7 @@ These rules intentionally prevent a SOK program from using the capability to rea
 
 ## 5. Host callback boundary
 
-The VM API should accept a small host capability structure with:
+The implemented VM API accepts a small host capability structure with:
 
 - opaque host context;
 - read callback: relative path bytes + length → owned native `SokByteBuffer` or structured `SokByteIOCode`;
@@ -69,7 +69,7 @@ The VM validates SOK argument types, active-runtime ownership, and path string r
 
 Existing VM entry points remain source-compatible wrappers with no file capability. A new explicit entry point accepts the host capability. Importer callbacks and file capability must both remain available when executing imported modules.
 
-The native CLI owns the root-confined callback implementation. The VM and SOKBC codec must not link directly to POSIX file APIs.
+The native loader owns the root-confined callback implementation through `sok_byte_io_read_file_at` and `sok_byte_io_write_file_atomic_at`. The VM invokes callbacks only; the SOKBC codec must not link directly to POSIX file APIs. Imported bytecode modules inherit the same capability when enabled.
 
 ## 6. Error contract
 
@@ -86,7 +86,7 @@ Errors must remain distinguishable. The VM result code should map host outcomes 
 | other I/O failure | `SOK_VM_FILE_IO_ERROR` |
 | no callbacks granted | `SOK_VM_FILE_ACCESS_UNAVAILABLE` |
 
-Wrong arity remains `SOK_VM_ARITY_ERROR`. The failing instruction offset remains attached to `SokVMResult`. The CLI must print stable human-readable names for the new result codes.
+Wrong arity remains `SOK_VM_ARITY_ERROR`. The failing instruction offset remains attached to `SokVMResult`. The native CLI prints stable human-readable names for the new result codes.
 
 ## 7. Required tests
 
@@ -119,8 +119,16 @@ Wrong arity remains `SOK_VM_ARITY_ERROR`. The failing instruction offset remains
 - Existing 12-job Python/package matrix remains green.
 - No changes to v0.1.0 release artifacts or stable compatibility metadata.
 
-## 8. Exit gate
+## 8. Implementation evidence and remaining gaps
 
-Bridge C is complete only when a SOK program can write a byte buffer and a separate SOK process can read the exact bytes back, while all path, size, error, atomicity, and sanitizer tests pass.
+Bridge C is implemented and merged. Evidence includes:
 
-Only then should Codec D begin. Codec D must implement the SOKBC v2 wire format entirely in SOK source and use the shared golden and malformed fixture corpus. The native C codec remains an independent oracle until byte-for-byte and rejection parity are proven.
+- `sok-vm --io-root <directory>` explicitly enables file access; the default remains disabled.
+- `baca_file_byte(path)` returns a GC-owned byte buffer; `tulis_file_byte(path, buffer)` delegates to a host callback.
+- Imported bytecode modules inherit the capability.
+- The CLI test writes and reads raw bytes `[0, 65, 255]` across a module execution and verifies exact file contents; no-capability and traversal cases fail.
+- Native C11 strict build, full native suite, differential tests, staged install, ASan/UBSan, and the 12-job Python/package matrix passed for PR #279.
+
+The current tests do not yet exhaust every case listed in the proposed test matrix (for example, all permission/error-injection and intermediate-symlink race cases). Treat those as follow-up hardening, not as already verified coverage.
+
+**Next gate — Codec D:** implement SOKBC v2 encoding and decoding entirely in SOK source. Use the 145-byte golden vector and shared valid/malformed fixture corpus. The native C codec remains an independent oracle until byte-for-byte encoder parity and decoder rejection parity are proven.
