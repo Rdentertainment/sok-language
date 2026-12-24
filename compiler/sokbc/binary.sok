@@ -181,3 +181,25 @@ fungsi tambah_konstanta_string(buffer, value) {
     }
     balikeun leres
 }
+
+# Instruction record: opcode u32 + operand a u32 + operand b u32.
+# Opcode values are the v2 enum ordinals HALT=0 through IMPORT=26.
+fungsi tambah_instruksi(buffer, opcode, a, b) {
+    mun jinis(buffer) != "byte" atawa jinis(opcode) != "angka" atawa jinis(a) != "angka" atawa jinis(b) != "angka" {
+        balikeun salah
+    }
+    mun opcode < 0 atawa opcode > 26 atawa opcode != handap(opcode) {
+        balikeun salah
+    }
+    mun a < 0 atawa a > 4294967295 atawa a != handap(a) {
+        balikeun salah
+    }
+    mun b < 0 atawa b > 4294967295 atawa b != handap(b) {
+        balikeun salah
+    }
+
+    tambah_u32(buffer, opcode)
+    tambah_u32(buffer, a)
+    tambah_u32(buffer, b)
+    balikeun leres
+}
