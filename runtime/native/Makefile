@@ -28,8 +28,8 @@ all: $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
-$(TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c tests/test_value.c include/sok_value.h include/sok_bytecode.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c tests/test_value.c -o $(TEST_BIN)
+$(TEST_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c tests/test_value.c include/sok_value.h include/sok_byte_buffer.h include/sok_bytecode.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c tests/test_value.c -o $(TEST_BIN)
 
 $(BYTE_BUFFER_TEST_BIN): src/sok_byte_buffer.c tests/test_byte_buffer.c include/sok_byte_buffer.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_byte_buffer.c tests/test_byte_buffer.c -o $(BYTE_BUFFER_TEST_BIN)
@@ -46,8 +46,8 @@ $(BYTECODE_GOLDEN_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test
 $(BYTECODE_FIXTURES_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_fixtures.c include/sok_bytecode.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_fixtures.c -o $(BYTECODE_FIXTURES_TEST_BIN)
 
-$(VM_TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c tests/test_vm.c include/sok_value.h include/sok_bytecode.h include/sok_vm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c tests/test_vm.c -o $(VM_TEST_BIN) $(LDLIBS)
+$(VM_TEST_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c tests/test_vm.c include/sok_value.h include/sok_byte_buffer.h include/sok_bytecode.h include/sok_vm.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c tests/test_vm.c -o $(VM_TEST_BIN) $(LDLIBS)
 
 
 $(LEXER_TEST_BIN): src/sok_lexer.c tests/test_lexer.c include/sok_lexer.h | $(BUILD_DIR)
@@ -56,23 +56,23 @@ $(LEXER_TEST_BIN): src/sok_lexer.c tests/test_lexer.c include/sok_lexer.h | $(BU
 $(PARSER_TEST_BIN): src/sok_lexer.c src/sok_parser.c tests/test_parser.c include/sok_lexer.h include/sok_parser.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_lexer.c src/sok_parser.c tests/test_parser.c -o $(PARSER_TEST_BIN)
 
-$(COMPILER_TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c tests/test_compiler.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c tests/test_compiler.c -o $(COMPILER_TEST_BIN) $(LDLIBS)
+$(COMPILER_TEST_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c tests/test_compiler.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c tests/test_compiler.c -o $(COMPILER_TEST_BIN) $(LDLIBS)
 
-$(VM_LOADER_BINDINGS_TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c tests/test_vm_loader_bindings.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c tests/test_vm_loader_bindings.c -o $(VM_LOADER_BINDINGS_TEST_BIN) $(LDLIBS)
+$(VM_LOADER_BINDINGS_TEST_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c tests/test_vm_loader_bindings.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c tests/test_vm_loader_bindings.c -o $(VM_LOADER_BINDINGS_TEST_BIN) $(LDLIBS)
 
-$(SOK_VM_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_vm_main.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_vm_main.c -o $(SOK_VM_BIN) $(LDLIBS)
+$(SOK_VM_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_vm_main.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_vm_main.c -o $(SOK_VM_BIN) $(LDLIBS)
 
-$(SOK_COMPILE_VM_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_compiler_descriptor.c src/sok_compile_vm_main.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_compiler_descriptor.c src/sok_compile_vm_main.c -o $(SOK_COMPILE_VM_BIN) $(LDLIBS)
+$(SOK_COMPILE_VM_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_compiler_descriptor.c src/sok_compile_vm_main.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_vm_loader.c src/sok_compiler_descriptor.c src/sok_compile_vm_main.c -o $(SOK_COMPILE_VM_BIN) $(LDLIBS)
 
-$(COMPILER_DESCRIPTOR_TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_compiler_descriptor.c tests/test_compiler_descriptor.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_compiler_descriptor.c tests/test_compiler_descriptor.c -o $(COMPILER_DESCRIPTOR_TEST_BIN) $(LDLIBS)
+$(COMPILER_DESCRIPTOR_TEST_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_compiler_descriptor.c tests/test_compiler_descriptor.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_compiler_descriptor.c tests/test_compiler_descriptor.c -o $(COMPILER_DESCRIPTOR_TEST_BIN) $(LDLIBS)
 
-$(SOK_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c -o $(SOK_BIN) $(LDLIBS)
+$(SOK_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c src/sok_compiler_descriptor.c src/sok_main.c -o $(SOK_BIN) $(LDLIBS)
 
 check-compiler-interfaces:
 	python -m unittest discover -s ../../tests -p 'test_compiler_interfaces.py'

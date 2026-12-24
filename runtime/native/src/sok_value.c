@@ -1,4 +1,5 @@
 #include "sok_value.h"
+#include "sok_byte_buffer.h"
 #include "sok_bytecode.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -13,6 +14,7 @@ _Static_assert(FLT_RADIX == 2 && DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024,
 struct SokObject { SokObjectType type; bool marked; struct SokObject *next; struct SokObject *gray_next; };
 typedef struct { SokObject base; size_t length; char bytes[]; } SokStringObject;
 typedef struct { SokObject base; size_t length; size_t capacity; SokValue *items; } SokListObject;
+typedef struct { SokObject base; SokByteBuffer *buffer; } SokByteBufferObject;
 typedef struct { bool occupied; uint64_t hash; SokValue key; SokValue value; } SokDictionaryEntry;
 typedef struct { SokObject base; size_t length; size_t capacity; SokDictionaryEntry *entries; size_t order_capacity; SokValue *order_keys; } SokDictionaryObject;
 typedef struct { SokObject base; SokValue parent; SokValue bindings; } SokEnvironmentObject;
@@ -120,6 +122,8 @@ static void object_index_remove(SokRuntime *runtime, SokObject *object) {
 static SokValue make_value(SokValueType type) { SokValue value = {0}; value.type = type; return value; }
 static void free_object(SokObject *object) {
     if (object->type == SOK_OBJECT_LIST) free(((SokListObject *)object)->items);
+    if (object->type == SOK_OBJECT_BYTE_BUFFER)
+        sok_byte_buffer_release(((SokByteBufferObject *)object)->buffer);
     if (object->type == SOK_OBJECT_DICTIONARY) { free(((SokDictionaryObject *)object)->entries); free(((SokDictionaryObject *)object)->order_keys); }
     if (object->type == SOK_OBJECT_CLOSURE)
         sok_bytecode_image_release(((SokClosureObject *)object)->image);
@@ -155,6 +159,64 @@ SokValue sok_string(SokRuntime *runtime, const char *bytes, size_t length) {
     string->bytes[length] = '\0';
     if (!link_object(runtime, &string->base)) { free(string); return sok_null(); }
     SokValue value = make_value(SOK_VALUE_OBJECT); value.as.object = &string->base; return value;
+}
+static SokValue byte_buffer_value_adopt(SokRuntime *runtime, SokByteBuffer *buffer) {
+    if (runtime == NULL || buffer == NULL || runtime->object_count == SIZE_MAX) {
+        sok_byte_buffer_release(buffer);
+        return sok_null();
+    }
+    SokByteBufferObject *object = (SokByteBufferObject *)calloc(1U, sizeof(*object));
+    if (object == NULL) {
+        sok_byte_buffer_release(buffer);
+        return sok_null();
+    }
+    object->base.type = SOK_OBJECT_BYTE_BUFFER;
+    object->buffer = buffer;
+    if (!link_object(runtime, &object->base)) {
+        sok_byte_buffer_release(buffer);
+        free(object);
+        return sok_null();
+    }
+    SokValue value = make_value(SOK_VALUE_OBJECT);
+    value.as.object = &object->base;
+    return value;
+}
+static SokByteBufferObject *owned_byte_buffer(SokRuntime *runtime, SokValue value) {
+    if (runtime == NULL || value.type != SOK_VALUE_OBJECT) return NULL;
+    SokObject *object = find_object(runtime, value.as.object);
+    return object != NULL && object->type == SOK_OBJECT_BYTE_BUFFER
+        ? (SokByteBufferObject *)object : NULL;
+}
+SokValue sok_byte_buffer_value_new(SokRuntime *runtime) {
+    SokByteBuffer *buffer = NULL;
+    if (runtime == NULL ||
+        sok_byte_buffer_new(&buffer) != SOK_BYTE_BUFFER_OK) return sok_null();
+    return byte_buffer_value_adopt(runtime, buffer);
+}
+bool sok_byte_buffer_value_length(SokRuntime *runtime, SokValue value, size_t *out) {
+    SokByteBufferObject *object = owned_byte_buffer(runtime, value);
+    return object != NULL &&
+        sok_byte_buffer_length(object->buffer, out) == SOK_BYTE_BUFFER_OK;
+}
+bool sok_byte_buffer_value_get(SokRuntime *runtime, SokValue value,
+                               size_t index, uint8_t *out) {
+    SokByteBufferObject *object = owned_byte_buffer(runtime, value);
+    return object != NULL &&
+        sok_byte_buffer_get(object->buffer, index, out) == SOK_BYTE_BUFFER_OK;
+}
+bool sok_byte_buffer_value_append(SokRuntime *runtime, SokValue value,
+                                  uint32_t byte) {
+    SokByteBufferObject *object = owned_byte_buffer(runtime, value);
+    return object != NULL &&
+        sok_byte_buffer_append(object->buffer, byte) == SOK_BYTE_BUFFER_OK;
+}
+SokValue sok_byte_buffer_value_clone(SokRuntime *runtime, SokValue value) {
+    SokByteBufferObject *object = owned_byte_buffer(runtime, value);
+    SokByteBuffer *copy = NULL;
+    if (object == NULL ||
+        sok_byte_buffer_clone(object->buffer, &copy) != SOK_BYTE_BUFFER_OK)
+        return sok_null();
+    return byte_buffer_value_adopt(runtime, copy);
 }
 SokValue sok_list_new(SokRuntime *runtime) {
     if (runtime == NULL || runtime->object_count == SIZE_MAX) return sok_null();

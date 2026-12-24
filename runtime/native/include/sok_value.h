@@ -2,6 +2,7 @@
 #define SOK_VALUE_H
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -9,7 +10,7 @@ typedef struct SokRuntime SokRuntime;
 typedef struct SokObject SokObject;
 typedef struct SokBytecodeImage SokBytecodeImage;
 typedef enum { SOK_VALUE_NULL=0, SOK_VALUE_BOOL, SOK_VALUE_NUMBER, SOK_VALUE_OBJECT } SokValueType;
-typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST, SOK_OBJECT_DICTIONARY, SOK_OBJECT_ENVIRONMENT, SOK_OBJECT_CLOSURE, SOK_OBJECT_BINDING } SokObjectType;
+typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST, SOK_OBJECT_DICTIONARY, SOK_OBJECT_ENVIRONMENT, SOK_OBJECT_CLOSURE, SOK_OBJECT_BINDING, SOK_OBJECT_BYTE_BUFFER } SokObjectType;
 typedef struct { SokValueType type; bool number_is_float; union { bool boolean; double number; SokObject *object; } as; } SokValue;
 SokRuntime *sok_runtime_new(void);
 void sok_runtime_destroy(SokRuntime *runtime);
@@ -20,6 +21,15 @@ SokValue sok_integer(double value);
 SokValue sok_float(double value);
 bool sok_value_is_integer(SokValue value);
 SokValue sok_string(SokRuntime *runtime, const char *bytes, size_t length);
+/* Opaque byte buffers are GC-owned runtime objects. Value aliases share mutations;
+ * clone creates an independent copy. Bytes are never implicitly text-converted. */
+SokValue sok_byte_buffer_value_new(SokRuntime *runtime);
+bool sok_byte_buffer_value_length(SokRuntime *runtime, SokValue value, size_t *out);
+bool sok_byte_buffer_value_get(SokRuntime *runtime, SokValue value,
+                               size_t index, uint8_t *out);
+bool sok_byte_buffer_value_append(SokRuntime *runtime, SokValue value,
+                                  uint32_t byte);
+SokValue sok_byte_buffer_value_clone(SokRuntime *runtime, SokValue value);
 SokValue sok_list_new(SokRuntime *runtime);
 bool sok_list_append(SokRuntime *runtime, SokValue list, SokValue value);
 bool sok_list_get(SokRuntime *runtime, SokValue list, size_t index, SokValue *out);
