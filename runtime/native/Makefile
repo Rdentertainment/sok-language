@@ -28,7 +28,7 @@ all: $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
-$(TEST_BIN): src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c tests/test_value.c include/sok_value.h include/sok_bytecode.h | $(BUILD_DIR)
+$(TEST_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c tests/test_value.c include/sok_value.h include/sok_byte_buffer.h include/sok_bytecode.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_bytecode.c src/sok_bytecode_io.c tests/test_value.c -o $(TEST_BIN)
 
 $(BYTE_BUFFER_TEST_BIN): src/sok_byte_buffer.c tests/test_byte_buffer.c include/sok_byte_buffer.h | $(BUILD_DIR)
