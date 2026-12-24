@@ -29,6 +29,10 @@ bool sok_vm_bind_source_environment(SokRuntime *runtime, SokValue environment,
  * must be .sokbc files located beside the importing module or in stdlib_path. */
 int sok_vm_run_bytecode_file(const char *path, const char *stdlib_path,
                              SokVMOutputFn output);
+/* Enables root-confined raw-byte file access for the program and its imports. */
+int sok_vm_run_bytecode_file_with_io_root(const char *path, const char *stdlib_path,
+                                          const char *io_root_path,
+                                          SokVMOutputFn output);
 int sok_vm_run_bytecode_file_with_callbacks(
     const char *path, const char *stdlib_path, SokVMOutputFn output,
     SokVMPrepareEnvironmentFn prepare, void *prepare_context,
