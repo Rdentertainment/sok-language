@@ -1,0 +1,26 @@
+paké binary
+
+robah unicode = "é🌏"
+robah buffer = jieun_byte()
+tulis tambah_konstanta_string(buffer, unicode)
+tulis panjang(buffer)
+tulis baca_byte(buffer, 0)
+tulis baca_u32(buffer, 1)["value"]
+tulis baca_byte(buffer, 5)
+tulis baca_byte(buffer, 6)
+tulis baca_byte(buffer, 7)
+tulis baca_byte(buffer, 8)
+tulis baca_byte(buffer, 9)
+tulis baca_byte(buffer, 10)
+
+robah ascii = jieun_byte()
+tulis tambah_konstanta_string(ascii, "SOK")
+tulis panjang(ascii)
+tulis baca_byte(ascii, 0)
+tulis baca_u32(ascii, 1)["value"]
+tulis baca_byte(ascii, 5)
+tulis baca_byte(ascii, 6)
+tulis baca_byte(ascii, 7)
+
+tulis tambah_konstanta_string(buffer, 42)
+tulis tambah_konstanta_string("lain", "teks")
