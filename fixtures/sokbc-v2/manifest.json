@@ -92,12 +92,38 @@
       "byte_length": 145,
       "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
       "reason": "CONST instruction operand b is 2; only 0 or 1 is valid."
+    },
+    {
+      "file": "invalid-prototype-name.hex",
+      "byte_length": 179,
+      "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
+      "reason": "Prototype name_constant points outside the string constant table."
+    },
+    {
+      "file": "invalid-prototype-parameter.hex",
+      "byte_length": 183,
+      "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
+      "reason": "Prototype parameter constant index points outside the string constant table."
     }
   ],
   "scope_notes": [
     "Expected codes describe current native C11 decoder behavior, not yet an independently implemented SOK decoder contract.",
-    "The corpus covers header, boolean and numeric constant flags, truncation, source-map validation, instruction operands/opcodes, and trailing data.",
-    "Boolean payload, prototype payload, instruction operand-b, and allocation/resource-limit cases are not yet represented.",
+    "The corpus covers header, boolean and numeric constant flags, truncation, source-map validation, instruction operands/opcodes, prototype references, and trailing data.",
+    "Resource-limit and allocation-failure cases are not yet represented.",
     "These files are immutable byte inputs; consumers must decode hex and pass the exact bytes without adding a NUL terminator."
+  ],
+  "valid_fixtures": [
+    {
+      "file": "valid-minimal.hex",
+      "byte_length": 145,
+      "expected": "SOK_BC_CODEC_OK",
+      "description": "Canonical 145-byte vector already checked byte-for-byte against the native C encoder."
+    },
+    {
+      "file": "valid-prototype.hex",
+      "byte_length": 179,
+      "expected": "SOK_BC_CODEC_OK",
+      "description": "Valid single-prototype program with a zero-parameter function and explicit main/function control-flow regions."
+    }
   ]
 }
