@@ -90,7 +90,10 @@ static const char *vm_error(SokVMExecutionCode c) {
         "stack limit", "stack underflow", "type error", "invalid opcode",
         "name error", "immutable assignment", "duplicate binding", "scope error",
         "arithmetic error", "index error", "key error", "arity error",
-        "return error", "call depth", "module import error"
+        "return error", "call depth", "module import error",
+        "file path error", "file not found", "file permission denied",
+        "file resource limit", "file operation unsupported", "file I/O error",
+        "file access unavailable"
     };
     return (size_t)c < sizeof(names) / sizeof(names[0])
         ? names[c] : "unknown VM error";
