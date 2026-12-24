@@ -181,7 +181,7 @@ enum {
 };
 #define SOK_BUILTIN_FUNCTION_BASE (SIZE_MAX - 64U)
 
-static const char *const BUILTIN_NAMES[SOK_BUILTIN_BACA_F64_BYTE + 1U] = {
+static const char *const BUILTIN_NAMES[SOK_BUILTIN_BACA_BYTE_TEKS + 1U] = {
     [SOK_BUILTIN_PANJANG] = "panjang",
     [SOK_BUILTIN_ASUPKEUN] = "asupkeun",
     [SOK_BUILTIN_MUTLAK] = "mutlak",
@@ -215,7 +215,7 @@ static const char *const BUILTIN_NAMES[SOK_BUILTIN_BACA_F64_BYTE + 1U] = {
 };
 
 static size_t builtin_id(const char *name, size_t length) {
-    for (size_t id = 1U; id <= SOK_BUILTIN_BACA_F64_BYTE; id++) {
+    for (size_t id = 1U; id <= SOK_BUILTIN_BACA_BYTE_TEKS; id++) {
         const char *candidate = BUILTIN_NAMES[id];
         size_t candidate_length = strlen(candidate);
         if (length == candidate_length &&
