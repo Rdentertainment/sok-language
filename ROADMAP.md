@@ -1,13 +1,13 @@
 # SOK Roadmap
 
-This roadmap distinguishes implemented capabilities from experimental work and compatibility gates. The Python interpreter remains the semantic reference until native conformance is demonstrated.
+This roadmap distinguishes implemented capabilities from experimental work and compatibility gates. The Python interpreter remains the stable semantic reference for v0.1.0; the native C11 runtime remains experimental.
 
 ## 0.1 — Interpreter foundation
 - [x] Public repository and initial language documentation
 - [x] Lexer, parser, AST, and reference interpreter
 - [x] Variables, output, conditions, functions and return
 - [x] Automated language and runtime tests
-- [ ] Publish first tagged release
+- [x] Publish v0.1.0 (2026-12-23): stable Python reference interpreter; native runtime remains experimental
 
 ## 0.2 — Language usability
 - [x] Loops, lists, dictionaries, indexing and mutation
@@ -56,26 +56,30 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 - [ ] Installer/package workflow for supported platforms
 - [ ] Native formatter/LSP integration where technically appropriate
 - [ ] Versioned bytecode format only after its compatibility contract is frozen
-- [ ] First tagged release with documented Python/native capability matrix
+- [ ] Publish a native-runtime/toolchain release after its CLI, compatibility matrix, packaging, and platform gates pass
 
-## 0.8 — Self-hosting
+## 0.8 — Self-hosting compiler
 - [x] Audit current compiler architecture and define a staged bootstrap chain and lexer acceptance contract
-- [ ] Implement a meaningful part of the SOK compiler front-end in SOK
+- [x] Implement a meaningful SOK-written compiler front-end for the frozen Gate B1 subset
 - [x] Implement first bounded SOK-written lexer and native CLI smoke fixture
 - [x] Implement expression parser for operators, calls, indexing and collection literals
-- [ ] Expand lexer differential tests against the Python reference lexer
+- [x] Expand lexer differential tests against the Python reference lexer for the frozen subset (18 fixtures)
 - [x] Extend parser to function declarations and parameters
 - [x] Extend parser to conditional statements and loops
 - [x] Implement initial SOK-written statement parser for declarations, output, return, assignment, expression statements and blocks
 - [x] Parse function declarations and parameter lists in SOK
-- [ ] Add AST differential tests against the Python reference parser
+- [x] Add AST differential tests against the Python reference parser for the frozen subset (13 expression and 10 statement fixtures)
 - [x] Implement initial SOK-written semantic analysis for bindings, mutability, scopes, and return placement
 - [x] Implement initial SOK-written symbolic bytecode generation for core expressions and simple statements
 - [x] Generate native-contract symbolic instructions for branches and loops
 - [x] Add initial symbolic bytecode structural verification and control-flow worklist analysis
-- [x] Add symbolic function prototype metadata and per-function control-flow verification\n- [ ] Generate function prototypes and function bodies from SOK ASTs\n- [ ] Implement native bytecode serialization in SOK
-- [ ] Bootstrap compiler stages using the trusted native runtime
-- [ ] Verify reproducible self-compilation and document the bootstrap chain
+- [x] Add symbolic function prototype metadata and per-function control-flow verification
+- [x] Generate function prototypes and function bodies from SOK ASTs for the frozen subset
+- [ ] Implement native SOKBC v2 bytecode serialization in SOK
+- [x] Bootstrap compiler stages using the trusted native runtime (six-stage Gate B1)
+- [x] Verify reproducible self-compilation for the owner-approved frozen subset and document the bootstrap chain
+
+Gate B1 passed on 2026-12-23 for the owner-approved frozen compiler subset. The SOK-written compiler rebuilds its complete nine-file source inventory across Stages 2–6 with byte-identical corresponding module artifacts. The native C11 VM, codec, CLI, and descriptor/ABI bridge remain trusted host services. This is bounded compiler self-hosting, not a self-hosted runtime or full language parity.
 
 ## 1.0 — Stable language
 - [ ] Freeze syntax and language semantics through a public compatibility process
@@ -88,4 +92,4 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 - [ ] Explore systems programming and embedded targets
 - [ ] Explore AI/robotics integrations through explicit libraries and permissioned hardware interfaces
 
-Self-hosting, AI integration and hardware control are goals, not current capabilities. They must not be described as implemented until independently tested.
+Full runtime/toolchain independence, AI integration and hardware control remain future goals. The SOK compiler is self-hosting only within the documented Gate B1 subset; the VM/runtime and native codec/CLI are still implemented in C11.
