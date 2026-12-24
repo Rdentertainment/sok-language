@@ -104,11 +104,23 @@
       "byte_length": 173,
       "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
       "reason": "Prototype parameter constant index points outside the string constant table."
+    },
+    {
+      "file": "invalid-prototype-empty-range.hex",
+      "byte_length": 169,
+      "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
+      "reason": "Prototype start and end offsets are equal; start must be strictly less than end."
+    },
+    {
+      "file": "invalid-prototype-end-bound.hex",
+      "byte_length": 169,
+      "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
+      "reason": "Prototype end offset exceeds the instruction table length."
     }
   ],
   "scope_notes": [
     "Expected codes describe current native C11 decoder behavior, not yet an independently implemented SOK decoder contract.",
-    "The corpus covers header, boolean and numeric constant flags, truncation, source-map validation, instruction operands/opcodes, prototype references, and trailing data.",
+    "The corpus covers header, boolean and numeric constant flags, truncation, source-map validation, instruction operands/opcodes, prototype references and ranges, and trailing data.",
     "Resource-limit and allocation-failure cases are not yet represented.",
     "These files are immutable byte inputs; consumers must decode hex and pass the exact bytes without adding a NUL terminator."
   ],
