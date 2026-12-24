@@ -29,7 +29,7 @@ fungsi baca_u32(buffer, offset) {
         balikeun {"ok": salah, "error": "offset teu valid"}
     }
 
-    robah panjang_buffer = panjang_byte(buffer)
+    robah panjang_buffer = panjang(buffer)
     mun panjang_buffer < 4 atawa offset + 4 > panjang_buffer {
         balikeun {"ok": salah, "error": "data teuing pondok"}
     }
