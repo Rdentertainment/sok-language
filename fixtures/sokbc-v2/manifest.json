@@ -95,13 +95,13 @@
     },
     {
       "file": "invalid-prototype-name.hex",
-      "byte_length": 179,
+      "byte_length": 169,
       "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
       "reason": "Prototype name_constant points outside the string constant table."
     },
     {
       "file": "invalid-prototype-parameter.hex",
-      "byte_length": 183,
+      "byte_length": 173,
       "expected": "SOK_BC_CODEC_INVALID_PROGRAM",
       "reason": "Prototype parameter constant index points outside the string constant table."
     }
@@ -121,7 +121,7 @@
     },
     {
       "file": "valid-prototype.hex",
-      "byte_length": 179,
+      "byte_length": 169,
       "expected": "SOK_BC_CODEC_OK",
       "description": "Valid single-prototype program with a zero-parameter function and explicit main/function control-flow regions."
     }
