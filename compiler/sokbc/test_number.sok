@@ -1,0 +1,14 @@
+paké binary
+
+robah buffer = jieun_byte()
+tulis tambah_konstanta_angka(buffer, 42, salah)
+tulis tambah_konstanta_angka(buffer, 1.5, leres)
+tulis panjang(buffer)
+tulis baca_byte(buffer, 0)
+tulis baca_f64(buffer, 1)["value"]
+tulis baca_byte(buffer, 9)
+tulis baca_byte(buffer, 10)
+tulis baca_f64(buffer, 11)["value"]
+tulis baca_byte(buffer, 19)
+tulis tambah_konstanta_angka(buffer, 1, 0)
+tulis tambah_konstanta_angka("lain", 1, leres)
