@@ -1,0 +1,29 @@
+paké binary
+
+robah buffer = jieun_byte()
+robah values = [0, 1, 255, 256, 65535, 65536, 4294967295]
+robah i = 0
+salila i < panjang(values) {
+    mun teu tambah_u32(buffer, values[i]) {
+        tulis "append-failed"
+    }
+    i = i + 1
+}
+
+tulis panjang_byte(buffer)
+i = 0
+salila i < panjang(values) {
+    robah result = baca_u32(buffer, i * 4)
+    mun result["ok"] {
+        tulis result["value"]
+    } lain {
+        tulis result["error"]
+    }
+    i = i + 1
+}
+
+tulis tambah_u32(buffer, -1)
+tulis tambah_u32(buffer, 4294967296)
+tulis tambah_u32(buffer, 1.5)
+tulis baca_u32(buffer, 25)["ok"]
+tulis baca_u32(buffer, -1)["ok"]
