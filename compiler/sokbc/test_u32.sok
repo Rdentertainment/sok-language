@@ -10,7 +10,7 @@ salila i < panjang(values) {
     i = i + 1
 }
 
-tulis panjang_byte(buffer)
+tulis panjang(buffer)
 i = 0
 salila i < panjang(values) {
     robah result = baca_u32(buffer, i * 4)
