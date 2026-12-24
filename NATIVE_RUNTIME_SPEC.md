@@ -9,7 +9,7 @@ The native runtime is a real standalone execution path and does not require Pyth
 ## Implemented pipeline
 
 The native execution pipeline currently contains:
-1. UTF-8 byte-oriented source lexer with token offsets and line/column locations; decimal literals that overflow or underflow the native binary64 range are rejected as invalid numbers.
+1. UTF-8 byte-oriented source lexer with token offsets and line/column locations; decimal literals are parsed with the C numeric locale regardless of the process locale, and literals that overflow or underflow the native binary64 range are rejected as invalid numbers.
 2. Recursive-descent parser and owned AST.
 3. AST-to-bytecode compiler targeting the native bytecode representation.
 4. Version-2 bytecode encoder/decoder for the documented `.sokbc` container format.
