@@ -29,12 +29,17 @@ static uint8_t *read_hex_fixture(const char *name, size_t *out_length) {
     assert(file != NULL);
     assert(fseek(file, 0L, SEEK_END) == 0);
     file_length = ftell(file);
-    assert(file_length >= 0L && (file_length % 2L) == 0L);
+    assert(file_length >= 0L);
     assert(fseek(file, 0L, SEEK_SET) == 0);
     text = (char *)malloc((size_t)file_length + 1U);
     assert(text != NULL);
     assert(fread(text, 1U, (size_t)file_length, file) == (size_t)file_length);
     assert(fclose(file) == 0);
+    while (file_length > 0L &&
+           (text[file_length - 1L] == '\n' || text[file_length - 1L] == '\r')) {
+        file_length--;
+    }
+    assert((file_length % 2L) == 0L);
     text[file_length] = '\0';
 
     bytes = (uint8_t *)malloc((size_t)file_length / 2U);
