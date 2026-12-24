@@ -1,0 +1,22 @@
+paké binary
+
+robah buffer = jieun_byte()
+tulis tambah_header(buffer, 2, 1, 2, 3, 4)
+tulis panjang(buffer)
+tulis baca_byte(buffer, 0)
+tulis baca_byte(buffer, 1)
+tulis baca_byte(buffer, 2)
+tulis baca_byte(buffer, 3)
+tulis baca_byte(buffer, 4)
+tulis baca_byte(buffer, 5)
+tulis baca_byte(buffer, 6)
+tulis baca_byte(buffer, 7)
+tulis baca_u32(buffer, 8)["value"]
+tulis baca_u32(buffer, 12)["value"]
+tulis baca_u32(buffer, 16)["value"]
+tulis baca_u32(buffer, 20)["value"]
+tulis baca_u32(buffer, 24)["value"]
+tulis tambah_header(jieun_byte(), 1, 1, 1, 1, 1)
+tulis tambah_header(jieun_byte(), 2, 0, 0, 0, 0)
+tulis tambah_header(jieun_byte(), 2, -1, 1, 0, 0)
+tulis tambah_header(jieun_byte(), 2, 1.5, 1, 0, 0)
