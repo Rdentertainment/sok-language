@@ -1,0 +1,18 @@
+paké binary
+
+robah buffer = jieun_byte()
+tulis tambah_instruksi(buffer, 0, 0, 0)
+tulis tambah_instruksi(buffer, 1, 2, 1)
+tulis panjang(buffer)
+tulis baca_u32(buffer, 0)["value"]
+tulis baca_u32(buffer, 4)["value"]
+tulis baca_u32(buffer, 8)["value"]
+tulis baca_u32(buffer, 12)["value"]
+tulis baca_u32(buffer, 16)["value"]
+tulis baca_u32(buffer, 20)["value"]
+
+tulis tambah_instruksi(buffer, 27, 0, 0)
+tulis tambah_instruksi(buffer, 1.5, 0, 0)
+tulis tambah_instruksi(buffer, 1, -1, 0)
+tulis tambah_instruksi(buffer, 1, 0, 4294967296)
+tulis tambah_instruksi("lain", 1, 0, 0)
