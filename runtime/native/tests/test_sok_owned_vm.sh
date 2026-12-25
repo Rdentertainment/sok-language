@@ -65,7 +65,8 @@ expected_negative = {
     "bad_constant_index": 0,
     "stack_underflow": 0,
     "nonempty_halt": 1,
-    "unsupported_binary": 0,
+    "binary_underflow": 0,
+    "binary_type_error": 2,
     "invalid_reserved_operand": 0,
     "missing_operand": 0,
     "prototype_not_supported": -1,
@@ -99,7 +100,7 @@ while index < len(lines):
         )
     negative += 1
 
-if cases != 4 or negative != len(expected_negative):
-    raise SystemExit(f"VM-S2C coverage mismatch: valid={cases}, negative={negative}")
-print(f"SOK-owned VM-S2C passed: {cases} native-oracle parity cases, {negative} rejection cases")
+if cases != 5 or negative != len(expected_negative):
+    raise SystemExit(f"VM-S2D coverage mismatch: valid={cases}, negative={negative}")
+print(f"SOK-owned VM-S2D passed: {cases} native-oracle parity cases, {negative} rejection cases")
 PY
