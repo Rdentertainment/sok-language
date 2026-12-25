@@ -164,3 +164,14 @@ These results establish that both workflows passed on the same exact PR head. Th
 - Do not claim direct one-to-one native error-code parity.
 - Do not merge without explicit owner approval.
 - Do not alter the stable Python v0.1.0 release contract or treat this VM-S2 PR as a v1.0 release.
+
+
+## Follow-up audit: unsupported BINARY operator (2026-12-26)
+
+- The native bytecode validator checks that the BINARY operator operand references a string constant, but does not restrict the string to a known operator.
+- The native runtime dispatch then returns `SOK_VM_TYPE_ERROR` for an unrecognized operator.
+- The SOK-owned VM previously returned `INVALID_OPERAND` for the same well-formed descriptor. This was a genuine runtime error-category mismatch.
+- The SOK-owned VM now returns `TYPE_ERROR` for an unknown BINARY operator. A negative descriptor fixture asserts `TYPE_ERROR` at instruction 2.
+- The native C VM test independently asserts `SOK_VM_TYPE_ERROR`, instruction offset 2, and `SOK_BC_VALID` for the equivalent valid bytecode. This distinguishes runtime dispatch failure from bytecode validation failure.
+- Native-only built-ins remain outside the SOK-owned VM-S2 subset: LOAD in the SOK-owned VM resolves lexical scopes only. Missing-name fixtures must avoid names registered as native built-ins.
+- This correction closes this specific error-category mismatch only. It does not establish complete native-vs-SOK error taxonomy parity; phase differences and remaining error families stay under the existing merge gate.
