@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SOK">
   <rect width="64" height="64" rx="12" fill="#0c0c0c"/>
-  <!-- Angular S+K monogram -->
-  <path fill="none" stroke="#d4a84b" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"
-        d="M18 20 h16 a8 8 0 0 1 0 16 H22 a8 8 0 0 0 0 16 h16"/>
-  <path fill="none" stroke="#d4a84b" stroke-width="3.2" stroke-linecap="square"
-        d="M40 20 v24 M40 32 l12 -12 M40 32 l12 12"/>
+  <path fill="#121212" stroke="#d4a84b" stroke-width="2.25"
+        d="M17 12 h30 v25 c0 12 -15 19 -15 19 s-15 -7 -15 -19 z"/>
+  <path fill="#d4a84b" d="M24 27 L32 22 L40 27 L32 32 Z"/>
+  <path fill="none" stroke="#d4a84b" stroke-width="2" stroke-linecap="round"
+        d="M23 38 H41"/>
+  <path fill="#d4a84b" d="M32 15.5 l2.4 2.4 -2.4 2.4 -2.4 -2.4 z"/>
 </svg>
