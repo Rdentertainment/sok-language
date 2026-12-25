@@ -33,7 +33,7 @@ No list/dictionary construction, indexing, iteration, function calls, imports, b
 5. Truthiness matches the native VM: null is false; booleans retain their value; numeric zero is false; nonzero numbers and objects are true.
 6. Unary negation accepts numbers and booleans; boolean false/true map to integer 0/-1 after negation.
 7. Conditional branches pop their condition. Jump targets must be valid instruction indices in the descriptor. Runtime execution must be bounded by a fixed instruction-step budget.
-8. Numeric arithmetic rejects division/modulo by zero and non-finite results. Division produces floating-point output. Modulo follows the native VM's non-negative-with-divisor-sign remainder rule.
+8. Numeric division and modulo reject a zero divisor. Division produces floating-point output. Modulo follows the native VM's non-negative-with-divisor-sign remainder rule. Finite-result overflow detection is not implemented; overflow may currently surface as a host-runtime arithmetic trap rather than a structured VM error and is an explicit merge blocker.
 9. Equality covers null, booleans, numbers, strings, and object identity. Ordered comparison is limited to numbers and strings.
 10. The SOK implementation must not call native VM opcode execution. The native VM is used only as a test oracle.
 
