@@ -227,18 +227,20 @@ fungsi run(program) {
                 mun jinis(value) == "boolean" { truth = value }
                 mun jinis(value) == "angka" { truth = value != 0 }
                 mun jinis(value) == "teks" atawa jinis(value) == "list" atawa jinis(value) == "kamus" { truth = leres }
-                mun op == "TO_BOOL" { stack[depth - 1] = truth }
-                mun op == "NOT" { stack[depth - 1] = teu truth }
-            }
-            mun op == "NEG" {
+                mun op == "TO_BOOL" {
+                    stack[depth - 1] = truth
+                } lain {
+                    stack[depth - 1] = teu truth
+                }
+            } lain {
                 mun jinis(value) != "boolean" jeung jinis(value) != "angka" {
                     balikeun gagal("NEG merlukeun angka atawa boolean", ip)
                 }
                 mun jinis(value) == "boolean" {
-                    mun value { stack[depth - 1] = -1 }
-                    mun teu value { stack[depth - 1] = 0 }
+                    mun value { stack[depth - 1] = -1 } lain { stack[depth - 1] = 0 }
+                } lain {
+                    stack[depth - 1] = -value
                 }
-                mun jinis(value) == "angka" { stack[depth - 1] = -value }
             }
         }
         mun op == "JUMP" {
