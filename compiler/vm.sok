@@ -144,17 +144,21 @@ fungsi run(program) {
         mun op == "CONST" {
             asupkeun(stack, constants[item["a"]])
             depth = depth + 1
-        } mun op == "DUP" {
+        }
+        mun op == "DUP" {
             asupkeun(stack, stack[depth - 1])
             depth = depth + 1
-        } mun op == "POP" {
+        }
+        mun op == "POP" {
             cabut(stack, depth - 1)
             depth = depth - 1
-        } mun op == "PRINT" {
+        }
+        mun op == "PRINT" {
             asupkeun(output, stack[depth - 1])
             cabut(stack, depth - 1)
             depth = depth - 1
-        } mun op == "HALT" {
+        }
+        mun op == "HALT" {
             ip = count
         }
         ip = ip + 1
