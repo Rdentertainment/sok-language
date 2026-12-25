@@ -1,0 +1,248 @@
+# Experimental SOKBC v2 program serializer.
+# Input is the symbolic IR returned by compiler/bytecode.sok (version 1).
+# All record layout is emitted by SOK code; the native C codec remains the
+# independent conformance oracle until byte-for-byte parity is established.
+
+fungsi indeks_string(constants, value) {
+    robah i = 0
+    salila i < panjang(constants) {
+        mun jinis(constants[i]) == "teks" jeung constants[i] == value {
+            balikeun i
+        }
+        i = i + 1
+    }
+    balikeun -1
+}
+
+fungsi pastikeun_string(constants, value) {
+    mun jinis(value) != "teks" { balikeun -1 }
+    robah found = indeks_string(constants, value)
+    mun found >= 0 { balikeun found }
+    asupkeun(constants, value)
+    balikeun panjang(constants) - 1
+}
+
+# Derive numeric kind from the authoritative CONST instruction metadata.
+# Avoid mutating a side-list: the VM list append semantics must not affect
+# whether a constant is encoded as integer or float.
+fungsi konstanta_float(instructions, constant_index) {
+    robah i = 0
+    salila i < panjang(instructions) {
+        robah item = instructions[i]
+        mun item["op"] == "CONST" jeung item["a"] == constant_index jeung item["b"] == 1 {
+            balikeun leres
+        }
+        i = i + 1
+    }
+    balikeun salah
+}
+
+fungsi opcode_v2(name) {
+    mun name == "HALT" { balikeun 0 }
+    mun name == "CONST" { balikeun 1 }
+    mun name == "LOAD" { balikeun 2 }
+    mun name == "DEFINE" { balikeun 3 }
+    mun name == "STORE" { balikeun 4 }
+    mun name == "MAKE_FUNCTION" { balikeun 5 }
+    mun name == "PRINT" { balikeun 6 }
+    mun name == "POP" { balikeun 7 }
+    mun name == "ENTER_SCOPE" { balikeun 8 }
+    mun name == "EXIT_SCOPE" { balikeun 9 }
+    mun name == "DUP" { balikeun 10 }
+    mun name == "TO_BOOL" { balikeun 11 }
+    mun name == "NOT" { balikeun 12 }
+    mun name == "NEG" { balikeun 13 }
+    mun name == "JUMP_IF_FALSE" { balikeun 14 }
+    mun name == "JUMP_IF_TRUE" { balikeun 15 }
+    mun name == "JUMP" { balikeun 16 }
+    mun name == "BINARY" { balikeun 17 }
+    mun name == "BUILD_LIST" { balikeun 18 }
+    mun name == "BUILD_DICT" { balikeun 19 }
+    mun name == "GET_INDEX" { balikeun 20 }
+    mun name == "STORE_INDEX" { balikeun 21 }
+    mun name == "ITER_START" { balikeun 22 }
+    mun name == "ITER_NEXT" { balikeun 23 }
+    mun name == "CALL" { balikeun 24 }
+    mun name == "RETURN" { balikeun 25 }
+    mun name == "IMPORT" { balikeun 26 }
+    balikeun -1
+}
+
+fungsi gagal(pesen) {
+    balikeun {"ok": salah, "error": pesen}
+}
+
+fungsi serialize(program) {
+    mun program == kosong {
+        balikeun gagal("Program symbolic teu valid")
+    }
+    mun program["version"] != 1 {
+        balikeun gagal("Versi symbolic IR teu dirojong")
+    }
+    mun jinis(program["constants"]) != "list" atawa jinis(program["instructions"]) != "list" {
+        balikeun gagal("Tabel konstanta atawa instruksi teu valid")
+    }
+
+    # Copy the source constants; operand names/operators are interned as strings.
+    robah constants = []
+    robah i = 0
+    salila i < panjang(program["constants"]) {
+        asupkeun(constants, program["constants"][i])
+        i = i + 1
+    }
+
+    robah instructions = program["instructions"]
+    robah prototypes = []
+    mun program["prototypes"] != kosong { prototypes = program["prototypes"] }
+    mun jinis(prototypes) != "list" { balikeun gagal("Tabel prototype teu valid") }
+
+    # Intern every string-valued instruction operand before writing the header.
+    i = 0
+    salila i < panjang(instructions) {
+        robah item = instructions[i]
+        mun item == kosong atawa salah {
+            balikeun gagal("Instruksi symbolic teu valid")
+        }
+        robah op = item["op"]
+        mun opcode_v2(op) < 0 { balikeun gagal("Opcode symbolic teu dipikawanoh") }
+        mun op == "CONST" {
+            robah index = item["a"]
+            mun jinis(index) != "angka" atawa index < 0 atawa index >= panjang(constants) atawa index != handap(index) {
+                balikeun gagal("Indeks konstanta teu valid")
+            }
+            mun item["b"] != 0 jeung item["b"] != 1 {
+                balikeun gagal("Jenis angka konstanta teu valid")
+            }
+        }
+        mun op == "LOAD" atawa op == "STORE" atawa op == "DEFINE" atawa op == "IMPORT" atawa op == "ITER_NEXT" atawa op == "BINARY" {
+            mun pastikeun_string(constants, item["a"]) < 0 {
+                balikeun gagal("Operand ngaran/operator kudu teks")
+            }
+        }
+        i = i + 1
+    }
+
+    # Prototype names and parameters are string constants in the wire format.
+    i = 0
+    salila i < panjang(prototypes) {
+        robah proto = prototypes[i]
+        mun proto == kosong atawa salah atawa jinis(proto["parameters"]) != "list" {
+            balikeun gagal("Metadata prototype teu valid")
+        }
+        mun pastikeun_string(constants, proto["name"]) < 0 {
+            balikeun gagal("Ngaran prototype kudu teks")
+        }
+        robah j = 0
+        salila j < panjang(proto["parameters"]) {
+            mun pastikeun_string(constants, proto["parameters"][j]) < 0 {
+                balikeun gagal("Ngaran parameter kudu teks")
+            }
+            j = j + 1
+        }
+        i = i + 1
+    }
+
+    mun panjang(instructions) == 0 {
+        balikeun gagal("Program kudu boga sahenteuna hiji instruksi")
+    }
+
+    robah buffer = jieun_byte()
+    mun teu tambah_header(buffer, 2, panjang(constants), panjang(instructions), panjang(prototypes), panjang(instructions)) {
+        balikeun gagal("Header SOKBC teu bisa ditulis")
+    }
+
+    # Constants.
+    i = 0
+    salila i < panjang(constants) {
+        robah value = constants[i]
+        robah ok = salah
+        robah kind = jinis(value)
+        mun kind == "kosong" { ok = tambah_konstanta_null(buffer) }
+        mun kind == "boolean" { ok = tambah_konstanta_boolean(buffer, value) }
+        mun kind == "angka" {
+            robah is_float = konstanta_float(instructions, i)
+            tambah_byte(buffer, 2)
+            mun teu tambah_f64(buffer, value) {
+                balikeun gagal("Payload binary64 teu bisa ditulis")
+            }
+            robah float_flag = 0
+            mun is_float { float_flag = 1 }
+            tambah_byte(buffer, float_flag)
+            ok = leres
+        }
+        mun kind == "teks" { ok = tambah_konstanta_string(buffer, value) }
+        mun teu ok { balikeun gagal("Tipe konstanta teu dirojong") }
+        i = i + 1
+    }
+
+    # Instructions: translate symbolic names/operators to constant indices.
+    i = 0
+    salila i < panjang(instructions) {
+        robah item = instructions[i]
+        robah op = item["op"]
+        robah code = opcode_v2(op)
+        robah a = 0
+        robah b = 0
+        mun op == "CONST" {
+            a = item["a"]
+            b = item["b"]
+        }
+        mun op == "LOAD" atawa op == "STORE" atawa op == "IMPORT" atawa op == "BINARY" {
+            a = indeks_string(constants, item["a"])
+        }
+        mun op == "DEFINE" {
+            a = indeks_string(constants, item["a"])
+            b = item["b"]
+        }
+        mun op == "ITER_NEXT" {
+            a = indeks_string(constants, item["a"])
+            b = item["b"]
+        }
+        mun op == "JUMP" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+            a = item["a"]
+        }
+        mun op == "BUILD_LIST" atawa op == "BUILD_DICT" atawa op == "CALL" {
+            a = item["a"]
+        }
+        mun op == "MAKE_FUNCTION" {
+            a = item["a"]
+        }
+        mun teu tambah_u32(buffer, code) atawa teu tambah_u32(buffer, a) atawa teu tambah_u32(buffer, b) {
+            balikeun gagal("Record instruksi teu bisa ditulis")
+        }
+        i = i + 1
+    }
+
+    # Prototypes and parameter constant indices.
+    i = 0
+    salila i < panjang(prototypes) {
+        robah proto = prototypes[i]
+        robah params = []
+        robah j = 0
+        salila j < panjang(proto["parameters"]) {
+            asupkeun(params, indeks_string(constants, proto["parameters"][j]))
+            j = j + 1
+        }
+        mun teu tambah_prototipe(buffer, indeks_string(constants, proto["name"]), params, proto["start"], proto["end"]) {
+            balikeun gagal("Record prototype teu bisa ditulis")
+        }
+        i = i + 1
+    }
+
+    # The symbolic generator currently carries line/column but not source text.
+    # Encode null source-line pointers while preserving every instruction location.
+    i = 0
+    salila i < panjang(instructions) {
+        robah line = instructions[i]["line"]
+        robah column = instructions[i]["column"]
+        mun line == kosong { line = 0 }
+        mun column == kosong { column = 0 }
+        mun teu tambah_source_map(buffer, line, column, kosong) {
+            balikeun gagal("Record source map teu bisa ditulis")
+        }
+        i = i + 1
+    }
+
+    robah output_bytes = salin_byte(buffer)
+    balikeun {"ok": leres, "bytes": output_bytes, "length": panjang(output_bytes), "version": 2}
+}

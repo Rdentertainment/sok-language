@@ -1,0 +1,45 @@
+paké binary
+paké serialize
+
+robah program = {"version": 1, "constants": ["name", 42, 42.0], "instructions": [{"op": "CONST", "a": 1, "b": 0, "line": 1, "column": 1}, {"op": "POP", "a": 0, "b": 0, "line": 1, "column": 1}, {"op": "CONST", "a": 2, "b": 1, "line": 1, "column": 1}, {"op": "POP", "a": 0, "b": 0, "line": 1, "column": 1}, {"op": "HALT", "a": 0, "b": 0, "line": 0, "column": 0}], "prototypes": []}
+
+robah result = serialize(program)
+tulis result["ok"]
+tulis result["length"]
+robah bytes = result["bytes"]
+tulis baca_byte(bytes, 0)
+tulis baca_byte(bytes, 1)
+tulis baca_byte(bytes, 2)
+tulis baca_byte(bytes, 3)
+tulis baca_byte(bytes, 4)
+tulis baca_byte(bytes, 5)
+tulis baca_byte(bytes, 6)
+tulis baca_byte(bytes, 7)
+tulis baca_byte(bytes, 8)
+tulis baca_byte(bytes, 12)
+tulis baca_byte(bytes, 16)
+tulis baca_byte(bytes, 20)
+tulis baca_byte(bytes, 24)
+tulis baca_byte(bytes, 28)
+tulis baca_byte(bytes, 29)
+tulis baca_byte(bytes, 33)
+tulis baca_byte(bytes, 36)
+tulis baca_byte(bytes, 37)
+tulis baca_byte(bytes, 46)
+tulis baca_byte(bytes, 47)
+tulis baca_byte(bytes, 56)
+tulis baca_byte(bytes, 57)
+tulis baca_byte(bytes, 61)
+tulis baca_byte(bytes, 65)
+tulis baca_byte(bytes, 69)
+tulis baca_byte(bytes, 81)
+tulis baca_byte(bytes, 85)
+tulis baca_byte(bytes, 89)
+tulis baca_byte(bytes, 93)
+tulis baca_byte(bytes, 105)
+tulis baca_byte(bytes, 117)
+tulis baca_byte(bytes, 121)
+tulis baca_byte(bytes, 125)
+tulis baca_byte(bytes, 165)
+tulis baca_byte(bytes, 169)
+tulis baca_byte(bytes, 173)
