@@ -58,12 +58,7 @@ robah bad_prototype_range = {"version": 1, "constants": [], "instructions": [{"o
 tulis serialize(bad_prototype_range)["ok"]
 
 # Source-aware serialization preserves repeated, empty, and multibyte UTF-8 lines.
-robah source_program = {"version": 1, "constants": [], "instructions": [
-    {"op": "HALT", "a": 0, "b": 0, "line": 1, "column": 1},
-    {"op": "HALT", "a": 0, "b": 0, "line": 1, "column": 2},
-    {"op": "HALT", "a": 0, "b": 0, "line": 2, "column": 1},
-    {"op": "HALT", "a": 0, "b": 0, "line": 3, "column": 1}
-], "prototypes": []}
+robah source_program = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 1, "column": 1}, {"op": "HALT", "a": 0, "b": 0, "line": 1, "column": 2}, {"op": "HALT", "a": 0, "b": 0, "line": 2, "column": 1}, {"op": "HALT", "a": 0, "b": 0, "line": 3, "column": 1}], "prototypes": []}
 robah source_result = serialize_with_source(source_program, ["SOK", "", "é🌏"])
 tulis source_result["ok"]
 tulis source_result["length"]
