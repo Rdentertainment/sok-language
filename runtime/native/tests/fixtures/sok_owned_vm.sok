@@ -22,6 +22,7 @@ robah scalar = {"version": 1, "constants": [42, "SOK", salah, kosong], "instruct
 robah executed = run(scalar)
 tulis "CASE:scalar"
 tulis executed["ok"]
+tulis executed["error_code"]
 tulis panjang(executed["output"])
 robah i = 0
 salila i < panjang(executed["output"]) {
