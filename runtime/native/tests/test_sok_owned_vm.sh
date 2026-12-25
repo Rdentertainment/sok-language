@@ -67,6 +67,7 @@ expected_negative = {
     "nonempty_halt": 1,
     "binary_underflow": 0,
     "binary_type_error": 2,
+    "binary_modulo_zero": 2,
     "invalid_reserved_operand": 0,
     "missing_operand": 0,
     "prototype_not_supported": -1,
@@ -82,7 +83,7 @@ expected_negative = {
 while index < len(lines):
     marker = lines[index]
     if not marker.startswith("NEGATIVE:"):
-        raise SystemExit(f"unexpected VM-S1 test output at line {index + 1}: {marker!r}")
+        raise SystemExit(f"unexpected VM-S2 test output at line {index + 1}: {marker!r}")
     name = marker[9:]
     index += 1
     if name not in expected_negative:
