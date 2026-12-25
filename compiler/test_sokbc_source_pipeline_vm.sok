@@ -1,11 +1,24 @@
 paké sokbc_pipeline
 
-robah result = compile_source_to_sokbc_with_lines("tulis 2 + 3", ["tulis 2 + 3"])
-tulis result["ok"]
-tulis result["length"]
-robah bytes = result["bytes"]
-robah i = 0
-salila i < result["length"] {
-    tulis baca_byte(bytes, i)
-    i = i + 1
+fungsi emit_case(nami, source) {
+    robah result = compile_source_to_sokbc(source)
+    tulis "CASE:" + nami
+    tulis result["ok"]
+    mun result["ok"] {
+        tulis result["length"]
+        robah bytes = result["bytes"]
+        robah i = 0
+        salila i < result["length"] {
+            tulis baca_byte(bytes, i)
+            i = i + 1
+        }
+    }
 }
+
+emit_case("arithmetic", "tulis 2 + 3")
+emit_case("variables", "robah angka = 8\nangka = angka - 3\ntulis angka")
+emit_case("conditional", "mun 4 > 2 { tulis 7 } lain { tulis 0 }")
+emit_case("while", "robah i = 0\nsalila i < 3 { tulis i\ni = i + 1 }")
+emit_case("function", "fungsi tambah(a, b) { balikeun a + b }\ntulis tambah(4, 5)")
+emit_case("list_iteration", "keur item dina [3, 6, 9] { tulis item }")
+emit_case("dictionary_index", "tetep data = {\"angka\": [4, 8]}\ntulis data[\"angka\"][1]")
