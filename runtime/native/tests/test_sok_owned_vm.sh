@@ -87,6 +87,7 @@ expected_negative = {
     "binary_division_zero": 2,
     "binary_modulo_infinite_dividend": 2,
     "binary_modulo_infinite_divisor_sign": 2,
+    "binary_modulo_nan": 2,
     "binary_add_overflow": 2,
     "invalid_reserved_operand": 0,
     "missing_operand": 0,
