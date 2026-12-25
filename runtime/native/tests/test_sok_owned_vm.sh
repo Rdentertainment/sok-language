@@ -118,6 +118,13 @@ if (
 
 expected_negative = {
     "unknown_opcode": 0,
+    "invalid_descriptor": -1,
+    "unsupported_version": -1,
+    "invalid_constants_table": -1,
+    "invalid_prototypes_table": -1,
+    "invalid_instruction_record": 0,
+    "invalid_opcode_type": 0,
+    "missing_halt": 0,
     "bad_constant_index": 0,
     "stack_underflow": 0,
     "binary_underflow": 0,
@@ -157,6 +164,13 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
     index += 1
     expected_error_codes = {
         "unknown_opcode": "INVALID_OPCODE",
+        "invalid_descriptor": "INVALID_DESCRIPTOR",
+        "unsupported_version": "UNSUPPORTED_VERSION",
+        "invalid_constants_table": "INVALID_TABLE",
+        "invalid_prototypes_table": "INVALID_PROTOTYPE",
+        "invalid_instruction_record": "INVALID_INSTRUCTION",
+        "invalid_opcode_type": "INVALID_OPCODE",
+        "missing_halt": "INVALID_CONTROL_FLOW",
         "bad_constant_index": "INVALID_CONSTANT",
         "stack_underflow": "STACK_UNDERFLOW",
         "binary_underflow": "STACK_UNDERFLOW",
