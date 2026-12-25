@@ -21,7 +21,7 @@ if len(values) != length:
 if any(value < 0 or value > 255 for value in values):
     raise SystemExit("serializer emitted a value outside byte range")
 data = bytes(values)
-if data[:8] != b"SOKBC\\r\\n\\x1a":
+if data[:8] != b"SOKBC\r\n\x1a":
     raise SystemExit("serializer emitted invalid SOKBC magic")
 Path(sys.argv[2]).write_bytes(data)
 PY
