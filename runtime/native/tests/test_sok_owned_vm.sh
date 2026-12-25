@@ -68,6 +68,7 @@ expected_negative = {
     "binary_underflow": 0,
     "binary_type_error": 2,
     "binary_modulo_zero": 2,
+    "binary_division_zero": 2,
     "invalid_reserved_operand": 0,
     "missing_operand": 0,
     "prototype_not_supported": -1,
