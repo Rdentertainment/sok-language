@@ -143,6 +143,44 @@ salila subnormal_byte_index < encoded_subnormal_modulo["length"] {
     subnormal_byte_index = subnormal_byte_index + 1
 }
 
+# Binary64 boundary matrix: signed zero, minimum subnormal, underflow,
+# maximum finite arithmetic, and exact cancellation.
+robah negative_zero_buffer = jieun_byte()
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 128)
+robah negative_zero_value = baca_f64_byte(negative_zero_buffer, 0)
+robah boundary_minimum_subnormal = 1
+robah boundary_subnormal_step = 0
+salila boundary_subnormal_step < 1074 {
+    boundary_minimum_subnormal = boundary_minimum_subnormal / 2
+    boundary_subnormal_step = boundary_subnormal_step + 1
+}
+robah binary_boundary = {"version": 1, "constants": [0, negative_zero_value, finite_large_value, 0.5, boundary_minimum_subnormal, 1, -finite_large_value, 2], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("CONST", 0, 0), instruction("BINARY", "<", 0), instruction("PRINT", 0, 0), instruction("CONST", 4, 0), instruction("CONST", 0, 0), instruction("BINARY", ">", 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("CONST", 3, 0), instruction("BINARY", "*", 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("CONST", 6, 0), instruction("BINARY", "+", 0), instruction("PRINT", 0, 0), instruction("CONST", 4, 0), instruction("CONST", 3, 0), instruction("BINARY", "/", 0), instruction("PRINT", 0, 0), instruction("CONST", 4, 0), instruction("CONST", 5, 0), instruction("BINARY", "*", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_binary_boundary = run(binary_boundary)
+tulis "CASE:binary_boundary"
+tulis executed_binary_boundary["ok"]
+tulis panjang(executed_binary_boundary["output"])
+robah boundary_index = 0
+salila boundary_index < panjang(executed_binary_boundary["output"]) {
+    tulis executed_binary_boundary["output"][boundary_index]
+    boundary_index = boundary_index + 1
+}
+robah encoded_binary_boundary = serialize(binary_boundary)
+tulis "BYTECODE:binary_boundary"
+tulis encoded_binary_boundary["ok"]
+tulis encoded_binary_boundary["length"]
+robah boundary_byte_index = 0
+salila boundary_byte_index < encoded_binary_boundary["length"] {
+    tulis baca_byte(encoded_binary_boundary["bytes"], boundary_byte_index)
+    boundary_byte_index = boundary_byte_index + 1
+}
+
 robah object_identity = {"version": 1, "constants": [[1], [1], {"x": 1}, {"x": 1}], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("CONST", 2, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("CONST", 3, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
 robah executed_object_identity = run(object_identity)
 tulis "SOK_ONLY:object_identity"
