@@ -68,15 +68,29 @@ salila flow_index < panjang(executed_control_flow["output"]) {
     tulis executed_control_flow["output"][flow_index]
     flow_index = flow_index + 1
 }
-robah encoded_control_flow = serialize(control_flow)
-tulis "BYTECODE:control_flow"
-tulis encoded_control_flow["ok"]
-tulis encoded_control_flow["length"]
-robah flow_byte_index = 0
-salila flow_byte_index < encoded_control_flow["length"] {
-    tulis baca_byte(encoded_control_flow["bytes"], flow_byte_index)
-    flow_byte_index = flow_byte_index + 1
+robah unary = {"version": 1, "constants": [kosong, salah, leres, 0, 7, "teks", []], "instructions": [instruction("CONST", 0, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("NOT", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("NOT", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 3, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 4, 0), instruction("NEG", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("NEG", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("NEG", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 5, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 6, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_unary = run(unary)
+tulis "CASE:unary"
+tulis executed_unary["ok"]
+tulis panjang(executed_unary["output"])
+robah unary_index = 0
+salila unary_index < panjang(executed_unary["output"]) {
+    tulis executed_unary["output"][unary_index]
+    unary_index = unary_index + 1
 }
+robah encoded_unary = serialize(unary)
+tulis "BYTECODE:unary"
+tulis encoded_unary["ok"]
+tulis encoded_unary["length"]
+robah unary_byte_index = 0
+salila unary_byte_index < encoded_unary["length"] {
+    tulis baca_byte(encoded_unary["bytes"], unary_byte_index)
+    unary_byte_index = unary_byte_index + 1
+}
+
+expect_failure("invalid_neg_type", {"version": 1, "constants": ["no"], "instructions": [instruction("CONST", 0, 0), instruction("NEG", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 1)
+expect_failure("unary_underflow", {"version": 1, "constants": [], "instructions": [instruction("NOT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+
 
 expect_failure("invalid_jump_target", {"version": 1, "constants": [], "instructions": [instruction("JUMP", 2, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("nonterminating_loop", {"version": 1, "constants": [], "instructions": [instruction("JUMP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
