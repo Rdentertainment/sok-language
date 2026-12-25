@@ -32,7 +32,7 @@ No list/dictionary construction, indexing, iteration, function calls, imports, b
 4. Scope exit restores the parent scope without mutating the parent binding table.
 5. Truthiness matches the native VM: null is false; booleans retain their value; numeric zero is false; nonzero numbers and objects are true.
 6. Unary negation accepts numbers and booleans; boolean false/true map to integer 0/-1 after negation.
-7. Conditional branches pop their condition. Jump targets must be valid instruction indices in the descriptor. Runtime execution must be bounded by a fixed instruction-step budget.
+7. Conditional branches pop their condition. Jump targets must be valid instruction indices in the descriptor. Runtime execution must be bounded by a fixed instruction-step budget. HALT terminates immediately without requiring an empty stack, matching the native VM.
 8. Numeric division and modulo reject a zero divisor. Division produces floating-point output. Modulo follows the native VM's divisor-sign remainder rule. SOK uses bounded divisor-scale doubling/halving in `modulo_presisi`, avoiding quotient-rounding loss (`10000000000000000 % 3`) and handling subnormal divisors without an unbounded scaling loop. Finite-result preflight guards are implemented for `+`, `-`, `*`, and `/`; non-finite modulo operands are explicitly rejected, and infinite divisors follow native sign/error behavior in the covered cases. These behaviors have passed the current exact-head CI fixtures. The remaining gap is exact native-vs-SOK error-code taxonomy and a broader binary64 boundary matrix.
 9. Equality covers null, booleans, numbers, strings, and object identity. Ordered comparison supports numbers (including mixed boolean/number normalization) and strings. Numeric ordered comparison normalizes the relation to -1/0/1 before applying `<`, `<=`, `>`, or `>=`; this deliberately matches the native VM's current NaN behavior, where unordered comparisons normalize to equality (so `<`/`>` are false and `<=`/`>=` are true). The `binary_nan_order` fixture serializes the same descriptor and checks all four operators against the native VM.
 10. The SOK implementation must not call native VM opcode execution. The native VM is used only as a test oracle.
@@ -99,3 +99,11 @@ VM-S2 is not complete until its SOK-written interpreter passes the new different
 - Exact-head commit `ebd3a090a0b1639c78f260b133fb824967e42c81`: Native Runtime run `51826722076` passed its complete `c11-tests` job, including strict C11, parser/statement/compiler differential checks, staged installation/uninstallation, and ASan/UBSan. SOK Tests run `51826722037` passed all 12 jobs, including package-smoke on Ubuntu 22.04/24.04 and Python 3.10–3.14.
 - The next audit remains exact native-vs-SOK error taxonomy and broader numeric coercion/binary64 edge cases. Current negative fixtures verify SOK-side rejection and instruction indices; they do not yet establish normalized error-code parity for every native failure class.
 - PR #310 remains draft and unmerged. Passing these exact-head workflows closes the NaN ordered-comparison differential fixture, not the full VM-S2 merge gate.
+
+
+## HALT residual-stack parity follow-up (2026-12-26)
+
+- The error/semantic audit found that the SOK-owned VM rejected HALT when values remained on the operand stack, while the native VM terminates immediately at HALT and does not require an empty stack.
+- Removed the stricter SOK-only rejection to match native execution semantics.
+- Replaced the old negative `nonempty_halt` fixture with valid `halt_with_stack`: it leaves one value on the stack, halts, and is serialized for native VM stdout/exit-status parity.
+- Exact-head CI for this follow-up is pending. This is a semantic parity correction; it does not close the broader error taxonomy audit.
