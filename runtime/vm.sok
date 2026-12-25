@@ -439,7 +439,7 @@ fungsi run(program) {
                                 mun a == ">=" { result = left >= right }
                             }
                         } lain {
-                            balikeun gagal("INVALID_OPERAND", "Operator BINARY teu dirojong", ip)
+                            balikeun gagal("TYPE_ERROR", "Operator BINARY teu dirojong", ip)
                         }
                     }
                 }
