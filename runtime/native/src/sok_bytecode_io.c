@@ -1,4 +1,5 @@
 #include "sok_bytecode.h"
+#include "sok_byte_buffer.h"
 
 #include <float.h>
 #include <limits.h>
@@ -128,6 +129,10 @@ SokBytecodeImage *sok_bytecode_decode(const uint8_t *bytes,size_t length,SokByte
     SokBytecodeCodecResult result=codec_result(SOK_BC_CODEC_INVALID_ARGUMENT,0U);
     Reader r={bytes,length,0U}; SokBytecodeProgram p={0}; SokBytecodeImage *image=NULL;
     if(bytes==NULL || out_result==NULL) { if(out_result) *out_result=result; return NULL; }
+    if(length>SOK_BYTE_BUFFER_MAX_SIZE) {
+        result=codec_result(SOK_BC_CODEC_LIMIT_EXCEEDED,0U);
+        goto done;
+    }
     uint8_t magic[8]; uint32_t version,nc,ni,np,ns;
     if(length<SOK_BC_HEADER_SIZE) { result=codec_result(SOK_BC_CODEC_TRUNCATED,length); goto done; }
     if(!get_bytes(&r,magic,8U) || memcmp(magic,sok_bc_magic,8U)!=0) { result=codec_result(SOK_BC_CODEC_INVALID_FORMAT,0U); goto done; }

@@ -1,4 +1,5 @@
 #include "sok_bytecode.h"
+#include "sok_byte_buffer.h"
 
 #include <assert.h>
 #include <stddef.h>
@@ -94,6 +95,12 @@ int main(void) {
     assert(sok_bytecode_decode(encoded, encoded_length, &codec) == NULL);
     assert(codec.code == SOK_BC_CODEC_INVALID_FORMAT);
     encoded[0] = saved_magic;
+
+    /* The decoder must reject oversized input before reading the supplied pointer. */
+    const uint8_t oversized_input = 0U;
+    assert(sok_bytecode_decode(&oversized_input,
+                               SOK_BYTE_BUFFER_MAX_SIZE + 1U, &codec) == NULL);
+    assert(codec.code == SOK_BC_CODEC_LIMIT_EXCEEDED);
     free(encoded);
 
     SokBytecodeProgram bad = program;
