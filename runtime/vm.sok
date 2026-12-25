@@ -28,7 +28,7 @@ fungsi operand_nol(nilai) {
 }
 
 fungsi angka_hasil_terbatas(nilai) {
-    robah wates = 1.7976931348623157
+    robah wates = 1.797
     robah i = 0
     salila i < 308 {
         wates = wates * 10
