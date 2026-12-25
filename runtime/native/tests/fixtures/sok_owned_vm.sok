@@ -297,3 +297,11 @@ expect_failure("duplicate_binding", {"version": 1, "constants": [1, 2], "instruc
 expect_failure("missing_name", {"version": 1, "constants": [], "instructions": [instruction("LOAD", "missing", 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("immutable_assignment", {"version": 1, "constants": [1, 2], "instructions": [instruction("CONST", 0, 0), instruction("DEFINE", "fixed", 0), instruction("CONST", 1, 0), instruction("STORE", "fixed", 0), instruction("HALT", 0, 0)], "prototypes": []}, 3)
 expect_failure("scope_underflow", {"version": 1, "constants": [], "instructions": [instruction("EXIT_SCOPE", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+
+expect_failure("invalid_descriptor", 42, -1)
+expect_failure("unsupported_version", {"version": 2, "constants": [], "instructions": [instruction("HALT", 0, 0)], "prototypes": []}, -1)
+expect_failure("invalid_constants_table", {"version": 1, "constants": 7, "instructions": [instruction("HALT", 0, 0)], "prototypes": []}, -1)
+expect_failure("invalid_prototypes_table", {"version": 1, "constants": [], "instructions": [instruction("HALT", 0, 0)], "prototypes": 7}, -1)
+expect_failure("invalid_instruction_record", {"version": 1, "constants": [], "instructions": [7, instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("invalid_opcode_type", {"version": 1, "constants": [], "instructions": [{"op": 7, "a": 0, "b": 0}], "prototypes": []}, 0)
+expect_failure("missing_halt", {"version": 1, "constants": [], "instructions": [instruction("POP", 0, 0)]}, 0)
