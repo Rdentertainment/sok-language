@@ -472,5 +472,5 @@ fungsi run(program) {
         ip = next_ip
     }
 
-    balikeun {"ok": leres, "error": kosong, "instruction": -1, "output": output}
+    balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": output}
 }
