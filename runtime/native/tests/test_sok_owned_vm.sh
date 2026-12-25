@@ -114,7 +114,6 @@ expected_negative = {
     "unknown_opcode": 0,
     "bad_constant_index": 0,
     "stack_underflow": 0,
-    "nonempty_halt": 1,
     "binary_underflow": 0,
     "binary_type_error": 2,
     "binary_modulo_zero": 2,
@@ -157,7 +156,7 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
 
 
 
-if cases != 8 or negative != len(expected_negative):
+if cases != 9 or negative != len(expected_negative):
     raise SystemExit(f"VM-S2D coverage mismatch: valid={cases}, negative={negative}")
 print(f"SOK-owned VM-S2D passed: {cases} scalar native-oracle cases, SOK and native object identity cases, {negative} rejection cases")
 PY
