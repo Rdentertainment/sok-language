@@ -97,7 +97,7 @@ fungsi gagal(pesen) {
     balikeun {"ok": salah, "error": pesen}
 }
 
-fungsi serialize(program, source_lines) {
+fungsi serialize_internal(program, source_lines) {
     mun program == kosong {
         balikeun gagal("Program symbolic teu valid")
     }
@@ -334,4 +334,13 @@ fungsi serialize(program, source_lines) {
 
     robah output_bytes = salin_byte(buffer)
     balikeun {"ok": leres, "bytes": output_bytes, "length": panjang(output_bytes), "version": 2}
+}
+
+
+fungsi serialize(program) {
+    balikeun serialize_internal(program, [])
+}
+
+fungsi serialize_with_source(program, source_lines) {
+    balikeun serialize_internal(program, source_lines)
 }
