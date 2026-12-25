@@ -117,6 +117,143 @@ fungsi validasi(program) {
             }
         }
         mun op == "BINARY" {
+            mun jinis(a) != "teks" atawa teu operand_nol(b) {
+                balikeun gagal("Operand BINARY teu valid", i)
+            }
+        }
+        mun op == "BINARY" {
+            mun jinis(a) != "teks" atawa teu operand_nol(b) {
+                balikeun gagal("Operand BINARY teu valid", i)
+            }
+        }
+        mun op == "DUP" atawa op == "POP" atawa op == "PRINT" atawa op == "HALT" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
+            mun teu operand_nol(a) atawa teu operand_nol(b) {
+                balikeun gagal("Operand instruksi teu valid", i)
+            }
+        }
+        mun op == "HALT" jeung i != count - 1 {
+            balikeun gagal("HALT kudu jadi instruksi pamungkas", i)
+        }
+        i = i + 1
+    }
+
+    mun instructions[count - 1]["op"] != "HALT" {
+        balikeun gagal("Program kudu ditutup ku HALT", count - 1)
+    }
+    balikeun {"ok": leres, "error": kosong, "instruction": -1}
+}
+
+fungsi run(program) {
+    robah checked = validasi(program)
+    mun teu checked["ok"] { balikeun checked }
+
+    robah constants = program["constants"]
+    robah instructions = program["instructions"]
+    robah stack = []
+    robah output = []
+    robah depth = 0
+    robah ip = 0
+    robah count = panjang(instructions)
+    robah scopes = [scope_anyar()]
+    robah scope_count = 1
+    robah steps = 0
+
+    salila ip < count {
+        mun steps >= 1048576 { balikeun gagal("Wates léngkah VM-S2C kahontal", ip) }
+        steps = steps + 1
+        robah next_ip = ip + 1
+        robah item = instructions[ip]
+        robah op = item["op"]
+        robah a = item["a"]
+        robah b = item["b"]
+
+        mun op == "CONST" {
+            mun depth >= 65536 { balikeun gagal("Wates stack VM-S2 kahontal", ip) }
+            asupkeun(stack, constants[a])
+            depth = depth + 1
+        }
+        mun op == "DUP" {
+            mun depth < 1 { balikeun gagal("Stack underflow dina DUP", ip) }
+            mun depth >= 65536 { balikeun gagal("Wates stack VM-S2 kahontal", ip) }
+            asupkeun(stack, stack[depth - 1])
+            depth = depth + 1
+        }
+        mun op == "POP" {
+            mun depth < 1 { balikeun gagal("Stack underflow dina POP", ip) }
+            cabut(stack, depth - 1)
+            depth = depth - 1
+        }
+        mun op == "PRINT" {
+            mun depth < 1 { balikeun gagal("Stack underflow dina PRINT", ip) }
+            asupkeun(output, stack[depth - 1])
+            cabut(stack, depth - 1)
+            depth = depth - 1
+        }
+        mun op == "LOAD" {
+            robah found_scope = indeks_scope(scopes, a)
+            mun found_scope < 0 { balikeun gagal("Name error: " + a, ip) }
+            mun depth >= 65536 { balikeun gagal("Wates stack VM-S2 kahontal", ip) }
+            asupkeun(stack, scopes[found_scope]["values"][a])
+            depth = depth + 1
+        }
+        mun op == "DEFINE" {
+            mun depth < 1 { balikeun gagal("Stack underflow dina DEFINE", ip) }
+            mun boga_konci(scopes[scope_count - 1]["values"], a) {
+                balikeun gagal("Duplicate binding: " + a, ip)
+            }
+            robah value = stack[depth - 1]
+            cabut(stack, depth - 1)
+            depth = depth - 1
+            scopes[scope_count - 1]["values"][a] = value
+            scopes[scope_count - 1]["mutable"][a] = (b == 1)
+        }
+        mun op == "STORE" {
+            mun depth < 1 { balikeun gagal("Stack underflow dina STORE", ip) }
+            robah found_scope = indeks_scope(scopes, a)
+            mun found_scope < 0 { balikeun gagal("Name error: " + a, ip) }
+            mun teu scopes[found_scope]["mutable"][a] {
+                balikeun gagal("Immutable assignment: " + a, ip)
+            }
+            scopes[found_scope]["values"][a] = stack[depth - 1]
+            cabut(stack, depth - 1)
+            depth = depth - 1
+        }
+        mun op == "ENTER_SCOPE" {
+            mun scope_count >= 65536 { balikeun gagal("Wates scope kahontal", ip) }
+            asupkeun(scopes, scope_anyar())
+            scope_count = scope_count + 1
+        }
+        mun op == "EXIT_SCOPE" {
+            mun scope_count <= 1 { balikeun gagal("Scope underflow", ip) }
+            cabut(scopes, scope_count - 1)
+            scope_count = scope_count - 1
+        }
+        mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
+            mun depth < 1 { balikeun gagal("Stack underflow dina operasi unary", ip) }
+            robah value = stack[depth - 1]
+            mun op == "TO_BOOL" atawa op == "NOT" {
+                robah truth = salah
+                mun jinis(value) == "kosong" { truth = salah }
+                mun jinis(value) == "boolean" { truth = value }
+                mun jinis(value) == "angka" { truth = value != 0 }
+                mun jinis(value) == "teks" atawa jinis(value) == "list" atawa jinis(value) == "kamus" { truth = leres }
+                mun op == "TO_BOOL" {
+                    stack[depth - 1] = truth
+                } lain {
+                    stack[depth - 1] = teu truth
+                }
+            } lain {
+                mun jinis(value) != "boolean" jeung jinis(value) != "angka" {
+                    balikeun gagal("NEG merlukeun angka atawa boolean", ip)
+                }
+                mun jinis(value) == "boolean" {
+                    mun value { stack[depth - 1] = -1 } lain { stack[depth - 1] = 0 }
+                } lain {
+                    stack[depth - 1] = -value
+                }
+            }
+        }
+        mun op == "BINARY" {
             mun depth < 2 { balikeun gagal("Stack underflow dina BINARY", ip) }
             robah right = stack[depth - 1]
             robah left = stack[depth - 2]
