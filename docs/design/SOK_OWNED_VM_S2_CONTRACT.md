@@ -54,7 +54,7 @@ The native C11 VM currently exposes a stack limit but no equivalent instruction-
 - VM-S2A is implemented and passed SOK Tests plus Native Runtime CI: lexical bindings, nested scopes, stack checks, and differential outer-scope mutation.
 - VM-S2B implemented absolute unconditional/conditional jumps, runtime truthiness, branch-target validation, and a 1,048,576-dispatch execution budget. SOK Tests and Native Runtime CI passed on commit `81169bc`.
 - VM-S2C adds `TO_BOOL`, `NOT`, and `NEG` for scalar values, with differential fixtures for null, booleans, zero/nonzero numbers, strings, and invalid operand types. Exact-head CI passed on `513ee827`.
-- VM-S2D begins `BINARY`: scalar `+`, `-`, `*`, `/`, `==`, `!=`, numeric ordering, and string concatenation are implemented in SOK source. A native-oracle fixture covers representative finite cases; underflow and type-error rejection fixtures are added. Modulo, string ordering, exhaustive edge cases, and the full binary contract remain incomplete. Exact-head CI is pending on `8010281`.
+- VM-S2D initial `BINARY` slice: scalar `+`, `-`, `*`, `/`, `==`, `!=`, numeric ordering, and string concatenation are implemented in SOK source. Representative native-oracle fixtures plus underflow/type-error rejection fixtures are present. Exact-head SOK Tests and Native Runtime CI both passed on `1e972bb` (Native Runtime run `51761866079`; SOK Tests run `51761866125`). Modulo, string ordering, exhaustive numeric edge cases, divide-by-zero parity, and full binary coverage remain incomplete.
 - Collections, functions, imports, and SOKBC decoding remain outside the implemented subset.
 - This progress note does not change the stable Python v0.1.0 contract.
 
