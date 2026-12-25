@@ -89,3 +89,37 @@ tulis baca_byte(source_result["bytes"], 135)
 # A source location outside the supplied line table must be rejected.
 robah bad_source_line = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 4, "column": 1}], "prototypes": []}
 tulis serialize_with_source(bad_source_line, ["SOK", "", "é🌏"])["ok"]
+
+
+# Reject malformed opcode, source locations, and instruction operands.
+robah bad_opcode = {"version": 1, "constants": [], "instructions": [{"op": "UNKNOWN", "a": 0, "b": 0, "line": 0, "column": 0}], "prototypes": []}
+tulis serialize(bad_opcode)["ok"]
+
+robah bad_location_pair = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 1, "column": 0}], "prototypes": []}
+tulis serialize(bad_location_pair)["ok"]
+
+robah bad_load_name = {"version": 1, "constants": [], "instructions": [{"op": "LOAD", "a": 7, "b": 0, "line": 0, "column": 0}], "prototypes": []}
+tulis serialize(bad_load_name)["ok"]
+
+robah bad_define_flag = {"version": 1, "constants": [], "instructions": [{"op": "DEFINE", "a": "x", "b": 2, "line": 0, "column": 0}], "prototypes": []}
+tulis serialize(bad_define_flag)["ok"]
+
+robah bad_iter_next_target = {"version": 1, "constants": [], "instructions": [{"op": "ITER_NEXT", "a": "item", "b": 1, "line": 0, "column": 0}], "prototypes": []}
+tulis serialize(bad_iter_next_target)["ok"]
+
+robah bad_jump_reserved_operand = {"version": 1, "constants": [], "instructions": [{"op": "JUMP", "a": 0, "b": 1, "line": 0, "column": 0}], "prototypes": []}
+tulis serialize(bad_jump_reserved_operand)["ok"]
+
+robah bad_function_index = {"version": 1, "constants": [], "instructions": [{"op": "MAKE_FUNCTION", "a": 0, "b": 0, "line": 0, "column": 0}], "prototypes": []}
+tulis serialize(bad_function_index)["ok"]
+
+# Prototype ranges must not overlap and parameter names must be unique.
+robah overlapping_prototypes = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 0, "column": 0}, {"op": "HALT", "a": 0, "b": 0, "line": 0, "column": 0}], "prototypes": [{"name": "first", "parameters": [], "start": 0, "end": 2}, {"name": "second", "parameters": [], "start": 1, "end": 2}]}
+tulis serialize(overlapping_prototypes)["ok"]
+
+robah duplicate_parameters = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 0, "column": 0}], "prototypes": [{"name": "f", "parameters": ["x", "x"], "start": 0, "end": 1}]}
+tulis serialize(duplicate_parameters)["ok"]
+
+# Source-map text must be text when a source line is referenced.
+robah bad_source_text_type = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 1, "column": 1}], "prototypes": []}
+tulis serialize_with_source(bad_source_text_type, [42])["ok"]
