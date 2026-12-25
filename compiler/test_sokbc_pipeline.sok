@@ -1,0 +1,22 @@
+paké pipeline
+
+robah result = compile_source_to_sokbc_with_lines("tulis 2 + 3", ["tulis 2 + 3"])
+tulis result["ok"]
+tulis result["version"]
+robah bytes = result["bytes"]
+tulis baca_byte(bytes, 0)
+tulis baca_byte(bytes, 1)
+tulis baca_byte(bytes, 2)
+tulis baca_byte(bytes, 3)
+tulis baca_byte(bytes, 4)
+tulis baca_byte(bytes, 5)
+tulis baca_byte(bytes, 6)
+tulis baca_byte(bytes, 7)
+tulis baca_byte(bytes, 8)
+tulis baca_byte(bytes, 9)
+tulis baca_byte(bytes, 10)
+tulis baca_byte(bytes, 11)
+
+robah invalid = compile_source_to_sokbc("tulis variabelTeuAya")
+tulis invalid["ok"]
+tulis invalid["stage"]
