@@ -76,6 +76,39 @@ if identity_output != ["leres", "salah", "leres", "salah"]:
     )
 index += identity_count
 
+if index >= len(lines) or lines[index] != "NATIVE_ONLY:object_identity":
+    raise SystemExit(f"missing native-only object identity oracle: {lines[index:index + 2]!r}")
+index += 1
+if index >= len(lines) or lines[index] != "leres":
+    raise SystemExit("SOK serializer rejected native object identity oracle")
+index += 1
+native_identity_length = int(lines[index])
+index += 1
+native_identity_values = [int(value) for value in lines[index:index + native_identity_length]]
+if len(native_identity_values) != native_identity_length or any(
+    value < 0 or value > 255 for value in native_identity_values
+):
+    raise SystemExit("invalid native object identity byte sequence")
+index += native_identity_length
+native_identity_artifact = root / "native_object_identity.sokbc"
+native_identity_artifact.write_bytes(bytes(native_identity_values))
+native_identity_result = subprocess.run(
+    [vm, str(native_identity_artifact)], check=False, capture_output=True,
+    text=True, encoding="utf-8"
+)
+expected_identity = "leres\nsalah\nleres\nsalah\n"
+if (
+    native_identity_result.returncode != 0
+    or native_identity_result.stderr
+    or native_identity_result.stdout != expected_identity
+):
+    raise SystemExit(
+        "native object identity parity failed: "
+        f"expected={expected_identity!r}, "
+        f"stdout={native_identity_result.stdout!r}, "
+        f"stderr={native_identity_result.stderr!r}, "
+        f"status={native_identity_result.returncode}"
+    )
 
 expected_negative = {
     "unknown_opcode": 0,
@@ -121,39 +154,7 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
         )
     negative += 1
 
-if index >= len(lines) or lines[index] != "NATIVE_ONLY:object_identity":
-    raise SystemExit(f"missing native-only object identity oracle: {lines[index:index + 2]!r}")
-index += 1
-if index >= len(lines) or lines[index] != "leres":
-    raise SystemExit("SOK serializer rejected native object identity oracle")
-index += 1
-native_identity_length = int(lines[index])
-index += 1
-native_identity_values = [int(value) for value in lines[index:index + native_identity_length]]
-if len(native_identity_values) != native_identity_length or any(
-    value < 0 or value > 255 for value in native_identity_values
-):
-    raise SystemExit("invalid native object identity byte sequence")
-index += native_identity_length
-native_identity_artifact = root / "native_object_identity.sokbc"
-native_identity_artifact.write_bytes(bytes(native_identity_values))
-native_identity_result = subprocess.run(
-    [vm, str(native_identity_artifact)], check=False, capture_output=True,
-    text=True, encoding="utf-8"
-)
-expected_identity = "leres\\nsalah\\nleres\\nsalah\\n"
-if (
-    native_identity_result.returncode != 0
-    or native_identity_result.stderr
-    or native_identity_result.stdout != expected_identity
-):
-    raise SystemExit(
-        "native object identity parity failed: "
-        f"expected={expected_identity!r}, "
-        f"stdout={native_identity_result.stdout!r}, "
-        f"stderr={native_identity_result.stderr!r}, "
-        f"status={native_identity_result.returncode}"
-    )
+
 
 
 if cases != 6 or negative != len(expected_negative):
