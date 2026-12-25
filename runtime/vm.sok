@@ -286,7 +286,7 @@ fungsi run(program) {
                         robah equal = salah
                         mun jinis(left) == jinis(right) {
                             mun jinis(left) == "kosong" { equal = leres }
-                            mun jinis(left) == "boolean" atawa jinis(left) == "angka" atawa jinis(left) == "teks" { equal = left == right }
+                            mun jinis(left) == "boolean" atawa jinis(left) == "angka" atawa jinis(left) == "teks" atawa jinis(left) == "list" atawa jinis(left) == "kamus" { equal = left == right }
                         } lain {
                             mun (jinis(left) == "angka" atawa jinis(left) == "boolean") jeung (jinis(right) == "angka" atawa jinis(right) == "boolean") {
                                 robah ln = 0
