@@ -131,6 +131,7 @@ expect_failure("nonempty_halt", {"version": 1, "constants": [7], "instructions":
 expect_failure("binary_underflow", {"version": 1, "constants": [], "instructions": [instruction("BINARY", "+", 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("binary_type_error", {"version": 1, "constants": ["x", 2], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "-", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("binary_modulo_zero", {"version": 1, "constants": [7, 0], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_failure("binary_division_zero", {"version": 1, "constants": [7, 0], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "/", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("invalid_reserved_operand", {"version": 1, "constants": [], "instructions": [instruction("PRINT", 1, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("missing_operand", {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "line": 0, "column": 0}], "prototypes": []}, 0)
 expect_failure("prototype_not_supported", {"version": 1, "constants": [], "instructions": [instruction("HALT", 0, 0)], "prototypes": [{"name": "f", "parameters": [], "start": 0, "end": 1}]}, -1)
