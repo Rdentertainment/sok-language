@@ -1,3 +1,5 @@
+paké binary
+
 # Experimental SOKBC v2 program serializer.
 # Input is the symbolic IR returned by compiler/bytecode.sok (version 1).
 # All record layout is emitted by SOK code; the native C codec remains the
