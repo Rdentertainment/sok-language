@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMPILER = ROOT / "compiler"
 OUTPUT = COMPILER / "module_interfaces.sok"
 FUNCTION = re.compile(r"^fungsi\s+([^\s(]+)\s*\(", re.MULTILINE)
-MODULES = ("lexer", "parser", "semantic", "verifier", "bytecode", "native", "sokbc_binary", "sokbc_serialize", "pipeline")
+MODULES = ("lexer", "parser", "semantic", "verifier", "bytecode", "native", "sokbc_binary", "sokbc_serialize", "sokbc_pipeline", "pipeline")
 
 def discover() -> dict[str, list[str]]:
     interfaces: dict[str, list[str]] = {}
