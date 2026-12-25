@@ -1,0 +1,13 @@
+paké sokbc_serialize
+
+robah program = {"version": 1, "constants": ["x", "mod", kosong], "instructions": [{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"DEFINE","a":"x","b":0,"line":0,"column":0},{"op":"LOAD","a":"x","b":0,"line":0,"column":0},{"op":"STORE","a":"x","b":0,"line":0,"column":0},{"op":"IMPORT","a":"mod","b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"BINARY","a":"+","b":0,"line":0,"column":0},{"op":"POP","a":0,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"ITER_START","a":0,"b":0,"line":0,"column":0},{"op":"ITER_NEXT","a":"item","b":13,"line":0,"column":0},{"op":"HALT","a":0,"b":0,"line":0,"column":0},{"op":"HALT","a":0,"b":0,"line":0,"column":0}], "prototypes": []}
+robah result = serialize(program)
+mun teu result["ok"] { tulis result["error"] }
+tulis result["ok"]
+tulis result["length"]
+robah bytes = result["bytes"]
+robah i = 0
+salila i < panjang(bytes) {
+    tulis baca_byte(bytes, i)
+    i = i + 1
+}
