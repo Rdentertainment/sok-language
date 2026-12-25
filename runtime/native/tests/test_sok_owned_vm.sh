@@ -212,7 +212,7 @@ expected_sok_only = {
 }
 sok_only_negative = 0
 while index < len(lines) and lines[index].startswith("SOK_ONLY_NEGATIVE:"):
-    name = lines[index][17:]
+    name = lines[index][18:]
     index += 1
     if name not in expected_sok_only:
         raise SystemExit(f"unknown SOK-only negative fixture {name!r}")
