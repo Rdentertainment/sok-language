@@ -56,3 +56,16 @@ tulis serialize(bad_zero_operand)["ok"]
 
 robah bad_prototype_range = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 0, "column": 0}], "prototypes": [{"name": "f", "parameters": [], "start": 1, "end": 2}]}
 tulis serialize(bad_prototype_range)["ok"]
+
+# Source-aware serialization preserves source text as UTF-8 bytes.
+robah source_program = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 1, "column": 1}], "prototypes": []}
+robah source_result = serialize_with_source(source_program, ["SOK"])
+tulis source_result["ok"]
+tulis source_result["length"]
+tulis baca_byte(source_result["bytes"], 48)
+tulis baca_byte(source_result["bytes"], 52)
+tulis baca_byte(source_result["bytes"], 54)
+
+# A source location outside the supplied line table must be rejected.
+robah bad_source_line = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 2, "column": 1}], "prototypes": []}
+tulis serialize_with_source(bad_source_line, ["SOK"])["ok"]
