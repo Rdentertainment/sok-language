@@ -1,33 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="SOK — Sunda Objektif Kreatif">
   <rect width="1200" height="630" fill="#0c0c0c"/>
-  <!-- subtle frame -->
   <rect x="36" y="36" width="1128" height="558" fill="none" stroke="#2a2a2a" stroke-width="2"/>
 
-  <!-- mark -->
-  <g transform="translate(88, 120)">
-    <path fill="none" stroke="#d4a84b" stroke-width="5"
-          d="M8 8 h78 v68 c0 24 -39 38 -39 38 s-39 -14 -39 -38 z"/>
-    <path fill="none" stroke="#d4a84b" stroke-width="4" stroke-linejoin="miter"
-          d="M28 30 h38 v20 l-19 14 -19 -14 z"/>
-    <path fill="none" stroke="#d4a84b" stroke-width="4" d="M47 64 v24"/>
-    <path fill="#d4a84b" d="M47 20 l5 5 -5 5 -5 -5 z"/>
+  <!-- Character mark (large) -->
+  <g transform="translate(78, 130)">
+    <path fill="#121212" stroke="#d4a84b" stroke-width="5"
+          d="M20 8 h140 v120 c0 56 -70 88 -70 88 s-70 -32 -70 -88 z"/>
+    <path fill="#d4a84b" d="M55 78 L90 55 L125 78 L90 101 Z"/>
+    <path fill="none" stroke="#d4a84b" stroke-width="5" stroke-linecap="round"
+          d="M50 128 H130"/>
+    <path fill="#d4a84b" d="M90 28 l10 10 -10 10 -10 -10 z"/>
   </g>
 
-  <!-- wordmark -->
-  <text x="220" y="200" font-family="Georgia, 'Times New Roman', serif" font-size="120" font-weight="700" fill="#d4a84b" letter-spacing="-4">SOK</text>
-  <text x="224" y="258" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="34" fill="#9a9a9a" letter-spacing="2">Sunda Objektif Kreatif</text>
+  <!-- Wordmark -->
+  <text x="320" y="210" font-family="Georgia, 'Times New Roman', serif" font-size="120" font-weight="700" fill="#d4a84b" letter-spacing="-4">SOK</text>
+  <text x="324" y="268" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="34" fill="#9a9a9a" letter-spacing="2">Sunda Objektif Kreatif</text>
+  <rect x="324" y="300" width="180" height="3" fill="#d4a84b"/>
+  <text x="324" y="355" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" fill="#bdbdbd">Programming language with Sundanese-inspired syntax</text>
 
-  <!-- gold rule -->
-  <rect x="224" y="292" width="180" height="3" fill="#d4a84b"/>
+  <!-- Code chip -->
+  <rect x="324" y="390" width="720" height="120" rx="12" fill="#141414" stroke="#2a2a2a" stroke-width="2"/>
+  <text x="352" y="440" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#d4a84b">tulis</text>
+  <text x="440" y="440" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#9ecb8c">"Halo dunya!"</text>
+  <text x="352" y="482" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" fill="#6e6e6e"># hello.sok</text>
 
-  <text x="224" y="350" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" fill="#bdbdbd">Programming language with Sundanese-inspired syntax</text>
-
-  <!-- code panel -->
-  <rect x="224" y="390" width="720" height="120" rx="12" fill="#141414" stroke="#2a2a2a" stroke-width="2"/>
-  <text x="252" y="440" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#d4a84b">tulis</text>
-  <text x="340" y="440" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" fill="#9ecb8c">"Halo dunya!"</text>
-  <text x="252" y="482" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" fill="#6e6e6e"># hello.sok</text>
-
-  <!-- footer meta -->
-  <text x="224" y="560" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" fill="#6e6e6e">v0.1.0  ·  MIT  ·  .sok  ·  Python reference stable</text>
+  <text x="324" y="560" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" fill="#6e6e6e">v0.1.0  ·  MIT  ·  .sok  ·  Python reference stable</text>
 </svg>
