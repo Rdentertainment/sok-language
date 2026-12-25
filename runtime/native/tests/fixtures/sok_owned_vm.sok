@@ -10,8 +10,9 @@ fungsi expect_failure(name, program, expected_instruction) {
     tulis "NEGATIVE:" + name
     tulis result["ok"]
     tulis result["instruction"]
+    tulis result["error_code"]
     tulis result["error"]
-    mun result["ok"] atawa result["instruction"] != expected_instruction atawa result["error"] == kosong {
+    mun result["ok"] atawa result["instruction"] != expected_instruction atawa result["error_code"] == kosong atawa result["error"] == kosong {
         tulis "VM-S1 negative test failed"
     }
 }
