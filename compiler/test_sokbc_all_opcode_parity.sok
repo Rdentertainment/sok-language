@@ -1,0 +1,15 @@
+
+paké sokbc_serialize
+
+robah instructions = [{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"DEFINE","a":"x","b":0,"line":0,"column":0},{"op":"LOAD","a":"x","b":0,"line":0,"column":0},{"op":"DUP","a":0,"b":0,"line":0,"column":0},{"op":"TO_BOOL","a":0,"b":0,"line":0,"column":0},{"op":"NOT","a":0,"b":0,"line":0,"column":0},{"op":"NEG","a":0,"b":0,"line":0,"column":0},{"op":"PRINT","a":0,"b":0,"line":0,"column":0},{"op":"POP","a":0,"b":0,"line":0,"column":0},{"op":"ENTER_SCOPE","a":0,"b":0,"line":0,"column":0},{"op":"EXIT_SCOPE","a":0,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"BINARY","a":"+","b":0,"line":0,"column":0},{"op":"POP","a":0,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"BUILD_LIST","a":1,"b":0,"line":0,"column":0},{"op":"POP","a":0,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"BUILD_DICT","a":1,"b":0,"line":0,"column":0},{"op":"POP","a":0,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"GET_INDEX","a":0,"b":0,"line":0,"column":0},{"op":"POP","a":0,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"STORE_INDEX","a":0,"b":0,"line":0,"column":0},{"op":"MAKE_FUNCTION","a":0,"b":0,"line":0,"column":0},{"op":"CALL","a":0,"b":0,"line":0,"column":0},{"op":"POP","a":0,"b":0,"line":0,"column":0},{"op":"CONST","a":3,"b":0,"line":0,"column":0},{"op":"JUMP_IF_FALSE","a":35,"b":0,"line":0,"column":0},{"op":"CONST","a":3,"b":0,"line":0,"column":0},{"op":"JUMP_IF_TRUE","a":37,"b":0,"line":0,"column":0},{"op":"JUMP","a":38,"b":0,"line":0,"column":0},{"op":"IMPORT","a":"module","b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"ITER_START","a":0,"b":0,"line":0,"column":0},{"op":"ITER_NEXT","a":"item","b":44,"line":0,"column":0},{"op":"EXIT_SCOPE","a":0,"b":0,"line":0,"column":0},{"op":"JUMP","a":41,"b":0,"line":0,"column":0},{"op":"HALT","a":0,"b":0,"line":0,"column":0},{"op":"CONST","a":2,"b":0,"line":0,"column":0},{"op":"RETURN","a":0,"b":0,"line":0,"column":0}]
+robah program = {"version":1,"constants":["x","module",kosong,leres],"instructions":instructions,"prototypes":[{"name":"f","parameters":[],"start":45,"end":47}]}
+robah result = serialize(program)
+mun teu result["ok"] { tulis result["error"] }
+tulis result["ok"]
+tulis result["length"]
+robah bytes = result["bytes"]
+robah i = 0
+salila i < panjang(bytes) {
+    tulis baca_byte(bytes,i)
+    i = i + 1
+}
