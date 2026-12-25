@@ -60,6 +60,16 @@ while index < len(lines) and lines[index].startswith("CASE:"):
         )
     cases += 1
 
+if index >= len(lines) or lines[index] != "SOK_ONLY:halt_with_stack":
+    raise SystemExit(f"missing SOK-only residual-stack HALT fixture: {lines[index:index + 2]!r}")
+index += 1
+if index >= len(lines) or lines[index] != "leres":
+    raise SystemExit("SOK VM rejected HALT with a residual operand stack")
+index += 1
+if index >= len(lines) or lines[index] != "0":
+    raise SystemExit("HALT with residual stack unexpectedly produced output")
+index += 1
+
 if index >= len(lines) or lines[index] != "SOK_ONLY:object_identity":
     raise SystemExit(f"missing SOK-only object identity fixture: {lines[index:index + 2]!r}")
 index += 1
