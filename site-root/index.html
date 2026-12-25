@@ -6,6 +6,18 @@
   <meta name="description" content="SOK — Sunda Objektif Kreatif. An early-release programming language with Sundanese-inspired syntax. Stable Python reference; experimental native runtime.">
   <meta name="theme-color" content="#0c0c0c">
   <title>SOK — Sunda Objektif Kreatif</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./mark.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SOK — Sunda Objektif Kreatif">
+  <meta property="og:description" content="Programming language with Sundanese-inspired syntax. v0.1.0 — Python reference stable; native runtime experimental.">
+  <meta property="og:url" content="https://rdentertainment.github.io/sok-language/">
+  <meta property="og:image" content="https://rdentertainment.github.io/sok-language/og.svg">
+  <meta property="og:image:type" content="image/svg+xml">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SOK — Sunda Objektif Kreatif">
+  <meta name="twitter:description" content="Programming language with Sundanese-inspired syntax. v0.1.0 — Python reference stable.">
+  <meta name="twitter:image" content="https://rdentertainment.github.io/sok-language/og.svg">
   <style>
     :root {
       color-scheme: dark;
@@ -60,10 +72,16 @@
     }
     .brand {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: 0.65rem;
       text-decoration: none;
       color: var(--text);
+    }
+    .brand img {
+      width: 1.55rem;
+      height: 1.55rem;
+      display: block;
+      border-radius: 0.3rem;
     }
     .brand strong {
       font-size: 1.15rem;
@@ -91,6 +109,13 @@
     .hero {
       padding: 3.25rem 0 2.25rem;
       border-bottom: 1px solid var(--line);
+    }
+    .hero-mark {
+      width: 3.25rem;
+      height: 3.25rem;
+      margin-bottom: 1.1rem;
+      border-radius: 0.55rem;
+      border: 1px solid var(--line);
     }
     .eyebrow {
       display: inline-flex;
@@ -324,6 +349,7 @@
   <header class="top">
     <div class="wrap top-inner">
       <a class="brand" href="./">
+        <img src="./mark.svg" width="24" height="24" alt="">
         <strong>SOK</strong>
         <span>v0.1.0</span>
       </a>
@@ -341,6 +367,7 @@
   <main>
     <section class="hero">
       <div class="wrap">
+        <img class="hero-mark" src="./mark.svg" width="52" height="52" alt="SOK mark">
         <div class="eyebrow"><i></i> Open source · MIT · Early release</div>
         <h1>Sunda Objektif Kreatif</h1>
         <p class="lead">
