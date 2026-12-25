@@ -56,3 +56,36 @@ tulis serialize(bad_zero_operand)["ok"]
 
 robah bad_prototype_range = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 0, "column": 0}], "prototypes": [{"name": "f", "parameters": [], "start": 1, "end": 2}]}
 tulis serialize(bad_prototype_range)["ok"]
+
+# Source-aware serialization preserves repeated, empty, and multibyte UTF-8 lines.
+robah source_program = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 1, "column": 1}, {"op": "HALT", "a": 0, "b": 0, "line": 1, "column": 2}, {"op": "HALT", "a": 0, "b": 0, "line": 2, "column": 1}, {"op": "HALT", "a": 0, "b": 0, "line": 3, "column": 1}], "prototypes": []}
+robah source_result = serialize_with_source(source_program, ["SOK", "", "é🌏"])
+tulis source_result["ok"]
+tulis source_result["length"]
+# Source map begins after 28-byte header and four 12-byte instructions.
+tulis baca_u32(source_result["bytes"], 76)["value"]
+tulis baca_u32(source_result["bytes"], 80)["value"]
+tulis baca_u32(source_result["bytes"], 84)["value"]
+tulis baca_byte(source_result["bytes"], 88)
+tulis baca_byte(source_result["bytes"], 90)
+# Second record repeats the first line; third is present-but-empty.
+tulis baca_u32(source_result["bytes"], 91)["value"]
+tulis baca_u32(source_result["bytes"], 95)["value"]
+tulis baca_u32(source_result["bytes"], 99)["value"]
+tulis baca_u32(source_result["bytes"], 106)["value"]
+tulis baca_u32(source_result["bytes"], 110)["value"]
+tulis baca_u32(source_result["bytes"], 114)["value"]
+# Fourth record contains six UTF-8 bytes for é🌏.
+tulis baca_u32(source_result["bytes"], 118)["value"]
+tulis baca_u32(source_result["bytes"], 122)["value"]
+tulis baca_u32(source_result["bytes"], 126)["value"]
+tulis baca_byte(source_result["bytes"], 130)
+tulis baca_byte(source_result["bytes"], 131)
+tulis baca_byte(source_result["bytes"], 132)
+tulis baca_byte(source_result["bytes"], 133)
+tulis baca_byte(source_result["bytes"], 134)
+tulis baca_byte(source_result["bytes"], 135)
+
+# A source location outside the supplied line table must be rejected.
+robah bad_source_line = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 4, "column": 1}], "prototypes": []}
+tulis serialize_with_source(bad_source_line, ["SOK", "", "é🌏"])["ok"]
