@@ -27,16 +27,6 @@ fungsi operand_nol(nilai) {
     balikeun jinis(nilai) == "angka" jeung nilai == 0
 }
 
-fungsi angka_hasil_terbatas(nilai) {
-    robah wates = 1.797
-    robah i = 0
-    salila i < 308 {
-        wates = wates * 10
-        i = i + 1
-    }
-    balikeun nilai <= wates jeung nilai >= -wates
-}
-
 fungsi scope_anyar() {
     balikeun {"values": {}, "mutable": {}}
 }
@@ -323,9 +313,6 @@ fungsi run(program) {
                         }
                     }
                 }
-            }
-            mun jinis(result) == "angka" jeung teu angka_hasil_terbatas(result) {
-                balikeun gagal("Arithmetic error dina BINARY", ip)
             }
             stack[depth - 2] = result
             cabut(stack, depth - 1)
