@@ -270,6 +270,7 @@ expect_failure("bad_constant_index", {"version": 1, "constants": [], "instructio
 expect_failure("stack_underflow", {"version": 1, "constants": [], "instructions": [instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("binary_underflow", {"version": 1, "constants": [], "instructions": [instruction("BINARY", "+", 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("binary_type_error", {"version": 1, "constants": ["x", 2], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "-", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_failure("binary_unknown_operator", {"version": 1, "constants": [1, 2, "??"], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "??", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("binary_modulo_zero", {"version": 1, "constants": [7, 0], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("binary_division_zero", {"version": 1, "constants": [7, 0], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "/", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 robah infinite_buffer = jieun_byte()
