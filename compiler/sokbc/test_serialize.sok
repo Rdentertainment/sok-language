@@ -63,25 +63,25 @@ robah source_result = serialize_with_source(source_program, ["SOK", "", "é🌏"
 tulis source_result["ok"]
 tulis source_result["length"]
 # Source map begins after 28-byte header and four 12-byte instructions.
-tulis baca_u32(source_result["bytes"], 64)["value"]
-tulis baca_u32(source_result["bytes"], 68)["value"]
-tulis baca_u32(source_result["bytes"], 72)["value"]
-tulis baca_byte(source_result["bytes"], 76)
-tulis baca_byte(source_result["bytes"], 78)
+tulis baca_u32(source_result["bytes"], 76)["value"]
+tulis baca_u32(source_result["bytes"], 80)["value"]
+tulis baca_u32(source_result["bytes"], 84)["value"]
+tulis baca_byte(source_result["bytes"], 88)
+tulis baca_byte(source_result["bytes"], 90)
 # Second record repeats the first line; third is present-but-empty.
-tulis baca_u32(source_result["bytes"], 79)["value"]
-tulis baca_u32(source_result["bytes"], 87)["value"]
-tulis baca_u32(source_result["bytes"], 94)["value"]
-tulis baca_u32(source_result["bytes"], 102)["value"]
-# Fourth record contains six UTF-8 bytes for é🌏.
+tulis baca_u32(source_result["bytes"], 91)["value"]
+tulis baca_u32(source_result["bytes"], 99)["value"]
 tulis baca_u32(source_result["bytes"], 106)["value"]
 tulis baca_u32(source_result["bytes"], 114)["value"]
-tulis baca_byte(source_result["bytes"], 118)
-tulis baca_byte(source_result["bytes"], 119)
-tulis baca_byte(source_result["bytes"], 120)
-tulis baca_byte(source_result["bytes"], 121)
-tulis baca_byte(source_result["bytes"], 122)
-tulis baca_byte(source_result["bytes"], 123)
+# Fourth record contains six UTF-8 bytes for é🌏.
+tulis baca_u32(source_result["bytes"], 118)["value"]
+tulis baca_u32(source_result["bytes"], 126)["value"]
+tulis baca_byte(source_result["bytes"], 130)
+tulis baca_byte(source_result["bytes"], 131)
+tulis baca_byte(source_result["bytes"], 132)
+tulis baca_byte(source_result["bytes"], 133)
+tulis baca_byte(source_result["bytes"], 134)
+tulis baca_byte(source_result["bytes"], 135)
 
 # A source location outside the supplied line table must be rejected.
 robah bad_source_line = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 4, "column": 1}], "prototypes": []}
