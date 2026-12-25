@@ -38,11 +38,36 @@ salila byte_index < encoded["length"] {
     byte_index = byte_index + 1
 }
 
+robah bindings = {"version": 1, "constants": [10, 20], "instructions": [instruction("CONST", 0, 0), instruction("DEFINE", "x", 1), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("STORE", "x", 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("ENTER_SCOPE", 0, 0), instruction("CONST", 0, 0), instruction("DEFINE", "x", 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("EXIT_SCOPE", 0, 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_bindings = run(bindings)
+tulis "CASE:bindings"
+tulis executed_bindings["ok"]
+tulis panjang(executed_bindings["output"])
+robah output_index = 0
+salila output_index < panjang(executed_bindings["output"]) {
+    tulis executed_bindings["output"][output_index]
+    output_index = output_index + 1
+}
+robah encoded_bindings = serialize(bindings)
+tulis "BYTECODE:bindings"
+tulis encoded_bindings["ok"]
+tulis encoded_bindings["length"]
+robah encoded_index = 0
+salila encoded_index < encoded_bindings["length"] {
+    tulis baca_byte(encoded_bindings["bytes"], encoded_index)
+    encoded_index = encoded_index + 1
+}
+
 expect_failure("unknown_opcode", {"version": 1, "constants": [], "instructions": [instruction("MAGIC", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("bad_constant_index", {"version": 1, "constants": [], "instructions": [instruction("CONST", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("stack_underflow", {"version": 1, "constants": [], "instructions": [instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("nonempty_halt", {"version": 1, "constants": [7], "instructions": [instruction("CONST", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 1)
-expect_failure("unsupported_load", {"version": 1, "constants": [], "instructions": [instruction("LOAD", "x", 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("unsupported_binary", {"version": 1, "constants": [], "instructions": [instruction("BINARY", "+", 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("invalid_reserved_operand", {"version": 1, "constants": [], "instructions": [instruction("PRINT", 1, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("missing_operand", {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "line": 0, "column": 0}], "prototypes": []}, 0)
 expect_failure("prototype_not_supported", {"version": 1, "constants": [], "instructions": [instruction("HALT", 0, 0)], "prototypes": [{"name": "f", "parameters": [], "start": 0, "end": 1}]}, -1)
+
+expect_failure("duplicate_binding", {"version": 1, "constants": [1, 2], "instructions": [instruction("CONST", 0, 0), instruction("DEFINE", "x", 1), instruction("CONST", 1, 0), instruction("DEFINE", "x", 1), instruction("HALT", 0, 0)], "prototypes": []}, 3)
+expect_failure("missing_name", {"version": 1, "constants": [], "instructions": [instruction("LOAD", "missing", 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("immutable_assignment", {"version": 1, "constants": [1, 2], "instructions": [instruction("CONST", 0, 0), instruction("DEFINE", "fixed", 0), instruction("CONST", 1, 0), instruction("STORE", "fixed", 0), instruction("HALT", 0, 0)], "prototypes": []}, 3)
+expect_failure("scope_underflow", {"version": 1, "constants": [], "instructions": [instruction("EXIT_SCOPE", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
