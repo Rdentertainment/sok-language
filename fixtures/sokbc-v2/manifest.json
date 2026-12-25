@@ -121,7 +121,8 @@
   "scope_notes": [
     "Expected codes describe current native C11 decoder behavior, not yet an independently implemented SOK decoder contract.",
     "The corpus covers header, boolean and numeric constant flags, truncation, source-map validation, instruction operands/opcodes, prototype references and ranges, and trailing data.",
-    "Resource-limit and allocation-failure cases are not yet represented.",
+    "The native test_bytecode unit test separately checks oversized input rejection above the 64 MiB limit; this is a runtime-generated boundary test rather than a static hex fixture.",
+    "Deterministic allocation-failure injection is not currently represented in the native test suite; decoder allocation failures have explicit error classifications but are not exhaustively fault-injected.",
     "These files are immutable byte inputs; consumers must decode hex and pass the exact bytes without adding a NUL terminator."
   ],
   "valid_fixtures": [
