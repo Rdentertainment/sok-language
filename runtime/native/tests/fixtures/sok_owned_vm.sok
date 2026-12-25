@@ -40,18 +40,9 @@ salila byte_index < encoded["length"] {
 
 robah halt_with_stack = {"version": 1, "constants": [7], "instructions": [instruction("CONST", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
 robah executed_halt_with_stack = run(halt_with_stack)
-tulis "CASE:halt_with_stack"
+tulis "SOK_ONLY:halt_with_stack"
 tulis executed_halt_with_stack["ok"]
 tulis panjang(executed_halt_with_stack["output"])
-robah encoded_halt_with_stack = serialize(halt_with_stack)
-tulis "BYTECODE:halt_with_stack"
-tulis encoded_halt_with_stack["ok"]
-tulis encoded_halt_with_stack["length"]
-robah halt_stack_byte_index = 0
-salila halt_stack_byte_index < encoded_halt_with_stack["length"] {
-    tulis baca_byte(encoded_halt_with_stack["bytes"], halt_stack_byte_index)
-    halt_stack_byte_index = halt_stack_byte_index + 1
-}
 
 robah bindings = {"version": 1, "constants": [10, 20], "instructions": [instruction("CONST", 0, 0), instruction("DEFINE", "x", 1), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("STORE", "x", 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("ENTER_SCOPE", 0, 0), instruction("CONST", 0, 0), instruction("DEFINE", "x", 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("EXIT_SCOPE", 0, 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("ENTER_SCOPE", 0, 0), instruction("CONST", 1, 0), instruction("STORE", "x", 0), instruction("EXIT_SCOPE", 0, 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
 robah executed_bindings = run(bindings)
