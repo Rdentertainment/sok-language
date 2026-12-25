@@ -44,6 +44,7 @@ robah bindings = {"version": 1, "constants": [10, 20], "instructions": [instruct
 robah executed_bindings = run(bindings)
 tulis "CASE:bindings"
 tulis executed_bindings["ok"]
+tulis executed_bindings["error_code"]
 tulis panjang(executed_bindings["output"])
 robah output_index = 0
 salila output_index < panjang(executed_bindings["output"]) {
@@ -64,6 +65,7 @@ robah control_flow = {"version": 1, "constants": [salah, leres, salah, 42, "unre
 robah executed_control_flow = run(control_flow)
 tulis "CASE:control_flow"
 tulis executed_control_flow["ok"]
+tulis executed_control_flow["error_code"]
 tulis panjang(executed_control_flow["output"])
 robah flow_index = 0
 salila flow_index < panjang(executed_control_flow["output"]) {
@@ -84,6 +86,7 @@ robah binary = {"version": 1, "constants": [10, 2, "+", "-", "*", "/", "==", "!=
 robah executed_binary = run(binary)
 tulis "CASE:binary"
 tulis executed_binary["ok"]
+tulis executed_binary["error_code"]
 tulis panjang(executed_binary["output"])
 robah binary_index = 0
 salila binary_index < panjang(executed_binary["output"]) {
@@ -103,6 +106,7 @@ salila binary_byte_index < encoded_binary["length"] {
 robah executed_unary = run(unary)
 tulis "CASE:unary"
 tulis executed_unary["ok"]
+tulis executed_unary["error_code"]
 tulis panjang(executed_unary["output"])
 robah unary_index = 0
 salila unary_index < panjang(executed_unary["output"]) {
@@ -129,6 +133,7 @@ robah subnormal_modulo = {"version": 1, "constants": [1, minimum_subnormal * 3],
 robah executed_subnormal_modulo = run(subnormal_modulo)
 tulis "CASE:subnormal_modulo"
 tulis executed_subnormal_modulo["ok"]
+tulis executed_subnormal_modulo["error_code"]
 tulis panjang(executed_subnormal_modulo["output"])
 robah subnormal_index = 0
 salila subnormal_index < panjang(executed_subnormal_modulo["output"]) {
@@ -178,6 +183,7 @@ robah binary_boundary = {"version": 1, "constants": [0, negative_zero_value, fin
 robah executed_binary_boundary = run(binary_boundary)
 tulis "CASE:binary_boundary"
 tulis executed_binary_boundary["ok"]
+tulis executed_binary_boundary["error_code"]
 tulis panjang(executed_binary_boundary["output"])
 robah boundary_index = 0
 salila boundary_index < panjang(executed_binary_boundary["output"]) {
@@ -209,6 +215,7 @@ robah binary_nan_order = {"version": 1, "constants": [nan_value, 0], "instructio
 robah executed_binary_nan_order = run(binary_nan_order)
 tulis "CASE:binary_nan_order"
 tulis executed_binary_nan_order["ok"]
+tulis executed_binary_nan_order["error_code"]
 tulis panjang(executed_binary_nan_order["output"])
 robah nan_order_index = 0
 salila nan_order_index < panjang(executed_binary_nan_order["output"]) {
@@ -229,6 +236,7 @@ robah object_identity = {"version": 1, "constants": [[1], [1], {"x": 1}, {"x": 1
 robah executed_object_identity = run(object_identity)
 tulis "SOK_ONLY:object_identity"
 tulis executed_object_identity["ok"]
+tulis executed_object_identity["error_code"]
 tulis panjang(executed_object_identity["output"])
 robah identity_index = 0
 salila identity_index < panjang(executed_object_identity["output"]) {
