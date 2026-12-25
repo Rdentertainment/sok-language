@@ -97,7 +97,7 @@ fungsi gagal(pesen) {
     balikeun {"ok": salah, "error": pesen}
 }
 
-fungsi serialize(program) {
+fungsi serialize(program, source_lines) {
     mun program == kosong {
         balikeun gagal("Program symbolic teu valid")
     }
@@ -122,8 +122,7 @@ fungsi serialize(program) {
     mun jinis(prototypes) != "list" { balikeun gagal("Tabel prototype teu valid") }
 
     # Optional source-line table. If supplied, nonzero locations resolve to text.
-    robah source_lines = []
-    mun panjang(argumen()) > 1 { source_lines = argumen(1) }
+    mun source_lines == kosong { source_lines = [] }
     mun jinis(source_lines) != "list" { balikeun gagal("Tabel source line kudu list") }
 
     # Intern every string-valued instruction operand before writing the header.
