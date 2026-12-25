@@ -48,7 +48,10 @@ $(BYTECODE_GOLDEN_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test
 $(SOKBC_PARITY_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_serializer_parity.c include/sok_bytecode.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_serializer_parity.c -o $(SOKBC_PARITY_TEST_BIN)
 
-$(SOKBC_STRING_OPERAND_PARITY_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_string_operand_parity.c include/sok_bytecode.h | $(BUILD_DIR)\n\t$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_string_operand_parity.c -o $(SOKBC_STRING_OPERAND_PARITY_TEST_BIN)\n\n$(BYTECODE_FIXTURES_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_fixtures.c include/sok_bytecode.h | $(BUILD_DIR)
+$(SOKBC_STRING_OPERAND_PARITY_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_string_operand_parity.c include/sok_bytecode.h | $(BUILD_DIR)
+\t$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_string_operand_parity.c -o $(SOKBC_STRING_OPERAND_PARITY_TEST_BIN)
+
+$(BYTECODE_FIXTURES_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_fixtures.c include/sok_bytecode.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_fixtures.c -o $(BYTECODE_FIXTURES_TEST_BIN)
 
 $(VM_TEST_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c tests/test_vm.c include/sok_value.h include/sok_byte_buffer.h include/sok_bytecode.h include/sok_vm.h include/sok_byte_io.h | $(BUILD_DIR)
