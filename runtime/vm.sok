@@ -28,8 +28,7 @@ fungsi operand_nol(nilai) {
 }
 
 fungsi angka_hasil_terbatas(nilai) {
-    robah beda = nilai - nilai
-    balikeun beda == 0
+    balikeun nilai <= 1.7976931348623157 jeung nilai >= -1.7976931348623157
 }
 
 fungsi scope_anyar() {
