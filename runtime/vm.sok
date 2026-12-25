@@ -121,11 +121,6 @@ fungsi validasi(program) {
                 balikeun gagal("Operand BINARY teu valid", i)
             }
         }
-        mun op == "BINARY" {
-            mun jinis(a) != "teks" atawa teu operand_nol(b) {
-                balikeun gagal("Operand BINARY teu valid", i)
-            }
-        }
         mun op == "DUP" atawa op == "POP" atawa op == "PRINT" atawa op == "HALT" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
             mun teu operand_nol(a) atawa teu operand_nol(b) {
                 balikeun gagal("Operand instruksi teu valid", i)
