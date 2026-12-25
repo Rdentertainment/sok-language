@@ -229,7 +229,8 @@ fungsi run(program) {
                 mun jinis(value) == "teks" atawa jinis(value) == "list" atawa jinis(value) == "kamus" { truth = leres }
                 mun op == "TO_BOOL" { stack[depth - 1] = truth }
                 mun op == "NOT" { stack[depth - 1] = teu truth }
-            } lamun op == "NEG" {
+            }
+            mun op == "NEG" {
                 mun jinis(value) != "boolean" jeung jinis(value) != "angka" {
                     balikeun gagal("NEG merlukeun angka atawa boolean", ip)
                 }
