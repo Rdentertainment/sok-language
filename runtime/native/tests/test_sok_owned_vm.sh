@@ -5,7 +5,11 @@ vm="$2"
 program="$3"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
-"$binary" run "$program" > "$tmp_dir/output.txt"
+compiler_dir="$tmp_dir/compiler"
+cp -R ../../compiler "$compiler_dir"
+cp ../../runtime/vm.sok "$compiler_dir/vm.sok"
+cp "$program" "$compiler_dir/test_sok_owned_vm.sok"
+"$binary" run "$compiler_dir/test_sok_owned_vm.sok" > "$tmp_dir/output.txt"
 python3 - "$tmp_dir/output.txt" "$vm" "$tmp_dir" <<'PY'
 from pathlib import Path
 import subprocess
