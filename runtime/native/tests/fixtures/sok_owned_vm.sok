@@ -192,6 +192,17 @@ salila boundary_byte_index < encoded_binary_boundary["length"] {
     boundary_byte_index = boundary_byte_index + 1
 }
 
+robah nan_buffer = jieun_byte()
+tambah_byte(nan_buffer, 1)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 248)
+tambah_byte(nan_buffer, 127)
+robah nan_value = baca_f64_byte(nan_buffer, 0)
+
 robah binary_nan_order = {"version": 1, "constants": [nan_value, 0], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "<", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "<=", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", ">", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", ">=", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
 robah executed_binary_nan_order = run(binary_nan_order)
 tulis "CASE:binary_nan_order"
@@ -262,16 +273,7 @@ tambah_byte(infinite_buffer, 240)
 tambah_byte(infinite_buffer, 127)
 robah infinite_value = baca_f64_byte(infinite_buffer, 0)
 
-robah nan_buffer = jieun_byte()
-tambah_byte(nan_buffer, 1)
-tambah_byte(nan_buffer, 0)
-tambah_byte(nan_buffer, 0)
-tambah_byte(nan_buffer, 0)
-tambah_byte(nan_buffer, 0)
-tambah_byte(nan_buffer, 0)
-tambah_byte(nan_buffer, 248)
-tambah_byte(nan_buffer, 127)
-robah nan_value = baca_f64_byte(nan_buffer, 0)
+
 
 expect_failure("binary_modulo_infinite_dividend", {"version": 1, "constants": [infinite_value, 3], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("binary_modulo_infinite_divisor_sign", {"version": 1, "constants": [1, -infinite_value], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
