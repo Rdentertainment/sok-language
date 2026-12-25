@@ -259,11 +259,11 @@ fungsi run(program) {
                 robah left_number = 0
                 robah right_number = 0
                 mun jinis(left) == "angka" { left_number = left }
-                lamun teu jinis(left) == "angka" jeung jinis(left) == "boolean" {
+                mun jinis(left) == "boolean" {
                     mun left { left_number = 1 }
                 }
                 mun jinis(right) == "angka" { right_number = right }
-                lamun teu jinis(right) == "angka" jeung jinis(right) == "boolean" {
+                mun jinis(right) == "boolean" {
                     mun right { right_number = 1 }
                 }
                 mun (jinis(left) != "angka" jeung jinis(left) != "boolean") atawa (jinis(right) != "angka" jeung jinis(right) != "boolean") {
@@ -285,9 +285,9 @@ fungsi run(program) {
                     robah ln = 0
                     robah rn = 0
                     mun jinis(left) == "angka" { ln = left }
-                    lamun teu jinis(left) == "angka" jeung left { ln = 1 }
+                    mun jinis(left) == "boolean" jeung left { ln = 1 }
                     mun jinis(right) == "angka" { rn = right }
-                    lamun teu jinis(right) == "angka" jeung right { rn = 1 }
+                    mun jinis(right) == "boolean" jeung right { rn = 1 }
                     equal = ln == rn
                 }
                 mun a == "==" { result = equal } lain { result = teu equal }
