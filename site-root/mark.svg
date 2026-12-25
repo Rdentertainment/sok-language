@@ -1,15 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="SOK mark">
-  <rect width="128" height="128" fill="#0c0c0c"/>
-  <!-- Shield / tablet frame -->
-  <path fill="none" stroke="#d4a84b" stroke-width="4"
-        d="M28 20 h72 v60 c0 22 -36 34 -36 34 s-36 -12 -36 -34 z"/>
-  <!-- Inner geometric motif (angular, craft-like) -->
-  <path fill="none" stroke="#d4a84b" stroke-width="3.5" stroke-linejoin="miter"
-        d="M48 40 h32 v18 l-16 12 -16 -12 z"/>
-  <path fill="none" stroke="#d4a84b" stroke-width="3.5"
-        d="M64 70 v22"/>
-  <path fill="none" stroke="#d4a84b" stroke-width="3"
-        d="M44 56 h40"/>
-  <!-- Small accent diamond -->
-  <path fill="#d4a84b" d="M64 34 l4 4 -4 4 -4 -4 z"/>
+  <rect width="128" height="128" rx="20" fill="#0c0c0c"/>
+  <!-- Character: tablet-shield body -->
+  <path fill="#121212" stroke="#d4a84b" stroke-width="4"
+        d="M34 22 h60 v52 c0 24 -30 38 -30 38 s-30 -14 -30 -38 z"/>
+  <!-- Chevron eye -->
+  <path fill="#d4a84b" d="M48 52 L64 42 L80 52 L64 62 Z"/>
+  <!-- Mouth line -->
+  <path fill="none" stroke="#d4a84b" stroke-width="3.5" stroke-linecap="round"
+        d="M46 74 H82"/>
+  <!-- Crown diamond -->
+  <path fill="#d4a84b" d="M64 28 l5 5 -5 5 -5 -5 z"/>
 </svg>
