@@ -51,8 +51,10 @@ fungsi konstanta_angka_valid(instructions, constant_index) {
             mun teu found {
                 expected_float = item["b"]
                 found = leres
-            } lain mun expected_float != item["b"] {
-                balikeun salah
+            } lain {
+                mun expected_float != item["b"] {
+                    balikeun salah
+                }
             }
         }
         i = i + 1
