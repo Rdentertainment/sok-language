@@ -78,6 +78,26 @@ salila flow_byte_index < encoded_control_flow["length"] {
     flow_byte_index = flow_byte_index + 1
 }
 robah unary = {"version": 1, "constants": [kosong, salah, leres, 0, 7, "teks"], "instructions": [instruction("CONST", 0, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("NOT", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("NOT", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 3, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 4, 0), instruction("NEG", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("NEG", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("NEG", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 5, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah binary = {"version": 1, "constants": [10, 2, "+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "teks-a", "teks-b", leres, 1, salah], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "+", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "-", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "*", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "/", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", ">", 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("CONST", 0, 0), instruction("BINARY", "<=", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "!=", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 14, 0), instruction("CONST", 15, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 12, 0), instruction("CONST", 13, 0), instruction("BINARY", "+", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_binary = run(binary)
+tulis "CASE:binary"
+tulis executed_binary["ok"]
+tulis panjang(executed_binary["output"])
+robah binary_index = 0
+salila binary_index < panjang(executed_binary["output"]) {
+    tulis executed_binary["output"][binary_index]
+    binary_index = binary_index + 1
+}
+robah encoded_binary = serialize(binary)
+tulis "BYTECODE:binary"
+tulis encoded_binary["ok"]
+tulis encoded_binary["length"]
+robah binary_byte_index = 0
+salila binary_byte_index < encoded_binary["length"] {
+    tulis baca_byte(encoded_binary["bytes"], binary_byte_index)
+    binary_byte_index = binary_byte_index + 1
+}
+
 robah executed_unary = run(unary)
 tulis "CASE:unary"
 tulis executed_unary["ok"]
@@ -108,7 +128,8 @@ expect_failure("unknown_opcode", {"version": 1, "constants": [], "instructions":
 expect_failure("bad_constant_index", {"version": 1, "constants": [], "instructions": [instruction("CONST", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("stack_underflow", {"version": 1, "constants": [], "instructions": [instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("nonempty_halt", {"version": 1, "constants": [7], "instructions": [instruction("CONST", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 1)
-expect_failure("unsupported_binary", {"version": 1, "constants": [], "instructions": [instruction("BINARY", "+", 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("binary_underflow", {"version": 1, "constants": [], "instructions": [instruction("BINARY", "+", 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("binary_type_error", {"version": 1, "constants": ["x", 2], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "-", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("invalid_reserved_operand", {"version": 1, "constants": [], "instructions": [instruction("PRINT", 1, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("missing_operand", {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "line": 0, "column": 0}], "prototypes": []}, 0)
 expect_failure("prototype_not_supported", {"version": 1, "constants": [], "instructions": [instruction("HALT", 0, 0)], "prototypes": [{"name": "f", "parameters": [], "start": 0, "end": 1}]}, -1)
