@@ -20,12 +20,13 @@ VM_LOADER_BINDINGS_TEST_BIN := $(BUILD_DIR)/test_vm_loader_bindings
 COMPILER_DESCRIPTOR_TEST_BIN := $(BUILD_DIR)/test_compiler_descriptor
 SOKBC_PARITY_TEST_BIN := $(BUILD_DIR)/test_sokbc_serializer_parity
 SOKBC_STRING_OPERAND_PARITY_TEST_BIN := $(BUILD_DIR)/test_sokbc_string_operand_parity
+SOKBC_ALL_OPCODE_PARITY_TEST_BIN := $(BUILD_DIR)/test_sokbc_all_opcode_parity
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 
 .PHONY: all test check-compiler-interfaces install uninstall clean
 
-all: $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(SOKBC_PARITY_TEST_BIN) $(SOKBC_STRING_OPERAND_PARITY_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN)
+all: $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(SOKBC_PARITY_TEST_BIN) $(SOKBC_STRING_OPERAND_PARITY_TEST_BIN) $(SOKBC_ALL_OPCODE_PARITY_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -51,7 +52,7 @@ $(SOKBC_PARITY_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_so
 $(SOKBC_STRING_OPERAND_PARITY_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_string_operand_parity.c include/sok_bytecode.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_string_operand_parity.c -o $(SOKBC_STRING_OPERAND_PARITY_TEST_BIN)
 
-$(BYTECODE_FIXTURES_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_fixtures.c include/sok_bytecode.h | $(BUILD_DIR)
+$(SOKBC_ALL_OPCODE_PARITY_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_all_opcode_parity.c include/sok_bytecode.h | $(BUILD_DIR)\n\t$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_all_opcode_parity.c -o $(SOKBC_ALL_OPCODE_PARITY_TEST_BIN)\n\n$(BYTECODE_FIXTURES_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_fixtures.c include/sok_bytecode.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_fixtures.c -o $(BYTECODE_FIXTURES_TEST_BIN)
 
 $(VM_TEST_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c tests/test_vm.c include/sok_value.h include/sok_byte_buffer.h include/sok_bytecode.h include/sok_vm.h include/sok_byte_io.h | $(BUILD_DIR)
