@@ -28,9 +28,8 @@ fungsi operand_nol(nilai) {
 }
 
 fungsi angka_hasil_terbatas(nilai) {
-    mun nilai != nilai { balikeun salah }
     robah beda = nilai - nilai
-    balikeun beda == beda
+    balikeun beda == 0
 }
 
 fungsi scope_anyar() {
