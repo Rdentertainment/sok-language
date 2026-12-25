@@ -74,6 +74,10 @@ fungsi validasi(program) {
             balikeun gagal("Opcode kudu teks", i)
         }
 
+        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" {
+            balikeun gagal("Opcode teu dirojong ku VM-S1: " + op, i)
+        }
+
         mun op == "CONST" {
             mun teu angka_bulat_nonneg(a) atawa a >= panjang(constants) {
                 balikeun gagal("Indeks konstanta teu valid", i)
@@ -82,19 +86,22 @@ fungsi validasi(program) {
                 balikeun gagal("Flag konstanta teu valid", i)
             }
             depth = depth + 1
-        } lain mun op == "DUP" {
+        }
+        mun op == "DUP" {
             mun teu operand_nol(a) atawa teu operand_nol(b) {
                 balikeun gagal("Operand DUP teu valid", i)
             }
             mun depth < 1 { balikeun gagal("Stack underflow dina DUP", i) }
             depth = depth + 1
-        } lain mun op == "POP" atawa op == "PRINT" {
+        }
+        mun op == "POP" atawa op == "PRINT" {
             mun teu operand_nol(a) atawa teu operand_nol(b) {
                 balikeun gagal("Operand instruksi teu valid", i)
             }
             mun depth < 1 { balikeun gagal("Stack underflow", i) }
             depth = depth - 1
-        } lain mun op == "HALT" {
+        }
+        mun op == "HALT" {
             mun teu operand_nol(a) atawa teu operand_nol(b) {
                 balikeun gagal("Operand HALT teu valid", i)
             }
@@ -104,8 +111,6 @@ fungsi validasi(program) {
             mun depth != 0 {
                 balikeun gagal("Stack kudu kosong nalika HALT", i)
             }
-        } lain {
-            balikeun gagal("Opcode teu dirojong ku VM-S1: " + op, i)
         }
 
         mun depth > 65536 {
