@@ -48,6 +48,14 @@ No list/dictionary construction, indexing, iteration, function calls, imports, b
 
 The native C11 VM currently exposes a stack limit but no equivalent instruction-step budget. Therefore, valid finite control-flow fixtures must be compared against the native oracle. The deliberately non-terminating/backward-loop fixture must test only the SOK-owned VM's deterministic step-limit failure; it must never be passed to the native oracle. This distinction prevents a test from hanging the CI job.
 
+## Implementation progress (2026-12-25)
+
+- VM-S1 is merged and remains unchanged.
+- VM-S2A is implemented and passed SOK Tests plus Native Runtime CI: lexical bindings, nested scopes, stack checks, and differential outer-scope mutation.
+- VM-S2B is implemented as the next experimental slice: absolute unconditional/conditional jumps, runtime truthiness for null/boolean/number/string/list/dictionary values, branch-target validation, and a 1,048,576-dispatch execution budget.
+- VM-S2B still does not implement `TO_BOOL`, `NOT`, `NEG`, `BINARY`, collections, functions, imports, or SOKBC decoding. Its new differential and budget tests must pass before this progress entry can be treated as verified.
+- This progress note does not change the stable Python v0.1.0 contract.
+
 ## Validation and safety
 
 - Validate descriptor version, required tables, record shape, operand types, constant references, and opcode-specific reserved operands before execution.
