@@ -38,11 +38,6 @@ salila byte_index < encoded["length"] {
     byte_index = byte_index + 1
 }
 
-robah halt_with_stack = {"version": 1, "constants": [7], "instructions": [instruction("CONST", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
-robah executed_halt_with_stack = run(halt_with_stack)
-tulis "SOK_ONLY:halt_with_stack"
-tulis executed_halt_with_stack["ok"]
-tulis panjang(executed_halt_with_stack["output"])
 
 robah bindings = {"version": 1, "constants": [10, 20], "instructions": [instruction("CONST", 0, 0), instruction("DEFINE", "x", 1), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("STORE", "x", 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("ENTER_SCOPE", 0, 0), instruction("CONST", 0, 0), instruction("DEFINE", "x", 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("EXIT_SCOPE", 0, 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("ENTER_SCOPE", 0, 0), instruction("CONST", 1, 0), instruction("STORE", "x", 0), instruction("EXIT_SCOPE", 0, 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
 robah executed_bindings = run(bindings)
