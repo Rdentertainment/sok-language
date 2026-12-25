@@ -27,6 +27,12 @@ fungsi operand_nol(nilai) {
     balikeun jinis(nilai) == "angka" jeung nilai == 0
 }
 
+fungsi angka_hasil_terbatas(nilai) {
+    mun nilai != nilai { balikeun salah }
+    robah beda = nilai - nilai
+    balikeun beda == beda
+}
+
 fungsi scope_anyar() {
     balikeun {"values": {}, "mutable": {}}
 }
@@ -313,6 +319,9 @@ fungsi run(program) {
                         }
                     }
                 }
+            }
+            mun jinis(result) == "angka" jeung teu angka_hasil_terbatas(result) {
+                balikeun gagal("Arithmetic error dina BINARY", ip)
             }
             stack[depth - 2] = result
             cabut(stack, depth - 1)
