@@ -70,11 +70,14 @@ tulis baca_byte(source_result["bytes"], 88)
 tulis baca_byte(source_result["bytes"], 90)
 # Second record repeats the first line; third is present-but-empty.
 tulis baca_u32(source_result["bytes"], 91)["value"]
+tulis baca_u32(source_result["bytes"], 95)["value"]
 tulis baca_u32(source_result["bytes"], 99)["value"]
 tulis baca_u32(source_result["bytes"], 106)["value"]
+tulis baca_u32(source_result["bytes"], 110)["value"]
 tulis baca_u32(source_result["bytes"], 114)["value"]
 # Fourth record contains six UTF-8 bytes for é🌏.
 tulis baca_u32(source_result["bytes"], 118)["value"]
+tulis baca_u32(source_result["bytes"], 122)["value"]
 tulis baca_u32(source_result["bytes"], 126)["value"]
 tulis baca_byte(source_result["bytes"], 130)
 tulis baca_byte(source_result["bytes"], 131)
