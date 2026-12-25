@@ -1,0 +1,11 @@
+paké sokbc_pipeline
+
+robah result = compile_source_to_sokbc_with_lines("tulis 2 + 3", ["tulis 2 + 3"])
+tulis result["ok"]
+tulis result["length"]
+robah bytes = result["bytes"]
+robah i = 0
+salila i < result["length"] {
+    tulis baca_byte(bytes, i)
+    i = i + 1
+}

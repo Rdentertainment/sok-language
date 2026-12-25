@@ -24,7 +24,7 @@ all_modules="$modules compile_native"
 expected_sources=$(
     {
         printf '%s\n' $all_modules | sed 's/$/.sok/'
-        printf '%s\n' sokbc_binary.sok sokbc_pipeline.sok sokbc_serialize.sok test_sokbc_pipeline.sok test_sokbc_serializer_parity.sok test_sokbc_string_operand_parity.sok test_sokbc_all_opcode_parity.sok
+        printf '%s\n' sokbc_binary.sok sokbc_pipeline.sok sokbc_serialize.sok test_sokbc_pipeline.sok test_sokbc_source_pipeline_vm.sok test_sokbc_serializer_parity.sok test_sokbc_string_operand_parity.sok test_sokbc_all_opcode_parity.sok
     } | sort
 )
 actual_sources=$(find "$compiler" -maxdepth 1 -type f -name '*.sok' -printf '%f\n' | sort)
