@@ -94,3 +94,17 @@ Descriptor-format failures also need separate treatment. The SOK-owned descripto
 - The existing negative harness verifies rejection and selected instruction indices, but it does not establish native-vs-SOK error-code parity.
 - Static bytecode validation and runtime execution are distinct phases. The SOK descriptor validator is not yet equivalent to native control-flow stack analysis.
 - VM-S2 remains experimental. This audit does not authorize merging PR #310 or changing the stable Python v0.1.0 release contract.
+
+
+## Structured error-code implementation (2026-12-26)
+
+The SOK-owned VM now returns a stable `error_code` field on both success and failure results. Success uses `error_code: kosong`; failures retain the existing human-readable `error`, `instruction`, and `output` fields and add an explicit code. Call sites pass the code directly; codes are not inferred from message text.
+
+Current SOK-owned codes:
+
+- Descriptor and instruction validation: `INVALID_DESCRIPTOR`, `UNSUPPORTED_VERSION`, `INVALID_TABLE`, `INVALID_PROTOTYPE`, `UNSUPPORTED_FEATURE`, `INVALID_INSTRUCTION`, `INVALID_OPERAND`, `INVALID_OPCODE`, `INVALID_CONSTANT`, `INVALID_TARGET`, `INVALID_CONTROL_FLOW`.
+- Runtime: `STACK_LIMIT`, `STACK_UNDERFLOW`, `NAME_ERROR`, `DUPLICATE_BINDING`, `IMMUTABLE_ASSIGNMENT`, `SCOPE_LIMIT`, `SCOPE_ERROR`, `TYPE_ERROR`, `ARITHMETIC_ERROR`, `EXECUTION_LIMIT`.
+
+The native-oracle harness now asserts the SOK error code and failing instruction index for its current negative fixtures. This establishes deterministic SOK error categorization for those cases. It does **not** yet establish one-to-one native error-code parity: native validation and SOK descriptor/runtime failure phases differ, the descriptor format is not serialized SOKBC v2, and SOK's execution budget has no current native equivalent. Do not describe these codes as native ABI/API error codes.
+
+The current fixture matrix covers 22 negative cases. Remaining work before merge: execute exact-head SOK Tests and Native Runtime workflows, inspect any failures, expand coverage for each exposed code family (especially descriptor/table/prototype/stack-limit/scope-limit/control-flow cases), and verify the stable result shape for both success and failure. VM-S2 remains experimental and PR #310 must remain draft until those gates pass.
