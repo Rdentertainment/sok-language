@@ -1,4 +1,4 @@
-paké binary
+paké sokbc_binary
 
 # Experimental SOKBC v2 program serializer.
 # Input is the symbolic IR returned by compiler/bytecode.sok (version 1).
