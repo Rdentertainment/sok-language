@@ -58,6 +58,29 @@ salila encoded_index < encoded_bindings["length"] {
     encoded_index = encoded_index + 1
 }
 
+robah control_flow = {"version": 1, "constants": [salah, leres, salah, 42, "unreachable"], "instructions": [instruction("JUMP", 2, 0), instruction("CONST", 4, 0), instruction("CONST", 1, 0), instruction("JUMP_IF_TRUE", 6, 0), instruction("CONST", 2, 0), instruction("PRINT", 0, 0), instruction("CONST", 3, 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 12, 0), instruction("CONST", 4, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_control_flow = run(control_flow)
+tulis "CASE:control_flow"
+tulis executed_control_flow["ok"]
+tulis panjang(executed_control_flow["output"])
+robah flow_index = 0
+salila flow_index < panjang(executed_control_flow["output"]) {
+    tulis executed_control_flow["output"][flow_index]
+    flow_index = flow_index + 1
+}
+robah encoded_control_flow = serialize(control_flow)
+tulis "BYTECODE:control_flow"
+tulis encoded_control_flow["ok"]
+tulis encoded_control_flow["length"]
+robah flow_byte_index = 0
+salila flow_byte_index < encoded_control_flow["length"] {
+    tulis baca_byte(encoded_control_flow["bytes"], flow_byte_index)
+    flow_byte_index = flow_byte_index + 1
+}
+
+expect_failure("invalid_jump_target", {"version": 1, "constants": [], "instructions": [instruction("JUMP", 2, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("nonterminating_loop", {"version": 1, "constants": [], "instructions": [instruction("JUMP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+
 expect_failure("unknown_opcode", {"version": 1, "constants": [], "instructions": [instruction("MAGIC", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("bad_constant_index", {"version": 1, "constants": [], "instructions": [instruction("CONST", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("stack_underflow", {"version": 1, "constants": [], "instructions": [instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
