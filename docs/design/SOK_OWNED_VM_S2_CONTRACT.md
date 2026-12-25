@@ -53,7 +53,7 @@ The native C11 VM currently exposes a stack limit but no equivalent instruction-
 - VM-S1 is merged and remains unchanged.
 - VM-S2A is implemented and passed SOK Tests plus Native Runtime CI: lexical bindings, nested scopes, stack checks, and differential outer-scope mutation.
 - VM-S2B implemented absolute unconditional/conditional jumps, runtime truthiness, branch-target validation, and a 1,048,576-dispatch execution budget. SOK Tests and Native Runtime CI passed on commit `81169bc`.
-- VM-S2C now adds `TO_BOOL`, `NOT`, and `NEG` for scalar values, with differential fixtures for null, booleans, zero/nonzero numbers, strings, lists, and invalid operand types. VM-S2C is awaiting CI verification.
+- VM-S2C now adds `TO_BOOL`, `NOT`, and `NEG` for scalar values, with differential fixtures for null, booleans, zero/nonzero numbers, strings, and invalid operand types. Collection truthiness is specified but not yet exercised because collection construction is outside the current VM-S2 subset. VM-S2C is awaiting CI verification.
 - `BINARY`, collections, functions, imports, and SOKBC decoding remain outside the implemented subset.
 - This progress note does not change the stable Python v0.1.0 contract.
 
