@@ -1,0 +1,97 @@
+#!/bin/sh
+set -eu
+binary="$1"
+vm="$2"
+program="$3"
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
+compiler_dir="$tmp_dir/compiler"
+cp -R ../../compiler "$compiler_dir"
+cp ../../runtime/vm.sok "$compiler_dir/vm.sok"
+cp "$program" "$compiler_dir/test_sok_owned_vm.sok"
+"$binary" run "$compiler_dir/test_sok_owned_vm.sok" > "$tmp_dir/output.txt"
+python3 - "$tmp_dir/output.txt" "$vm" "$tmp_dir" <<'PY'
+from pathlib import Path
+import subprocess
+import sys
+
+lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+vm = sys.argv[2]
+root = Path(sys.argv[3])
+index = 0
+cases = 0
+negative = 0
+while index < len(lines) and lines[index].startswith("CASE:"):
+    name = lines[index][5:]
+    index += 1
+    if index >= len(lines) or lines[index] != "leres":
+        raise SystemExit(f"SOK VM failed valid case {name}: {lines[index:index + 2]!r}")
+    index += 1
+    output_count = int(lines[index])
+    index += 1
+    output = lines[index:index + output_count]
+    if len(output) != output_count:
+        raise SystemExit(f"truncated VM output for {name}")
+    index += output_count
+    if index >= len(lines) or lines[index] != f"BYTECODE:{name}":
+        raise SystemExit(f"missing serialized oracle program for {name}")
+    index += 1
+    if index >= len(lines) or lines[index] != "leres":
+        raise SystemExit(f"SOK serializer failed for {name}: {lines[index:index + 2]!r}")
+    index += 1
+    length = int(lines[index])
+    index += 1
+    values = [int(value) for value in lines[index:index + length]]
+    if len(values) != length or any(value < 0 or value > 255 for value in values):
+        raise SystemExit(f"invalid serialized byte sequence for {name}")
+    index += length
+    artifact = root / f"{name}.sokbc"
+    artifact.write_bytes(bytes(values))
+    result = subprocess.run(
+        [vm, str(artifact)], check=False, capture_output=True,
+        text=True, encoding="utf-8"
+    )
+    expected = "".join(value + "\n" for value in output)
+    if result.returncode != 0 or result.stderr or result.stdout != expected:
+        raise SystemExit(
+            f"native VM parity failed for {name}: expected={expected!r}, "
+            f"stdout={result.stdout!r}, stderr={result.stderr!r}, "
+            f"status={result.returncode}"
+        )
+    cases += 1
+
+expected_negative = {
+    "unknown_opcode": 0,
+    "bad_constant_index": 0,
+    "stack_underflow": 0,
+    "nonempty_halt": 1,
+    "unsupported_load": 0,
+    "invalid_reserved_operand": 0,
+    "missing_operand": 0,
+    "prototype_not_supported": -1,
+}
+while index < len(lines):
+    marker = lines[index]
+    if not marker.startswith("NEGATIVE:"):
+        raise SystemExit(f"unexpected VM-S1 test output at line {index + 1}: {marker!r}")
+    name = marker[9:]
+    index += 1
+    if name not in expected_negative:
+        raise SystemExit(f"unknown negative fixture {name!r}")
+    if lines[index] != "salah":
+        raise SystemExit(f"negative fixture {name} was accepted")
+    index += 1
+    instruction = int(lines[index])
+    index += 1
+    error = lines[index]
+    index += 1
+    if instruction != expected_negative[name] or not error:
+        raise SystemExit(
+            f"negative fixture {name} mismatch: instruction={instruction}, error={error!r}"
+        )
+    negative += 1
+
+if cases != 1 or negative != len(expected_negative):
+    raise SystemExit(f"VM-S1 coverage mismatch: valid={cases}, negative={negative}")
+print(f"SOK-owned VM-S1 passed: {cases} native-oracle parity case, {negative} rejection cases")
+PY
