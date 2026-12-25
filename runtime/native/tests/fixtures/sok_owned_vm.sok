@@ -154,6 +154,19 @@ salila identity_index < panjang(executed_object_identity["output"]) {
     identity_index = identity_index + 1
 }
 
+# Native-only oracle descriptor: BUILD_LIST/BUILD_DICT create object values
+# inside the native VM, so identity can be compared without object constants.
+robah native_object_identity = {"version": 1, "constants": ["=="], "instructions": [instruction("BUILD_LIST", 0, 0), instruction("DUP", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("BUILD_LIST", 0, 0), instruction("BUILD_LIST", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("BUILD_DICT", 0, 0), instruction("DUP", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("BUILD_DICT", 0, 0), instruction("BUILD_DICT", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah encoded_native_object_identity = serialize(native_object_identity)
+tulis "NATIVE_ONLY:object_identity"
+tulis encoded_native_object_identity["ok"]
+tulis encoded_native_object_identity["length"]
+robah native_identity_byte_index = 0
+salila native_identity_byte_index < encoded_native_object_identity["length"] {
+    tulis baca_byte(encoded_native_object_identity["bytes"], native_identity_byte_index)
+    native_identity_byte_index = native_identity_byte_index + 1
+}
+
 expect_failure("invalid_neg_type", {"version": 1, "constants": ["no"], "instructions": [instruction("CONST", 0, 0), instruction("NEG", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 1)
 expect_failure("unary_underflow", {"version": 1, "constants": [], "instructions": [instruction("NOT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 
