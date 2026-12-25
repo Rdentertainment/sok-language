@@ -30,7 +30,7 @@ fungsi validasi(program) {
     mun jinis(program) != "kamus" {
         balikeun gagal("Descriptor kudu dictionary", -1)
     }
-    mun teu boga_konci(program, "version") atawa program["version"] != 1 {
+    mun teu boga_konci(program, "version") atawa jinis(program["version"]) != "angka" atawa program["version"] != 1 {
         balikeun gagal("Versi descriptor teu dirojong", -1)
     }
     mun teu boga_konci(program, "constants") atawa jinis(program["constants"]) != "list" {
@@ -82,7 +82,7 @@ fungsi validasi(program) {
             mun teu angka_bulat_nonneg(a) atawa a >= panjang(constants) {
                 balikeun gagal("Indeks konstanta teu valid", i)
             }
-            mun b != 0 jeung b != 1 {
+            mun jinis(b) != "angka" atawa (b != 0 jeung b != 1) {
                 balikeun gagal("Flag konstanta teu valid", i)
             }
             depth = depth + 1
