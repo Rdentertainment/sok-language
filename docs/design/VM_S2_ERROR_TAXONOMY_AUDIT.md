@@ -113,3 +113,54 @@ The current fixture matrix covers 22 negative cases. Remaining work before merge
 ### Success-result schema assertion
 
 The native-runtime fixture now also prints `error_code` for all eight successful SOK-owned VM execution cases and for the SOK-only object-identity case. The shell harness requires `error_code == kosong` for each success, while the negative matrix continues to require its explicit non-empty category. This tests both sides of the result contract: success has no error code; failure has a stable category.
+
+
+## Exact-head validation update (2026-12-26)
+
+This section supersedes the earlier "Required test work" and "Current audit conclusion" statements where they describe the structured result field, fixture coverage, or exact-head CI as still pending.
+
+### Structured result contract
+
+The SOK-owned VM result now has a stable shape on both paths:
+
+- Validation success: `ok=true`, `error_code=kosong`, `error=kosong`, `instruction=-1`, `output=[]`.
+- Execution success: `ok=true`, `error_code=kosong`, `error=kosong`, `instruction=-1`, `output=<captured output>`.
+- Failure: `ok=false`, a non-empty explicit `error_code`, human-readable `error`, the failing `instruction` (or `-1` for descriptor-level failure), and accumulated `output`.
+
+The code is supplied explicitly at failure call sites; it is not derived from human-readable messages. The fixture/harness checks the empty success code and explicit failure categories.
+
+### Current negative fixture coverage
+
+The harness now covers 29 negative cases: the previous 22 runtime/descriptor cases plus seven additional descriptor validation cases:
+
+| Fixture | Expected SOK code | Expected instruction |
+| --- | --- | ---: |
+| `invalid_descriptor` | `INVALID_DESCRIPTOR` | -1 |
+| `unsupported_version` | `UNSUPPORTED_VERSION` | -1 |
+| `invalid_constants_table` | `INVALID_TABLE` | -1 |
+| `invalid_prototypes_table` | `INVALID_PROTOTYPE` | -1 |
+| `invalid_instruction_record` | `INVALID_INSTRUCTION` | 0 |
+| `invalid_opcode_type` | `INVALID_OPCODE` | 0 |
+| `missing_halt` | `INVALID_CONTROL_FLOW` | 0 |
+
+The previous 22 cases continue to assert their explicit category and failing instruction index. Successful execution fixtures also assert `error_code=kosong`.
+
+### Defensive limits that cannot currently be reached by a valid fixture
+
+The descriptor validator caps the instruction table at 65,536 entries, and the HALT instruction consumes one entry. Under the current instruction encoding, a fixture cannot issue enough stack-push or scope-entry instructions to cross the corresponding 65,536 capacity/depth guards before reaching the descriptor instruction-count ceiling. Therefore `STACK_LIMIT` and `SCOPE_LIMIT` remain defensive runtime guards without a reachable black-box fixture under the current descriptor limits. This is a testability limitation, not evidence that those branches have been exercised. Do not weaken the instruction cap or claim coverage merely to force these cases.
+
+### Exact-head CI evidence
+
+On PR head `00464c82ffe76169fd8e9e9a52ba7465367d4d07`:
+
+- Native Runtime workflow run `51839708912`: `c11-tests` completed successfully. Strict C11 tests, differential parser/AST/compiler checks, bootstrap provenance, staged install/uninstall, AddressSanitizer, and UndefinedBehaviorSanitizer all passed.
+- SOK Tests workflow run `51839708838`: all 12 jobs completed successfully, including package smoke tests on Ubuntu 22.04/24.04 and the Python test matrix through Python 3.14.
+
+These results establish that both workflows passed on the same exact PR head. They do not establish full native-vs-SOK error-code parity: the native serialized SOKBC validator and the SOK descriptor interpreter still have different validation/execution phases and input formats. The SOK-only execution-budget error also has no current native equivalent.
+
+### Remaining VM-S2 gate
+
+- Keep VM-S2 experimental and PR #310 draft pending review of the complete diff and the documented phase differences.
+- Do not claim direct one-to-one native error-code parity.
+- Do not merge without explicit owner approval.
+- Do not alter the stable Python v0.1.0 release contract or treat this VM-S2 PR as a v1.0 release.
