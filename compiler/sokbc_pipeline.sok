@@ -1,0 +1,48 @@
+# Experimental SOKBC v2 source-to-bytecode pipeline.
+# Kept separate from pipeline.sok so stable compiler consumers do not
+# acquire an experimental serializer dependency.
+
+paké parser
+paké semantic
+paké bytecode
+paké verifier
+paké sokbc_serialize
+
+# Experimental SOKBC v2 path. The stable native descriptor pipeline above
+# remains unchanged; this entry point serializes verified symbolic IR in SOK.
+fungsi compile_source_to_sokbc_internal(sumber, source_lines, external_bindings) {
+    robah parsed = parse_program(sumber)
+    mun parsed["error"] != kosong {
+        balikeun {"ok": salah, "stage": "parse", "error": parsed["error"]}
+    }
+
+    robah checked = analyze_with_bindings(parsed["ast"], external_bindings)
+    mun teu checked["ok"] {
+        balikeun {"ok": salah, "stage": "semantic", "errors": checked["errors"]}
+    }
+
+    robah symbolic = compile(parsed["ast"])
+    mun teu symbolic["ok"] {
+        balikeun {"ok": salah, "stage": "bytecode", "error": symbolic["error"]}
+    }
+
+    robah verified = verify(symbolic)
+    mun teu verified["ok"] {
+        balikeun {"ok": salah, "stage": "verify", "error": verified["error"]}
+    }
+
+    robah serialized = serialize_with_source(symbolic, source_lines)
+    mun teu serialized["ok"] {
+        balikeun {"ok": salah, "stage": "serialize", "error": serialized["error"]}
+    }
+
+    balikeun serialized
+}
+
+fungsi compile_source_to_sokbc(sumber) {
+    balikeun compile_source_to_sokbc_internal(sumber, [], [])
+}
+
+fungsi compile_source_to_sokbc_with_lines(sumber, source_lines) {
+    balikeun compile_source_to_sokbc_internal(sumber, source_lines, [])
+}
