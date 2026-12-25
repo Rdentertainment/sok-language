@@ -117,6 +117,17 @@ salila unary_byte_index < encoded_unary["length"] {
     unary_byte_index = unary_byte_index + 1
 }
 
+robah object_identity = {"version": 1, "constants": [[1], [1], {"x": 1}, {"x": 1}], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("CONST", 2, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("CONST", 3, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_object_identity = run(object_identity)
+tulis "SOK_ONLY:object_identity"
+tulis executed_object_identity["ok"]
+tulis panjang(executed_object_identity["output"])
+robah identity_index = 0
+salila identity_index < panjang(executed_object_identity["output"]) {
+    tulis executed_object_identity["output"][identity_index]
+    identity_index = identity_index + 1
+}
+
 expect_failure("invalid_neg_type", {"version": 1, "constants": ["no"], "instructions": [instruction("CONST", 0, 0), instruction("NEG", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 1)
 expect_failure("unary_underflow", {"version": 1, "constants": [], "instructions": [instruction("NOT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 
