@@ -157,7 +157,7 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
 
 
 
-if cases != 6 or negative != len(expected_negative):
+if cases != 7 or negative != len(expected_negative):
     raise SystemExit(f"VM-S2D coverage mismatch: valid={cases}, negative={negative}")
 print(f"SOK-owned VM-S2D passed: {cases} scalar native-oracle cases, SOK and native object identity cases, {negative} rejection cases")
 PY
