@@ -48,19 +48,19 @@ fungsi modulo_presisi(a, b) {
         skala = skala * 2
     }
 
-    robah sésa = magnitudo_a
+    robah sisa = magnitudo_a
     salila skala >= magnitudo_b {
-        mun sésa >= skala {
-            sésa = sésa - skala
+        mun sisa >= skala {
+            sisa = sisa - skala
         }
         skala = skala / 2
     }
 
-    mun sésa != 0 jeung negatif_a != negatif_b {
-        sésa = magnitudo_b - sésa
+    mun sisa != 0 jeung negatif_a != negatif_b {
+        sisa = magnitudo_b - sisa
     }
-    mun negatif_b { balikeun -sésa }
-    balikeun sésa
+    mun negatif_b { balikeun -sisa }
+    balikeun sisa
 }
 
 fungsi scope_anyar() {
