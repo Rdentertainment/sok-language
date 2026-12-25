@@ -43,18 +43,17 @@ fungsi modulo_presisi(a, b) {
         magnitudo_b = -magnitudo_b
     }
 
-    robah faktor = 1
-    salila magnitudo_b * faktor <= magnitudo_a / 2 {
-        faktor = faktor * 2
+    robah skala = magnitudo_b
+    salila skala <= magnitudo_a / 2 {
+        skala = skala * 2
     }
 
     robah sisa = magnitudo_a
-    salila faktor >= 1 {
-        robah skala = magnitudo_b * faktor
+    salila skala >= magnitudo_b {
         mun sisa >= skala {
             sisa = sisa - skala
         }
-        faktor = faktor / 2
+        skala = skala / 2
     }
 
     mun sisa != 0 jeung negatif_a != negatif_b {
