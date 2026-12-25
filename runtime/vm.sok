@@ -1,4 +1,4 @@
-# SOK-owned descriptor VM, experimental VM-S2A.
+# SOK-owned descriptor VM, experimental VM-S2B.
 # Implements scalar/stack instructions plus lexical bindings and nested scopes.
 # Control flow, unary/binary operations, collections, and calls remain unsupported.
 
@@ -68,7 +68,7 @@ fungsi validasi(program) {
             balikeun gagal("Tabel prototype teu valid", -1)
         }
         mun panjang(program["prototypes"]) != 0 {
-            balikeun gagal("Prototype can dirojong ku VM-S2A", -1)
+            balikeun gagal("Prototype can dirojong ku VM-S2B", -1)
         }
     }
 
@@ -89,8 +89,8 @@ fungsi validasi(program) {
             balikeun gagal("Opcode kudu teks", i)
         }
 
-        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" {
-            balikeun gagal("Opcode teu dirojong ku VM-S2A: " + op, i)
+        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "JUMP" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" {
+            balikeun gagal("Opcode teu dirojong ku VM-S2B: " + op, i)
         }
 
         mun op == "CONST" {
@@ -109,6 +109,11 @@ fungsi validasi(program) {
         mun op == "DEFINE" {
             mun jinis(a) != "teks" atawa jinis(b) != "angka" atawa (b != 0 jeung b != 1) {
                 balikeun gagal("Operand DEFINE teu valid", i)
+            }
+        }
+        mun op == "JUMP" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+            mun teu angka_bulat_nonneg(a) atawa a >= count atawa teu operand_nol(b) {
+                balikeun gagal("Target luncat teu valid", i)
             }
         }
         mun op == "DUP" atawa op == "POP" atawa op == "PRINT" atawa op == "HALT" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" {
@@ -141,8 +146,12 @@ fungsi run(program) {
     robah count = panjang(instructions)
     robah scopes = [scope_anyar()]
     robah scope_count = 1
+    robah steps = 0
 
     salila ip < count {
+        mun steps >= 1048576 { balikeun gagal("Wates léngkah VM-S2B kahontal", ip) }
+        steps = steps + 1
+        robah next_ip = ip + 1
         robah item = instructions[ip]
         robah op = item["op"]
         robah a = item["a"]
@@ -209,12 +218,27 @@ fungsi run(program) {
             cabut(scopes, scope_count - 1)
             scope_count = scope_count - 1
         }
+        mun op == "JUMP" {
+            next_ip = a
+        }
+        mun op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+            mun depth < 1 { balikeun gagal("Stack underflow dina conditional jump", ip) }
+            robah condition = stack[depth - 1]
+            cabut(stack, depth - 1)
+            depth = depth - 1
+            robah truth = salah
+            mun jinis(condition) == "kosong" { truth = salah }
+            mun jinis(condition) == "boolean" { truth = condition }
+            mun jinis(condition) == "angka" { truth = condition != 0 }
+            mun jinis(condition) == "teks" atawa jinis(condition) == "list" atawa jinis(condition) == "kamus" { truth = leres }
+            mun (op == "JUMP_IF_FALSE" jeung teu truth) atawa (op == "JUMP_IF_TRUE" jeung truth) { next_ip = a }
+        }
         mun op == "HALT" {
             mun depth != 0 { balikeun gagal("Stack kudu kosong nalika HALT", ip) }
-            ip = count
+            next_ip = count
         }
         mun depth > 65536 { balikeun gagal("Wates stack VM-S2 kahontal", ip) }
-        ip = ip + 1
+        ip = next_ip
     }
 
     balikeun {"ok": leres, "error": kosong, "instruction": -1, "output": output}
