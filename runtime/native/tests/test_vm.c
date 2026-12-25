@@ -99,6 +99,30 @@ int main(void) {
     SokVMResult result = sok_vm_execute(runtime, &program, capture, &output);
     assert(result.code == SOK_VM_OK);
     assert(output.count == 7U);
+
+    /* An unknown BINARY operator is a runtime type error, not bad bytecode. */
+    {
+        const SokBytecodeConstant unsupported_constants[] = {
+            { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 1.0 },
+            { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 2.0 },
+            { .type = SOK_BC_STRING, .as.string = { "??", 2U } }
+        };
+        const SokBytecodeInstruction unsupported_code[] = {
+            { SOK_BC_CONST, 0U, 0U }, { SOK_BC_CONST, 1U, 0U },
+            { SOK_BC_BINARY, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+            { SOK_BC_HALT, 0U, 0U }
+        };
+        const SokBytecodeSourceLocation unsupported_locations[5] = {{0}};
+        const SokBytecodeProgram unsupported_program = {
+            SOK_BYTECODE_FORMAT_VERSION, unsupported_constants, 3U,
+            unsupported_code, 5U, NULL, 0U, unsupported_locations, 5U
+        };
+        SokVMResult unsupported_result = sok_vm_execute(
+            runtime, &unsupported_program, NULL, NULL);
+        assert(unsupported_result.code == SOK_VM_TYPE_ERROR);
+        assert(unsupported_result.instruction_offset == 2U);
+        assert(unsupported_result.validation_code == SOK_BC_VALID);
+    }
     double number = 0.0;
     bool boolean = false;
     const char *bytes = NULL;
