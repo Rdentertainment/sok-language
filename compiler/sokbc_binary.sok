@@ -1,0 +1,301 @@
+# SOK-owned SOKBC binary primitives.
+# u32 packing and unpacking are implemented in SOK source.
+#
+# tambah_byte returns no success value: successful appends return kosong,
+# while failures propagate as VM runtime errors. Do not compare its result
+# with leres/salah; the runtime aborts the current execution on append failure.
+
+fungsi tambah_u32(buffer, value) {
+    mun jinis(buffer) != "byte" atawa jinis(value) != "angka" {
+        balikeun salah
+    }
+    mun value < 0 atawa value > 4294967295 atawa value != handap(value) {
+        balikeun salah
+    }
+
+    robah b0 = value % 256
+    robah s1 = handap(value / 256)
+    robah b1 = s1 % 256
+    robah s2 = handap(s1 / 256)
+    robah b2 = s2 % 256
+    robah s3 = handap(s2 / 256)
+    robah b3 = s3 % 256
+
+    tambah_byte(buffer, b0)
+    tambah_byte(buffer, b1)
+    tambah_byte(buffer, b2)
+    tambah_byte(buffer, b3)
+    balikeun leres
+}
+
+fungsi baca_u32(buffer, offset) {
+    mun jinis(buffer) != "byte" atawa jinis(offset) != "angka" {
+        balikeun {"ok": salah, "error": "tipe argumen teu valid"}
+    }
+    mun offset < 0 atawa offset != handap(offset) {
+        balikeun {"ok": salah, "error": "offset teu valid"}
+    }
+
+    robah panjang_buffer = panjang(buffer)
+    mun panjang_buffer < 4 atawa offset + 4 > panjang_buffer {
+        balikeun {"ok": salah, "error": "data teuing pondok"}
+    }
+
+    robah b0 = baca_byte(buffer, offset)
+    robah b1 = baca_byte(buffer, offset + 1)
+    robah b2 = baca_byte(buffer, offset + 2)
+    robah b3 = baca_byte(buffer, offset + 3)
+    balikeun {
+        "ok": leres,
+        "value": b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
+    }
+}
+
+
+# Exact binary64 byte transfer is provided only by the experimental native VM.
+# SOK owns bounds/type policy and the SOKBC record layout around this primitive.
+fungsi tambah_f64(buffer, value) {
+    mun jinis(buffer) != "byte" atawa jinis(value) != "angka" {
+        balikeun salah
+    }
+    tambah_f64_byte(buffer, value)
+    balikeun leres
+}
+
+fungsi baca_f64(buffer, offset) {
+    mun jinis(buffer) != "byte" atawa jinis(offset) != "angka" {
+        balikeun {"ok": salah, "error": "tipe argumen teu valid"}
+    }
+    mun offset < 0 atawa offset != handap(offset) {
+        balikeun {"ok": salah, "error": "offset teu valid"}
+    }
+
+    robah panjang_buffer = panjang(buffer)
+    mun offset > panjang_buffer atawa panjang_buffer - offset < 8 {
+        balikeun {"ok": salah, "error": "data teuing pondok"}
+    }
+
+    balikeun {"ok": leres, "value": baca_f64_byte(buffer, offset)}
+}
+
+# SOKBC v2 header: 8-byte magic followed by five little-endian u32 fields.
+# Header layout is fixed at 28 bytes. The decoder requires at least one
+# instruction; reject zero here so the SOK encoder cannot emit an image
+# rejected by the current native decoder.
+fungsi tambah_header(buffer, version, constant_count, instruction_count, prototype_count, source_map_count) {
+    mun jinis(buffer) != "byte" {
+        balikeun salah
+    }
+    mun jinis(version) != "angka" atawa jinis(constant_count) != "angka" atawa jinis(instruction_count) != "angka" atawa jinis(prototype_count) != "angka" atawa jinis(source_map_count) != "angka" {
+        balikeun salah
+    }
+
+    mun version != 2 atawa instruction_count < 1 {
+        balikeun salah
+    }
+    mun version != handap(version) atawa constant_count != handap(constant_count) atawa instruction_count != handap(instruction_count) atawa prototype_count != handap(prototype_count) atawa source_map_count != handap(source_map_count) {
+        balikeun salah
+    }
+    mun constant_count < 0 atawa instruction_count < 0 atawa prototype_count < 0 atawa source_map_count < 0 {
+        balikeun salah
+    }
+    mun constant_count > 4294967295 atawa instruction_count > 4294967295 atawa prototype_count > 4294967295 atawa source_map_count > 4294967295 {
+        balikeun salah
+    }
+
+    tambah_byte(buffer, 83)
+    tambah_byte(buffer, 79)
+    tambah_byte(buffer, 75)
+    tambah_byte(buffer, 66)
+    tambah_byte(buffer, 67)
+    tambah_byte(buffer, 13)
+    tambah_byte(buffer, 10)
+    tambah_byte(buffer, 26)
+
+    tambah_u32(buffer, version)
+    tambah_u32(buffer, constant_count)
+    tambah_u32(buffer, instruction_count)
+    tambah_u32(buffer, prototype_count)
+    tambah_u32(buffer, source_map_count)
+    balikeun leres
+}
+
+# SOKBC v2 constant records: null = tag; boolean = tag + one-byte payload.
+# Tags are the enum values from sok_bytecode.h: null=0, boolean=1, number=2.
+fungsi tambah_konstanta_null(buffer) {
+    mun jinis(buffer) != "byte" {
+        balikeun salah
+    }
+    tambah_byte(buffer, 0)
+    balikeun leres
+}
+
+fungsi tambah_konstanta_boolean(buffer, value) {
+    mun jinis(buffer) != "byte" atawa jinis(value) != "boolean" {
+        balikeun salah
+    }
+    tambah_byte(buffer, 1)
+    mun value {
+        tambah_byte(buffer, 1)
+    } lain {
+        tambah_byte(buffer, 0)
+    }
+    balikeun leres
+}
+
+# Number record: tag + exact binary64 payload + number_is_float byte.
+# The binary64 transfer is the previously approved experimental VM primitive;
+# record structure and numeric-kind flag remain implemented in SOK source.
+fungsi tambah_konstanta_angka(buffer, value, number_is_float) {
+    mun jinis(buffer) != "byte" atawa jinis(value) != "angka" atawa jinis(number_is_float) != "boolean" {
+        balikeun salah
+    }
+    tambah_byte(buffer, 2)
+    tambah_f64(buffer, value)
+    mun number_is_float {
+        tambah_byte(buffer, 1)
+    } lain {
+        tambah_byte(buffer, 0)
+    }
+    balikeun leres
+}
+
+# String record: tag + u32 UTF-8 byte length + raw UTF-8 bytes.
+# The VM exposes byte-level string access only; record layout stays in SOK.
+fungsi tambah_konstanta_string(buffer, value) {
+    mun jinis(buffer) != "byte" atawa jinis(value) != "teks" {
+        balikeun salah
+    }
+
+    robah byte_length = panjang_byte(value)
+    mun byte_length > 4294967295 {
+        balikeun salah
+    }
+
+    tambah_byte(buffer, 3)
+    tambah_u32(buffer, byte_length)
+    robah i = 0
+    salila i < byte_length {
+        tambah_byte(buffer, baca_byte_teks(value, i))
+        i = i + 1
+    }
+    balikeun leres
+}
+
+# Instruction record: opcode u32 + operand a u32 + operand b u32.
+# Opcode values are the v2 enum ordinals HALT=0 through IMPORT=26.
+fungsi tambah_instruksi(buffer, opcode, a, b) {
+    mun jinis(buffer) != "byte" atawa jinis(opcode) != "angka" atawa jinis(a) != "angka" atawa jinis(b) != "angka" {
+        balikeun salah
+    }
+    mun opcode < 0 atawa opcode > 26 atawa opcode != handap(opcode) {
+        balikeun salah
+    }
+    mun a < 0 atawa a > 4294967295 atawa a != handap(a) {
+        balikeun salah
+    }
+    mun b < 0 atawa b > 4294967295 atawa b != handap(b) {
+        balikeun salah
+    }
+
+    tambah_u32(buffer, opcode)
+    tambah_u32(buffer, a)
+    tambah_u32(buffer, b)
+    balikeun leres
+}
+
+
+# Prototype record: name index, parameter count, start, exclusive end,
+# followed by parameter-name constant indices. All fields are little-endian u32.
+fungsi tambah_prototipe(buffer, name_constant, parameter_constants, start, end) {
+    mun jinis(buffer) != "byte" atawa jinis(name_constant) != "angka" atawa jinis(parameter_constants) != "list" atawa jinis(start) != "angka" atawa jinis(end) != "angka" {
+        balikeun salah
+    }
+    mun name_constant < 0 atawa name_constant > 4294967295 atawa name_constant != handap(name_constant) {
+        balikeun salah
+    }
+    mun start < 0 atawa start > 4294967295 atawa start != handap(start) {
+        balikeun salah
+    }
+    mun end < 0 atawa end > 4294967295 atawa end != handap(end) atawa start >= end {
+        balikeun salah
+    }
+
+    robah parameter_count = panjang(parameter_constants)
+    mun parameter_count > 4294967295 {
+        balikeun salah
+    }
+
+    robah i = 0
+    salila i < parameter_count {
+        robah parameter_index = parameter_constants[i]
+        mun jinis(parameter_index) != "angka" atawa parameter_index < 0 atawa parameter_index > 4294967295 atawa parameter_index != handap(parameter_index) {
+            balikeun salah
+        }
+        robah j = 0
+        salila j < i {
+            mun parameter_constants[j] == parameter_index {
+                balikeun salah
+            }
+            j = j + 1
+        }
+        i = i + 1
+    }
+
+    tambah_u32(buffer, name_constant)
+    tambah_u32(buffer, parameter_count)
+    tambah_u32(buffer, start)
+    tambah_u32(buffer, end)
+    i = 0
+    salila i < parameter_count {
+        tambah_u32(buffer, parameter_constants[i])
+        i = i + 1
+    }
+    balikeun leres
+}
+
+
+# Source-map record: line, column, byte length, then optional raw source bytes.
+# 0xFFFFFFFF is reserved for a null source-line pointer; zero is a present
+# empty string. SOK owns the record layout and source-location invariants.
+fungsi tambah_source_map(buffer, line, column, source_line) {
+    mun jinis(buffer) != "byte" atawa jinis(line) != "angka" atawa jinis(column) != "angka" {
+        balikeun salah
+    }
+    mun jinis(source_line) != "teks" jeung jinis(source_line) != "kosong" {
+        balikeun salah
+    }
+    mun line < 0 atawa line > 4294967295 atawa line != handap(line) {
+        balikeun salah
+    }
+    mun column < 0 atawa column > 4294967295 atawa column != handap(column) {
+        balikeun salah
+    }
+    mun line == 0 jeung column != 0 {
+        balikeun salah
+    }
+    mun line != 0 jeung column == 0 {
+        balikeun salah
+    }
+
+    robah byte_length = 4294967295
+    mun jinis(source_line) == "teks" {
+        byte_length = panjang_byte(source_line)
+        # 0xFFFFFFFF is the null sentinel and cannot be a present length.
+        mun byte_length >= 4294967295 {
+            balikeun salah
+        }
+    }
+
+    tambah_u32(buffer, line)
+    tambah_u32(buffer, column)
+    tambah_u32(buffer, byte_length)
+    mun jinis(source_line) == "teks" {
+        robah i = 0
+        salila i < byte_length {
+            tambah_byte(buffer, baca_byte_teks(source_line, i))
+            i = i + 1
+        }
+    }
+    balikeun leres
+}
