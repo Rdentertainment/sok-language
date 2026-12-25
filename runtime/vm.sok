@@ -30,10 +30,7 @@ fungsi operand_nol(nilai) {
 fungsi angka_hasil_aman(nilai) {
     mun jinis(nilai) != "angka" { balikeun salah }
     mun nilai != nilai { balikeun salah }
-    mun nilai > 1.7976931348623157e308 atawa nilai < -1.7976931348623157e308 {
-        balikeun salah
-    }
-    balikeun leres
+    balikeun nilai - nilai == 0
 }
 
 # Binary scaling keeps modulo reduction from losing low bits in a / b.
@@ -323,18 +320,19 @@ fungsi run(program) {
                         result = left_number / right_number
                     }
                     mun a == "%" {
-                        mun right_number == 0 atawa left_number != left_number atawa right_number != right_number {
+                        mun left_number != left_number atawa right_number != right_number {
                             balikeun gagal("Arithmetic error dina BINARY", ip)
                         }
-                        mun left_number > 1.7976931348623157e308 atawa left_number < -1.7976931348623157e308 {
+                        mun left_number - left_number != 0 {
                             balikeun gagal("Arithmetic error dina BINARY", ip)
                         }
-                        mun right_number > 1.7976931348623157e308 atawa right_number < -1.7976931348623157e308 {
+                        mun right_number - right_number != 0 {
                             mun left_number != 0 jeung ((left_number < 0) != (right_number < 0)) {
                                 balikeun gagal("Arithmetic error dina BINARY", ip)
                             }
                             result = left_number
                         } lain {
+                            mun right_number == 0 { balikeun gagal("Arithmetic error dina BINARY", ip) }
                             result = modulo_presisi(left_number, right_number)
                         }
                     }
