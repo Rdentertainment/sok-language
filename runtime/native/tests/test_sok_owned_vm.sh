@@ -145,11 +145,41 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
     index += 1
     instruction = int(lines[index])
     index += 1
+    error_code = lines[index]
+    index += 1
     error = lines[index]
     index += 1
-    if instruction != expected_negative[name] or not error:
+    expected_error_codes = {
+        "unknown_opcode": "INVALID_OPCODE",
+        "bad_constant_index": "INVALID_CONSTANT",
+        "stack_underflow": "STACK_UNDERFLOW",
+        "binary_underflow": "STACK_UNDERFLOW",
+        "binary_type_error": "TYPE_ERROR",
+        "binary_modulo_zero": "ARITHMETIC_ERROR",
+        "binary_division_zero": "ARITHMETIC_ERROR",
+        "binary_modulo_infinite_dividend": "ARITHMETIC_ERROR",
+        "binary_modulo_infinite_divisor_sign": "ARITHMETIC_ERROR",
+        "binary_modulo_nan": "ARITHMETIC_ERROR",
+        "binary_add_overflow": "ARITHMETIC_ERROR",
+        "invalid_reserved_operand": "INVALID_OPERAND",
+        "missing_operand": "INVALID_OPERAND",
+        "prototype_not_supported": "UNSUPPORTED_FEATURE",
+        "duplicate_binding": "DUPLICATE_BINDING",
+        "missing_name": "NAME_ERROR",
+        "immutable_assignment": "IMMUTABLE_ASSIGNMENT",
+        "scope_underflow": "SCOPE_ERROR",
+        "invalid_jump_target": "INVALID_TARGET",
+        "nonterminating_loop": "EXECUTION_LIMIT",
+        "invalid_neg_type": "TYPE_ERROR",
+        "unary_underflow": "STACK_UNDERFLOW",
+    }
+    if (
+        instruction != expected_negative[name]
+        or error_code != expected_error_codes[name]
+        or not error
+    ):
         raise SystemExit(
-            f"negative fixture {name} mismatch: instruction={instruction}, error={error!r}"
+            f"negative fixture {name} mismatch: instruction={instruction}, error_code={error_code!r}, error={error!r}"
         )
     negative += 1
 
