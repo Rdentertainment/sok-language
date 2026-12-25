@@ -108,3 +108,8 @@ Current SOK-owned codes:
 The native-oracle harness now asserts the SOK error code and failing instruction index for its current negative fixtures. This establishes deterministic SOK error categorization for those cases. It does **not** yet establish one-to-one native error-code parity: native validation and SOK descriptor/runtime failure phases differ, the descriptor format is not serialized SOKBC v2, and SOK's execution budget has no current native equivalent. Do not describe these codes as native ABI/API error codes.
 
 The current fixture matrix covers 22 negative cases. Remaining work before merge: execute exact-head SOK Tests and Native Runtime workflows, inspect any failures, expand coverage for each exposed code family (especially descriptor/table/prototype/stack-limit/scope-limit/control-flow cases), and verify the stable result shape for both success and failure. VM-S2 remains experimental and PR #310 must remain draft until those gates pass.
+
+
+### Success-result schema assertion
+
+The native-runtime fixture now also prints `error_code` for all eight successful SOK-owned VM execution cases and for the SOK-only object-identity case. The shell harness requires `error_code == kosong` for each success, while the negative matrix continues to require its explicit non-empty category. This tests both sides of the result contract: success has no error code; failure has a stable category.
