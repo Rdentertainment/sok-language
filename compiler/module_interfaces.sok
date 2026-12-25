@@ -9,6 +9,9 @@ fungsi module_exports(ngaran) {
     mun ngaran == "verifier" { balikeun ["gagal", "boga_konci", "opcode_dikenal", "target_luncat", "target_valid", "sebar", "analisa_alur", "angka_bulat_nonneg", "operand_nol", "operand_valid", "prototype_valid", "verify"] }
     mun ngaran == "bytecode" { balikeun ["emit", "tambah_konstanta", "patch", "patch_b", "compile_expression", "compile_statement", "compile_pending_functions", "compile"] }
     mun ngaran == "native" { balikeun ["opcodes_native", "opcode_id", "cari_string", "tambah_string", "lower_internal", "lower", "lower_with_source"] }
+    mun ngaran == "sokbc_binary" { balikeun ["tambah_u32", "baca_u32", "tambah_f64", "baca_f64", "tambah_header", "tambah_konstanta_null", "tambah_konstanta_boolean", "tambah_konstanta_angka", "tambah_konstanta_string", "tambah_instruksi", "tambah_prototipe", "tambah_source_map"] }
+    mun ngaran == "sokbc_serialize" { balikeun ["indeks_string", "pastikeun_string", "konstanta_float", "valid_u32", "konstanta_angka_valid", "opcode_v2", "gagal_serialize", "serialize_internal", "serialize", "serialize_with_source"] }
+    mun ngaran == "sokbc_pipeline" { balikeun ["compile_source_to_sokbc_internal", "compile_source_to_sokbc", "compile_source_to_sokbc_with_lines"] }
     mun ngaran == "pipeline" { balikeun ["compile_source_internal", "compile_source", "compile_source_with_lines", "compile_source_with_driver_bindings"] }
     mun ngaran == "module_interfaces" { balikeun ["module_exports"] }
     balikeun []
