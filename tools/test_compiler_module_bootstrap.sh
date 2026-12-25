@@ -17,14 +17,13 @@ source_commit=$(git rev-parse --verify HEAD)
 modules="lexer parser semantic verifier bytecode native pipeline module_interfaces"
 all_modules="$modules compile_native"
 
-# Keep the source inventory explicit, but distinguish stable bootstrap
-# modules from experimental SOKBC implementation and test fixtures. The
-# experimental files must be present and tested, yet must not enter the
-# stable compiler's fixed-point bootstrap generation loop.
+# Keep the compiler source inventory explicit. Runtime VM sources and
+# native-runtime test fixtures live outside this compiler directory and must
+# not be listed here.
 expected_sources=$(
     {
         printf '%s\n' $all_modules | sed 's/$/.sok/'
-        printf '%s\n' sokbc_binary.sok sokbc_pipeline.sok sokbc_serialize.sok vm.sok test_sok_owned_vm.sok test_sokbc_pipeline.sok test_sokbc_source_pipeline_vm.sok test_sokbc_serializer_parity.sok test_sokbc_string_operand_parity.sok test_sokbc_all_opcode_parity.sok
+        printf '%s\n' sokbc_binary.sok sokbc_pipeline.sok sokbc_serialize.sok test_sokbc_pipeline.sok test_sokbc_source_pipeline_vm.sok test_sokbc_serializer_parity.sok test_sokbc_string_operand_parity.sok test_sokbc_all_opcode_parity.sok
     } | sort
 )
 actual_sources=$(find "$compiler" -maxdepth 1 -type f -name '*.sok' -printf '%f\n' | sort)
