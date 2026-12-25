@@ -149,11 +149,13 @@ fungsi run(program) {
         robah b = item["b"]
 
         mun op == "CONST" {
+            mun depth >= 65536 { balikeun gagal("Wates stack VM-S2 kahontal", ip) }
             asupkeun(stack, constants[a])
             depth = depth + 1
         }
         mun op == "DUP" {
             mun depth < 1 { balikeun gagal("Stack underflow dina DUP", ip) }
+            mun depth >= 65536 { balikeun gagal("Wates stack VM-S2 kahontal", ip) }
             asupkeun(stack, stack[depth - 1])
             depth = depth + 1
         }
@@ -171,6 +173,7 @@ fungsi run(program) {
         mun op == "LOAD" {
             robah found_scope = indeks_scope(scopes, a)
             mun found_scope < 0 { balikeun gagal("Name error: " + a, ip) }
+            mun depth >= 65536 { balikeun gagal("Wates stack VM-S2 kahontal", ip) }
             asupkeun(stack, scopes[found_scope]["values"][a])
             depth = depth + 1
         }
