@@ -28,8 +28,13 @@ fungsi operand_nol(nilai) {
 }
 
 fungsi angka_hasil_terbatas(nilai) {
-    robah beda = nilai - nilai
-    balikeun beda == 0
+    robah wates = 1.7976931348623157
+    robah i = 0
+    salila i < 308 {
+        wates = wates * 10
+        i = i + 1
+    }
+    balikeun nilai <= wates jeung nilai >= -wates
 }
 
 fungsi scope_anyar() {
