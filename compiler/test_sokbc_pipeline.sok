@@ -1,4 +1,4 @@
-paké pipeline
+paké sokbc_pipeline
 
 robah result = compile_source_to_sokbc_with_lines("tulis 2 + 3", ["tulis 2 + 3"])
 tulis result["ok"]
