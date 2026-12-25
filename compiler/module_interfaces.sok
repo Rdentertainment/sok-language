@@ -9,7 +9,7 @@ fungsi module_exports(ngaran) {
     mun ngaran == "verifier" { balikeun ["gagal", "boga_konci", "opcode_dikenal", "target_luncat", "target_valid", "sebar", "analisa_alur", "angka_bulat_nonneg", "operand_nol", "operand_valid", "prototype_valid", "verify"] }
     mun ngaran == "bytecode" { balikeun ["emit", "tambah_konstanta", "patch", "patch_b", "compile_expression", "compile_statement", "compile_pending_functions", "compile"] }
     mun ngaran == "native" { balikeun ["opcodes_native", "opcode_id", "cari_string", "tambah_string", "lower_internal", "lower", "lower_with_source"] }
-    mun ngaran == "pipeline" { balikeun ["compile_source_internal", "compile_source", "compile_source_with_lines", "compile_source_with_driver_bindings"] }
+    mun ngaran == "pipeline" { balikeun ["compile_source_internal", "compile_source", "compile_source_with_lines", "compile_source_with_driver_bindings", "compile_source_to_sokbc_internal", "compile_source_to_sokbc", "compile_source_to_sokbc_with_lines"] }
     mun ngaran == "module_interfaces" { balikeun ["module_exports"] }
     balikeun []
 }
