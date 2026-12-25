@@ -169,20 +169,41 @@ expect_failure("binary_underflow", {"version": 1, "constants": [], "instructions
 expect_failure("binary_type_error", {"version": 1, "constants": ["x", 2], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "-", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("binary_modulo_zero", {"version": 1, "constants": [7, 0], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("binary_division_zero", {"version": 1, "constants": [7, 0], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "/", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
-robah infinite_value = 1.7976931348623157
-robah infinite_step = 0
-salila infinite_step < 1024 {
-    infinite_value = infinite_value * 2
-    infinite_step = infinite_step + 1
-}
-robah finite_large_value = 1.7976931348623157
-robah finite_large_step = 0
-salila finite_large_step < 1023 {
-    finite_large_value = finite_large_value * 2
-    finite_large_step = finite_large_step + 1
-}
+robah infinite_buffer = jieun_byte()
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 240)
+tambah_byte(infinite_buffer, 127)
+robah infinite_value = baca_f64_byte(infinite_buffer, 0)
+
+robah maximum_buffer = jieun_byte()
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 239)
+tambah_byte(maximum_buffer, 127)
+robah finite_large_value = baca_f64_byte(maximum_buffer, 0)
+
+robah nan_buffer = jieun_byte()
+tambah_byte(nan_buffer, 1)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 248)
+tambah_byte(nan_buffer, 127)
+robah nan_value = baca_f64_byte(nan_buffer, 0)
 expect_failure("binary_modulo_infinite_dividend", {"version": 1, "constants": [infinite_value, 3], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("binary_modulo_infinite_divisor_sign", {"version": 1, "constants": [1, -infinite_value], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_failure("binary_modulo_nan", {"version": 1, "constants": [nan_value, 3], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("binary_add_overflow", {"version": 1, "constants": [finite_large_value, finite_large_value], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "+", 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("invalid_reserved_operand", {"version": 1, "constants": [], "instructions": [instruction("PRINT", 1, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("missing_operand", {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "line": 0, "column": 0}], "prototypes": []}, 0)
