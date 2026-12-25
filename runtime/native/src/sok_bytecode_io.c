@@ -203,8 +203,15 @@ SokBytecodeImage *sok_bytecode_decode(const uint8_t *bytes,size_t length,SokByte
         }
     }
     if(r.offset!=r.length) { result=codec_result(SOK_BC_CODEC_TRAILING_DATA,r.offset); goto cleanup; }
+    SokBytecodeValidationResult validation=sok_bytecode_validate(&p);
+    if(validation.code==SOK_BC_VALIDATION_OUT_OF_MEMORY) {
+        result=codec_result(SOK_BC_CODEC_OUT_OF_MEMORY,r.offset); goto cleanup;
+    }
+    if(validation.code!=SOK_BC_VALID) {
+        result=codec_result(SOK_BC_CODEC_INVALID_PROGRAM,r.offset); goto cleanup;
+    }
     image=sok_bytecode_image_new(&p);
-    if(!image) { result=codec_result(SOK_BC_CODEC_INVALID_PROGRAM,r.offset); goto cleanup; }
+    if(!image) { result=codec_result(SOK_BC_CODEC_OUT_OF_MEMORY,r.offset); goto cleanup; }
     result=codec_result(SOK_BC_CODEC_OK,r.offset);
 cleanup:
     decoded_free(&p);
