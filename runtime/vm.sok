@@ -1,0 +1,168 @@
+# SOK-owned descriptor VM, experimental VM-S1.
+# Executes only scalar/stack opcodes; unsupported instructions are rejected.
+
+fungsi gagal(pesen, indeks) {
+    balikeun {"ok": salah, "error": pesen, "instruction": indeks, "output": []}
+}
+
+fungsi boga_konci(kamus, ngaran) {
+    mun jinis(kamus) != "kamus" { balikeun salah }
+    robah sadaya = konci(kamus)
+    robah i = 0
+    salila i < panjang(sadaya) {
+        mun sadaya[i] == ngaran { balikeun leres }
+        i = i + 1
+    }
+    balikeun salah
+}
+
+fungsi angka_bulat_nonneg(nilai) {
+    mun jinis(nilai) != "angka" { balikeun salah }
+    mun nilai < 0 atawa nilai > 65536 { balikeun salah }
+    balikeun nilai == handap(nilai)
+}
+
+fungsi operand_nol(nilai) {
+    balikeun jinis(nilai) == "angka" jeung nilai == 0
+}
+
+fungsi validasi(program) {
+    mun jinis(program) != "kamus" {
+        balikeun gagal("Descriptor kudu dictionary", -1)
+    }
+    mun teu boga_konci(program, "version") atawa jinis(program["version"]) != "angka" atawa program["version"] != 1 {
+        balikeun gagal("Versi descriptor teu dirojong", -1)
+    }
+    mun teu boga_konci(program, "constants") atawa jinis(program["constants"]) != "list" {
+        balikeun gagal("Tabel konstanta kudu list", -1)
+    }
+    mun teu boga_konci(program, "instructions") atawa jinis(program["instructions"]) != "list" {
+        balikeun gagal("Tabel instruksi kudu list", -1)
+    }
+
+    robah constants = program["constants"]
+    robah instructions = program["instructions"]
+    robah count = panjang(instructions)
+    mun panjang(constants) > 65536 atawa count == 0 atawa count > 65536 {
+        balikeun gagal("Ukuran descriptor ngaleuwihan wates VM-S1", -1)
+    }
+
+    mun boga_konci(program, "prototypes") {
+        mun jinis(program["prototypes"]) != "list" {
+            balikeun gagal("Tabel prototype teu valid", -1)
+        }
+        mun panjang(program["prototypes"]) != 0 {
+            balikeun gagal("Prototype can dirojong ku VM-S1", -1)
+        }
+    }
+
+    robah depth = 0
+    robah i = 0
+    salila i < count {
+        robah item = instructions[i]
+        mun jinis(item) != "kamus" {
+            balikeun gagal("Record instruksi kudu dictionary", i)
+        }
+        mun teu boga_konci(item, "op") atawa teu boga_konci(item, "a") atawa teu boga_konci(item, "b") {
+            balikeun gagal("Record instruksi kurang operand", i)
+        }
+
+        robah op = item["op"]
+        robah a = item["a"]
+        robah b = item["b"]
+        mun jinis(op) != "teks" {
+            balikeun gagal("Opcode kudu teks", i)
+        }
+
+        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" {
+            balikeun gagal("Opcode teu dirojong ku VM-S1: " + op, i)
+        }
+
+        mun op == "CONST" {
+            mun teu angka_bulat_nonneg(a) atawa a >= panjang(constants) {
+                balikeun gagal("Indeks konstanta teu valid", i)
+            }
+            mun jinis(b) != "angka" atawa (b != 0 jeung b != 1) {
+                balikeun gagal("Flag konstanta teu valid", i)
+            }
+            depth = depth + 1
+        }
+        mun op == "DUP" {
+            mun teu operand_nol(a) atawa teu operand_nol(b) {
+                balikeun gagal("Operand DUP teu valid", i)
+            }
+            mun depth < 1 { balikeun gagal("Stack underflow dina DUP", i) }
+            depth = depth + 1
+        }
+        mun op == "POP" atawa op == "PRINT" {
+            mun teu operand_nol(a) atawa teu operand_nol(b) {
+                balikeun gagal("Operand instruksi teu valid", i)
+            }
+            mun depth < 1 { balikeun gagal("Stack underflow", i) }
+            depth = depth - 1
+        }
+        mun op == "HALT" {
+            mun teu operand_nol(a) atawa teu operand_nol(b) {
+                balikeun gagal("Operand HALT teu valid", i)
+            }
+            mun i != count - 1 {
+                balikeun gagal("HALT kudu jadi instruksi pamungkas", i)
+            }
+            mun depth != 0 {
+                balikeun gagal("Stack kudu kosong nalika HALT", i)
+            }
+        }
+
+        mun depth > 65536 {
+            balikeun gagal("Wates stack VM-S1 kahontal", i)
+        }
+        i = i + 1
+    }
+
+    mun instructions[count - 1]["op"] != "HALT" {
+        balikeun gagal("Program kudu ditutup ku HALT", count - 1)
+    }
+    balikeun {"ok": leres, "error": kosong, "instruction": -1}
+}
+
+fungsi run(program) {
+    robah checked = validasi(program)
+    mun teu checked["ok"] { balikeun checked }
+
+    robah constants = program["constants"]
+    robah instructions = program["instructions"]
+    robah stack = []
+    robah output = []
+    robah depth = 0
+    robah ip = 0
+    robah count = panjang(instructions)
+
+    salila ip < count {
+        robah item = instructions[ip]
+        robah op = item["op"]
+
+        mun op == "CONST" {
+            asupkeun(stack, constants[item["a"]])
+            depth = depth + 1
+        }
+        mun op == "DUP" {
+            asupkeun(stack, stack[depth - 1])
+            depth = depth + 1
+        }
+        mun op == "POP" {
+            cabut(stack, depth - 1)
+            depth = depth - 1
+        }
+        mun op == "PRINT" {
+            asupkeun(output, stack[depth - 1])
+            cabut(stack, depth - 1)
+            depth = depth - 1
+        }
+        mun op == "HALT" {
+            ip = count
+        }
+        ip = ip + 1
+    }
+
+    balikeun {"ok": leres, "error": kosong, "instruction": -1, "output": output}
+}
