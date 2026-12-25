@@ -37,6 +37,31 @@ fungsi konstanta_float(instructions, constant_index) {
     balikeun salah
 }
 
+fungsi valid_u32(value) {
+    balikeun jinis(value) == "angka" jeung value >= 0 jeung value <= 4294967295 jeung value == handap(value)
+}
+
+fungsi konstanta_angka_valid(instructions, constant_index) {
+    robah i = 0
+    robah found = salah
+    robah expected_float = 0
+    salila i < panjang(instructions) {
+        robah item = instructions[i]
+        mun item["op"] == "CONST" jeung item["a"] == constant_index {
+            mun teu found {
+                expected_float = item["b"]
+                found = leres
+            } lain {
+                mun expected_float != item["b"] {
+                    balikeun salah
+                }
+            }
+        }
+        i = i + 1
+    }
+    balikeun found
+}
+
 fungsi opcode_v2(name) {
     mun name == "HALT" { balikeun 0 }
     mun name == "CONST" { balikeun 1 }
@@ -107,16 +132,46 @@ fungsi serialize(program) {
         mun opcode_v2(op) < 0 { balikeun gagal("Opcode symbolic teu dipikawanoh") }
         mun op == "CONST" {
             robah index = item["a"]
-            mun jinis(index) != "angka" atawa index < 0 atawa index >= panjang(constants) atawa index != handap(index) {
+            mun teu valid_u32(index) atawa index >= panjang(constants) {
                 balikeun gagal("Indeks konstanta teu valid")
             }
             mun item["b"] != 0 jeung item["b"] != 1 {
                 balikeun gagal("Jenis angka konstanta teu valid")
             }
         }
-        mun op == "LOAD" atawa op == "STORE" atawa op == "DEFINE" atawa op == "IMPORT" atawa op == "ITER_NEXT" atawa op == "BINARY" {
-            mun pastikeun_string(constants, item["a"]) < 0 {
-                balikeun gagal("Operand ngaran/operator kudu teks")
+        mun op == "LOAD" atawa op == "STORE" atawa op == "IMPORT" atawa op == "BINARY" {
+            mun pastikeun_string(constants, item["a"]) < 0 atawa item["b"] != 0 {
+                balikeun gagal("Operand ngaran/operator teu valid")
+            }
+        }
+        mun op == "DEFINE" {
+            mun pastikeun_string(constants, item["a"]) < 0 atawa (item["b"] != 0 jeung item["b"] != 1) {
+                balikeun gagal("Operand DEFINE teu valid")
+            }
+        }
+        mun op == "ITER_NEXT" {
+            mun pastikeun_string(constants, item["a"]) < 0 atawa teu valid_u32(item["b"]) atawa item["b"] >= panjang(instructions) {
+                balikeun gagal("Operand ITER_NEXT teu valid")
+            }
+        }
+        mun op == "JUMP" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+            mun teu valid_u32(item["a"]) atawa item["a"] >= panjang(instructions) atawa item["b"] != 0 {
+                balikeun gagal("Target luncat teu valid")
+            }
+        }
+        mun op == "BUILD_LIST" atawa op == "BUILD_DICT" atawa op == "CALL" {
+            mun teu valid_u32(item["a"]) atawa item["b"] != 0 {
+                balikeun gagal("Jumlah operand instruksi teu valid")
+            }
+        }
+        mun op == "MAKE_FUNCTION" {
+            mun teu valid_u32(item["a"]) atawa item["a"] >= panjang(prototypes) atawa item["b"] != 0 {
+                balikeun gagal("Indeks prototype teu valid")
+            }
+        }
+        mun op == "HALT" atawa op == "PRINT" atawa op == "POP" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "DUP" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" atawa op == "GET_INDEX" atawa op == "STORE_INDEX" atawa op == "ITER_START" atawa op == "RETURN" {
+            mun item["a"] != 0 atawa item["b"] != 0 {
+                balikeun gagal("Instruksi teu meunang boga operand")
             }
         }
         i = i + 1
@@ -132,10 +187,28 @@ fungsi serialize(program) {
         mun pastikeun_string(constants, proto["name"]) < 0 {
             balikeun gagal("Ngaran prototype kudu teks")
         }
+        mun teu valid_u32(proto["start"]) atawa teu valid_u32(proto["end"]) atawa proto["start"] >= proto["end"] atawa proto["end"] > panjang(instructions) {
+            balikeun gagal("Rentang instruksi prototype teu valid")
+        }
+        robah previous = 0
+        salila previous < i {
+            robah other = prototypes[previous]
+            mun proto["start"] < other["end"] jeung other["start"] < proto["end"] {
+                balikeun gagal("Rentang prototype tumpang tindih")
+            }
+            previous = previous + 1
+        }
         robah j = 0
         salila j < panjang(proto["parameters"]) {
             mun pastikeun_string(constants, proto["parameters"][j]) < 0 {
                 balikeun gagal("Ngaran parameter kudu teks")
+            }
+            robah k = 0
+            salila k < j {
+                mun proto["parameters"][k] == proto["parameters"][j] {
+                    balikeun gagal("Ngaran parameter duplikat")
+                }
+                k = k + 1
             }
             j = j + 1
         }
@@ -160,6 +233,9 @@ fungsi serialize(program) {
         mun kind == "kosong" { ok = tambah_konstanta_null(buffer) }
         mun kind == "boolean" { ok = tambah_konstanta_boolean(buffer, value) }
         mun kind == "angka" {
+            mun teu konstanta_angka_valid(instructions, i) {
+                balikeun gagal("Jenis konstanta angka teu bisa ditangtukeun sacara konsisten")
+            }
             robah is_float = konstanta_float(instructions, i)
             tambah_byte(buffer, 2)
             mun teu tambah_f64(buffer, value) {

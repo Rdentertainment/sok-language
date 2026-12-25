@@ -43,3 +43,16 @@ tulis baca_byte(bytes, 125)
 tulis baca_byte(bytes, 165)
 tulis baca_byte(bytes, 169)
 tulis baca_byte(bytes, 173)
+
+# Reject malformed operands instead of silently normalizing them.
+robah bad_jump = {"version": 1, "constants": [], "instructions": [{"op": "JUMP", "a": 99, "b": 0, "line": 1, "column": 1}], "prototypes": []}
+tulis serialize(bad_jump)["ok"]
+
+robah bad_unused_number = {"version": 1, "constants": [1.5], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 0, "column": 0}], "prototypes": []}
+tulis serialize(bad_unused_number)["ok"]
+
+robah bad_zero_operand = {"version": 1, "constants": [], "instructions": [{"op": "POP", "a": 1, "b": 0, "line": 1, "column": 1}], "prototypes": []}
+tulis serialize(bad_zero_operand)["ok"]
+
+robah bad_prototype_range = {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "b": 0, "line": 0, "column": 0}], "prototypes": [{"name": "f", "parameters": [], "start": 1, "end": 2}]}
+tulis serialize(bad_prototype_range)["ok"]
