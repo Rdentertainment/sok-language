@@ -206,7 +206,33 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
 
 
 
-if cases != 8 or negative != len(expected_negative):
-    raise SystemExit(f"VM-S2D coverage mismatch: valid={cases}, negative={negative}")
-print(f"SOK-owned VM-S2D passed: {cases} scalar native-oracle cases, SOK and native object identity cases, {negative} rejection cases")
+expected_sok_only = {
+    "stack_limit": "STACK_LIMIT",
+    "scope_limit": "SCOPE_LIMIT",
+}
+sok_only_negative = 0
+while index < len(lines) and lines[index].startswith("SOK_ONLY_NEGATIVE:"):
+    name = lines[index][17:]
+    index += 1
+    if name not in expected_sok_only:
+        raise SystemExit(f"unknown SOK-only negative fixture {name!r}")
+    if lines[index] != "salah":
+        raise SystemExit(f"SOK-only negative fixture {name} was accepted")
+    index += 1
+    instruction = int(lines[index])
+    index += 1
+    error_code = lines[index]
+    index += 1
+    error = lines[index]
+    index += 1
+    if instruction != 0 or error_code != expected_sok_only[name] or not error:
+        raise SystemExit(
+            f"SOK-only negative fixture {name} mismatch: "
+            f"instruction={instruction}, error_code={error_code!r}, error={error!r}"
+        )
+    sok_only_negative += 1
+
+if cases != 8 or negative != len(expected_negative) or sok_only_negative != len(expected_sok_only):
+    raise SystemExit(f"VM-S2D coverage mismatch: valid={cases}, negative={negative}, SOK-only={sok_only_negative}")
+print(f"SOK-owned VM-S2D passed: {cases} scalar native-oracle cases, SOK and native object identity cases, {negative} rejection cases, {sok_only_negative} SOK-only resource-limit cases")
 PY
