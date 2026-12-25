@@ -27,6 +27,9 @@ while index < len(lines) and lines[index].startswith("CASE:"):
     if index >= len(lines) or lines[index] != "leres":
         raise SystemExit(f"SOK VM failed valid case {name}: {lines[index:index + 2]!r}")
     index += 1
+    if index >= len(lines) or lines[index] != "kosong":
+        raise SystemExit(f"valid case {name} must return error_code=kosong")
+    index += 1
     output_count = int(lines[index])
     index += 1
     output = lines[index:index + output_count]
@@ -65,6 +68,9 @@ if index >= len(lines) or lines[index] != "SOK_ONLY:object_identity":
 index += 1
 if index >= len(lines) or lines[index] != "leres":
     raise SystemExit("SOK-only object identity descriptor was rejected")
+index += 1
+if index >= len(lines) or lines[index] != "kosong":
+    raise SystemExit("SOK-only object identity must return error_code=kosong")
 index += 1
 identity_count = int(lines[index])
 index += 1
