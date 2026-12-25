@@ -60,6 +60,22 @@ while index < len(lines) and lines[index].startswith("CASE:"):
         )
     cases += 1
 
+if index >= len(lines) or lines[index] != "SOK_ONLY:object_identity":
+    raise SystemExit(f"missing SOK-only object identity fixture: {lines[index:index + 2]!r}")
+index += 1
+if index >= len(lines) or lines[index] != "leres":
+    raise SystemExit("SOK-only object identity descriptor was rejected")
+index += 1
+identity_count = int(lines[index])
+index += 1
+identity_output = lines[index:index + identity_count]
+if identity_output != ["leres", "salah", "leres", "salah"]:
+    raise SystemExit(
+        "object identity equality mismatch: "
+        f"expected=['leres', 'salah', 'leres', 'salah'], actual={identity_output!r}"
+    )
+index += identity_count
+
 expected_negative = {
     "unknown_opcode": 0,
     "bad_constant_index": 0,
@@ -104,5 +120,5 @@ while index < len(lines):
 
 if cases != 5 or negative != len(expected_negative):
     raise SystemExit(f"VM-S2D coverage mismatch: valid={cases}, negative={negative}")
-print(f"SOK-owned VM-S2D passed: {cases} native-oracle parity cases, {negative} rejection cases")
+print(f"SOK-owned VM-S2D passed: {cases} native-oracle parity cases, 1 SOK-only object identity case, {negative} rejection cases")
 PY
