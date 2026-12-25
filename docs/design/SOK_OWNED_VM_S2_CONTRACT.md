@@ -1,6 +1,6 @@
 # SOK-Owned VM-S2: Scope and Execution Contract
 
-Status: proposed implementation gate. VM-S1 is merged; this document does not claim VM-S2 is implemented.
+Status: experimental VM-S2 implementation under review. VM-S1 is merged. VM-S2 remains incomplete and this PR must stay draft until the remaining semantic/error-parity audit and full merge gate are satisfied.
 
 ## Goal
 
@@ -34,7 +34,7 @@ No list/dictionary construction, indexing, iteration, function calls, imports, b
 6. Unary negation accepts numbers and booleans; boolean false/true map to integer 0/-1 after negation.
 7. Conditional branches pop their condition. Jump targets must be valid instruction indices in the descriptor. Runtime execution must be bounded by a fixed instruction-step budget.
 8. Numeric division and modulo reject a zero divisor. Division produces floating-point output. Modulo follows the native VM's divisor-sign remainder rule. SOK uses bounded divisor-scale doubling/halving in `modulo_presisi`, avoiding quotient-rounding loss (`10000000000000000 % 3`) and handling subnormal divisors without an unbounded scaling loop. Finite-result preflight guards are implemented for `+`, `-`, `*`, and `/`; non-finite modulo operands are explicitly rejected, and infinite divisors follow native sign/error behavior in the covered cases. These behaviors have passed the current exact-head CI fixtures. The remaining gap is exact native-vs-SOK error-code taxonomy and a broader binary64 boundary matrix.
-9. Equality covers null, booleans, numbers, strings, and object identity. Ordered comparison supports numbers (including mixed boolean/number normalization) and strings.
+9. Equality covers null, booleans, numbers, strings, and object identity. Ordered comparison supports numbers (including mixed boolean/number normalization) and strings. Numeric ordered comparison normalizes the relation to -1/0/1 before applying `<`, `<=`, `>`, or `>=`; this deliberately matches the native VM's current NaN behavior, where unordered comparisons normalize to equality (so `<`/`>` are false and `<=`/`>=` are true). The `binary_nan_order` fixture serializes the same descriptor and checks all four operators against the native VM.
 10. The SOK implementation must not call native VM opcode execution. The native VM is used only as a test oracle.
 
 ## Resource limits
@@ -88,3 +88,14 @@ The native C11 VM currently exposes a stack limit but no equivalent instruction-
 ## Merge gate
 
 VM-S2 is not complete until its SOK-written interpreter passes the new differential fixtures, all existing VM-S1 fixtures, strict C11/native-runtime CI, and the SOK test workflow. The SOK-only execution-budget test must also pass without invoking the native oracle. Do not merge on a partial opcode subset while describing the full VM-S2 scope as complete.
+
+
+## Exact-head validation and NaN ordered-comparison follow-up (2026-12-26)
+
+- The NaN ordered-comparison audit found a real semantic mismatch: native VM comparison normalizes the result of `left < right ? -1 : left > right ? 1 : 0`, so NaN is treated as comparison result zero for all four ordered operators. The SOK-owned VM initially used direct comparisons, for which NaN `<=` and `>=` are false.
+- SOK source now normalizes numeric comparison to -1/0/1 before evaluating the operator. This preserves native behavior, including the native VM's current NaN semantics rather than imposing IEEE unordered-comparison semantics.
+- Added `binary_nan_order` as a valid SOK-owned descriptor fixture. It tests `<`, `<=`, `>`, and `>=` with a NaN value created from exact binary64 bytes; the descriptor is serialized and executed by the native VM for stdout parity.
+- Fixture placement and NaN initialization order were corrected after CI exposed two test-fixture issues. These were fixture-order problems, not VM implementation failures.
+- Exact-head commit `ebd3a090a0b1639c78f260b133fb824967e42c81`: Native Runtime run `51826722076` passed its complete `c11-tests` job, including strict C11, parser/statement/compiler differential checks, staged installation/uninstallation, and ASan/UBSan. SOK Tests run `51826722037` passed all 12 jobs, including package-smoke on Ubuntu 22.04/24.04 and Python 3.10–3.14.
+- The next audit remains exact native-vs-SOK error taxonomy and broader numeric coercion/binary64 edge cases. Current negative fixtures verify SOK-side rejection and instruction indices; they do not yet establish normalized error-code parity for every native failure class.
+- PR #310 remains draft and unmerged. Passing these exact-head workflows closes the NaN ordered-comparison differential fixture, not the full VM-S2 merge gate.
