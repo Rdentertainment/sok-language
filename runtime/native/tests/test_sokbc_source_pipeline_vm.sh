@@ -23,6 +23,9 @@ expected = {
     "function": "9\n",
     "list_iteration": "3\n6\n9\n",
     "dictionary_index": "8\n",
+    "utf8_string": "Sunda: é🌏\n",
+    "utf8_concat": "Sunda 🌏\n",
+    "utf8_list_index": "🌏\n",
 }
 index = 0
 completed = 0
