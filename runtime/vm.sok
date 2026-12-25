@@ -27,10 +27,25 @@ fungsi operand_nol(nilai) {
     balikeun jinis(nilai) == "angka" jeung nilai == 0
 }
 
+fungsi angka_maksimum() {
+    robah buffer = jieun_byte()
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 239)
+    tambah_byte(buffer, 127)
+    balikeun baca_f64_byte(buffer, 0)
+}
+
 fungsi angka_hasil_aman(nilai) {
     mun jinis(nilai) != "angka" { balikeun salah }
     mun nilai != nilai { balikeun salah }
-    balikeun nilai - nilai == 0
+    robah maksimum = angka_maksimum()
+    mun nilai > maksimum atawa nilai < -maksimum { balikeun salah }
+    balikeun leres
 }
 
 # Binary scaling keeps modulo reduction from losing low bits in a / b.
@@ -323,10 +338,10 @@ fungsi run(program) {
                         mun left_number != left_number atawa right_number != right_number {
                             balikeun gagal("Arithmetic error dina BINARY", ip)
                         }
-                        mun left_number - left_number != 0 {
+                        mun teu angka_hasil_aman(left_number) {
                             balikeun gagal("Arithmetic error dina BINARY", ip)
                         }
-                        mun right_number - right_number != 0 {
+                        mun teu angka_hasil_aman(right_number) {
                             mun left_number != 0 jeung ((left_number < 0) != (right_number < 0)) {
                                 balikeun gagal("Arithmetic error dina BINARY", ip)
                             }
