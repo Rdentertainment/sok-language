@@ -18,12 +18,13 @@ SOK_VM_BIN := $(BUILD_DIR)/sok-vm
 SOK_COMPILE_VM_BIN := $(BUILD_DIR)/sok-compile-vm
 VM_LOADER_BINDINGS_TEST_BIN := $(BUILD_DIR)/test_vm_loader_bindings
 COMPILER_DESCRIPTOR_TEST_BIN := $(BUILD_DIR)/test_compiler_descriptor
+SOKBC_PARITY_TEST_BIN := $(BUILD_DIR)/test_sokbc_serializer_parity
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 
 .PHONY: all test check-compiler-interfaces install uninstall clean
 
-all: $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN)
+all: $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(SOKBC_PARITY_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -42,6 +43,9 @@ $(BYTECODE_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_byteco
 
 $(BYTECODE_GOLDEN_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_golden.c include/sok_bytecode.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_golden.c -o $(BYTECODE_GOLDEN_TEST_BIN)
+
+$(SOKBC_PARITY_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_serializer_parity.c include/sok_bytecode.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_sokbc_serializer_parity.c -o $(SOKBC_PARITY_TEST_BIN)
 
 $(BYTECODE_FIXTURES_TEST_BIN): src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_fixtures.c include/sok_bytecode.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_bytecode.c src/sok_bytecode_io.c tests/test_bytecode_fixtures.c -o $(BYTECODE_FIXTURES_TEST_BIN)
@@ -77,12 +81,13 @@ $(SOK_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_byt
 check-compiler-interfaces:
 	python -m unittest discover -s ../../tests -p 'test_compiler_interfaces.py'
 
-test: check-compiler-interfaces $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN) $(VM_LOADER_BINDINGS_TEST_BIN) $(COMPILER_DESCRIPTOR_TEST_BIN)
+test: check-compiler-interfaces $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN) $(VM_LOADER_BINDINGS_TEST_BIN) $(COMPILER_DESCRIPTOR_TEST_BIN) $(SOKBC_PARITY_TEST_BIN)
 	./$(TEST_BIN)
 	./$(BYTE_BUFFER_TEST_BIN)
 	./$(BYTE_IO_TEST_BIN)
 	./$(BYTECODE_TEST_BIN)
 	./$(BYTECODE_GOLDEN_TEST_BIN)
+	sh tests/test_sokbc_serializer_parity.sh ./$(SOK_BIN) ../../compiler/test_sokbc_serializer_parity.sok ./$(SOKBC_PARITY_TEST_BIN)
 	./$(BYTECODE_FIXTURES_TEST_BIN)
 	./$(VM_TEST_BIN)
 	./$(LEXER_TEST_BIN)
