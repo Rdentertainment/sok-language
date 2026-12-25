@@ -192,7 +192,7 @@ fungsi validasi(program) {
     mun instructions[count - 1]["op"] != "HALT" {
         balikeun gagal("INVALID_CONTROL_FLOW", "Program kudu ditutup ku HALT", count - 1)
     }
-    balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1}
+    balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": []}
 }
 
 fungsi run(program) {
