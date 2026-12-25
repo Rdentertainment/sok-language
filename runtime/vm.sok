@@ -301,13 +301,31 @@ fungsi run(program) {
                         mun a == "==" { result = equal } lain { result = teu equal }
                     } lain {
                         mun a == "<" atawa a == "<=" atawa a == ">" atawa a == ">=" {
-                            mun (jinis(left) != "angka" atawa jinis(right) != "angka") jeung (jinis(left) != "teks" atawa jinis(right) != "teks") {
-                                balikeun gagal("Type error dina BINARY", ip)
+                            robah left_order = 0
+                            robah right_order = 0
+                            robah numeric_order = (jinis(left) == "angka" atawa jinis(left) == "boolean") jeung (jinis(right) == "angka" atawa jinis(right) == "boolean")
+                            mun numeric_order {
+                                mun jinis(left) == "angka" { left_order = left }
+                                mun jinis(left) == "boolean" jeung left { left_order = 1 }
+                                mun jinis(right) == "angka" { right_order = right }
+                                mun jinis(right) == "boolean" jeung right { right_order = 1 }
+                            } lain {
+                                mun jinis(left) != "teks" atawa jinis(right) != "teks" {
+                                    balikeun gagal("Type error dina BINARY", ip)
+                                }
                             }
-                            mun a == "<" { result = left < right }
-                            mun a == "<=" { result = left <= right }
-                            mun a == ">" { result = left > right }
-                            mun a == ">=" { result = left >= right }
+                            mun a == "<" {
+                                mun numeric_order { result = left_order < right_order } lain { result = left < right }
+                            }
+                            mun a == "<=" {
+                                mun numeric_order { result = left_order <= right_order } lain { result = left <= right }
+                            }
+                            mun a == ">" {
+                                mun numeric_order { result = left_order > right_order } lain { result = left > right }
+                            }
+                            mun a == ">=" {
+                                mun numeric_order { result = left_order >= right_order } lain { result = left >= right }
+                            }
                         } lain {
                             balikeun gagal("Operator BINARY teu dirojong", ip)
                         }
