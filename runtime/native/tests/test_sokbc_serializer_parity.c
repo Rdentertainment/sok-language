@@ -33,7 +33,7 @@ int main(void) {
     size_t length = 0U;
     assert(sok_bytecode_encode(&program, &bytes, &length).code == SOK_BC_CODEC_OK);
     for (size_t i = 0U; i < length; i++) {
-        if (printf("%u\\n", (unsigned)bytes[i]) < 0) {
+        if (printf("%u\n", (unsigned)bytes[i]) < 0) {
             free(bytes);
             return 1;
         }
