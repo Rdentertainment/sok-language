@@ -464,7 +464,8 @@ fungsi run(program) {
             mun (op == "JUMP_IF_FALSE" jeung teu truth) atawa (op == "JUMP_IF_TRUE" jeung truth) { next_ip = a }
         }
         mun op == "HALT" {
-            # Match the native VM: HALT terminates without requiring an empty stack.
+            # Native bytecode validation requires an empty stack at HALT.
+            mun depth != 0 { balikeun gagal("Stack kudu kosong nalika HALT", ip) }
             next_ip = count
         }
         mun depth > 65536 { balikeun gagal("Wates stack VM-S2 kahontal", ip) }
