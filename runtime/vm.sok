@@ -424,17 +424,19 @@ fungsi run(program) {
                                     balikeun gagal("Type error dina BINARY", ip)
                                 }
                             }
-                            mun a == "<" {
-                                mun numeric_order { result = left_order < right_order } lain { result = left < right }
-                            }
-                            mun a == "<=" {
-                                mun numeric_order { result = left_order <= right_order } lain { result = left <= right }
-                            }
-                            mun a == ">" {
-                                mun numeric_order { result = left_order > right_order } lain { result = left > right }
-                            }
-                            mun a == ">=" {
-                                mun numeric_order { result = left_order >= right_order } lain { result = left >= right }
+                            mun numeric_order {
+                                robah comparison = 0
+                                mun left_order < right_order { comparison = -1 }
+                                mun left_order > right_order { comparison = 1 }
+                                mun a == "<" { result = comparison < 0 }
+                                mun a == "<=" { result = comparison <= 0 }
+                                mun a == ">" { result = comparison > 0 }
+                                mun a == ">=" { result = comparison >= 0 }
+                            } lain {
+                                mun a == "<" { result = left < right }
+                                mun a == "<=" { result = left <= right }
+                                mun a == ">" { result = left > right }
+                                mun a == ">=" { result = left >= right }
                             }
                         } lain {
                             balikeun gagal("Operator BINARY teu dirojong", ip)
