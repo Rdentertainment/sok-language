@@ -6,7 +6,7 @@ paké semantic
 paké bytecode
 paké native
 paké verifier
-paké sokbc/serialize
+paké sokbc_serialize
 
 fungsi compile_source_internal(sumber, source_lines, external_bindings) {
     robah parsed = parse_program(sumber)
