@@ -131,7 +131,7 @@ The code is supplied explicitly at failure call sites; it is not derived from hu
 
 ### Current negative fixture coverage
 
-The harness now covers 29 negative cases: the previous 22 runtime/descriptor cases plus seven additional descriptor validation cases:
+The harness previously covered 29 negative cases: the previous 22 runtime/descriptor cases plus seven additional descriptor validation cases. The unsupported-BINARY-operator correction adds one more negative case, bringing the exact-head total to 30:
 
 | Fixture | Expected SOK code | Expected instruction |
 | --- | --- | ---: |
@@ -141,9 +141,9 @@ The harness now covers 29 negative cases: the previous 22 runtime/descriptor cas
 | `invalid_prototypes_table` | `INVALID_PROTOTYPE` | -1 |
 | `invalid_instruction_record` | `INVALID_INSTRUCTION` | 0 |
 | `invalid_opcode_type` | `INVALID_OPCODE` | 0 |
-| `missing_halt` | `INVALID_CONTROL_FLOW` | 0 |
+| `missing_halt` | `INVALID_CONTROL_FLOW` | 0 |\n| `binary_unknown_operator` | `TYPE_ERROR` | 2 |
 
-The previous 22 cases continue to assert their explicit category and failing instruction index. Successful execution fixtures also assert `error_code=kosong`.
+The previous 29 cases continue to assert their explicit category and failing instruction index, including the new unknown-operator case. Successful execution fixtures also assert `error_code=kosong`.
 
 ### Defensive limits that cannot currently be reached by a valid fixture
 
@@ -175,3 +175,15 @@ These results establish that both workflows passed on the same exact PR head. Th
 - The native C VM test independently asserts `SOK_VM_TYPE_ERROR`, instruction offset 2, and `SOK_BC_VALID` for the equivalent valid bytecode. This distinguishes runtime dispatch failure from bytecode validation failure.
 - Native-only built-ins remain outside the SOK-owned VM-S2 subset: LOAD in the SOK-owned VM resolves lexical scopes only. Missing-name fixtures must avoid names registered as native built-ins.
 - This correction closes this specific error-category mismatch only. It does not establish complete native-vs-SOK error taxonomy parity; phase differences and remaining error families stay under the existing merge gate.
+
+
+## Exact-head validation after unsupported BINARY operator correction (2026-12-26)
+
+PR #310 head `7e022164cec838eba463d6d7d6ff25166e080e1d` has both required workflows completed successfully:
+
+- SOK Tests run `51853716584`: all 12 jobs passed on this exact head, including Ubuntu 22.04/24.04 package smoke and Python 3.10–3.14.
+- Native Runtime run `51853716629`: `c11-tests` passed on this exact head. The harness reported 8 scalar native-oracle cases, object-identity oracle coverage, 30 negative rejection cases, and 2 SOK-only resource-limit cases. Strict C11, differential compiler checks, staged installation/uninstallation, and sanitizer stages completed successfully.
+
+The additional negative case is `binary_unknown_operator`. The SOK descriptor VM asserts `TYPE_ERROR` at instruction 2; the native C oracle independently asserts `SOK_VM_TYPE_ERROR`, offset 2, with `SOK_BC_VALID`. This closes that specific runtime-category mismatch.
+
+The exact-head CI result does not close the broader error-taxonomy gate. In particular, SOK descriptor validation versus native serialized-bytecode validation still differs in phase and input format; the native built-in LOAD fallback is intentionally outside the SOK-owned VM-S2 subset; and the SOK-only execution budget has no native equivalent. `STACK_LIMIT` and `SCOPE_LIMIT` remain defensive guards without reachable black-box fixtures under the current descriptor instruction cap. Keep PR #310 draft and unmerged pending review of these explicit limitations and remaining parity work.
