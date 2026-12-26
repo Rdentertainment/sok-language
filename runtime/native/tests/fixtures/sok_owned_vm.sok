@@ -10,8 +10,9 @@ fungsi expect_failure(name, program, expected_instruction) {
     tulis "NEGATIVE:" + name
     tulis result["ok"]
     tulis result["instruction"]
+    tulis result["error_code"]
     tulis result["error"]
-    mun result["ok"] atawa result["instruction"] != expected_instruction atawa result["error"] == kosong {
+    mun result["ok"] atawa result["instruction"] != expected_instruction atawa result["error_code"] == kosong atawa result["error"] == kosong {
         tulis "VM-S1 negative test failed"
     }
 }
@@ -21,6 +22,7 @@ robah scalar = {"version": 1, "constants": [42, "SOK", salah, kosong], "instruct
 robah executed = run(scalar)
 tulis "CASE:scalar"
 tulis executed["ok"]
+tulis executed["error_code"]
 tulis panjang(executed["output"])
 robah i = 0
 salila i < panjang(executed["output"]) {
@@ -38,11 +40,306 @@ salila byte_index < encoded["length"] {
     byte_index = byte_index + 1
 }
 
+
+robah bindings = {"version": 1, "constants": [10, 20], "instructions": [instruction("CONST", 0, 0), instruction("DEFINE", "x", 1), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("STORE", "x", 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("ENTER_SCOPE", 0, 0), instruction("CONST", 0, 0), instruction("DEFINE", "x", 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("EXIT_SCOPE", 0, 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("ENTER_SCOPE", 0, 0), instruction("CONST", 1, 0), instruction("STORE", "x", 0), instruction("EXIT_SCOPE", 0, 0), instruction("LOAD", "x", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_bindings = run(bindings)
+tulis "CASE:bindings"
+tulis executed_bindings["ok"]
+tulis executed_bindings["error_code"]
+tulis panjang(executed_bindings["output"])
+robah output_index = 0
+salila output_index < panjang(executed_bindings["output"]) {
+    tulis executed_bindings["output"][output_index]
+    output_index = output_index + 1
+}
+robah encoded_bindings = serialize(bindings)
+tulis "BYTECODE:bindings"
+tulis encoded_bindings["ok"]
+tulis encoded_bindings["length"]
+robah encoded_index = 0
+salila encoded_index < encoded_bindings["length"] {
+    tulis baca_byte(encoded_bindings["bytes"], encoded_index)
+    encoded_index = encoded_index + 1
+}
+
+robah control_flow = {"version": 1, "constants": [salah, leres, salah, 42, "unreachable"], "instructions": [instruction("JUMP", 2, 0), instruction("CONST", 4, 0), instruction("CONST", 1, 0), instruction("JUMP_IF_TRUE", 6, 0), instruction("CONST", 2, 0), instruction("PRINT", 0, 0), instruction("CONST", 3, 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 12, 0), instruction("CONST", 4, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_control_flow = run(control_flow)
+tulis "CASE:control_flow"
+tulis executed_control_flow["ok"]
+tulis executed_control_flow["error_code"]
+tulis panjang(executed_control_flow["output"])
+robah flow_index = 0
+salila flow_index < panjang(executed_control_flow["output"]) {
+    tulis executed_control_flow["output"][flow_index]
+    flow_index = flow_index + 1
+}
+robah encoded_control_flow = serialize(control_flow)
+tulis "BYTECODE:control_flow"
+tulis encoded_control_flow["ok"]
+tulis encoded_control_flow["length"]
+robah flow_byte_index = 0
+salila flow_byte_index < encoded_control_flow["length"] {
+    tulis baca_byte(encoded_control_flow["bytes"], flow_byte_index)
+    flow_byte_index = flow_byte_index + 1
+}
+robah unary = {"version": 1, "constants": [kosong, salah, leres, 0, 7, "teks"], "instructions": [instruction("CONST", 0, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("NOT", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("NOT", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 3, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 4, 0), instruction("NEG", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("NEG", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("NEG", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 5, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah binary = {"version": 1, "constants": [10, 2, "+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "teks-a", "teks-b", leres, 1, salah, -10, -3, 3, 0, 10000000000000000, 3, 5.5, -5.5, -2], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "+", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "-", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "*", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "/", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", ">", 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("CONST", 0, 0), instruction("BINARY", "<=", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "!=", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 14, 0), instruction("CONST", 15, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 12, 0), instruction("CONST", 13, 0), instruction("BINARY", "+", 0), instruction("PRINT", 0, 0), instruction("CONST", 12, 0), instruction("CONST", 13, 0), instruction("BINARY", "<", 0), instruction("PRINT", 0, 0), instruction("CONST", 13, 0), instruction("CONST", 12, 0), instruction("BINARY", ">", 0), instruction("PRINT", 0, 0), instruction("CONST", 12, 0), instruction("CONST", 13, 0), instruction("BINARY", "<=", 0), instruction("PRINT", 0, 0), instruction("CONST", 12, 0), instruction("CONST", 13, 0), instruction("BINARY", ">=", 0), instruction("PRINT", 0, 0), instruction("CONST", 13, 0), instruction("CONST", 12, 0), instruction("BINARY", "<=", 0), instruction("PRINT", 0, 0), instruction("CONST", 13, 0), instruction("CONST", 12, 0), instruction("BINARY", ">=", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("PRINT", 0, 0), instruction("CONST", 17, 0), instruction("CONST", 18, 0), instruction("BINARY", "%", 0), instruction("PRINT", 0, 0), instruction("CONST", 18, 0), instruction("CONST", 17, 0), instruction("BINARY", "%", 0), instruction("PRINT", 0, 0), instruction("CONST", 17, 0), instruction("CONST", 19, 0), instruction("BINARY", "%", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 18, 0), instruction("BINARY", "%", 0), instruction("PRINT", 0, 0), instruction("CONST", 14, 0), instruction("CONST", 1, 0), instruction("BINARY", "<", 0), instruction("PRINT", 0, 0), instruction("CONST", 16, 0), instruction("CONST", 20, 0), instruction("BINARY", "<=", 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("CONST", 14, 0), instruction("BINARY", ">", 0), instruction("PRINT", 0, 0), instruction("CONST", 21, 0), instruction("CONST", 22, 0), instruction("BINARY", "%", 0), instruction("PRINT", 0, 0), instruction("CONST", 23, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("PRINT", 0, 0), instruction("CONST", 24, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("PRINT", 0, 0), instruction("CONST", 23, 0), instruction("CONST", 25, 0), instruction("BINARY", "%", 0), instruction("PRINT", 0, 0), instruction("CONST", 24, 0), instruction("CONST", 25, 0), instruction("BINARY", "%", 0), instruction("PRINT", 0, 0), instruction("CONST", 12, 0), instruction("CONST", 12, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 12, 0), instruction("CONST", 13, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 12, 0), instruction("CONST", 13, 0), instruction("BINARY", "!=", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_binary = run(binary)
+tulis "CASE:binary"
+tulis executed_binary["ok"]
+tulis executed_binary["error_code"]
+tulis panjang(executed_binary["output"])
+robah binary_index = 0
+salila binary_index < panjang(executed_binary["output"]) {
+    tulis executed_binary["output"][binary_index]
+    binary_index = binary_index + 1
+}
+robah encoded_binary = serialize(binary)
+tulis "BYTECODE:binary"
+tulis encoded_binary["ok"]
+tulis encoded_binary["length"]
+robah binary_byte_index = 0
+salila binary_byte_index < encoded_binary["length"] {
+    tulis baca_byte(encoded_binary["bytes"], binary_byte_index)
+    binary_byte_index = binary_byte_index + 1
+}
+
+robah executed_unary = run(unary)
+tulis "CASE:unary"
+tulis executed_unary["ok"]
+tulis executed_unary["error_code"]
+tulis panjang(executed_unary["output"])
+robah unary_index = 0
+salila unary_index < panjang(executed_unary["output"]) {
+    tulis executed_unary["output"][unary_index]
+    unary_index = unary_index + 1
+}
+robah encoded_unary = serialize(unary)
+tulis "BYTECODE:unary"
+tulis encoded_unary["ok"]
+tulis encoded_unary["length"]
+robah unary_byte_index = 0
+salila unary_byte_index < encoded_unary["length"] {
+    tulis baca_byte(encoded_unary["bytes"], unary_byte_index)
+    unary_byte_index = unary_byte_index + 1
+}
+
+robah minimum_subnormal = 1
+robah subnormal_step = 0
+salila subnormal_step < 1074 {
+    minimum_subnormal = minimum_subnormal / 2
+    subnormal_step = subnormal_step + 1
+}
+robah subnormal_modulo = {"version": 1, "constants": [1, minimum_subnormal * 3], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_subnormal_modulo = run(subnormal_modulo)
+tulis "CASE:subnormal_modulo"
+tulis executed_subnormal_modulo["ok"]
+tulis executed_subnormal_modulo["error_code"]
+tulis panjang(executed_subnormal_modulo["output"])
+robah subnormal_index = 0
+salila subnormal_index < panjang(executed_subnormal_modulo["output"]) {
+    tulis executed_subnormal_modulo["output"][subnormal_index]
+    subnormal_index = subnormal_index + 1
+}
+robah encoded_subnormal_modulo = serialize(subnormal_modulo)
+tulis "BYTECODE:subnormal_modulo"
+tulis encoded_subnormal_modulo["ok"]
+tulis encoded_subnormal_modulo["length"]
+robah subnormal_byte_index = 0
+salila subnormal_byte_index < encoded_subnormal_modulo["length"] {
+    tulis baca_byte(encoded_subnormal_modulo["bytes"], subnormal_byte_index)
+    subnormal_byte_index = subnormal_byte_index + 1
+}
+
+# Binary64 boundary matrix: signed zero, minimum subnormal, underflow,
+# maximum finite arithmetic, and exact cancellation.
+robah negative_zero_buffer = jieun_byte()
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 0)
+tambah_byte(negative_zero_buffer, 128)
+robah negative_zero_value = baca_f64_byte(negative_zero_buffer, 0)
+robah maximum_buffer = jieun_byte()
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 255)
+tambah_byte(maximum_buffer, 239)
+tambah_byte(maximum_buffer, 127)
+robah finite_large_value = baca_f64_byte(maximum_buffer, 0)
+
+robah boundary_minimum_subnormal = 1
+robah boundary_subnormal_step = 0
+salila boundary_subnormal_step < 1074 {
+    boundary_minimum_subnormal = boundary_minimum_subnormal / 2
+    boundary_subnormal_step = boundary_subnormal_step + 1
+}
+robah binary_boundary = {"version": 1, "constants": [0, negative_zero_value, finite_large_value, 0.5, boundary_minimum_subnormal, 1, -finite_large_value, 2], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("CONST", 0, 0), instruction("BINARY", "<", 0), instruction("PRINT", 0, 0), instruction("CONST", 4, 0), instruction("CONST", 0, 0), instruction("BINARY", ">", 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("CONST", 3, 0), instruction("BINARY", "*", 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("CONST", 6, 0), instruction("BINARY", "+", 0), instruction("PRINT", 0, 0), instruction("CONST", 4, 0), instruction("CONST", 7, 0), instruction("BINARY", "/", 0), instruction("PRINT", 0, 0), instruction("CONST", 4, 0), instruction("CONST", 5, 0), instruction("BINARY", "*", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_binary_boundary = run(binary_boundary)
+tulis "CASE:binary_boundary"
+tulis executed_binary_boundary["ok"]
+tulis executed_binary_boundary["error_code"]
+tulis panjang(executed_binary_boundary["output"])
+robah boundary_index = 0
+salila boundary_index < panjang(executed_binary_boundary["output"]) {
+    tulis executed_binary_boundary["output"][boundary_index]
+    boundary_index = boundary_index + 1
+}
+robah encoded_binary_boundary = serialize(binary_boundary)
+tulis "BYTECODE:binary_boundary"
+tulis encoded_binary_boundary["ok"]
+tulis encoded_binary_boundary["length"]
+robah boundary_byte_index = 0
+salila boundary_byte_index < encoded_binary_boundary["length"] {
+    tulis baca_byte(encoded_binary_boundary["bytes"], boundary_byte_index)
+    boundary_byte_index = boundary_byte_index + 1
+}
+
+robah nan_buffer = jieun_byte()
+tambah_byte(nan_buffer, 1)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 0)
+tambah_byte(nan_buffer, 248)
+tambah_byte(nan_buffer, 127)
+robah nan_value = baca_f64_byte(nan_buffer, 0)
+
+robah binary_nan_order = {"version": 1, "constants": [nan_value, 0], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "<", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "<=", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", ">", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", ">=", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_binary_nan_order = run(binary_nan_order)
+tulis "CASE:binary_nan_order"
+tulis executed_binary_nan_order["ok"]
+tulis executed_binary_nan_order["error_code"]
+tulis panjang(executed_binary_nan_order["output"])
+robah nan_order_index = 0
+salila nan_order_index < panjang(executed_binary_nan_order["output"]) {
+    tulis executed_binary_nan_order["output"][nan_order_index]
+    nan_order_index = nan_order_index + 1
+}
+robah encoded_binary_nan_order = serialize(binary_nan_order)
+tulis "BYTECODE:binary_nan_order"
+tulis encoded_binary_nan_order["ok"]
+tulis encoded_binary_nan_order["length"]
+robah nan_order_byte_index = 0
+salila nan_order_byte_index < encoded_binary_nan_order["length"] {
+    tulis baca_byte(encoded_binary_nan_order["bytes"], nan_order_byte_index)
+    nan_order_byte_index = nan_order_byte_index + 1
+}
+
+robah object_identity = {"version": 1, "constants": [[1], [1], {"x": 1}, {"x": 1}], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("CONST", 2, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("CONST", 2, 0), instruction("CONST", 3, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_object_identity = run(object_identity)
+tulis "SOK_ONLY:object_identity"
+tulis executed_object_identity["ok"]
+tulis executed_object_identity["error_code"]
+tulis panjang(executed_object_identity["output"])
+robah identity_index = 0
+salila identity_index < panjang(executed_object_identity["output"]) {
+    tulis executed_object_identity["output"][identity_index]
+    identity_index = identity_index + 1
+}
+
+# Native-only oracle descriptor: BUILD_LIST/BUILD_DICT create object values
+# inside the native VM, so identity can be compared without object constants.
+robah native_object_identity = {"version": 1, "constants": ["=="], "instructions": [instruction("BUILD_LIST", 0, 0), instruction("DUP", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("BUILD_LIST", 0, 0), instruction("BUILD_LIST", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("BUILD_DICT", 0, 0), instruction("DUP", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("BUILD_DICT", 0, 0), instruction("BUILD_DICT", 0, 0), instruction("BINARY", "==", 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah encoded_native_object_identity = serialize(native_object_identity)
+tulis "NATIVE_ONLY:object_identity"
+tulis encoded_native_object_identity["ok"]
+tulis encoded_native_object_identity["length"]
+robah native_identity_byte_index = 0
+salila native_identity_byte_index < encoded_native_object_identity["length"] {
+    tulis baca_byte(encoded_native_object_identity["bytes"], native_identity_byte_index)
+    native_identity_byte_index = native_identity_byte_index + 1
+}
+
+# Native VM treats every object value as truthy. Byte buffers and closures
+# are SOK-only here because object constants are not representable in SOKBC v2.
+robah object_truthiness = {"version": 1, "constants": [jieun_byte(), instruction, "byte_true", "byte_false", "fungsi_true", "fungsi_false"], "instructions": [instruction("CONST", 0, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("NOT", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("NOT", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 17, 0), instruction("CONST", 2, 0), instruction("PRINT", 0, 0), instruction("JUMP", 19, 0), instruction("CONST", 3, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("JUMP_IF_FALSE", 24, 0), instruction("CONST", 4, 0), instruction("PRINT", 0, 0), instruction("JUMP", 26, 0), instruction("CONST", 5, 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("JUMP_IF_TRUE", 31, 0), instruction("CONST", 3, 0), instruction("PRINT", 0, 0), instruction("JUMP", 33, 0), instruction("CONST", 2, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("JUMP_IF_TRUE", 38, 0), instruction("CONST", 5, 0), instruction("PRINT", 0, 0), instruction("JUMP", 40, 0), instruction("CONST", 4, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_object_truthiness = run(object_truthiness)
+tulis "SOK_ONLY:object_truthiness"
+tulis executed_object_truthiness["ok"]
+tulis executed_object_truthiness["error_code"]
+tulis panjang(executed_object_truthiness["output"])
+robah truthiness_index = 0
+salila truthiness_index < panjang(executed_object_truthiness["output"]) {
+    tulis executed_object_truthiness["output"][truthiness_index]
+    truthiness_index = truthiness_index + 1
+}
+
+expect_failure("invalid_neg_type", {"version": 1, "constants": ["no"], "instructions": [instruction("CONST", 0, 0), instruction("NEG", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 1)
+expect_failure("unary_underflow", {"version": 1, "constants": [], "instructions": [instruction("NOT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+
+
+expect_failure("invalid_jump_target", {"version": 1, "constants": [], "instructions": [instruction("JUMP", 2, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("nonterminating_loop", {"version": 1, "constants": [], "instructions": [instruction("JUMP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+
 expect_failure("unknown_opcode", {"version": 1, "constants": [], "instructions": [instruction("MAGIC", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("bad_constant_index", {"version": 1, "constants": [], "instructions": [instruction("CONST", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("stack_underflow", {"version": 1, "constants": [], "instructions": [instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
-expect_failure("nonempty_halt", {"version": 1, "constants": [7], "instructions": [instruction("CONST", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 1)
-expect_failure("unsupported_load", {"version": 1, "constants": [], "instructions": [instruction("LOAD", "x", 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("binary_underflow", {"version": 1, "constants": [], "instructions": [instruction("BINARY", "+", 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("binary_type_error", {"version": 1, "constants": ["x", 2], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "-", 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_failure("binary_unknown_operator", {"version": 1, "constants": [1, 2, "??"], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "??", 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_failure("binary_modulo_zero", {"version": 1, "constants": [7, 0], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_failure("binary_division_zero", {"version": 1, "constants": [7, 0], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "/", 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+robah infinite_buffer = jieun_byte()
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 0)
+tambah_byte(infinite_buffer, 240)
+tambah_byte(infinite_buffer, 127)
+robah infinite_value = baca_f64_byte(infinite_buffer, 0)
+
+
+
+expect_failure("binary_modulo_infinite_dividend", {"version": 1, "constants": [infinite_value, 3], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_failure("binary_modulo_infinite_divisor_sign", {"version": 1, "constants": [1, -infinite_value], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_failure("binary_modulo_nan", {"version": 1, "constants": [nan_value, 3], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "%", 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_failure("binary_add_overflow", {"version": 1, "constants": [finite_large_value, finite_large_value], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("BINARY", "+", 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
 expect_failure("invalid_reserved_operand", {"version": 1, "constants": [], "instructions": [instruction("PRINT", 1, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("missing_operand", {"version": 1, "constants": [], "instructions": [{"op": "HALT", "a": 0, "line": 0, "column": 0}], "prototypes": []}, 0)
 expect_failure("prototype_not_supported", {"version": 1, "constants": [], "instructions": [instruction("HALT", 0, 0)], "prototypes": [{"name": "f", "parameters": [], "start": 0, "end": 1}]}, -1)
+
+expect_failure("duplicate_binding", {"version": 1, "constants": [1, 2], "instructions": [instruction("CONST", 0, 0), instruction("DEFINE", "x", 1), instruction("CONST", 1, 0), instruction("DEFINE", "x", 1), instruction("HALT", 0, 0)], "prototypes": []}, 3)
+expect_failure("missing_name", {"version": 1, "constants": [], "instructions": [instruction("LOAD", "missing", 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("immutable_assignment", {"version": 1, "constants": [1, 2], "instructions": [instruction("CONST", 0, 0), instruction("DEFINE", "fixed", 0), instruction("CONST", 1, 0), instruction("STORE", "fixed", 0), instruction("HALT", 0, 0)], "prototypes": []}, 3)
+expect_failure("scope_underflow", {"version": 1, "constants": [], "instructions": [instruction("EXIT_SCOPE", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+
+expect_failure("invalid_descriptor", 42, -1)
+expect_failure("unsupported_version", {"version": 2, "constants": [], "instructions": [instruction("HALT", 0, 0)], "prototypes": []}, -1)
+expect_failure("invalid_constants_table", {"version": 1, "constants": 7, "instructions": [instruction("HALT", 0, 0)], "prototypes": []}, -1)
+expect_failure("invalid_prototypes_table", {"version": 1, "constants": [], "instructions": [instruction("HALT", 0, 0)], "prototypes": 7}, -1)
+expect_failure("invalid_instruction_record", {"version": 1, "constants": [], "instructions": [7, instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("invalid_opcode_type", {"version": 1, "constants": [], "instructions": [{"op": 7, "a": 0, "b": 0}], "prototypes": []}, 0)
+expect_failure("missing_halt", {"version": 1, "constants": [], "instructions": [instruction("POP", 0, 0)]}, 0)
+
+
+fungsi expect_sok_only_failure(name, program, expected_instruction) {
+    robah result = run(program)
+    tulis "SOK_ONLY_NEGATIVE:" + name
+    tulis result["ok"]
+    tulis result["instruction"]
+    tulis result["error_code"]
+    tulis result["error"]
+    mun result["ok"] atawa result["instruction"] != expected_instruction atawa result["error_code"] == kosong atawa result["error"] == kosong {
+        tulis "VM-S2 SOK-only negative test failed"
+    }
+}
+
+# Backward branches revisit a small descriptor, so runtime capacity guards
+# are reachable without oversized instruction tables or native-oracle hangs.
+expect_sok_only_failure("stack_growth_loop", {"version": 1, "constants": [1], "instructions": [instruction("CONST", 0, 0), instruction("JUMP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_sok_only_failure("scope_limit", {"version": 1, "constants": [], "instructions": [instruction("ENTER_SCOPE", 0, 0), instruction("JUMP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+
+# Static control-flow analysis must reject errors even on an untaken branch,
+# and must reject inconsistent stack depths at a control-flow join.
+expect_sok_only_failure("static_unreachable_underflow", {"version": 1, "constants": [salah], "instructions": [instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 5, 0), instruction("POP", 0, 0), instruction("JUMP", 5, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_sok_only_failure("static_stack_mismatch", {"version": 1, "constants": [salah, 1], "instructions": [instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 5, 0), instruction("CONST", 1, 0), instruction("JUMP", 5, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 5)

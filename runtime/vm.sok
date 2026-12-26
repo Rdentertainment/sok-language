@@ -1,8 +1,9 @@
-# SOK-owned descriptor VM, experimental VM-S1.
-# Executes only scalar/stack opcodes; unsupported instructions are rejected.
+# SOK-owned descriptor VM, experimental VM-S2D.
+# Implements scalar/stack instructions plus lexical bindings and nested scopes.
+# Implements lexical scopes, bounded control flow, scalar unary operations, and an initial scalar BINARY subset.
 
-fungsi gagal(pesen, indeks) {
-    balikeun {"ok": salah, "error": pesen, "instruction": indeks, "output": []}
+fungsi gagal(kode, pesen, indeks) {
+    balikeun {"ok": salah, "error_code": kode, "error": pesen, "instruction": indeks, "output": []}
 }
 
 fungsi boga_konci(kamus, ngaran) {
@@ -26,103 +27,271 @@ fungsi operand_nol(nilai) {
     balikeun jinis(nilai) == "angka" jeung nilai == 0
 }
 
+fungsi angka_maksimum() {
+    robah buffer = jieun_byte()
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 255)
+    tambah_byte(buffer, 239)
+    tambah_byte(buffer, 127)
+    balikeun baca_f64_byte(buffer, 0)
+}
+
+fungsi angka_hasil_aman(nilai) {
+    mun jinis(nilai) != "angka" { balikeun salah }
+    mun nilai != nilai { balikeun salah }
+    robah maksimum = angka_maksimum()
+    mun nilai > maksimum atawa nilai < -maksimum { balikeun salah }
+    balikeun leres
+}
+
+# Binary scaling keeps modulo reduction from losing low bits in a / b.
+# The returned remainder follows the divisor sign, matching the native VM.
+fungsi modulo_presisi(a, b) {
+    robah magnitudo_a = a
+    robah magnitudo_b = b
+    robah negatif_a = salah
+    robah negatif_b = salah
+    mun magnitudo_a < 0 {
+        negatif_a = leres
+        magnitudo_a = -magnitudo_a
+    }
+    mun magnitudo_b < 0 {
+        negatif_b = leres
+        magnitudo_b = -magnitudo_b
+    }
+
+    robah skala = magnitudo_b
+    salila skala <= magnitudo_a / 2 {
+        skala = skala * 2
+    }
+
+    robah sisa = magnitudo_a
+    salila skala >= magnitudo_b {
+        mun sisa >= skala {
+            sisa = sisa - skala
+        }
+        skala = skala / 2
+    }
+
+    mun sisa != 0 jeung negatif_a != negatif_b {
+        sisa = magnitudo_b - sisa
+    }
+    mun negatif_b { balikeun -sisa }
+    balikeun sisa
+}
+
+fungsi scope_anyar() {
+    balikeun {"values": {}, "mutable": {}}
+}
+
+fungsi indeks_scope(scopes, ngaran) {
+    robah i = panjang(scopes) - 1
+    salila i >= 0 {
+        mun boga_konci(scopes[i]["values"], ngaran) {
+            balikeun i
+        }
+        i = i - 1
+    }
+    balikeun -1
+}
+
+# Worklist-based control-flow stack analysis, matching the native validator phase.
+fungsi validasi_stack_flow(instructions) {
+    robah count = panjang(instructions)
+    robah depths = []
+    robah queue = []
+    robah i = 0
+    salila i < count {
+        asupkeun(depths, -1)
+        i = i + 1
+    }
+
+    depths[0] = 0
+    asupkeun(queue, 0)
+    robah head = 0
+    salila head < panjang(queue) {
+        robah ip = queue[head]
+        head = head + 1
+        robah depth = depths[ip]
+        robah item = instructions[ip]
+        robah op = item["op"]
+        robah required = 0
+        robah next_depth = depth
+        robah terminal = salah
+        robah has_branch = salah
+        robah branch_target = 0
+
+        mun op == "CONST" atawa op == "LOAD" {
+            next_depth = depth + 1
+        }
+        mun op == "DEFINE" atawa op == "STORE" atawa op == "POP" atawa op == "PRINT" {
+            required = 1
+            mun depth >= required { next_depth = depth - 1 }
+        }
+        mun op == "DUP" {
+            required = 1
+            next_depth = depth + 1
+        }
+        mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
+            required = 1
+        }
+        mun op == "BINARY" {
+            required = 2
+            mun depth >= required { next_depth = depth - 1 }
+        }
+        mun op == "JUMP" {
+            has_branch = leres
+            branch_target = item["a"]
+            terminal = leres
+        }
+        mun op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+            required = 1
+            mun depth >= required { next_depth = depth - 1 }
+            has_branch = leres
+            branch_target = item["a"]
+        }
+        mun op == "HALT" {
+            mun depth != 0 {
+                balikeun gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip)
+            }
+            terminal = leres
+        }
+
+        mun depth < required {
+            balikeun gagal("STACK_UNDERFLOW", "Stack underflow dina validasi control-flow", ip)
+        }
+
+        mun has_branch {
+            mun branch_target < 0 atawa branch_target >= count {
+                balikeun gagal("INVALID_CONTROL_FLOW", "Target control-flow teu valid", ip)
+            }
+            mun depths[branch_target] == -1 {
+                depths[branch_target] = next_depth
+                asupkeun(queue, branch_target)
+            } lain {
+                mun depths[branch_target] != next_depth {
+                    balikeun gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", branch_target)
+                }
+            }
+        }
+
+        mun teu terminal {
+            mun ip + 1 >= count {
+                balikeun gagal("INVALID_CONTROL_FLOW", "Control-flow kaluar tina tabel instruksi", ip)
+            }
+            mun depths[ip + 1] == -1 {
+                depths[ip + 1] = next_depth
+                asupkeun(queue, ip + 1)
+            } lain {
+                mun depths[ip + 1] != next_depth {
+                    balikeun gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", ip + 1)
+                }
+            }
+        }
+    }
+    balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": []}
+}
+
 fungsi validasi(program) {
     mun jinis(program) != "kamus" {
-        balikeun gagal("Descriptor kudu dictionary", -1)
+        balikeun gagal("INVALID_DESCRIPTOR", "Descriptor kudu dictionary", -1)
     }
     mun teu boga_konci(program, "version") atawa jinis(program["version"]) != "angka" atawa program["version"] != 1 {
-        balikeun gagal("Versi descriptor teu dirojong", -1)
+        balikeun gagal("UNSUPPORTED_VERSION", "Versi descriptor teu dirojong", -1)
     }
     mun teu boga_konci(program, "constants") atawa jinis(program["constants"]) != "list" {
-        balikeun gagal("Tabel konstanta kudu list", -1)
+        balikeun gagal("INVALID_TABLE", "Tabel konstanta kudu list", -1)
     }
     mun teu boga_konci(program, "instructions") atawa jinis(program["instructions"]) != "list" {
-        balikeun gagal("Tabel instruksi kudu list", -1)
+        balikeun gagal("INVALID_TABLE", "Tabel instruksi kudu list", -1)
     }
 
     robah constants = program["constants"]
     robah instructions = program["instructions"]
     robah count = panjang(instructions)
     mun panjang(constants) > 65536 atawa count == 0 atawa count > 65536 {
-        balikeun gagal("Ukuran descriptor ngaleuwihan wates VM-S1", -1)
+        balikeun gagal("INVALID_DESCRIPTOR", "Ukuran descriptor ngaleuwihan wates VM-S2", -1)
     }
 
     mun boga_konci(program, "prototypes") {
         mun jinis(program["prototypes"]) != "list" {
-            balikeun gagal("Tabel prototype teu valid", -1)
+            balikeun gagal("INVALID_PROTOTYPE", "Tabel prototype teu valid", -1)
         }
         mun panjang(program["prototypes"]) != 0 {
-            balikeun gagal("Prototype can dirojong ku VM-S1", -1)
+            balikeun gagal("UNSUPPORTED_FEATURE", "Prototype can dirojong ku VM-S2B", -1)
         }
     }
 
-    robah depth = 0
     robah i = 0
     salila i < count {
         robah item = instructions[i]
         mun jinis(item) != "kamus" {
-            balikeun gagal("Record instruksi kudu dictionary", i)
+            balikeun gagal("INVALID_INSTRUCTION", "Record instruksi kudu dictionary", i)
         }
         mun teu boga_konci(item, "op") atawa teu boga_konci(item, "a") atawa teu boga_konci(item, "b") {
-            balikeun gagal("Record instruksi kurang operand", i)
+            balikeun gagal("INVALID_OPERAND", "Record instruksi kurang operand", i)
         }
 
         robah op = item["op"]
         robah a = item["a"]
         robah b = item["b"]
         mun jinis(op) != "teks" {
-            balikeun gagal("Opcode kudu teks", i)
+            balikeun gagal("INVALID_OPCODE", "Opcode kudu teks", i)
         }
 
-        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" {
-            balikeun gagal("Opcode teu dirojong ku VM-S1: " + op, i)
+        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "JUMP" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "BINARY" {
+            balikeun gagal("INVALID_OPCODE", "Opcode teu dirojong ku VM-S2C: " + op, i)
         }
 
         mun op == "CONST" {
             mun teu angka_bulat_nonneg(a) atawa a >= panjang(constants) {
-                balikeun gagal("Indeks konstanta teu valid", i)
+                balikeun gagal("INVALID_CONSTANT", "Indeks konstanta teu valid", i)
             }
             mun jinis(b) != "angka" atawa (b != 0 jeung b != 1) {
-                balikeun gagal("Flag konstanta teu valid", i)
+                balikeun gagal("INVALID_OPERAND", "Flag konstanta teu valid", i)
             }
-            depth = depth + 1
         }
-        mun op == "DUP" {
+        mun op == "LOAD" atawa op == "STORE" {
+            mun jinis(a) != "teks" atawa teu operand_nol(b) {
+                balikeun gagal("INVALID_OPERAND", "Operand ngaran teu valid", i)
+            }
+        }
+        mun op == "DEFINE" {
+            mun jinis(a) != "teks" atawa jinis(b) != "angka" atawa (b != 0 jeung b != 1) {
+                balikeun gagal("INVALID_OPERAND", "Operand DEFINE teu valid", i)
+            }
+        }
+        mun op == "JUMP" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+            mun teu angka_bulat_nonneg(a) atawa a >= count atawa teu operand_nol(b) {
+                balikeun gagal("INVALID_TARGET", "Target luncat teu valid", i)
+            }
+        }
+        mun op == "BINARY" {
+            mun jinis(a) != "teks" atawa teu operand_nol(b) {
+                balikeun gagal("INVALID_OPERAND", "Operand BINARY teu valid", i)
+            }
+        }
+        mun op == "DUP" atawa op == "POP" atawa op == "PRINT" atawa op == "HALT" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
             mun teu operand_nol(a) atawa teu operand_nol(b) {
-                balikeun gagal("Operand DUP teu valid", i)
-            }
-            mun depth < 1 { balikeun gagal("Stack underflow dina DUP", i) }
-            depth = depth + 1
-        }
-        mun op == "POP" atawa op == "PRINT" {
-            mun teu operand_nol(a) atawa teu operand_nol(b) {
-                balikeun gagal("Operand instruksi teu valid", i)
-            }
-            mun depth < 1 { balikeun gagal("Stack underflow", i) }
-            depth = depth - 1
-        }
-        mun op == "HALT" {
-            mun teu operand_nol(a) atawa teu operand_nol(b) {
-                balikeun gagal("Operand HALT teu valid", i)
-            }
-            mun i != count - 1 {
-                balikeun gagal("HALT kudu jadi instruksi pamungkas", i)
-            }
-            mun depth != 0 {
-                balikeun gagal("Stack kudu kosong nalika HALT", i)
+                balikeun gagal("INVALID_OPERAND", "Operand instruksi teu valid", i)
             }
         }
-
-        mun depth > 65536 {
-            balikeun gagal("Wates stack VM-S1 kahontal", i)
+        mun op == "HALT" jeung i != count - 1 {
+            balikeun gagal("INVALID_CONTROL_FLOW", "HALT kudu jadi instruksi pamungkas", i)
         }
         i = i + 1
     }
 
     mun instructions[count - 1]["op"] != "HALT" {
-        balikeun gagal("Program kudu ditutup ku HALT", count - 1)
+        balikeun gagal("INVALID_CONTROL_FLOW", "Program kudu ditutup ku HALT", count - 1)
     }
-    balikeun {"ok": leres, "error": kosong, "instruction": -1}
+    robah flow_check = validasi_stack_flow(instructions)
+    mun teu flow_check["ok"] { balikeun flow_check }
+    balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": []}
 }
 
 fungsi run(program) {
@@ -136,33 +305,271 @@ fungsi run(program) {
     robah depth = 0
     robah ip = 0
     robah count = panjang(instructions)
+    robah scopes = [scope_anyar()]
+    robah scope_count = 1
+    robah steps = 0
 
     salila ip < count {
+        mun steps >= 1048576 { balikeun gagal("EXECUTION_LIMIT", "Wates léngkah VM-S2C kahontal", ip) }
+        steps = steps + 1
+        robah next_ip = ip + 1
         robah item = instructions[ip]
         robah op = item["op"]
+        robah a = item["a"]
+        robah b = item["b"]
 
         mun op == "CONST" {
-            asupkeun(stack, constants[item["a"]])
+            mun depth >= 65536 { balikeun gagal("STACK_LIMIT", "Wates stack VM-S2 kahontal", ip) }
+            asupkeun(stack, constants[a])
             depth = depth + 1
         }
         mun op == "DUP" {
+            mun depth < 1 { balikeun gagal("STACK_UNDERFLOW", "Stack underflow dina DUP", ip) }
+            mun depth >= 65536 { balikeun gagal("STACK_LIMIT", "Wates stack VM-S2 kahontal", ip) }
             asupkeun(stack, stack[depth - 1])
             depth = depth + 1
         }
         mun op == "POP" {
+            mun depth < 1 { balikeun gagal("STACK_UNDERFLOW", "Stack underflow dina POP", ip) }
             cabut(stack, depth - 1)
             depth = depth - 1
         }
         mun op == "PRINT" {
+            mun depth < 1 { balikeun gagal("STACK_UNDERFLOW", "Stack underflow dina PRINT", ip) }
             asupkeun(output, stack[depth - 1])
             cabut(stack, depth - 1)
             depth = depth - 1
         }
-        mun op == "HALT" {
-            ip = count
+        mun op == "LOAD" {
+            robah found_scope = indeks_scope(scopes, a)
+            mun found_scope < 0 { balikeun gagal("NAME_ERROR", "Name error: " + a, ip) }
+            mun depth >= 65536 { balikeun gagal("STACK_LIMIT", "Wates stack VM-S2 kahontal", ip) }
+            asupkeun(stack, scopes[found_scope]["values"][a])
+            depth = depth + 1
         }
-        ip = ip + 1
+        mun op == "DEFINE" {
+            mun depth < 1 { balikeun gagal("STACK_UNDERFLOW", "Stack underflow dina DEFINE", ip) }
+            mun boga_konci(scopes[scope_count - 1]["values"], a) {
+                balikeun gagal("DUPLICATE_BINDING", "Duplicate binding: " + a, ip)
+            }
+            robah value = stack[depth - 1]
+            cabut(stack, depth - 1)
+            depth = depth - 1
+            scopes[scope_count - 1]["values"][a] = value
+            scopes[scope_count - 1]["mutable"][a] = (b == 1)
+        }
+        mun op == "STORE" {
+            mun depth < 1 { balikeun gagal("STACK_UNDERFLOW", "Stack underflow dina STORE", ip) }
+            robah found_scope = indeks_scope(scopes, a)
+            mun found_scope < 0 { balikeun gagal("NAME_ERROR", "Name error: " + a, ip) }
+            mun teu scopes[found_scope]["mutable"][a] {
+                balikeun gagal("IMMUTABLE_ASSIGNMENT", "Immutable assignment: " + a, ip)
+            }
+            scopes[found_scope]["values"][a] = stack[depth - 1]
+            cabut(stack, depth - 1)
+            depth = depth - 1
+        }
+        mun op == "ENTER_SCOPE" {
+            mun scope_count >= 65536 { balikeun gagal("SCOPE_LIMIT", "Wates scope kahontal", ip) }
+            asupkeun(scopes, scope_anyar())
+            scope_count = scope_count + 1
+        }
+        mun op == "EXIT_SCOPE" {
+            mun scope_count <= 1 { balikeun gagal("SCOPE_ERROR", "Scope underflow", ip) }
+            cabut(scopes, scope_count - 1)
+            scope_count = scope_count - 1
+        }
+        mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
+            mun depth < 1 { balikeun gagal("STACK_UNDERFLOW", "Stack underflow dina operasi unary", ip) }
+            robah value = stack[depth - 1]
+            mun op == "TO_BOOL" atawa op == "NOT" {
+                robah truth = salah
+                mun jinis(value) == "kosong" { truth = salah }
+                mun jinis(value) == "boolean" { truth = value }
+                mun jinis(value) == "angka" { truth = value != 0 }
+                mun jinis(value) == "teks" atawa jinis(value) == "list" atawa jinis(value) == "kamus" atawa jinis(value) == "byte" atawa jinis(value) == "fungsi" { truth = leres }
+                mun op == "TO_BOOL" {
+                    stack[depth - 1] = truth
+                } lain {
+                    stack[depth - 1] = teu truth
+                }
+            } lain {
+                mun jinis(value) != "boolean" jeung jinis(value) != "angka" {
+                    balikeun gagal("TYPE_ERROR", "NEG merlukeun angka atawa boolean", ip)
+                }
+                mun jinis(value) == "boolean" {
+                    mun value { stack[depth - 1] = -1 } lain { stack[depth - 1] = 0 }
+                } lain {
+                    stack[depth - 1] = -value
+                }
+            }
+        }
+        mun op == "BINARY" {
+            mun depth < 2 { balikeun gagal("STACK_UNDERFLOW", "Stack underflow dina BINARY", ip) }
+            robah right = stack[depth - 1]
+            robah left = stack[depth - 2]
+            robah result = kosong
+            mun a == "+" jeung jinis(left) == "teks" jeung jinis(right) == "teks" {
+                result = left + right
+            } lain {
+                mun a == "+" atawa a == "-" atawa a == "*" atawa a == "/" atawa a == "%" {
+                    robah left_number = 0
+                    robah right_number = 0
+                    mun jinis(left) == "angka" { left_number = left }
+                    mun jinis(left) == "boolean" {
+                        mun left { left_number = 1 }
+                    }
+                    mun jinis(right) == "angka" { right_number = right }
+                    mun jinis(right) == "boolean" {
+                        mun right { right_number = 1 }
+                    }
+                    mun (jinis(left) != "angka" jeung jinis(left) != "boolean") atawa (jinis(right) != "angka" jeung jinis(right) != "boolean") {
+                        balikeun gagal("TYPE_ERROR", "Type error dina BINARY", ip)
+                    }
+                    mun a == "+" atawa a == "-" atawa a == "*" {
+                        mun teu angka_hasil_aman(left_number) atawa teu angka_hasil_aman(right_number) {
+                            balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                        }
+                        robah maksimum = angka_maksimum()
+                        mun a == "+" {
+                            mun right_number > 0 jeung left_number > maksimum - right_number {
+                                balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                            }
+                            mun right_number < 0 jeung left_number < -maksimum - right_number {
+                                balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                            }
+                            result = left_number + right_number
+                        }
+                        mun a == "-" {
+                            mun right_number < 0 jeung left_number > maksimum + right_number {
+                                balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                            }
+                            mun right_number > 0 jeung left_number < -maksimum + right_number {
+                                balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                            }
+                            result = left_number - right_number
+                        }
+                        mun a == "*" {
+                            robah abs_left = left_number
+                            robah abs_right = right_number
+                            mun abs_left < 0 { abs_left = -abs_left }
+                            mun abs_right < 0 { abs_right = -abs_right }
+                            mun abs_left > 1 jeung abs_right > maksimum / abs_left {
+                                balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                            }
+                            mun abs_right > 1 jeung abs_left > maksimum / abs_right {
+                                balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                            }
+                            result = left_number * right_number
+                        }
+                    }
+                    mun a == "/" {
+                        mun left_number != left_number atawa right_number != right_number atawa teu angka_hasil_aman(left_number) {
+                            balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                        }
+                        mun right_number == 0 { balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip) }
+                        result = left_number / right_number
+                    }
+                    mun a == "%" {
+                        mun left_number != left_number atawa right_number != right_number {
+                            balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                        }
+                        mun teu angka_hasil_aman(left_number) {
+                            balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                        }
+                        mun teu angka_hasil_aman(right_number) {
+                            mun left_number != 0 jeung ((left_number < 0) != (right_number < 0)) {
+                                balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                            }
+                            result = left_number
+                        } lain {
+                            mun right_number == 0 { balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip) }
+                            result = modulo_presisi(left_number, right_number)
+                        }
+                    }
+                    mun teu angka_hasil_aman(result) {
+                        balikeun gagal("ARITHMETIC_ERROR", "Arithmetic error dina BINARY", ip)
+                    }
+                } lain {
+                    mun a == "==" atawa a == "!=" {
+                        robah equal = salah
+                        mun jinis(left) == jinis(right) {
+                            mun jinis(left) == "kosong" { equal = leres }
+                            mun jinis(left) == "boolean" atawa jinis(left) == "angka" atawa jinis(left) == "teks" atawa jinis(left) == "list" atawa jinis(left) == "kamus" { equal = left == right }
+                        } lain {
+                            mun (jinis(left) == "angka" atawa jinis(left) == "boolean") jeung (jinis(right) == "angka" atawa jinis(right) == "boolean") {
+                                robah ln = 0
+                                robah rn = 0
+                                mun jinis(left) == "angka" { ln = left }
+                                mun jinis(left) == "boolean" jeung left { ln = 1 }
+                                mun jinis(right) == "angka" { rn = right }
+                                mun jinis(right) == "boolean" jeung right { rn = 1 }
+                                equal = ln == rn
+                            }
+                        }
+                        mun a == "==" { result = equal } lain { result = teu equal }
+                    } lain {
+                        mun a == "<" atawa a == "<=" atawa a == ">" atawa a == ">=" {
+                            robah left_order = 0
+                            robah right_order = 0
+                            robah numeric_order = (jinis(left) == "angka" atawa jinis(left) == "boolean") jeung (jinis(right) == "angka" atawa jinis(right) == "boolean")
+                            mun numeric_order {
+                                mun jinis(left) == "angka" { left_order = left }
+                                mun jinis(left) == "boolean" jeung left { left_order = 1 }
+                                mun jinis(right) == "angka" { right_order = right }
+                                mun jinis(right) == "boolean" jeung right { right_order = 1 }
+                            } lain {
+                                mun jinis(left) != "teks" atawa jinis(right) != "teks" {
+                                    balikeun gagal("TYPE_ERROR", "Type error dina BINARY", ip)
+                                }
+                            }
+                            mun numeric_order {
+                                robah comparison = 0
+                                mun left_order < right_order { comparison = -1 }
+                                mun left_order > right_order { comparison = 1 }
+                                mun a == "<" { result = comparison < 0 }
+                                mun a == "<=" { result = comparison <= 0 }
+                                mun a == ">" { result = comparison > 0 }
+                                mun a == ">=" { result = comparison >= 0 }
+                            } lain {
+                                mun a == "<" { result = left < right }
+                                mun a == "<=" { result = left <= right }
+                                mun a == ">" { result = left > right }
+                                mun a == ">=" { result = left >= right }
+                            }
+                        } lain {
+                            balikeun gagal("TYPE_ERROR", "Operator BINARY teu dirojong", ip)
+                        }
+                    }
+                }
+            }
+            stack[depth - 2] = result
+            cabut(stack, depth - 1)
+            depth = depth - 1
+        }
+        mun op == "JUMP" {
+            next_ip = a
+        }
+        mun op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+            mun depth < 1 { balikeun gagal("STACK_UNDERFLOW", "Stack underflow dina conditional jump", ip) }
+            robah condition = stack[depth - 1]
+            cabut(stack, depth - 1)
+            depth = depth - 1
+            robah truth = salah
+            mun jinis(condition) == "kosong" { truth = salah }
+            mun jinis(condition) == "boolean" { truth = condition }
+            mun jinis(condition) == "angka" { truth = condition != 0 }
+            mun jinis(condition) == "teks" atawa jinis(condition) == "list" atawa jinis(condition) == "kamus" atawa jinis(condition) == "byte" atawa jinis(condition) == "fungsi" { truth = leres }
+            mun (op == "JUMP_IF_FALSE" jeung teu truth) atawa (op == "JUMP_IF_TRUE" jeung truth) { next_ip = a }
+        }
+        mun op == "HALT" {
+            # Native bytecode validation requires an empty stack at HALT.
+            mun depth != 0 { balikeun gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip) }
+            next_ip = count
+        }
+        mun depth > 65536 { balikeun gagal("STACK_LIMIT", "Wates stack VM-S2 kahontal", ip) }
+        ip = next_ip
     }
 
-    balikeun {"ok": leres, "error": kosong, "instruction": -1, "output": output}
+    balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": output}
 }
