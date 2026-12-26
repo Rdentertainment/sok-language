@@ -99,6 +99,103 @@ fungsi indeks_scope(scopes, ngaran) {
     balikeun -1
 }
 
+# Worklist-based control-flow stack analysis, matching the native validator phase.
+fungsi validasi_stack_flow(instructions) {
+    robah count = panjang(instructions)
+    robah depths = []
+    robah queue = []
+    robah i = 0
+    salila i < count {
+        asupkeun(depths, -1)
+        i = i + 1
+    }
+
+    depths[0] = 0
+    asupkeun(queue, 0)
+    robah head = 0
+    salila head < panjang(queue) {
+        robah ip = queue[head]
+        head = head + 1
+        robah depth = depths[ip]
+        robah item = instructions[ip]
+        robah op = item["op"]
+        robah required = 0
+        robah next_depth = depth
+        robah terminal = salah
+        robah has_branch = salah
+        robah branch_target = 0
+
+        mun op == "CONST" atawa op == "LOAD" {
+            next_depth = depth + 1
+        }
+        mun op == "DEFINE" atawa op == "STORE" atawa op == "POP" atawa op == "PRINT" {
+            required = 1
+            mun depth >= required { next_depth = depth - 1 }
+        }
+        mun op == "DUP" {
+            required = 1
+            next_depth = depth + 1
+        }
+        mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
+            required = 1
+        }
+        mun op == "BINARY" {
+            required = 2
+            mun depth >= required { next_depth = depth - 1 }
+        }
+        mun op == "JUMP" {
+            has_branch = leres
+            branch_target = item["a"]
+            terminal = leres
+        }
+        mun op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+            required = 1
+            mun depth >= required { next_depth = depth - 1 }
+            has_branch = leres
+            branch_target = item["a"]
+        }
+        mun op == "HALT" {
+            mun depth != 0 {
+                balikeun gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip)
+            }
+            terminal = leres
+        }
+
+        mun depth < required {
+            balikeun gagal("STACK_UNDERFLOW", "Stack underflow dina validasi control-flow", ip)
+        }
+
+        mun has_branch {
+            mun branch_target < 0 atawa branch_target >= count {
+                balikeun gagal("INVALID_CONTROL_FLOW", "Target control-flow teu valid", ip)
+            }
+            mun depths[branch_target] == -1 {
+                depths[branch_target] = next_depth
+                asupkeun(queue, branch_target)
+            } lain {
+                mun depths[branch_target] != next_depth {
+                    balikeun gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", branch_target)
+                }
+            }
+        }
+
+        mun teu terminal {
+            mun ip + 1 >= count {
+                balikeun gagal("INVALID_CONTROL_FLOW", "Control-flow kaluar tina tabel instruksi", ip)
+            }
+            mun depths[ip + 1] == -1 {
+                depths[ip + 1] = next_depth
+                asupkeun(queue, ip + 1)
+            } lain {
+                mun depths[ip + 1] != next_depth {
+                    balikeun gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", ip + 1)
+                }
+            }
+        }
+    }
+    balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": []}
+}
+
 fungsi validasi(program) {
     mun jinis(program) != "kamus" {
         balikeun gagal("INVALID_DESCRIPTOR", "Descriptor kudu dictionary", -1)
