@@ -102,7 +102,7 @@ VM-S2's current implementation and documented fixture gates have passed on exact
 - Added `binary_nan_order` as a valid SOK-owned descriptor fixture. It tests `<`, `<=`, `>`, and `>=` with a NaN value created from exact binary64 bytes; the descriptor is serialized and executed by the native VM for stdout parity.
 - Fixture placement and NaN initialization order were corrected after CI exposed two test-fixture issues. These were fixture-order problems, not VM implementation failures.
 - Exact-head commit `ebd3a090a0b1639c78f260b133fb824967e42c81`: Native Runtime run `51826722076` passed its complete `c11-tests` job, including strict C11, parser/statement/compiler differential checks, staged installation/uninstallation, and ASan/UBSan. SOK Tests run `51826722037` passed all 12 jobs, including package-smoke on Ubuntu 22.04/24.04 and Python 3.10–3.14.
-- The phase-aware error-taxonomy audit is recorded in `docs/design/VM_S2_ERROR_TAXONOMY_AUDIT.md`. Current evidence includes 30 ordinary SOK rejection fixtures, two SOK-only resource-limit fixtures, six equivalent native runtime-error family/offset pairs, and native validator fixtures for stack underflow, stack mismatch, invalid target, and invalid control flow. This is targeted evidence, not one-to-one parity for every native failure class.
+- The phase-aware error-taxonomy audit is recorded in `docs/design/VM_S2_ERROR_TAXONOMY_AUDIT.md`. Current evidence includes 30 ordinary SOK rejection fixtures, a SOK-only `stack_growth_loop` static `STACK_MISMATCH` fixture, a SOK-only `scope_limit` runtime guard fixture, six equivalent native runtime-error family/offset pairs, and native validator fixtures for stack underflow, stack mismatch, invalid target, and invalid control flow. This is targeted evidence, not one-to-one parity for every native failure class.
 - PR #310 remains draft and unmerged. Passing these exact-head workflows closes the NaN ordered-comparison differential fixture, not the full VM-S2 merge gate.
 
 
@@ -147,3 +147,11 @@ VM-S2's current implementation and documented fixture gates have passed on exact
 - Runtime stack checks remain in place as defense in depth. The SOK descriptor format remains distinct from serialized SOKBC; branch targets are interpreted as descriptor instruction indices.
 - New SOK-only negative fixtures prove pre-execution rejection of an underflow on an untaken branch and a stack-depth mismatch at a join. Native C validator already has corresponding direct fixtures for stack underflow and mismatched joins.
 - Exact-head CI is required before claiming parity implementation passes. This change does not claim full error-taxonomy identity for unrelated descriptor/native validation classes, nor does it change the stable Python v0.1.0 contract.
+
+
+## Current VM-S2 validation status (2026-12-27)
+
+- On exact PR head `af0f921decd7080aecacf9731888e9b37f24a69f`, SOK Tests run `51979610780` completed successfully with all 12 jobs, and Native Runtime run `51979610799` completed successfully with `c11-tests` including strict C11, differential compiler checks, staged install/uninstall, and ASan/UBSan.
+- The SOK-owned VM-S2 static worklist analysis is now implemented and covered by the untaken-branch underflow and mismatched-join fixtures. The current implementation passes both required workflows on the same exact head.
+- The current SOK-only special fixtures are `stack_growth_loop` (rejected statically as `STACK_MISMATCH`) and `scope_limit` (runtime `SCOPE_LIMIT`). The former is not a runtime stack-capacity test.
+- VM-S2 remains experimental. PR #310 remains Draft and unmerged pending owner review; passing CI does not authorize merge or expand the stable Python v0.1.0 contract.
