@@ -225,3 +225,27 @@ After the two documentation follow-ups, PR #310 head `49f3bf7ee25f286947fd844501
 - Native Runtime run `51889157416`: `c11-tests` succeeded, including strict C11, parser/statement/compiler differential checks, bootstrap provenance, staged install/uninstall, and ASan/UBSan.
 
 This exact-head CI confirms build/test integrity, not completion of the remaining equivalent-runtime native error matrix. PR #310 remains Draft and unmerged; VM-S2 remains experimental. Do not merge until the remaining parity scope is either covered with valid native counterparts or explicitly accepted as a documented architectural boundary by the owner.
+
+## Equivalent native runtime error fixtures and exact-head CI (2026-12-26)
+
+Commit `afc97091171885eb00e0f9f45da7ec6c1edaefa6` adds focused C API assertions in `runtime/native/tests/test_vm.c` for valid SOKBC v2 programs that pass native bytecode validation and fail during runtime dispatch:
+
+| Runtime condition | Native result | Instruction offset | Validation result |
+|---|---|---:|---|
+| Missing lexical name | `SOK_VM_NAME_ERROR` | 0 | `SOK_BC_VALID` |
+| Duplicate binding in one scope | `SOK_VM_DUPLICATE_BINDING` | 3 | `SOK_BC_VALID` |
+| Assignment to immutable binding | `SOK_VM_IMMUTABLE_ASSIGNMENT` | 3 | `SOK_BC_VALID` |
+| Scope exit at root scope | `SOK_VM_SCOPE_ERROR` | 0 | `SOK_BC_VALID` |
+| BINARY operand type mismatch | `SOK_VM_TYPE_ERROR` | 2 | `SOK_BC_VALID` |
+| Modulo by zero | `SOK_VM_ARITHMETIC_ERROR` | 2 | `SOK_BC_VALID` |
+
+These assertions are in the native C API suite, not in the SOK-owned descriptor harness. The existing SOK harness still reports 30 ordinary rejection fixtures, two SOK-only resource-limit fixtures, and its scalar/object-oracle cases. The new C API cases add native runtime evidence; they do not increase the SOK descriptor fixture count.
+
+### Exact-head workflow evidence
+
+On PR #310 head `afc97091171885eb00e0f9f45da7ec6c1edaefa6`:
+
+- Native Runtime run `51932171668`: `c11-tests` completed successfully. Its log confirms `tests/test_vm.c` was compiled and `./build/test_vm` executed successfully in both the strict C11 build and the AddressSanitizer/UndefinedBehaviorSanitizer build. The workflow's differential parser/statement/compiler checks, bootstrap provenance, staged install/uninstall, and sanitizer stages also completed successfully.
+- SOK Tests run `51932171763`: all 12 jobs succeeded, including package smoke on Ubuntu 22.04/24.04 and Python 3.10–3.14.
+
+This proves the native C API assertions pass and the same exact PR head passes both required workflows. It does **not** yet prove complete one-to-one runtime parity for every SOK error category: the new table records native outcomes, while SOK-side counterpart comparisons remain limited to the genuinely equivalent cases already established. Keep the remaining phase-aware boundaries explicit; PR #310 stays Draft and unmerged pending owner review.
