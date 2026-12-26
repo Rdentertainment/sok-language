@@ -112,3 +112,12 @@ VM-S2 is not complete until its SOK-written interpreter passes the new different
 - Audit of `runtime/native/src/sok_bytecode.c` found that native bytecode validation rejects HALT unless the operand stack depth is zero (`SOK_BC_INVALID_CONTROL_FLOW`). Therefore a descriptor leaving a value on the stack cannot be serialized into valid native bytecode and cannot serve as a native differential fixture.
 - Restored the SOK-owned VM's empty-stack check at HALT and removed the invalid residual-stack fixture from the native differential harness.
 - This preserves the full native acceptance contract; it does not change VM-S2 scope or close the broader error-taxonomy audit.
+
+
+## Unsupported BINARY operator correction and exact-head CI (2026-12-26)
+
+- Unknown string operators in a well-formed `BINARY` descriptor now return SOK-owned `TYPE_ERROR`, matching the native runtime category `SOK_VM_TYPE_ERROR`.
+- The SOK descriptor fixture asserts `binary_unknown_operator` fails at instruction 2. A native C test asserts the equivalent bytecode is validator-valid and fails at native instruction offset 2 with `SOK_VM_TYPE_ERROR`.
+- Exact-head PR commit `7e022164cec838eba463d6d7d6ff25166e080e1d`: SOK Tests run `51853716584` passed all 12 jobs; Native Runtime run `51853716629` passed `c11-tests`. The native harness reported 30 negative rejection fixtures and 2 SOK-only resource-limit cases.
+- This closes only the unsupported-operator category mismatch. It does not establish complete native-vs-SOK error taxonomy or validation-phase parity. Native-only built-ins remain outside this SOK-owned subset, and stack/scope capacity guards remain unexercised due the descriptor instruction-count ceiling.
+- VM-S2 remains experimental; PR #310 stays draft and unmerged until the remaining parity audit and owner review are complete.
