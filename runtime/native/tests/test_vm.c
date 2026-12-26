@@ -1294,6 +1294,112 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+    /*
+     * VM-S2 runtime error taxonomy: these programs are valid SOKBC v2, so
+     * failures must be reported by native dispatch (not bytecode validation).
+     */
+    const SokBytecodeConstant runtime_error_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "missing", 7U } },
+        { .type = SOK_BC_STRING, .as.string = { "x", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "+", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "%", 1U } },
+        { .type = SOK_BC_NUMBER, .as.number = 1.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 2.0 },
+        { .type = SOK_BC_NUMBER, .as.number = 0.0 }
+    };
+
+    const SokBytecodeInstruction missing_name_code[] = {
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation missing_name_locations[3] = {{0}};
+    const SokBytecodeProgram missing_name_program = {
+        SOK_BYTECODE_FORMAT_VERSION, runtime_error_constants, 7U,
+        missing_name_code, 3U, NULL, 0U, missing_name_locations, 3U
+    };
+    result = sok_vm_execute(runtime, &missing_name_program, NULL, NULL);
+    assert(result.code == SOK_VM_NAME_ERROR);
+    assert(result.instruction_offset == 0U);
+    assert(result.validation_code == SOK_BC_VALID);
+
+    const SokBytecodeInstruction duplicate_binding_code[] = {
+        { SOK_BC_CONST, 4U, 0U }, { SOK_BC_DEFINE, 1U, 1U },
+        { SOK_BC_CONST, 5U, 0U }, { SOK_BC_DEFINE, 1U, 1U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation duplicate_binding_locations[5] = {{0}};
+    const SokBytecodeProgram duplicate_binding_program = {
+        SOK_BYTECODE_FORMAT_VERSION, runtime_error_constants, 7U,
+        duplicate_binding_code, 5U, NULL, 0U,
+        duplicate_binding_locations, 5U
+    };
+    result = sok_vm_execute(runtime, &duplicate_binding_program, NULL, NULL);
+    assert(result.code == SOK_VM_DUPLICATE_BINDING);
+    assert(result.instruction_offset == 3U);
+    assert(result.validation_code == SOK_BC_VALID);
+
+    const SokBytecodeInstruction immutable_assignment_code[] = {
+        { SOK_BC_CONST, 4U, 0U }, { SOK_BC_DEFINE, 1U, 0U },
+        { SOK_BC_CONST, 5U, 0U }, { SOK_BC_STORE, 1U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation immutable_assignment_locations[5] = {{0}};
+    const SokBytecodeProgram immutable_assignment_program = {
+        SOK_BYTECODE_FORMAT_VERSION, runtime_error_constants, 7U,
+        immutable_assignment_code, 5U, NULL, 0U,
+        immutable_assignment_locations, 5U
+    };
+    result = sok_vm_execute(runtime, &immutable_assignment_program, NULL, NULL);
+    assert(result.code == SOK_VM_IMMUTABLE_ASSIGNMENT);
+    assert(result.instruction_offset == 3U);
+    assert(result.validation_code == SOK_BC_VALID);
+
+    const SokBytecodeInstruction scope_underflow_code[] = {
+        { SOK_BC_EXIT_SCOPE, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation scope_underflow_locations[2] = {{0}};
+    const SokBytecodeProgram scope_underflow_program = {
+        SOK_BYTECODE_FORMAT_VERSION, runtime_error_constants, 7U,
+        scope_underflow_code, 2U, NULL, 0U,
+        scope_underflow_locations, 2U
+    };
+    result = sok_vm_execute(runtime, &scope_underflow_program, NULL, NULL);
+    assert(result.code == SOK_VM_SCOPE_ERROR);
+    assert(result.instruction_offset == 0U);
+    assert(result.validation_code == SOK_BC_VALID);
+
+    const SokBytecodeInstruction binary_type_error_code[] = {
+        { SOK_BC_CONST, 4U, 0U }, { SOK_BC_CONST, 0U, 0U },
+        { SOK_BC_BINARY, 2U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation binary_type_error_locations[5] = {{0}};
+    const SokBytecodeProgram binary_type_error_program = {
+        SOK_BYTECODE_FORMAT_VERSION, runtime_error_constants, 7U,
+        binary_type_error_code, 5U, NULL, 0U,
+        binary_type_error_locations, 5U
+    };
+    result = sok_vm_execute(runtime, &binary_type_error_program, NULL, NULL);
+    assert(result.code == SOK_VM_TYPE_ERROR);
+    assert(result.instruction_offset == 2U);
+    assert(result.validation_code == SOK_BC_VALID);
+
+    const SokBytecodeInstruction modulo_zero_code[] = {
+        { SOK_BC_CONST, 4U, 0U }, { SOK_BC_CONST, 6U, 0U },
+        { SOK_BC_BINARY, 3U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation modulo_zero_locations[5] = {{0}};
+    const SokBytecodeProgram modulo_zero_program = {
+        SOK_BYTECODE_FORMAT_VERSION, runtime_error_constants, 7U,
+        modulo_zero_code, 5U, NULL, 0U,
+        modulo_zero_locations, 5U
+    };
+    result = sok_vm_execute(runtime, &modulo_zero_program, NULL, NULL);
+    assert(result.code == SOK_VM_ARITHMETIC_ERROR);
+    assert(result.instruction_offset == 2U);
+    assert(result.validation_code == SOK_BC_VALID);
+
     sok_runtime_destroy(runtime);
     return 0;
 }
