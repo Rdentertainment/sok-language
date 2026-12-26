@@ -341,5 +341,5 @@ expect_sok_only_failure("scope_limit", {"version": 1, "constants": [], "instruct
 
 # Static control-flow analysis must reject errors even on an untaken branch,
 # and must reject inconsistent stack depths at a control-flow join.
-expect_sok_only_failure("static_unreachable_underflow", {"version": 1, "constants": [salah], "instructions": [instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 4, 0), instruction("POP", 0, 0), instruction("JUMP", 5, 0), instruction("HALT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
-expect_sok_only_failure("static_stack_mismatch", {"version": 1, "constants": [salah, 1], "instructions": [instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 5, 0), instruction("CONST", 1, 0), instruction("JUMP", 5, 0), instruction("HALT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 5)
+expect_sok_only_failure("static_unreachable_underflow", {"version": 1, "constants": [salah], "instructions": [instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 5, 0), instruction("POP", 0, 0), instruction("JUMP", 5, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_sok_only_failure("static_stack_mismatch", {"version": 1, "constants": [salah, 1], "instructions": [instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 5, 0), instruction("CONST", 1, 0), instruction("JUMP", 5, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 5)
