@@ -141,7 +141,8 @@ The harness previously covered 29 negative cases: the previous 22 runtime/descri
 | `invalid_prototypes_table` | `INVALID_PROTOTYPE` | -1 |
 | `invalid_instruction_record` | `INVALID_INSTRUCTION` | 0 |
 | `invalid_opcode_type` | `INVALID_OPCODE` | 0 |
-| `missing_halt` | `INVALID_CONTROL_FLOW` | 0 |\n| `binary_unknown_operator` | `TYPE_ERROR` | 2 |
+| `missing_halt` | `INVALID_CONTROL_FLOW` | 0 |
+| `binary_unknown_operator` | `TYPE_ERROR` | 2 |
 
 The previous 29 cases continue to assert their explicit category and failing instruction index, including the new unknown-operator case. Successful execution fixtures also assert `error_code=kosong`.
 
@@ -204,3 +205,23 @@ The exact-head CI result does not close the broader error-taxonomy gate. In part
   - Native Runtime run 51879449359: c11-tests passed all stages, including strict C11, parser/statement/compiler differential tests, bootstrap provenance, staged install/uninstall, and ASan/UBSan.
 - The 30 ordinary negative fixtures, two SOK-only resource-limit fixtures, success-result assertions, and new object-truthiness fixture are covered by the passing exact-head harness.
 - This closes the byte/function truthiness omission. It does not close the broader native-versus-SOK validation-phase and error-taxonomy differences documented above. Keep PR #310 draft and unmerged pending owner review and an explicit decision on those remaining contract boundaries.
+
+
+## Phase-aware parity disposition and latest exact-head CI (2026-12-26)
+
+The remaining audit is now separated into three contracts rather than a false one-to-one error-code comparison:
+
+1. **SOK descriptor contract:** the SOK-owned VM validates descriptor shape/opcode operands and returns its stable SOK-level error codes. Its negative harness asserts the code and instruction index for 30 ordinary rejection fixtures, plus two SOK-only resource-limit fixtures. This proves deterministic SOK-side categorization for those fixtures; it does not prove native parity for all of them.
+2. **Native SOKBC validation contract:** serialized SOKBC v2 is validated before dispatch. Static stack underflow, stack-depth mismatch at control-flow joins, invalid targets/opcodes/operands, and HALT stack constraints are reported as `SOK_BC_*` validation results. They must be tested through the native validation API and compared as validation outcomes, not mislabeled as runtime errors. The SOK descriptor interpreter currently detects some corresponding conditions during its own validation or execution phase; phase equality is not claimed.
+3. **Equivalent native runtime contract:** where a valid SOKBC v2 program can reach the same runtime condition, compare `SOK_VM_*` plus `instruction_offset` against the SOK-owned runtime category and instruction. The unknown-BINARY-operator case is one such proven pair (`TYPE_ERROR` / `SOK_VM_TYPE_ERROR`, offset 2, native validation `SOK_BC_VALID`). Other equivalent runtime categories still need native C API fixture coverage before claiming broad runtime parity.
+
+Explicit non-equivalences remain: descriptor-only malformed shapes have no serialized SOKBC counterpart; native `LOAD` may fall back to built-ins while SOK-owned `LOAD` is lexical-only; and the SOK execution-step budget has no native equivalent. Stack/scope guard loop fixtures therefore remain SOK-only.
+
+### Exact-head workflow evidence
+
+After the two documentation follow-ups, PR #310 head `49f3bf7ee25f286947fd844501fe04b00a706575` passed both required workflows:
+
+- SOK Tests run `51889157407`: all 12 jobs succeeded, covering Python 3.10–3.14 and package smoke on Ubuntu 22.04/24.04.
+- Native Runtime run `51889157416`: `c11-tests` succeeded, including strict C11, parser/statement/compiler differential checks, bootstrap provenance, staged install/uninstall, and ASan/UBSan.
+
+This exact-head CI confirms build/test integrity, not completion of the remaining equivalent-runtime native error matrix. PR #310 remains Draft and unmerged; VM-S2 remains experimental. Do not merge until the remaining parity scope is either covered with valid native counterparts or explicitly accepted as a documented architectural boundary by the owner.
