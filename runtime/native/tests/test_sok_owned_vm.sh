@@ -232,13 +232,13 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
 
 
 expected_sok_only = {
-    "stack_limit": "STACK_LIMIT",
+    "stack_growth_loop": "STACK_MISMATCH",
     "scope_limit": "SCOPE_LIMIT",
     "static_unreachable_underflow": "STACK_UNDERFLOW",
     "static_stack_mismatch": "STACK_MISMATCH",
 }
 expected_sok_only_instruction = {
-    "stack_limit": 0,
+    "stack_growth_loop": 0,
     "scope_limit": 0,
     "static_unreachable_underflow": 2,
     "static_stack_mismatch": 5,
