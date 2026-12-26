@@ -145,9 +145,14 @@ The harness previously covered 29 negative cases: the previous 22 runtime/descri
 
 The previous 29 cases continue to assert their explicit category and failing instruction index, including the new unknown-operator case. Successful execution fixtures also assert `error_code=kosong`.
 
-### Defensive limits that cannot currently be reached by a valid fixture
+### Resource-limit fixture coverage
 
-The descriptor validator caps the instruction table at 65,536 entries, and the HALT instruction consumes one entry. Under the current instruction encoding, a fixture cannot issue enough stack-push or scope-entry instructions to cross the corresponding 65,536 capacity/depth guards before reaching the descriptor instruction-count ceiling. Therefore `STACK_LIMIT` and `SCOPE_LIMIT` remain defensive runtime guards without a reachable black-box fixture under the current descriptor limits. This is a testability limitation, not evidence that those branches have been exercised. Do not weaken the instruction cap or claim coverage merely to force these cases.
+The current harness has two SOK-only resource-limit fixtures in addition to the 30 ordinary negative fixtures:
+
+- `stack_limit`: repeatedly executes `CONST` through a backward `JUMP` until the runtime stack reaches its 65,536-entry guard.
+- `scope_limit`: repeatedly executes `ENTER_SCOPE` through a backward `JUMP` until scope depth reaches its 65,536-level guard.
+
+These are valid bounded descriptors whose runtime loops exercise the guards before the 1,048,576-step execution budget. They must remain SOK-only: the native oracle has no matching execution-step budget, so sending these looping fixtures to native execution could hang CI. The harness asserts `STACK_LIMIT` and `SCOPE_LIMIT` respectively. These two cases are distinct from the 30 ordinary negative fixtures and must be counted separately.
 
 ### Exact-head CI evidence
 
