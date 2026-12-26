@@ -1,6 +1,6 @@
 # SOK-Owned VM-S2: Scope and Execution Contract
 
-Status: experimental VM-S2 implementation under review. VM-S1 is merged. VM-S2 remains incomplete and this PR must stay draft until the remaining semantic/error-parity audit and full merge gate are satisfied.
+Status: experimental VM-S2 implementation under review. VM-S1 is merged. The phase-aware error-taxonomy audit and current fixture review are documented; VM-S2 remains experimental and PR #310 stays draft pending owner review and an explicit decision on the documented architecture boundaries.
 
 ## Goal
 
@@ -34,7 +34,7 @@ No list/dictionary construction, indexing, iteration, function calls, imports, b
 5. Truthiness matches the native VM: null is false; booleans retain their value; numeric zero is false; nonzero numbers and objects are true.
 6. Unary negation accepts numbers and booleans; boolean false/true map to integer 0/-1 after negation.
 7. Conditional branches pop their condition. Jump targets must be valid instruction indices in the descriptor. Runtime execution must be bounded by a fixed instruction-step budget. HALT requires an empty operand stack under the native bytecode validator's control-flow contract.
-8. Numeric division and modulo reject a zero divisor. Division produces floating-point output. Modulo follows the native VM's divisor-sign remainder rule. SOK uses bounded divisor-scale doubling/halving in `modulo_presisi`, avoiding quotient-rounding loss (`10000000000000000 % 3`) and handling subnormal divisors without an unbounded scaling loop. Finite-result preflight guards are implemented for `+`, `-`, `*`, and `/`; non-finite modulo operands are explicitly rejected, and infinite divisors follow native sign/error behavior in the covered cases. These behaviors have passed the current exact-head CI fixtures. The remaining gap is exact native-vs-SOK error-code taxonomy and a broader binary64 boundary matrix.
+8. Numeric division and modulo reject a zero divisor. Division produces floating-point output. Modulo follows the native VM's divisor-sign remainder rule. SOK uses bounded divisor-scale doubling/halving in `modulo_presisi`, avoiding quotient-rounding loss (`10000000000000000 % 3`) and handling subnormal divisors without an unbounded scaling loop. Finite-result preflight guards are implemented for `+`, `-`, `*`, and `/`; non-finite modulo operands are explicitly rejected, and infinite divisors follow native sign/error behavior in the covered cases. These behaviors have passed the current exact-head CI fixtures. The binary64 boundary matrix and targeted runtime error-category comparisons are recorded in the VM-S2 audit. Full one-to-one error parity is intentionally not claimed across distinct descriptor and serialized-bytecode validation phases.
 ### Built-in resolution boundary
 
 The native VM exposes built-ins through `LOAD` fallback, while the SOK-owned VM-S2 currently resolves only lexical bindings. Native-only built-in names are outside this VM-S2 subset; missing-name differential fixtures must use names that are not native built-ins. This is an explicit scope boundary, not a parity claim.
@@ -92,7 +92,7 @@ The native C11 VM currently exposes a stack limit but no equivalent instruction-
 
 ## Merge gate
 
-VM-S2 is not complete until its SOK-written interpreter passes the new differential fixtures, all existing VM-S1 fixtures, strict C11/native-runtime CI, and the SOK test workflow. The SOK-only execution-budget test must also pass without invoking the native oracle. Do not merge on a partial opcode subset while describing the full VM-S2 scope as complete.
+VM-S2's current implementation and documented fixture gates have passed on exact head `cf8ed59a10a9de5ea771b2c051276febd0f74891`: SOK Tests run `51942943000` (12/12 jobs) and Native Runtime run `51942942970` (`c11-tests`) both succeeded. The phase-aware audit distinguishes targeted runtime parity from the native validator's static control-flow checks; the SOK-owned descriptor VM does not claim identical validation phases or full one-to-one taxonomy parity. VM-S2 remains experimental. Do not merge on CI success alone: PR #310 stays Draft until the owner reviews and explicitly accepts the documented subset and boundaries.
 
 
 ## Exact-head validation and NaN ordered-comparison follow-up (2026-12-26)
@@ -102,7 +102,7 @@ VM-S2 is not complete until its SOK-written interpreter passes the new different
 - Added `binary_nan_order` as a valid SOK-owned descriptor fixture. It tests `<`, `<=`, `>`, and `>=` with a NaN value created from exact binary64 bytes; the descriptor is serialized and executed by the native VM for stdout parity.
 - Fixture placement and NaN initialization order were corrected after CI exposed two test-fixture issues. These were fixture-order problems, not VM implementation failures.
 - Exact-head commit `ebd3a090a0b1639c78f260b133fb824967e42c81`: Native Runtime run `51826722076` passed its complete `c11-tests` job, including strict C11, parser/statement/compiler differential checks, staged installation/uninstallation, and ASan/UBSan. SOK Tests run `51826722037` passed all 12 jobs, including package-smoke on Ubuntu 22.04/24.04 and Python 3.10–3.14.
-- The next audit remains exact native-vs-SOK error taxonomy and broader numeric coercion/binary64 edge cases. Current negative fixtures verify SOK-side rejection and instruction indices; they do not yet establish normalized error-code parity for every native failure class.
+- The phase-aware error-taxonomy audit is recorded in `docs/design/VM_S2_ERROR_TAXONOMY_AUDIT.md`. Current evidence includes 30 ordinary SOK rejection fixtures, two SOK-only resource-limit fixtures, six equivalent native runtime-error family/offset pairs, and native validator fixtures for stack underflow, stack mismatch, invalid target, and invalid control flow. This is targeted evidence, not one-to-one parity for every native failure class.
 - PR #310 remains draft and unmerged. Passing these exact-head workflows closes the NaN ordered-comparison differential fixture, not the full VM-S2 merge gate.
 
 
@@ -119,7 +119,7 @@ VM-S2 is not complete until its SOK-written interpreter passes the new different
 - Unknown string operators in a well-formed `BINARY` descriptor now return SOK-owned `TYPE_ERROR`, matching the native runtime category `SOK_VM_TYPE_ERROR`.
 - The SOK descriptor fixture asserts `binary_unknown_operator` fails at instruction 2. A native C test asserts the equivalent bytecode is validator-valid and fails at native instruction offset 2 with `SOK_VM_TYPE_ERROR`.
 - Exact-head PR commit `7e022164cec838eba463d6d7d6ff25166e080e1d`: SOK Tests run `51853716584` passed all 12 jobs; Native Runtime run `51853716629` passed `c11-tests`. The native harness reported 30 negative rejection fixtures and 2 SOK-only resource-limit cases.
-- This closes only the unsupported-operator category mismatch. It does not establish complete native-vs-SOK error taxonomy or validation-phase parity. Native-only built-ins remain outside this SOK-owned subset, and stack/scope capacity guards remain unexercised due the descriptor instruction-count ceiling.
+- This closes only the unsupported-operator category mismatch. It does not establish complete native-vs-SOK error taxonomy or validation-phase parity. Native-only built-ins remain outside this SOK-owned subset. Stack/scope capacity guards are covered by SOK-only bounded fixtures and are not native differential cases.
 - VM-S2 remains experimental; PR #310 stays draft and unmerged until the remaining parity audit and owner review are complete.
 
 
@@ -130,3 +130,11 @@ VM-S2 is not complete until its SOK-written interpreter passes the new different
 - The SOK-only object_truthiness fixture verifies TO_BOOL, NOT, JUMP_IF_FALSE, and JUMP_IF_TRUE for byte-buffer and function values. It is not a native differential fixture because SOKBC v2 cannot represent these object constants.
 - Exact-head commit 08dae7585b6edca0254f3448e6f841b13bf09495: SOK Tests run 51879449362 passed all 12 jobs; Native Runtime run 51879449359 passed the complete c11-tests job, including strict C11, parser/statement/compiler differential checks, staged install/uninstall, and ASan/UBSan.
 - This closes the identified byte/function truthiness omission only. It does not establish complete native-vs-SOK error-taxonomy parity or make VM-S2 stable; VM-S2 remains experimental and PR #310 remains draft pending review of the documented phase and scope boundaries.
+
+
+## Current exact-head gate disposition (2026-12-26)
+
+- PR #310 head `cf8ed59a10a9de5ea771b2c051276febd0f74891` passed SOK Tests run `51942943000` (all 12 jobs: Ubuntu 22.04/24.04 package smoke and Python 3.10–3.14) and Native Runtime run `51942942970` (`c11-tests`). Both runs completed successfully on this same commit.
+- The validator review confirmed existing native C fixtures for `SOK_BC_STACK_UNDERFLOW`, `SOK_BC_STACK_MISMATCH`, `SOK_BC_INVALID_TARGET`, and `SOK_BC_INVALID_CONTROL_FLOW` in `runtime/native/tests/test_bytecode.c`. No duplicate validator fixtures were added.
+- The SOK-owned descriptor validator checks its own format and instruction-level constraints but does not perform native-equivalent static stack-depth dataflow across control-flow joins. This is an explicit current subset boundary, not an untested native validator enum.
+- Keep PR #310 Draft and unmerged pending explicit owner review. This experimental VM work does not change the stable Python v0.1.0 compatibility contract.
