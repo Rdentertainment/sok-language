@@ -121,3 +121,12 @@ VM-S2 is not complete until its SOK-written interpreter passes the new different
 - Exact-head PR commit `7e022164cec838eba463d6d7d6ff25166e080e1d`: SOK Tests run `51853716584` passed all 12 jobs; Native Runtime run `51853716629` passed `c11-tests`. The native harness reported 30 negative rejection fixtures and 2 SOK-only resource-limit cases.
 - This closes only the unsupported-operator category mismatch. It does not establish complete native-vs-SOK error taxonomy or validation-phase parity. Native-only built-ins remain outside this SOK-owned subset, and stack/scope capacity guards remain unexercised due the descriptor instruction-count ceiling.
 - VM-S2 remains experimental; PR #310 stays draft and unmerged until the remaining parity audit and owner review are complete.
+
+
+## Byte-buffer and function truthiness follow-up (2026-12-26)
+
+- The native VM treats every SOK_VALUE_OBJECT as truthy. The SOK-owned VM previously covered strings, lists, and dictionaries but omitted byte buffers and function values in both unary truthiness operations and conditional jumps.
+- Both SOK truthiness paths now include byte and fungsi, matching the native object rule.
+- The SOK-only object_truthiness fixture verifies TO_BOOL, NOT, JUMP_IF_FALSE, and JUMP_IF_TRUE for byte-buffer and function values. It is not a native differential fixture because SOKBC v2 cannot represent these object constants.
+- Exact-head commit 08dae7585b6edca0254f3448e6f841b13bf09495: SOK Tests run 51879449362 passed all 12 jobs; Native Runtime run 51879449359 passed the complete c11-tests job, including strict C11, parser/statement/compiler differential checks, staged install/uninstall, and ASan/UBSan.
+- This closes the identified byte/function truthiness omission only. It does not establish complete native-vs-SOK error-taxonomy parity or make VM-S2 stable; VM-S2 remains experimental and PR #310 remains draft pending review of the documented phase and scope boundaries.
