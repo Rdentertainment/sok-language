@@ -288,7 +288,7 @@ fungsi run(program) {
                 mun jinis(value) == "kosong" { truth = salah }
                 mun jinis(value) == "boolean" { truth = value }
                 mun jinis(value) == "angka" { truth = value != 0 }
-                mun jinis(value) == "teks" atawa jinis(value) == "list" atawa jinis(value) == "kamus" { truth = leres }
+                mun jinis(value) == "teks" atawa jinis(value) == "list" atawa jinis(value) == "kamus" atawa jinis(value) == "byte" atawa jinis(value) == "fungsi" { truth = leres }
                 mun op == "TO_BOOL" {
                     stack[depth - 1] = truth
                 } lain {
@@ -460,7 +460,7 @@ fungsi run(program) {
             mun jinis(condition) == "kosong" { truth = salah }
             mun jinis(condition) == "boolean" { truth = condition }
             mun jinis(condition) == "angka" { truth = condition != 0 }
-            mun jinis(condition) == "teks" atawa jinis(condition) == "list" atawa jinis(condition) == "kamus" { truth = leres }
+            mun jinis(condition) == "teks" atawa jinis(condition) == "list" atawa jinis(condition) == "kamus" atawa jinis(condition) == "byte" atawa jinis(condition) == "fungsi" { truth = leres }
             mun (op == "JUMP_IF_FALSE" jeung teu truth) atawa (op == "JUMP_IF_TRUE" jeung truth) { next_ip = a }
         }
         mun op == "HALT" {
