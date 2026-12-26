@@ -72,7 +72,7 @@ The native C11 VM currently exposes a stack limit but no equivalent instruction-
 
 - Validate descriptor version, required tables, record shape, operand types, constant references, and opcode-specific reserved operands before execution.
 - Validate every branch target before execution; do not permit an out-of-range target or a target equal to the instruction count.
-- Do not use a single linear stack-depth simulation as proof of stack safety after control flow is introduced. Check underflow and overflow at each runtime stack operation.
+- Perform worklist-based static control-flow stack-depth analysis before execution. Every reachable instruction must receive one consistent stack depth; reject reachable underflow, mismatched join depths, invalid fallthrough, and HALT with a non-empty stack before dispatch. Retain runtime checks as defense in depth.
 - Validate scope underflow/exit-root behavior at runtime.
 - Bound constants, instructions, stack depth, scope depth, and execution steps using the limits above.
 - Reject unsupported opcodes explicitly.
@@ -138,3 +138,12 @@ VM-S2's current implementation and documented fixture gates have passed on exact
 - The validator review confirmed existing native C fixtures for `SOK_BC_STACK_UNDERFLOW`, `SOK_BC_STACK_MISMATCH`, `SOK_BC_INVALID_TARGET`, and `SOK_BC_INVALID_CONTROL_FLOW` in `runtime/native/tests/test_bytecode.c`. No duplicate validator fixtures were added.
 - The SOK-owned descriptor validator checks its own format and instruction-level constraints but does not perform native-equivalent static stack-depth dataflow across control-flow joins. This is an explicit current subset boundary, not an untested native validator enum.
 - Keep PR #310 Draft and unmerged pending explicit owner review. This experimental VM work does not change the stable Python v0.1.0 compatibility contract.
+
+
+## Static control-flow stack validation decision (2026-12-26)
+
+- Owner decision: pursue behavioral validation parity with the native bytecode validator; do not force identical internal representations.
+- VM-S2 now runs a SOK-written worklist analysis over reachable descriptor instructions before execution. It propagates operand-stack depth over fallthrough and branch edges, rejects underflow, rejects inconsistent depths at joins, rejects reachable fallthrough beyond the instruction table, and requires an empty stack at HALT.
+- Runtime stack checks remain in place as defense in depth. The SOK descriptor format remains distinct from serialized SOKBC; branch targets are interpreted as descriptor instruction indices.
+- New SOK-only negative fixtures prove pre-execution rejection of an underflow on an untaken branch and a stack-depth mismatch at a join. Native C validator already has corresponding direct fixtures for stack underflow and mismatched joins.
+- Exact-head CI is required before claiming parity implementation passes. This change does not claim full error-taxonomy identity for unrelated descriptor/native validation classes, nor does it change the stable Python v0.1.0 contract.
