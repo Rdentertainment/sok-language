@@ -234,6 +234,14 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
 expected_sok_only = {
     "stack_limit": "STACK_LIMIT",
     "scope_limit": "SCOPE_LIMIT",
+    "static_unreachable_underflow": "STACK_UNDERFLOW",
+    "static_stack_mismatch": "STACK_MISMATCH",
+}
+expected_sok_only_instruction = {
+    "stack_limit": 0,
+    "scope_limit": 0,
+    "static_unreachable_underflow": 2,
+    "static_stack_mismatch": 5,
 }
 sok_only_negative = 0
 while index < len(lines) and lines[index].startswith("SOK_ONLY_NEGATIVE:"):
@@ -250,7 +258,7 @@ while index < len(lines) and lines[index].startswith("SOK_ONLY_NEGATIVE:"):
     index += 1
     error = lines[index]
     index += 1
-    if instruction != 0 or error_code != expected_sok_only[name] or not error:
+    if instruction != expected_sok_only_instruction[name] or error_code != expected_sok_only[name] or not error:
         raise SystemExit(
             f"SOK-only negative fixture {name} mismatch: "
             f"instruction={instruction}, error_code={error_code!r}, error={error!r}"
