@@ -191,4 +191,16 @@ PR #310 head `7e022164cec838eba463d6d7d6ff25166e080e1d` has both required workfl
 
 The additional negative case is `binary_unknown_operator`. The SOK descriptor VM asserts `TYPE_ERROR` at instruction 2; the native C oracle independently asserts `SOK_VM_TYPE_ERROR`, offset 2, with `SOK_BC_VALID`. This closes that specific runtime-category mismatch.
 
-The exact-head CI result does not close the broader error-taxonomy gate. In particular, SOK descriptor validation versus native serialized-bytecode validation still differs in phase and input format; the native built-in LOAD fallback is intentionally outside the SOK-owned VM-S2 subset; and the SOK-only execution budget has no native equivalent. `STACK_LIMIT` and `SCOPE_LIMIT` remain defensive guards without reachable black-box fixtures under the current descriptor instruction cap. Keep PR #310 draft and unmerged pending review of these explicit limitations and remaining parity work.
+The exact-head CI result does not close the broader error-taxonomy gate. In particular, SOK descriptor validation versus native serialized-bytecode validation still differs in phase and input format; the native built-in LOAD fallback is intentionally outside the SOK-owned VM-S2 subset; and the SOK-only execution budget has no native equivalent. `STACK_LIMIT` and `SCOPE_LIMIT` are now exercised by two SOK-only backward-loop fixtures; these must not be sent to the native oracle. Keep PR #310 draft and unmerged pending review of these explicit limitations and remaining parity work.
+
+
+## Object truthiness parity and exact-head CI (2026-12-26)
+
+- A final truthiness review found that the native VM treats every object value as truthy, while the SOK-owned VM's two truthiness paths omitted byte buffers and function values.
+- Updated both TO_BOOL/NOT and conditional-jump truthiness in runtime/vm.sok to treat byte and fungsi values as true, matching the native object rule.
+- Added the SOK-only object_truthiness fixture for TO_BOOL, NOT, JUMP_IF_FALSE, and JUMP_IF_TRUE. The fixture asserts byte-buffer and function values take the truthy path. It is SOK-only because these object constants are not representable in SOKBC v2.
+- Exact-head PR commit 08dae7585b6edca0254f3448e6f841b13bf09495 passed both required workflows:
+  - SOK Tests run 51879449362: all 12 jobs passed, including Python 3.10–3.14 and Ubuntu 22.04/24.04 package smoke tests.
+  - Native Runtime run 51879449359: c11-tests passed all stages, including strict C11, parser/statement/compiler differential tests, bootstrap provenance, staged install/uninstall, and ASan/UBSan.
+- The 30 ordinary negative fixtures, two SOK-only resource-limit fixtures, success-result assertions, and new object-truthiness fixture are covered by the passing exact-head harness.
+- This closes the byte/function truthiness omission. It does not close the broader native-versus-SOK validation-phase and error-taxonomy differences documented above. Keep PR #310 draft and unmerged pending owner review and an explicit decision on those remaining contract boundaries.
