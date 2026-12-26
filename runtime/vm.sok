@@ -17,13 +17,13 @@ fungsi vm_boga_konci(kamus, ngaran) {
     balikeun salah
 }
 
-fungsi angka_bulat_nonneg(nilai) {
+fungsi vm_angka_bulat_nonneg(nilai) {
     mun jinis(nilai) != "angka" { balikeun salah }
     mun nilai < 0 atawa nilai > 65536 { balikeun salah }
     balikeun nilai == handap(nilai)
 }
 
-fungsi operand_nol(nilai) {
+fungsi vm_operand_nol(nilai) {
     balikeun jinis(nilai) == "angka" jeung nilai == 0
 }
 
@@ -248,7 +248,7 @@ fungsi validasi(program) {
         }
 
         mun op == "CONST" {
-            mun teu angka_bulat_nonneg(a) atawa a >= panjang(constants) {
+            mun teu vm_angka_bulat_nonneg(a) atawa a >= panjang(constants) {
                 balikeun vm_gagal("INVALID_CONSTANT", "Indeks konstanta teu valid", i)
             }
             mun jinis(b) != "angka" atawa (b != 0 jeung b != 1) {
@@ -256,7 +256,7 @@ fungsi validasi(program) {
             }
         }
         mun op == "LOAD" atawa op == "STORE" {
-            mun jinis(a) != "teks" atawa teu operand_nol(b) {
+            mun jinis(a) != "teks" atawa teu vm_operand_nol(b) {
                 balikeun vm_gagal("INVALID_OPERAND", "Operand ngaran teu valid", i)
             }
         }
@@ -266,17 +266,17 @@ fungsi validasi(program) {
             }
         }
         mun op == "JUMP" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
-            mun teu angka_bulat_nonneg(a) atawa a >= count atawa teu operand_nol(b) {
+            mun teu vm_angka_bulat_nonneg(a) atawa a >= count atawa teu vm_operand_nol(b) {
                 balikeun vm_gagal("INVALID_TARGET", "Target luncat teu valid", i)
             }
         }
         mun op == "BINARY" {
-            mun jinis(a) != "teks" atawa teu operand_nol(b) {
+            mun jinis(a) != "teks" atawa teu vm_operand_nol(b) {
                 balikeun vm_gagal("INVALID_OPERAND", "Operand BINARY teu valid", i)
             }
         }
         mun op == "DUP" atawa op == "POP" atawa op == "PRINT" atawa op == "HALT" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
-            mun teu operand_nol(a) atawa teu operand_nol(b) {
+            mun teu vm_operand_nol(a) atawa teu vm_operand_nol(b) {
                 balikeun vm_gagal("INVALID_OPERAND", "Operand instruksi teu valid", i)
             }
         }
