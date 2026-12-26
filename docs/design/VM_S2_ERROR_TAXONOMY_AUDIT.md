@@ -1,6 +1,6 @@
 # VM-S2 Error Taxonomy Audit
 
-Status: audit note for draft PR #310. This document records the current native contracts and the remaining parity work; it does not claim that error parity is implemented.
+Status: phase-aware audit note for draft PR #310. The current head has a structured SOK result contract, 30 ordinary SOK rejection fixtures, two SOK-only resource-limit fixtures, six matched runtime-error families, and native validator fixtures for stack underflow, stack mismatch, invalid target, and invalid control flow. This document distinguishes proven fixture coverage from full semantic parity; it does not claim one-to-one parity across different input formats and validation phases.
 
 ## Native error layers
 
@@ -45,14 +45,7 @@ The native result also carries `instruction_offset`. The validation code is `SOK
 
 ## Current SOK-owned VM result shape
 
-The current `gagal(pesen, indeks)` helper returns only:
-
-- `ok`: false
-- `error`: human-readable text
-- `instruction`: failing instruction index
-- `output`: output accumulated before failure
-
-It does not return a stable machine-readable error category. Matching error text is not a reliable parity test.
+The current `gagal(kode, pesen, indeks)` helper returns a stable machine-readable `error_code` alongside the human-readable `error`, failing `instruction`, `ok`, and accumulated `output`. Successful validation and execution use `error_code=kosong`; failures pass an explicit non-empty code at the call site. The fixture harness asserts both success and failure result shapes.
 
 ## Provisional semantic mapping
 
@@ -77,22 +70,22 @@ The following mapping is the intended comparison contract for equivalent, valid 
 
 Descriptor-format failures also need separate treatment. The SOK-owned descriptor is a SOK-level data structure, while the native oracle consumes serialized SOKBC v2 with source-map and bytecode validation requirements. Do not assert direct code equality for malformed descriptors that cannot be represented as valid native SOKBC.
 
-## Required test work before VM-S2 can close this gate
+## Gate status and remaining work
 
-1. Add a stable `error_code` field to SOK-owned VM failure results. Keep `error` as human-readable text; tests must assert `error_code`, not parse message strings.
-2. Define stable SOK-level categories that map deliberately to native runtime or validation categories. Keep the SOK-only execution-budget category separate.
-3. Add table-driven negative fixtures for stack underflow, stack limit, type error, name error, immutable assignment, duplicate binding, scope error, and arithmetic error. Assert category and instruction index.
-4. Where an equivalent native descriptor is valid and executable, assert native category and instruction offset using the native C test API rather than CLI stderr text.
-5. Add validator-specific tests for invalid opcode, operand, target, stack underflow, stack mismatch, and invalid control flow. These compare validation results, not runtime dispatch results.
-6. Explicitly document phase differences where the SOK descriptor interpreter checks a condition dynamically but the native bytecode validator rejects it statically. Do not label those cases exact phase parity.
-7. Run SOK Tests and Native Runtime workflows on the same final PR head. Keep PR #310 draft until the matrix is implemented and both workflows pass.
+1. Structured `error_code` result shape: implemented and asserted for success and failure.
+2. SOK negative fixture matrix: 30 ordinary rejection fixtures plus two SOK-only resource-limit fixtures; categories and instruction offsets are asserted.
+3. Equivalent native runtime evidence: six matching runtime-error families have native C API assertions and SOK descriptor harness counterparts.
+4. Native validator evidence: `runtime/native/tests/test_bytecode.c` already covers invalid target (`bad_jump`), stack underflow (`underflow`), stack mismatch at a control-flow join (`mismatched_join`), and cross-function invalid control flow (`cross_function_jump`). These assert `SokBytecodeValidationResult.code` directly.
+5. Remaining work is not to duplicate those tests. It is to review the exact SOK/native phase boundaries and determine whether the descriptor VM is intentionally narrower than native bytecode validation. Any genuinely missing validator edge case must be justified by a distinct invariant, not merely another fixture with the same expected enum.
+6. Run required workflows on the final PR head after any documentation or code update. Keep PR #310 draft until the owner reviews the documented scope and approves merge.
 
 ## Current audit conclusion
 
 - Native error enums and offsets are structured and sufficiently expressive for the VM-S2 subset.
-- SOK currently returns only message strings and an instruction index; this is insufficient for stable machine-readable parity.
-- The existing negative harness verifies rejection and selected instruction indices, but it does not establish native-vs-SOK error-code parity.
-- Static bytecode validation and runtime execution are distinct phases. The SOK descriptor validator is not yet equivalent to native control-flow stack analysis.
+- SOK has an explicit machine-readable `error_code` contract and asserts it in the harness.
+- Six equivalent runtime-error families have matched SOK/native category and offset evidence.
+- Native validator tests already cover the four audited validator families. This is native validation coverage, not evidence that SOK descriptor validation performs the same static control-flow analysis.
+- Static bytecode validation and runtime execution remain distinct phases. SOK descriptor validation and native SOKBC v2 validation accept different input representations and do not promise identical failure phases.
 - VM-S2 remains experimental. This audit does not authorize merging PR #310 or changing the stable Python v0.1.0 release contract.
 
 
@@ -249,3 +242,40 @@ On PR #310 head `afc97091171885eb00e0f9f45da7ec6c1edaefa6`:
 - SOK Tests run `51932171763`: all 12 jobs succeeded, including package smoke on Ubuntu 22.04/24.04 and Python 3.10–3.14.
 
 The SOK descriptor harness independently asserts the corresponding six cases at the same instruction indices and SOK error families: `missing_name` (`NAME_ERROR`, 0), `duplicate_binding` (`DUPLICATE_BINDING`, 3), `immutable_assignment` (`IMMUTABLE_ASSIGNMENT`, 3), `scope_underflow` (`SCOPE_ERROR`, 0), `binary_type_error` (`TYPE_ERROR`, 2), and `binary_modulo_zero` (`ARITHMETIC_ERROR`, 2). Together with the native C API assertions above, the two test suites provide matching error-family/offset evidence for these six equivalent runtime conditions on the same exact CI head. The suites still construct their own fixtures independently; this is not a shared serialized fixture or proof of full taxonomy parity. Keep the remaining phase-aware boundaries explicit; PR #310 stays Draft and unmerged pending owner review.
+
+
+## Native bytecode validator fixture audit (2026-12-26)
+
+The validator review at PR #310 head f77f5f4529dbd8cf2bf478f275c770c0f8cf9660 found that the requested four native validator categories are already directly tested in runtime/native/tests/test_bytecode.c. No duplicate test was added.
+
+| Validation invariant | Existing fixture | Asserted result | What it proves |
+|---|---|---|---|
+| Stack underflow | underflow | SOK_BC_STACK_UNDERFLOW | A POP at entry depth zero is rejected by static stack analysis. |
+| Stack depth mismatch at a control-flow join | mismatched_join | SOK_BC_STACK_MISMATCH | Two reachable paths reach the same instruction with different stack depths. |
+| Invalid branch target | bad_jump | SOK_BC_INVALID_TARGET | A JUMP target outside the instruction table is rejected by operand validation. |
+| Invalid cross-region control flow | cross_function_jump | SOK_BC_INVALID_CONTROL_FLOW | A branch from the main region into a prototype region is rejected. |
+
+Implementation evidence in runtime/native/src/sok_bytecode.c:
+
+- sok_bytecode_validate() validates opcode operands and checks branch target bounds before control-flow analysis.
+- validate_control_flow() allocates a depth table and work queue, then analyzes the main entry and each prototype entry.
+- analyze_entry() propagates stack depth along fallthrough and branch edges; a previously visited target reached with a different depth returns SOK_BC_STACK_MISMATCH.
+- propagate_depth() rejects targets outside the instruction table or crossing instruction regions with SOK_BC_INVALID_CONTROL_FLOW.
+- The validator reports stack underflow before runtime dispatch when the statically reachable instruction requires more operands than the propagated depth.
+
+The test executable is runtime/native/build/test_bytecode, built by the BYTECODE_TEST_BIN target in runtime/native/Makefile and included in the native test target. The Native Runtime workflow therefore exercises these assertions as part of its C11 suite.
+
+### Phase-aware disposition
+
+These four tests close the question of whether the native validator has direct fixture coverage for the named categories. They do not establish that the SOK-owned descriptor VM has a native-equivalent static validator. In particular:
+
+- SOK descriptor underflow conditions may be detected when an instruction executes, while native SOKBC validation catches statically reachable underflow before dispatch.
+- SOK descriptor validation does not currently perform the native control-flow stack-depth worklist analysis, so there is no equivalent SOK-side STACK_MISMATCH validator assertion to claim.
+- The native bad_jump fixture checks a serialized-bytecode target outside the instruction table. SOK descriptor INVALID_TARGET checks its own descriptor shape; compare the invariant, not a forced identical input encoding.
+- The native cross_function_jump fixture depends on native prototype regions, which are outside the current SOK-owned VM-S2 subset.
+
+No new validator test was added because the four requested native categories already have direct tests. The remaining limitation is a documented architecture/phase boundary, not an untested native enum. Any decision to expand SOK's validator into static control-flow analysis is a separate VM-S2 scope decision and must not be smuggled in as a parity-only patch.
+
+### Exact-head CI status at audit time
+
+This audit note was added after the previous green head. Its documentation-only commit must receive fresh SOK Tests and Native Runtime results on the new exact head before it can be treated as fully validated. PR #310 remains Draft and unmerged pending owner review.
