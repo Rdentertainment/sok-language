@@ -116,6 +116,29 @@ if (
         f"status={native_identity_result.returncode}"
     )
 
+if index >= len(lines) or lines[index] != "SOK_ONLY:object_truthiness":
+    raise SystemExit(f"missing SOK-only object truthiness fixture: {lines[index:index + 2]!r}")
+index += 1
+if index >= len(lines) or lines[index] != "leres":
+    raise SystemExit("SOK-only object truthiness descriptor was rejected")
+index += 1
+if index >= len(lines) or lines[index] != "kosong":
+    raise SystemExit("SOK-only object truthiness must return error_code=kosong")
+index += 1
+truthiness_count = int(lines[index])
+index += 1
+truthiness_output = lines[index:index + truthiness_count]
+expected_truthiness = [
+    "leres", "leres", "salah", "salah",
+    "byte_true", "fungsi_true", "byte_true", "fungsi_true",
+]
+if truthiness_output != expected_truthiness:
+    raise SystemExit(
+        "object truthiness mismatch: "
+        f"expected={expected_truthiness!r}, actual={truthiness_output!r}"
+    )
+index += truthiness_count
+
 expected_negative = {
     "unknown_opcode": 0,
     "invalid_descriptor": -1,
