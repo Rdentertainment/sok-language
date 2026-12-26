@@ -77,16 +77,28 @@ The VM must validate the descriptor before execution. It must reject unknown opc
 
 ### VM-S1 — Descriptor validation and scalar execution
 
-Implement in SOK:
+**Status: PASS (merged 2026-12-25, PR #309).**
+
+Implemented in `runtime/vm.sok`:
 
 - descriptor shape/version checks;
-- bounded stack helpers;
-- `HALT`, `CONST`, `POP`, `DUP`, `PRINT`;
-- deterministic errors with instruction offsets.
+- bounded stack-depth validation;
+- `HALT`, `CONST`, `POP`, `DUP`, and `PRINT`;
+- deterministic error records with instruction offsets.
 
-Exit evidence: valid and malformed descriptor fixtures; exact output comparison with the native VM for the supported instructions.
+Evidence on merge commit `7b82cfc48d0d4fccf3579932474e9f8c143e18c4`:
+
+- one valid scalar/stack descriptor exercises all five supported opcodes and is serialized by the existing SOKBC v2 serializer;
+- the resulting bytes execute in a fresh native VM process and output is compared exactly;
+- eight malformed/unsupported descriptor cases are rejected;
+- Native Runtime workflow run 51749304519 passed, including strict C11, staged installation, ASan, and UBSan;
+- SOK tests workflow run 51749304490 passed.
+
+This is an experimental descriptor-level VM slice. It does not load SOKBC bytes directly and does not replace the C VM or decoder. The five-opcode list is the complete supported VM-S1 subset, not the complete 27-opcode VM.
 
 ### VM-S2 — Bindings, scopes, and branches
+
+**Status: NOT STARTED.** Do not mark any VM-S2 opcode as implemented until the SOK source and differential fixtures are merged.
 
 Add:
 
@@ -96,7 +108,9 @@ Add:
 - `JUMP`, `JUMP_IF_FALSE`, `JUMP_IF_TRUE`;
 - arithmetic/comparison `BINARY` operations supported by the current compiler.
 
-Exit evidence: arithmetic, mutable-variable, conditional, and loop fixtures produce the same output and error outcome as the native VM.
+Before implementation, specify the VM-owned environment representation and binding mutability contract. It must support lexical parent lookup, nearest mutable assignment, immutable binding rejection, shadowing, and scope underflow/cleanup without calling C opcode helpers. Branch targets are absolute instruction indices and conditional branches consume their condition.
+
+Exit evidence: arithmetic, mutable-variable, shadowing, conditional, and loop fixtures produce the same output and error outcome as the native VM. Include malformed names, invalid target, stack underflow, immutable STORE, and unbalanced scope cases.
 
 ### VM-S3 — Collections and iteration
 
@@ -161,6 +175,8 @@ The list is a target inventory, not a claim that the SOK-written VM implements t
 
 ## 9. Immediate next implementation task
 
-Create a new SOK module for the VM descriptor interpreter and implement VM-S1 only. Add focused fixtures for valid scalar programs and malformed descriptors. Do not start VM-S2 until VM-S1 passes the native-oracle comparison in CI.
+Implement VM-S2 in a separate reviewable slice, starting with the lexical environment model and the binding/scope opcodes. Reuse the existing symbolic descriptor, SOKBC v2 serializer, native VM oracle, and existing compiler fixtures; do not duplicate them.
 
-The implementation path and module filename must be confirmed against the current module/import conventions before adding source files. This document intentionally does not claim that any SOK-written VM opcode has been implemented.
+The next PR must include executable valid and negative SOK VM fixtures plus native-oracle comparisons for each newly supported opcode family. Keep VM-S2 separate from VM-S3; do not add collection, iterator, function, import, or binary-decoder behavior prematurely. Preserve the Gate B1 compiler inventory: `runtime/vm.sok` remains outside `compiler/`, and experimental runtime files must not be added to the nine-module bootstrap source inventory.
+
+After VM-S2 passes its exact-head CI, update this document with the merged commit and test evidence before starting VM-S3.
