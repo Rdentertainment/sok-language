@@ -27,6 +27,9 @@ while index < len(lines) and lines[index].startswith("CASE:"):
     if index >= len(lines) or lines[index] != "leres":
         raise SystemExit(f"SOK VM failed valid case {name}: {lines[index:index + 2]!r}")
     index += 1
+    if index >= len(lines) or lines[index] != "kosong":
+        raise SystemExit(f"valid case {name} must return error_code=kosong")
+    index += 1
     output_count = int(lines[index])
     index += 1
     output = lines[index:index + output_count]
@@ -60,20 +63,116 @@ while index < len(lines) and lines[index].startswith("CASE:"):
         )
     cases += 1
 
+if index >= len(lines) or lines[index] != "SOK_ONLY:object_identity":
+    raise SystemExit(f"missing SOK-only object identity fixture: {lines[index:index + 2]!r}")
+index += 1
+if index >= len(lines) or lines[index] != "leres":
+    raise SystemExit("SOK-only object identity descriptor was rejected")
+index += 1
+if index >= len(lines) or lines[index] != "kosong":
+    raise SystemExit("SOK-only object identity must return error_code=kosong")
+index += 1
+identity_count = int(lines[index])
+index += 1
+identity_output = lines[index:index + identity_count]
+if identity_output != ["leres", "salah", "leres", "salah"]:
+    raise SystemExit(
+        "object identity equality mismatch: "
+        f"expected=['leres', 'salah', 'leres', 'salah'], actual={identity_output!r}"
+    )
+index += identity_count
+
+if index >= len(lines) or lines[index] != "NATIVE_ONLY:object_identity":
+    raise SystemExit(f"missing native-only object identity oracle: {lines[index:index + 2]!r}")
+index += 1
+if index >= len(lines) or lines[index] != "leres":
+    raise SystemExit("SOK serializer rejected native object identity oracle")
+index += 1
+native_identity_length = int(lines[index])
+index += 1
+native_identity_values = [int(value) for value in lines[index:index + native_identity_length]]
+if len(native_identity_values) != native_identity_length or any(
+    value < 0 or value > 255 for value in native_identity_values
+):
+    raise SystemExit("invalid native object identity byte sequence")
+index += native_identity_length
+native_identity_artifact = root / "native_object_identity.sokbc"
+native_identity_artifact.write_bytes(bytes(native_identity_values))
+native_identity_result = subprocess.run(
+    [vm, str(native_identity_artifact)], check=False, capture_output=True,
+    text=True, encoding="utf-8"
+)
+expected_identity = "leres\nsalah\nleres\nsalah\n"
+if (
+    native_identity_result.returncode != 0
+    or native_identity_result.stderr
+    or native_identity_result.stdout != expected_identity
+):
+    raise SystemExit(
+        "native object identity parity failed: "
+        f"expected={expected_identity!r}, "
+        f"stdout={native_identity_result.stdout!r}, "
+        f"stderr={native_identity_result.stderr!r}, "
+        f"status={native_identity_result.returncode}"
+    )
+
+if index >= len(lines) or lines[index] != "SOK_ONLY:object_truthiness":
+    raise SystemExit(f"missing SOK-only object truthiness fixture: {lines[index:index + 2]!r}")
+index += 1
+if index >= len(lines) or lines[index] != "leres":
+    raise SystemExit("SOK-only object truthiness descriptor was rejected")
+index += 1
+if index >= len(lines) or lines[index] != "kosong":
+    raise SystemExit("SOK-only object truthiness must return error_code=kosong")
+index += 1
+truthiness_count = int(lines[index])
+index += 1
+truthiness_output = lines[index:index + truthiness_count]
+expected_truthiness = [
+    "leres", "leres", "salah", "salah",
+    "byte_true", "fungsi_true", "byte_true", "fungsi_true",
+]
+if truthiness_output != expected_truthiness:
+    raise SystemExit(
+        "object truthiness mismatch: "
+        f"expected={expected_truthiness!r}, actual={truthiness_output!r}"
+    )
+index += truthiness_count
+
 expected_negative = {
     "unknown_opcode": 0,
+    "invalid_descriptor": -1,
+    "unsupported_version": -1,
+    "invalid_constants_table": -1,
+    "invalid_prototypes_table": -1,
+    "invalid_instruction_record": 0,
+    "invalid_opcode_type": 0,
+    "missing_halt": 0,
     "bad_constant_index": 0,
     "stack_underflow": 0,
-    "nonempty_halt": 1,
-    "unsupported_load": 0,
+    "binary_underflow": 0,
+    "binary_type_error": 2,
+    "binary_unknown_operator": 2,
+    "binary_modulo_zero": 2,
+    "binary_division_zero": 2,
+    "binary_modulo_infinite_dividend": 2,
+    "binary_modulo_infinite_divisor_sign": 2,
+    "binary_modulo_nan": 2,
+    "binary_add_overflow": 2,
     "invalid_reserved_operand": 0,
     "missing_operand": 0,
     "prototype_not_supported": -1,
+    "duplicate_binding": 3,
+    "missing_name": 0,
+    "immutable_assignment": 3,
+    "scope_underflow": 0,
+    "invalid_jump_target": 0,
+    "nonterminating_loop": 0,
+    "invalid_neg_type": 1,
+    "unary_underflow": 0,
 }
-while index < len(lines):
+while index < len(lines) and lines[index].startswith("NEGATIVE:"):
     marker = lines[index]
-    if not marker.startswith("NEGATIVE:"):
-        raise SystemExit(f"unexpected VM-S1 test output at line {index + 1}: {marker!r}")
     name = marker[9:]
     index += 1
     if name not in expected_negative:
@@ -83,15 +182,90 @@ while index < len(lines):
     index += 1
     instruction = int(lines[index])
     index += 1
+    error_code = lines[index]
+    index += 1
     error = lines[index]
     index += 1
-    if instruction != expected_negative[name] or not error:
+    expected_error_codes = {
+        "unknown_opcode": "INVALID_OPCODE",
+        "invalid_descriptor": "INVALID_DESCRIPTOR",
+        "unsupported_version": "UNSUPPORTED_VERSION",
+        "invalid_constants_table": "INVALID_TABLE",
+        "invalid_prototypes_table": "INVALID_PROTOTYPE",
+        "invalid_instruction_record": "INVALID_INSTRUCTION",
+        "invalid_opcode_type": "INVALID_OPCODE",
+        "missing_halt": "INVALID_CONTROL_FLOW",
+        "bad_constant_index": "INVALID_CONSTANT",
+        "stack_underflow": "STACK_UNDERFLOW",
+        "binary_underflow": "STACK_UNDERFLOW",
+        "binary_type_error": "TYPE_ERROR",
+        "binary_unknown_operator": "TYPE_ERROR",
+        "binary_modulo_zero": "ARITHMETIC_ERROR",
+        "binary_division_zero": "ARITHMETIC_ERROR",
+        "binary_modulo_infinite_dividend": "ARITHMETIC_ERROR",
+        "binary_modulo_infinite_divisor_sign": "ARITHMETIC_ERROR",
+        "binary_modulo_nan": "ARITHMETIC_ERROR",
+        "binary_add_overflow": "ARITHMETIC_ERROR",
+        "invalid_reserved_operand": "INVALID_OPERAND",
+        "missing_operand": "INVALID_OPERAND",
+        "prototype_not_supported": "UNSUPPORTED_FEATURE",
+        "duplicate_binding": "DUPLICATE_BINDING",
+        "missing_name": "NAME_ERROR",
+        "immutable_assignment": "IMMUTABLE_ASSIGNMENT",
+        "scope_underflow": "SCOPE_ERROR",
+        "invalid_jump_target": "INVALID_TARGET",
+        "nonterminating_loop": "EXECUTION_LIMIT",
+        "invalid_neg_type": "TYPE_ERROR",
+        "unary_underflow": "STACK_UNDERFLOW",
+    }
+    if (
+        instruction != expected_negative[name]
+        or error_code != expected_error_codes[name]
+        or not error
+    ):
         raise SystemExit(
-            f"negative fixture {name} mismatch: instruction={instruction}, error={error!r}"
+            f"negative fixture {name} mismatch: instruction={instruction}, error_code={error_code!r}, error={error!r}"
         )
     negative += 1
 
-if cases != 1 or negative != len(expected_negative):
-    raise SystemExit(f"VM-S1 coverage mismatch: valid={cases}, negative={negative}")
-print(f"SOK-owned VM-S1 passed: {cases} native-oracle parity case, {negative} rejection cases")
+
+
+
+expected_sok_only = {
+    "stack_growth_loop": "STACK_MISMATCH",
+    "scope_limit": "SCOPE_LIMIT",
+    "static_unreachable_underflow": "STACK_UNDERFLOW",
+    "static_stack_mismatch": "STACK_MISMATCH",
+}
+expected_sok_only_instruction = {
+    "stack_growth_loop": 0,
+    "scope_limit": 0,
+    "static_unreachable_underflow": 2,
+    "static_stack_mismatch": 5,
+}
+sok_only_negative = 0
+while index < len(lines) and lines[index].startswith("SOK_ONLY_NEGATIVE:"):
+    name = lines[index][18:]
+    index += 1
+    if name not in expected_sok_only:
+        raise SystemExit(f"unknown SOK-only negative fixture {name!r}")
+    if lines[index] != "salah":
+        raise SystemExit(f"SOK-only negative fixture {name} was accepted")
+    index += 1
+    instruction = int(lines[index])
+    index += 1
+    error_code = lines[index]
+    index += 1
+    error = lines[index]
+    index += 1
+    if instruction != expected_sok_only_instruction[name] or error_code != expected_sok_only[name] or not error:
+        raise SystemExit(
+            f"SOK-only negative fixture {name} mismatch: "
+            f"instruction={instruction}, error_code={error_code!r}, error={error!r}"
+        )
+    sok_only_negative += 1
+
+if cases != 8 or negative != len(expected_negative) or sok_only_negative != len(expected_sok_only):
+    raise SystemExit(f"VM-S2D coverage mismatch: valid={cases}, negative={negative}, SOK-only={sok_only_negative}")
+print(f"SOK-owned VM-S2D passed: {cases} scalar native-oracle cases, SOK and native object identity cases, {negative} rejection cases, {sok_only_negative} SOK-only resource-limit cases")
 PY
