@@ -338,3 +338,8 @@ fungsi expect_sok_only_failure(name, program, expected_instruction) {
 # are reachable without oversized instruction tables or native-oracle hangs.
 expect_sok_only_failure("stack_limit", {"version": 1, "constants": [1], "instructions": [instruction("CONST", 0, 0), instruction("JUMP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_sok_only_failure("scope_limit", {"version": 1, "constants": [], "instructions": [instruction("ENTER_SCOPE", 0, 0), instruction("JUMP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+
+# Static control-flow analysis must reject errors even on an untaken branch,
+# and must reject inconsistent stack depths at a control-flow join.
+expect_sok_only_failure("static_unreachable_underflow", {"version": 1, "constants": [salah], "instructions": [instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 4, 0), instruction("POP", 0, 0), instruction("JUMP", 5, 0), instruction("HALT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 2)
+expect_sok_only_failure("static_stack_mismatch", {"version": 1, "constants": [salah, 1], "instructions": [instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 5, 0), instruction("CONST", 1, 0), instruction("JUMP", 5, 0), instruction("HALT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 5)
