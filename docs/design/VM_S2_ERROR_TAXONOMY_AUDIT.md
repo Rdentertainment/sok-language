@@ -279,3 +279,18 @@ No new validator test was added because the four requested native categories alr
 ### Exact-head CI status at audit time
 
 This audit note was added after the previous green head. Its documentation-only commit must receive fresh SOK Tests and Native Runtime results on the new exact head before it can be treated as fully validated. PR #310 remains Draft and unmerged pending owner review.
+
+
+## Static control-flow stack parity follow-up (2026-12-26)
+
+Owner decision: VM-S2 should match the native validator's stack-safety guarantees where the descriptor instruction subset overlaps, without forcing identical internal bytecode representations.
+
+The SOK-owned descriptor VM now performs a worklist-based static analysis before execution. It propagates stack depth from instruction 0 through reachable fallthrough and branch edges. It rejects:
+- reachable stack underflow before runtime dispatch, including an underflow on a branch not taken by the current runtime condition;
+- inconsistent stack depths at a control-flow join;
+- reachable fallthrough beyond the instruction table;
+- HALT reached with a non-empty operand stack.
+
+Runtime checks remain as defense in depth. New descriptor fixtures cover an untaken-branch underflow and mismatched stack-depth join. The native validator already has direct C fixtures for SOK_BC_STACK_UNDERFLOW and SOK_BC_STACK_MISMATCH.
+
+This closes the previously identified validation-phase gap for stack-depth analysis in the current VM-S2 descriptor subset, if exact-head SOK Tests and Native Runtime CI pass. It does not establish one-to-one parity for native-only prototype regions, native-only opcodes, or all unrelated error categories. Descriptor target indices remain descriptor-relative; SOKBC validation remains bytecode-relative.
