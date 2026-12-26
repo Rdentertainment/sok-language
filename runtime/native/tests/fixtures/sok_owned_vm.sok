@@ -258,6 +258,20 @@ salila native_identity_byte_index < encoded_native_object_identity["length"] {
     native_identity_byte_index = native_identity_byte_index + 1
 }
 
+# Native VM treats every object value as truthy. Byte buffers and closures
+# are SOK-only here because object constants are not representable in SOKBC v2.
+robah object_truthiness = {"version": 1, "constants": [jieun_byte(), instruction, "byte_true", "byte_false", "fungsi_true", "fungsi_false"], "instructions": [instruction("CONST", 0, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("TO_BOOL", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("NOT", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("NOT", 0, 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("JUMP_IF_FALSE", 17, 0), instruction("CONST", 2, 0), instruction("PRINT", 0, 0), instruction("JUMP", 19, 0), instruction("CONST", 3, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("JUMP_IF_FALSE", 24, 0), instruction("CONST", 4, 0), instruction("PRINT", 0, 0), instruction("JUMP", 26, 0), instruction("CONST", 5, 0), instruction("PRINT", 0, 0), instruction("CONST", 0, 0), instruction("JUMP_IF_TRUE", 31, 0), instruction("CONST", 3, 0), instruction("PRINT", 0, 0), instruction("JUMP", 33, 0), instruction("CONST", 2, 0), instruction("PRINT", 0, 0), instruction("CONST", 1, 0), instruction("JUMP_IF_TRUE", 38, 0), instruction("CONST", 5, 0), instruction("PRINT", 0, 0), instruction("JUMP", 40, 0), instruction("CONST", 4, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah executed_object_truthiness = run(object_truthiness)
+tulis "SOK_ONLY:object_truthiness"
+tulis executed_object_truthiness["ok"]
+tulis executed_object_truthiness["error_code"]
+tulis panjang(executed_object_truthiness["output"])
+robah truthiness_index = 0
+salila truthiness_index < panjang(executed_object_truthiness["output"]) {
+    tulis executed_object_truthiness["output"][truthiness_index]
+    truthiness_index = truthiness_index + 1
+}
+
 expect_failure("invalid_neg_type", {"version": 1, "constants": ["no"], "instructions": [instruction("CONST", 0, 0), instruction("NEG", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 1)
 expect_failure("unary_underflow", {"version": 1, "constants": [], "instructions": [instruction("NOT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 
