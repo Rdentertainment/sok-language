@@ -1,6 +1,6 @@
 # VM-S2 Error Taxonomy Audit
 
-Status: phase-aware audit note for draft PR #310. The current head has a structured SOK result contract, 30 ordinary SOK rejection fixtures, two SOK-only resource-limit fixtures, six matched runtime-error families, and native validator fixtures for stack underflow, stack mismatch, invalid target, and invalid control flow. This document distinguishes proven fixture coverage from full semantic parity; it does not claim one-to-one parity across different input formats and validation phases.
+Status: phase-aware audit note for draft PR #310. The current head has a structured SOK result contract, 30 ordinary SOK rejection fixtures, a SOK-only static stack-growth-loop mismatch fixture, a SOK-only scope-limit runtime fixture, six matched runtime-error families, and native validator fixtures for stack underflow, stack mismatch, invalid target, and invalid control flow. This document distinguishes proven fixture coverage from full semantic parity; it does not claim one-to-one parity across different input formats and validation phases.
 
 ## Native error layers
 
@@ -141,12 +141,12 @@ The previous 29 cases continue to assert their explicit category and failing ins
 
 ### Resource-limit fixture coverage
 
-The current harness has two SOK-only resource-limit fixtures in addition to the 30 ordinary negative fixtures:
+The current harness has two SOK-only special fixtures in addition to the 30 ordinary negative fixtures:
 
-- `stack_limit`: repeatedly executes `CONST` through a backward `JUMP` until the runtime stack reaches its 65,536-entry guard.
-- `scope_limit`: repeatedly executes `ENTER_SCOPE` through a backward `JUMP` until scope depth reaches its 65,536-level guard.
+- `stack_growth_loop`: a backward branch causes the same join instruction to be reached with inconsistent stack depths. Static worklist analysis rejects it as `STACK_MISMATCH` at instruction 0 before runtime dispatch. It is not a runtime stack-capacity test.
+- `scope_limit`: repeatedly executes `ENTER_SCOPE` through a backward `JUMP` until scope depth reaches its 65,536-level guard; it asserts `SCOPE_LIMIT`.
 
-These are valid bounded descriptors whose runtime loops exercise the guards before the 1,048,576-step execution budget. They must remain SOK-only: the native oracle has no matching execution-step budget, so sending these looping fixtures to native execution could hang CI. The harness asserts `STACK_LIMIT` and `SCOPE_LIMIT` respectively. These two cases are distinct from the 30 ordinary negative fixtures and must be counted separately.
+Both remain SOK-only because the descriptor harness exercises SOK-owned behavior not represented by an equivalent native runtime fixture. The native oracle has no matching execution-step budget, so non-terminating loops must never be sent to it.
 
 ### Exact-head CI evidence
 
@@ -293,4 +293,13 @@ The SOK-owned descriptor VM now performs a worklist-based static analysis before
 
 Runtime checks remain as defense in depth. New descriptor fixtures cover an untaken-branch underflow and mismatched stack-depth join. The native validator already has direct C fixtures for SOK_BC_STACK_UNDERFLOW and SOK_BC_STACK_MISMATCH.
 
-This closes the previously identified validation-phase gap for stack-depth analysis in the current VM-S2 descriptor subset, if exact-head SOK Tests and Native Runtime CI pass. It does not establish one-to-one parity for native-only prototype regions, native-only opcodes, or all unrelated error categories. Descriptor target indices remain descriptor-relative; SOKBC validation remains bytecode-relative.
+This closes the previously identified validation-phase gap for stack-depth analysis in the current VM-S2 descriptor subset. Exact-head SOK Tests and Native Runtime CI both pass on commit `af0f921decd7080aecacf9731888e9b37f24a69f` (runs `51979610780` and `51979610799`). It does not establish one-to-one parity for native-only prototype regions, native-only opcodes, or all unrelated error categories. Descriptor target indices remain descriptor-relative; SOKBC validation remains bytecode-relative.
+
+
+## Current disposition (2026-12-27)
+
+- The `stack_growth_loop` fixture supersedes the historical `stack_limit` description above: it now fails static analysis with `STACK_MISMATCH` at instruction 0, not the runtime stack-capacity guard.
+- `scope_limit` remains the SOK-only runtime resource-limit fixture.
+- Exact PR head `af0f921decd7080aecacf9731888e9b37f24a69f` passed SOK Tests run `51979610780` (12/12 jobs) and Native Runtime run `51979610799` (`c11-tests` success).
+- The SOK descriptor VM now has worklist-based static stack-depth validation for the overlapping VM-S2 instruction subset. This is behavioral guarantee parity, not identical internal representation or complete error-taxonomy parity.
+- PR #310 remains Draft and unmerged pending owner review. Stable Python v0.1.0 compatibility is unchanged.
