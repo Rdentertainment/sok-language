@@ -309,7 +309,7 @@ expect_failure("missing_operand", {"version": 1, "constants": [], "instructions"
 expect_failure("prototype_not_supported", {"version": 1, "constants": [], "instructions": [instruction("HALT", 0, 0)], "prototypes": [{"name": "f", "parameters": [], "start": 0, "end": 1}]}, -1)
 
 expect_failure("duplicate_binding", {"version": 1, "constants": [1, 2], "instructions": [instruction("CONST", 0, 0), instruction("DEFINE", "x", 1), instruction("CONST", 1, 0), instruction("DEFINE", "x", 1), instruction("HALT", 0, 0)], "prototypes": []}, 3)
-expect_failure("missing_name", {"version": 1, "constants": [], "instructions": [instruction("LOAD", "missing", 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
+expect_failure("missing_name", {"version": 1, "constants": [], "instructions": [instruction("LOAD", "missing", 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 expect_failure("immutable_assignment", {"version": 1, "constants": [1, 2], "instructions": [instruction("CONST", 0, 0), instruction("DEFINE", "fixed", 0), instruction("CONST", 1, 0), instruction("STORE", "fixed", 0), instruction("HALT", 0, 0)], "prototypes": []}, 3)
 expect_failure("scope_underflow", {"version": 1, "constants": [], "instructions": [instruction("EXIT_SCOPE", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 
