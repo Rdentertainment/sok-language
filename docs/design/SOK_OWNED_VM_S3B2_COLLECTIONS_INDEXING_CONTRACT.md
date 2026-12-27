@@ -89,7 +89,7 @@ Negative:
 
 ## Differential parity rules
 
-- Compare observable results, structured error code/stage, and mutation behavior against native VM for the overlapping supported subset.
+- Compare observable results and mutation behavior against native execution for the overlapping supported subset. The automated source-level differential subset currently covers nine positive cases (list read/negative read/write/order, dictionary read/duplicate overwrite/write/bool-number equivalence, and Unicode string indexing).
 - Do not compare internal representations or raw instruction indices across VM formats.
 - SOK symbolic instruction indices and native bytecode byte offsets are different coordinate systems.
 - If exact native parity is not achievable for an edge case, document the difference and keep that case outside the S3B2 admitted subset. Do not force parity by weakening either implementation.
@@ -97,16 +97,16 @@ Negative:
 ## Audit findings and limits
 
 - The exact-head CI suite on `5736f801e561159510f03cb831b0ae0f3409a3d8` passed 13/13: ten CPython/Ubuntu matrix jobs, two package-smoke jobs, and one C11 test job.
-- The current `test_vm_source_pipeline.sh` executes the source-to-SOK-owned-VM pipeline and checks expected outputs/error codes. It does not execute the same fixture cases through the native bytecode VM and compare the two result streams. Therefore it is regression/golden-fixture coverage, not an automated native-vs-SOK differential harness.
+- `test_vm_source_pipeline.sh` now captures successful output from the SOK-written source-to-VM pipeline and executes nine identical source snippets through the native CLI (native compiler + native VM), comparing observable output line-for-line. This is an automated source-level differential harness for those nine positive cases; it does not yet compare structured runtime error categories.
 - Dictionary duplicate-key value replacement is covered. Retention of the original insertion position is not directly observable in the current S3B2 fixture set because dictionary iteration is intentionally excluded; do not claim that property is experimentally verified for the SOK VM yet.
 - The native C implementation has explicit allocation-failure return paths. The current SOK VM fixtures do not inject allocation failures or establish equivalent structured OOM behavior. OOM parity remains unverified and must not be claimed.
-- The SOK-owned VM's string indexing fixture covers a multi-byte accented character (`café[3]`) and a negative ASCII index. Supplementary-plane Unicode and malformed UTF-8 behavior are not separately tested.
+- The SOK-owned VM's string indexing fixture covers a multi-byte accented character (`café[3]`) and a negative ASCII index; `café[3]` is also included in the native differential cases. Supplementary-plane Unicode and malformed UTF-8 behavior are not separately tested.
 
 ## Exit criteria
 
 - All included operations are implemented in SOK code with no native opcode-dispatch fallback.
 - Positive and negative fixtures pass on the exact PR head.
-- Native-vs-SOK differential tests cover shared observable semantics, including Unicode codepoint indexing and dictionary key equivalence, or the contract is explicitly narrowed to state that differential parity remains unverified.
+- The nine positive source-level native-vs-SOK differential cases pass on the exact head. Negative runtime error-category parity is not yet part of this harness; keep that claim open until the same malformed/error inputs are run through both engines and normalized error categories are compared.
 - Existing S3A/S3B1 behavior remains green; reuse existing CI coverage rather than duplicating tests without reason.
 - Capability gate and docs describe only the actually implemented subset.
 - CI passes on the exact PR head before merge.
