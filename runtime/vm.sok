@@ -189,9 +189,23 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                 mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
                     required = 1
                 }
-                mun op == "BINARY" {
+                mun op == "BINARY" atawa op == "GET_INDEX" {
                     required = 2
                     mun depth >= required { next_depth = depth - 1 }
+                }
+                mun op == "STORE_INDEX" {
+                    required = 3
+                    mun depth >= required { next_depth = depth - 3 }
+                }
+                mun op == "BUILD_LIST" {
+                    required = item["a"]
+                    mun required < 0 atawa required != handap(required) { balikeun vm_gagal("INVALID_OPERAND", "Jumlah elemen list teu valid", ip) }
+                    mun depth >= required { next_depth = depth - required + 1 }
+                }
+                mun op == "BUILD_DICT" {
+                    required = item["a"] * 2
+                    mun required < 0 atawa required != handap(required) { balikeun vm_gagal("INVALID_OPERAND", "Jumlah pasangan dictionary teu valid", ip) }
+                    mun depth >= required { next_depth = depth - required + 1 }
                 }
                 mun op == "JUMP" {
                     has_branch = leres
