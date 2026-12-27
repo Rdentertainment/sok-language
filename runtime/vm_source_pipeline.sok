@@ -20,7 +20,7 @@ fungsi gagal_pipeline(stage, code, message, instruction) {
 
 fungsi validasi_subset_vm(program) {
     mun panjang(program["prototypes"]) > 0 {
-        balikeun gagal_pipeline("vm_support", "UNSUPPORTED_FEATURE", "Function prototypes can dirojong ku VM-S2", -1)
+        balikeun gagal_pipeline("vm_support", "UNSUPPORTED_FEATURE", "Function prototypes are not supported by VM-S2", -1)
     }
 
     robah instructions = program["instructions"]
@@ -28,7 +28,7 @@ fungsi validasi_subset_vm(program) {
     salila i < panjang(instructions) {
         robah op = instructions[i]["op"]
         mun op != "HALT" jeung op != "CONST" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "PRINT" jeung op != "POP" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "DUP" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "JUMP" jeung op != "BINARY" {
-            balikeun gagal_pipeline("vm_support", "UNSUPPORTED_FEATURE", "Opcode " + op + " can dijalankeun ku VM-S2", i)
+            balikeun gagal_pipeline("vm_support", "UNSUPPORTED_FEATURE", "Opcode " + op + " is not supported by VM-S2", i)
         }
         i = i + 1
     }
