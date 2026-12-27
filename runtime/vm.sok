@@ -703,7 +703,7 @@ fungsi run(program) {
             mun jinis(target) == "list" atawa jinis(target) == "teks" {
                 robah normalized = vm_indeks_normalisasi(indeks, panjang(target))
                 mun normalized < 0 {
-                    mun jinis(target) == "teks" jeung jinis(indeks) != "angka" {
+                    mun jinis(target) == "teks" jeung (jinis(indeks) != "angka" atawa indeks != handap(indeks)) {
                         balikeun vm_gagal("TYPE_ERROR", "String index kudu angka bulat", ip)
                     }
                     balikeun vm_gagal("INDEX_ERROR", "Indeks di luar rentang", ip)
