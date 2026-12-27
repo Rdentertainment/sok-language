@@ -59,6 +59,7 @@ expected = {
 }
 index = 0
 seen = []
+observed_outputs = {}
 while index < len(lines):
     marker = lines[index]
     if not marker.startswith("CASE:"):
@@ -90,8 +91,40 @@ while index < len(lines):
     if values != ["*"] and actual_values != values:
         raise SystemExit(f"{name}: expected values {values!r}, got {actual_values!r}")
     seen.append(name)
+    if ok == "leres":
+        observed_outputs[name] = actual_values
 
 if seen != list(expected):
     raise SystemExit(f"VM-S3 source pipeline cases mismatch: {seen!r}")
-print("SOK-owned VM-S3B2 source pipeline collection cases passed with existing S3A/S3B1 coverage")
+# Differentially execute identical source snippets through the native CLI
+# (native compiler + native VM) and compare observable output with the
+# SOK-written parser/compiler/VM pipeline results captured above.
+native_cases = {
+    "list_index": "robah xs = [10, 20, 30]\\ntulis xs[1]",
+    "list_negative_index": "robah xs = [10, 20, 30]\\ntulis xs[-1]",
+    "list_store_negative": "robah xs = [1, 2, 3]\\nxs[-1] = 44\\ntulis xs[2]",
+    "list_order": "robah xs = [11, 22, 33]\\ntulis xs[0]\\ntulis xs[2]",
+    "dictionary_index": 'robah data = {"a": 7, "b": 8}\\ntulis data["b"]',
+    "dictionary_duplicate_key": 'robah data = {"a": 1, "a": 9}\\ntulis data["a"]',
+    "dictionary_store_index": 'robah data = {"a": 1}\\ndata["b"] = 2\\ntulis data["b"]',
+    "dictionary_bool_number_keys": "robah data = {leres: 5, 1: 9, salah: 7, 0: 8}\\ntulis data[leres]\\ntulis data[0]",
+    "unicode_string_index": 'robah text = "café"\\ntulis text[3]',
+}
+for name, source in native_cases.items():
+    source_path = Path(sys.argv[1]).parent / f"native-differential-{name}.sok"
+    source_path.write_text(source.replace("\\n", "\n") + "\n", encoding="utf-8")
+    result = subprocess.run(
+        [sys.argv[1], "run", str(source_path)], check=False,
+        capture_output=True, text=True, encoding="utf-8"
+    )
+    actual = result.stdout.splitlines()
+    expected_output = observed_outputs[name]
+    if result.returncode != 0 or result.stderr or actual != expected_output:
+        raise SystemExit(
+            f"native-vs-SOK differential mismatch for {name}: "
+            f"SOK={expected_output!r}, native={actual!r}, "
+            f"stderr={result.stderr!r}, status={result.returncode}"
+        )
+
+print("SOK-owned VM-S3B2 source pipeline cases passed; 9 native-vs-SOK observable-output differential cases passed with existing S3A/S3B1 coverage")
 PY
