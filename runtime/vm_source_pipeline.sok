@@ -1,4 +1,4 @@
-# VM-S3A source-to-SOK-owned-VM integration.
+# VM-S3B1 source-to-SOK-owned-VM integration.
 # The SOK compiler produces symbolic IR; the SOK-written VM executes that IR
 # directly. No SOKBC serialization or native opcode dispatch is involved.
 
