@@ -53,7 +53,7 @@ Do not include collection/indexing/iteration support, imports, module loading, c
 
 The current branch adds SOK-owned function values containing a prototype index and a captured lexical scope chain, mutable positional parameter binding, caller frames, return-value restoration, nested calls, recursion, and a 65,536-frame call-depth bound, matching the native VM limit. The source pipeline now admits the function opcode subset and dispatches it through `runtime/vm.sok`; it does not call the native VM.
 
-The source-pipeline fixture currently covers scalar arithmetic/control flow, zero- and multi-argument calls, mutable parameters, arity rejection, implicit null return, nested calls, recursion, lexical closure capture, call-depth rejection, and unsupported collection rejection. These are authored tests, not yet reported as passing: the exact PR head must run them before any completion claim.
+The source-pipeline fixture currently covers scalar arithmetic/control flow, zero- and multi-argument calls, mutable parameters, arity rejection, implicit null return, nested calls, recursion, lexical closure capture, call-depth rejection, malformed prototype-index/overlap rejection, return-outside-function rejection, function branch/fallthrough escape rejection, and unsupported collection rejection. These are authored tests, not yet reported as passing: the exact PR head must run them before any completion claim.
 
 ## Required test gates
 
