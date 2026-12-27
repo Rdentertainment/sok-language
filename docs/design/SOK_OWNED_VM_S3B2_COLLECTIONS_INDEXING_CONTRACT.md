@@ -84,6 +84,7 @@ Negative:
 - malformed GET_INDEX/STORE_INDEX stack shape;
 - unsupported iteration opcode rejected at vm_support stage before execution;
 - failure paths prove execution stops at the failing instruction and no later instruction executes.
+- `list_index_error_stops` now places a `tulis 777` after an out-of-range read; the expected structured `INDEX_ERROR` must remain the result, proving the later instruction is not executed.
 
 ## Differential parity rules
 
