@@ -705,16 +705,18 @@ fungsi run(program) {
                     balikeun vm_gagal("INDEX_ERROR", "Indeks di luar rentang", ip)
                 }
                 hasil = target[normalized]
-            } lain mun jinis(target) == "kamus" {
-                mun teu vm_kunci_kamus_valid(indeks) {
-                    balikeun vm_gagal("KEY_ERROR", "Dictionary key teu valid atawa teu kapanggih", ip)
-                }
-                mun teu vm_boga_konci(target, indeks) {
-                    balikeun vm_gagal("KEY_ERROR", "Dictionary key teu kapanggih", ip)
-                }
-                hasil = target[indeks]
             } lain {
-                balikeun vm_gagal("TYPE_ERROR", "Nilai teu bisa di-index", ip)
+                mun jinis(target) == "kamus" {
+                    mun teu vm_kunci_kamus_valid(indeks) {
+                        balikeun vm_gagal("KEY_ERROR", "Dictionary key teu valid atawa teu kapanggih", ip)
+                    }
+                    mun teu vm_boga_konci(target, indeks) {
+                        balikeun vm_gagal("KEY_ERROR", "Dictionary key teu kapanggih", ip)
+                    }
+                    hasil = target[indeks]
+                } lain {
+                    balikeun vm_gagal("TYPE_ERROR", "Nilai teu bisa di-index", ip)
+                }
             }
             stack[depth - 2] = hasil
             cabut(stack, depth - 1)
@@ -731,13 +733,15 @@ fungsi run(program) {
                     balikeun vm_gagal("INDEX_ERROR", "Indeks di luar rentang", ip)
                 }
                 target[normalized] = nilai
-            } lain mun jinis(target) == "kamus" {
-                mun teu vm_kunci_kamus_valid(indeks) {
-                    balikeun vm_gagal("TYPE_ERROR", "Dictionary key teu valid", ip)
-                }
-                target[indeks] = nilai
             } lain {
-                balikeun vm_gagal("TYPE_ERROR", "Target teu bisa dirobah ku index", ip)
+                mun jinis(target) == "kamus" {
+                    mun teu vm_kunci_kamus_valid(indeks) {
+                        balikeun vm_gagal("TYPE_ERROR", "Dictionary key teu valid", ip)
+                    }
+                    target[indeks] = nilai
+                } lain {
+                    balikeun vm_gagal("TYPE_ERROR", "Target teu bisa dirobah ku index", ip)
+                }
             }
             salila depth > depth - 3 {
                 cabut(stack, depth - 1)
