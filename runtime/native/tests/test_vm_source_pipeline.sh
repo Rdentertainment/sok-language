@@ -66,5 +66,5 @@ while index < len(lines):
 
 if seen != list(expected):
     raise SystemExit(f"VM-S3 source pipeline cases mismatch: {seen!r}")
-print("SOK-owned VM-S3B1 source pipeline passed: 10 execution cases and 3 structured rejection cases")
+print("SOK-owned VM-S3B1 source pipeline passed: 9 execution cases and 4 structured rejection cases")
 PY
