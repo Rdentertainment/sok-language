@@ -27,6 +27,7 @@ expected = {
     "nested_call": ("leres", "run", "kosong", ["12"]),
     "recursion": ("leres", "run", "kosong", ["15"]),
     "lexical_closure": ("leres", "run", "kosong", ["7"]),
+    "call_depth_limit": ("salah", "run", "CALL_DEPTH_LIMIT", ["15"]),
     "semantic_error": ("salah", "semantic", "SEMANTIC_ERROR", ["-1"]),
     "parse_error": ("salah", "parse", "PARSE_ERROR", ["-1"]),
 }
@@ -66,5 +67,5 @@ while index < len(lines):
 
 if seen != list(expected):
     raise SystemExit(f"VM-S3 source pipeline cases mismatch: {seen!r}")
-print("SOK-owned VM-S3B1 source pipeline passed: 9 execution cases and 4 structured rejection cases")
+print("SOK-owned VM-S3B1 source pipeline passed: 9 execution cases and 5 structured rejection cases")
 PY
