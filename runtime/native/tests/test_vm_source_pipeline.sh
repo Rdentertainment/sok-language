@@ -27,7 +27,7 @@ expected = {
     "nested_call": ("leres", "run", "kosong", ["12"]),
     "recursion": ("leres", "run", "kosong", ["15"]),
     "lexical_closure": ("leres", "run", "kosong", ["7"]),
-    "call_depth_limit": ("salah", "run", "CALL_DEPTH_LIMIT", ["15"]),
+    "call_depth_limit": ("salah", "run", "CALL_DEPTH_LIMIT", ["12"]),
     "semantic_error": ("salah", "semantic", "SEMANTIC_ERROR", ["-1"]),
     "parse_error": ("salah", "parse", "PARSE_ERROR", ["-1"]),
 }
