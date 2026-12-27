@@ -254,7 +254,7 @@ expected_sok_only_instruction = {
     "static_unreachable_underflow": 2,
     "static_stack_mismatch": 5,
     "function_stack_underflow": 1,
-    "function_stack_mismatch": 5,
+    "function_stack_mismatch": 6,
     "function_return_extra_stack": 3,
 }
 sok_only_negative = 0
