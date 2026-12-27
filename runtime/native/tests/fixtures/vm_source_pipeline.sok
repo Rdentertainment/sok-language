@@ -32,6 +32,7 @@ emit_case("dictionary_store_index", "robah data = {\"a\": 1}\ndata[\"b\"] = 2\nt
 emit_case("unicode_string_index", "robah text = \"café\"\ntulis text[3]")
 emit_case("string_negative_index", "robah text = \"sunda\"\ntulis text[-1]")
 emit_case("list_index_bad_type", "robah xs = [1, 2]\ntulis xs[\"x\"]")
+emit_case("list_index_error_stops", "robah xs = [1]\ntulis xs[9]\ntulis 777")
 emit_case("string_index_bad_type", "robah text = \"abc\"\ntulis text[\"a\"]")
 emit_case("dictionary_missing_key", "robah data = {\"a\": 1}\ntulis data[\"missing\"]")
 emit_case("empty_list", "robah xs = []\ntulis xs[0]")
