@@ -466,6 +466,9 @@ fungsi run(program) {
             mun jinis(callee) != "kamus" atawa teu vm_boga_konci(callee, "__sok_vm_function__") atawa teu callee["__sok_vm_function__"] {
                 balikeun vm_gagal("CALL_TYPE_ERROR", "Nilai anu ditelepon lain fungsi VM-S3B1", ip)
             }
+            mun teu vm_boga_konci(callee, "prototype") atawa teu vm_boga_konci(callee, "environment") atawa jinis(callee["environment"]) != "list" {
+                balikeun vm_gagal("INVALID_CLOSURE", "Metadata closure fungsi teu valid", ip)
+            }
             robah prototype_index = callee["prototype"]
             mun teu vm_angka_bulat_nonneg(prototype_index) atawa prototype_index >= panjang(prototypes) {
                 balikeun vm_gagal("INVALID_PROTOTYPE", "Prototype fungsi teu valid nalika CALL", ip)
