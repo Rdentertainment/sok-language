@@ -32,6 +32,6 @@ emit_case("nested_call", "fungsi tambah(a, b) { balikeun a + b }\nfungsi kali_du
 emit_case("recursion", "fungsi jumlah(n) { mun n <= 0 { balikeun 0 } balikeun n + jumlah(n - 1) }\ntulis jumlah(5)")
 emit_case("lexical_closure", "fungsi jieun() { robah x = 7\n fungsi baca() { balikeun x }\n balikeun baca }\nrobah x = 99\nrobah f = jieun()\ntulis f()")
 emit_case("caller_only_binding", "robah x = 7\nfungsi baca() { balikeun x }\nfungsi caller() { robah x = 99\n balikeun baca() }\ntulis caller()")
-emit_case("call_depth_limit", "fungsi loop(n) { balikeun loop(n - 1) }\ntulis loop(300)")
+emit_case("call_depth_limit", "fungsi loop(n) { balikeun loop(n - 1) }\ntulis loop(65537)")
 emit_case("semantic_error", "tulis missing_name")
 emit_case("parse_error", "tulis (")
