@@ -1,6 +1,6 @@
 # SOK-owned VM-S3B2: Collections and Indexing Contract
 
-Status: Implementation and exact-head CI passed on PR #314 head `67941129de336699f93519e70e80827a1be138c7` (13/13). Additional STORE_INDEX negative fixtures are now added on a newer head and require a fresh exact-head CI run before acceptance. This remains experimental and unmerged. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
+Status: Implementation and exact-head CI passed on PR #314 head `5736f801e561159510f03cb831b0ae0f3409a3d8` (13/13). This remains experimental, Draft, and unmerged. Final parity acceptance is still open; see "Audit findings and limits" below. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
 
 ## Goal
 
@@ -12,13 +12,13 @@ Pipeline remains:
 
 ## Included scope
 
-1. List construction (`BUILD_LIST`): pop N values and preserve source order. Initial implementation added.
-2. Dictionary construction (`BUILD_DICT`): pop key/value pairs and preserve source insertion order. Initial implementation added.
-3. Index reads (`GET_INDEX`): list, dictionary, and string. Initial implementation added.
-4. Index writes (`STORE_INDEX`): list and dictionary. Initial implementation added.
+1. List construction (`BUILD_LIST`): pop N values and preserve source order. Implemented.
+2. Dictionary construction (`BUILD_DICT`): pop key/value pairs and apply them in source order. Implemented.
+3. Index reads (`GET_INDEX`): list, dictionary, and string. Implemented.
+4. Index writes (`STORE_INDEX`): list and dictionary. Implemented.
 5. Negative list/string indices, with normalization equivalent to `length + index`.
-6. String indexing by UTF-8 Unicode codepoint, returning a one-character SOK string—not by byte offset.
-7. Structured error behavior and operand-stack integrity for all supported operations.
+6. String indexing by Unicode codepoint, returning a one-character SOK string—not by byte offset.
+7. Structured error behavior and operand-stack integrity for supported operations.
 
 Iteration (`ITER_START`, `ITER_NEXT`), slicing, comprehensions, collection methods, and collection iteration protocols are explicitly excluded. Keep these for a separately designed S3C phase.
 
@@ -29,20 +29,20 @@ Iteration (`ITER_START`, `ITER_NEXT`), slicing, comprehensions, collection metho
 - Read and write accept integral numeric indices only.
 - Negative indices normalize relative to list length.
 - Native parity: invalid, non-integral, non-numeric, negative-out-of-range, or positive-out-of-range list index returns `INDEX_ERROR` (the native `normalize_index` path uses one error category).
-- STORE_INDEX consumes target, index, and value operands and pushes no result, matching native dispatch order/effect.
+- `STORE_INDEX` consumes target, index, and value operands and pushes no result, matching native dispatch order/effect.
 
 ### Dictionaries
 - Construction consumes key/value pairs in source order.
 - Supported keys are strings, booleans, and numbers only.
 - String keys compare by exact string content.
 - Boolean and numeric keys use native numeric equality (`true == 1`, `false == 0`).
-- A later duplicate key overwrites the earlier value without changing the key's original insertion position.
+- A later duplicate key overwrites the earlier value; native behavior retains the key's original insertion position.
 - Unsupported key types produce `TYPE_ERROR`.
 - Missing-key reads produce `KEY_ERROR`.
-- STORE_INDEX inserts or replaces a key and pushes no result.
+- `STORE_INDEX` inserts or replaces a key and pushes no result.
 
 ### Strings
-- GET_INDEX accepts integral numeric indices only.
+- `GET_INDEX` accepts integral numeric indices only.
 - Negative indices normalize relative to Unicode codepoint count.
 - Return exactly one Unicode codepoint as a string.
 - Out-of-range indices produce `INDEX_ERROR`; invalid index types produce `TYPE_ERROR`.
@@ -66,8 +66,8 @@ Iteration (`ITER_START`, `ITER_NEXT`), slicing, comprehensions, collection metho
 
 Positive:
 - empty list and list with at least three distinct values, proving order;
-- empty dictionary and dictionary with multiple entries, proving key/value pairing and order;
-- duplicate dictionary key overwrites value while retaining original key position;
+- empty dictionary and dictionary with multiple entries, proving key/value pairing;
+- duplicate dictionary key overwrites value;
 - list read at first, last, and negative indices;
 - list write at positive and negative indices, then read back;
 - string indexing of ASCII and multi-byte characters (e.g. Sundanese/Indonesian text with accented or non-ASCII codepoints), including negative index;
@@ -83,9 +83,9 @@ Negative:
 - BUILD_LIST/BUILD_DICT malformed count and stack underflow;
 - malformed GET_INDEX/STORE_INDEX stack shape;
 - unsupported iteration opcode rejected at vm_support stage before execution;
-- failure paths prove execution stops at the failing instruction and no later instruction executes.
-- `list_index_error_stops` now places a `tulis 777` after an out-of-range read; the expected structured `INDEX_ERROR` must remain the result, proving the later instruction is not executed.
-- `list_store_bad_type` checks a non-numeric list write index; `list_store_error_stops` places a later `tulis 777` after an out-of-range write; `dictionary_store_bad_key` checks rejection of a collection key type outside the supported key set.
+- failure paths prove execution stops at the failing instruction and no later instruction executes;
+- `list_index_error_stops` places `tulis 777` after an out-of-range read;
+- `list_store_bad_type`, `list_store_error_stops`, and `dictionary_store_bad_key` cover invalid STORE_INDEX inputs and stop-on-error behavior.
 
 ## Differential parity rules
 
@@ -94,14 +94,23 @@ Negative:
 - SOK symbolic instruction indices and native bytecode byte offsets are different coordinate systems.
 - If exact native parity is not achievable for an edge case, document the difference and keep that case outside the S3B2 admitted subset. Do not force parity by weakening either implementation.
 
+## Audit findings and limits
+
+- The exact-head CI suite on `5736f801e561159510f03cb831b0ae0f3409a3d8` passed 13/13: ten CPython/Ubuntu matrix jobs, two package-smoke jobs, and one C11 test job.
+- The current `test_vm_source_pipeline.sh` executes the source-to-SOK-owned-VM pipeline and checks expected outputs/error codes. It does not execute the same fixture cases through the native bytecode VM and compare the two result streams. Therefore it is regression/golden-fixture coverage, not an automated native-vs-SOK differential harness.
+- Dictionary duplicate-key value replacement is covered. Retention of the original insertion position is not directly observable in the current S3B2 fixture set because dictionary iteration is intentionally excluded; do not claim that property is experimentally verified for the SOK VM yet.
+- The native C implementation has explicit allocation-failure return paths. The current SOK VM fixtures do not inject allocation failures or establish equivalent structured OOM behavior. OOM parity remains unverified and must not be claimed.
+- The SOK-owned VM's string indexing fixture covers a multi-byte accented character (`café[3]`) and a negative ASCII index. Supplementary-plane Unicode and malformed UTF-8 behavior are not separately tested.
+
 ## Exit criteria
 
 - All included operations are implemented in SOK code with no native opcode-dispatch fallback.
-- Every positive and negative fixture above is present and passes.
-- Native-vs-SOK differential tests cover the shared semantics, including Unicode codepoint indexing and dictionary key equivalence.
+- Positive and negative fixtures pass on the exact PR head.
+- Native-vs-SOK differential tests cover shared observable semantics, including Unicode codepoint indexing and dictionary key equivalence, or the contract is explicitly narrowed to state that differential parity remains unverified.
 - Existing S3A/S3B1 behavior remains green; reuse existing CI coverage rather than duplicating tests without reason.
 - Capability gate and docs describe only the actually implemented subset.
 - CI passes on the exact PR head before merge.
+- Unverified dictionary-order and OOM behavior is either covered by targeted tests or explicitly excluded from the parity claim.
 
 ## Compatibility boundary
 
