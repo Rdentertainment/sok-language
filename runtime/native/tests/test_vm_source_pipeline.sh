@@ -30,6 +30,16 @@ expected = {
     "list_index_bad_type": ("salah", "run", "INDEX_ERROR", ["6"]),
     "string_index_bad_type": ("salah", "run", "TYPE_ERROR", ["4"]),
     "dictionary_missing_key": ("salah", "run", "KEY_ERROR", ["6"]),
+    "empty_list": ("leres", "run", "kosong", ["0"]),
+    "empty_dictionary": ("leres", "run", "kosong", ["0"]),
+    "list_order": ("leres", "run", "kosong", ["11", "33"]),
+    "list_store_negative": ("leres", "run", "kosong", ["44"]),
+    "dictionary_bool_number_keys": ("leres", "run", "kosong", ["9", "8"]),
+    "string_index_fractional": ("salah", "run", "TYPE_ERROR", ["*"]),
+    "list_index_fractional": ("salah", "run", "INDEX_ERROR", ["*"]),
+    "string_index_out_of_range": ("salah", "run", "INDEX_ERROR", ["*"]),
+    "list_store_out_of_range": ("salah", "run", "INDEX_ERROR", ["*"]),
+    "dictionary_bad_key": ("salah", "run", "TYPE_ERROR", ["*"]),
     "zero_arg_function": ("leres", "run", "kosong", ["42"]),
     "multi_arg_function": ("leres", "run", "kosong", ["37"]),
     "mutable_parameter": ("leres", "run", "kosong", ["5"]),
@@ -73,7 +83,7 @@ while index < len(lines):
     else:
         actual_values = [lines[index]]
         index += 1
-    if actual_values != values:
+    if values != ["*"] and actual_values != values:
         raise SystemExit(f"{name}: expected values {values!r}, got {actual_values!r}")
     seen.append(name)
 
