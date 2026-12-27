@@ -1,6 +1,5 @@
-# SOK-owned descriptor VM, experimental VM-S2D.
-# Implements scalar/stack instructions plus lexical bindings and nested scopes.
-# Implements lexical scopes, bounded control flow, scalar unary operations, and an initial scalar BINARY subset.
+# SOK-owned descriptor VM, experimental VM-S3B1.
+# Adds function values, lexical closures, positional calls, call frames, and return dispatch.
 
 fungsi vm_gagal(kode, pesen, indeks) {
     balikeun {"ok": salah, "error_code": kode, "error": pesen, "instruction": indeks, "output": []}
@@ -263,7 +262,10 @@ fungsi validasi(program) {
         robah p = 0
         salila p < panjang(prototypes) {
             robah proto = prototypes[p]
-            mun jinis(proto) != "kamus" atawa jinis(proto["name"]) != "teks" atawa jinis(proto["parameters"]) != "list" {
+            mun jinis(proto) != "kamus" atawa teu vm_boga_konci(proto, "name") atawa teu vm_boga_konci(proto, "parameters") atawa teu vm_boga_konci(proto, "start") atawa teu vm_boga_konci(proto, "end") {
+                balikeun vm_gagal("INVALID_PROTOTYPE", "Metadata prototype teu lengkep", p)
+            }
+            mun jinis(proto["name"]) != "teks" atawa jinis(proto["parameters"]) != "list" {
                 balikeun vm_gagal("INVALID_PROTOTYPE", "Metadata prototype teu valid", p)
             }
             mun teu vm_angka_bulat_nonneg(proto["start"]) atawa teu vm_angka_bulat_nonneg(proto["end"]) {
@@ -420,7 +422,12 @@ fungsi run(program) {
     robah steps = 0
 
     salila ip < count {
-        mun steps >= 1048576 { balikeun vm_gagal("EXECUTION_LIMIT", "Wates léngkah VM-S2C kahontal", ip) }
+        mun active_prototype >= 0 {
+            mun ip < prototypes[active_prototype]["start"] atawa ip >= prototypes[active_prototype]["end"] {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Eksekusi kaluar tina wilayah prototype", ip)
+            }
+        }
+        mun steps >= 1048576 { balikeun vm_gagal("EXECUTION_LIMIT", "Wates léngkah VM-S3B1 kahontal", ip) }
         steps = steps + 1
         robah next_ip = ip + 1
         robah item = instructions[ip]
@@ -498,8 +505,11 @@ fungsi run(program) {
             mun depth < 1 {
                 balikeun vm_gagal("STACK_UNDERFLOW", "RETURN merlukeun nilai hasil", ip)
             }
-            robah return_value = stack[depth - 1]
             robah frame = frames[panjang(frames) - 1]
+            mun depth != frame["stack_base"] + 1 {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "RETURN kudu boga hiji nilai hasil", ip)
+            }
+            robah return_value = stack[depth - 1]
             cabut(frames, panjang(frames) - 1)
             mun frame["stack_base"] > 65535 {
                 balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack base call frame teu valid", ip)
