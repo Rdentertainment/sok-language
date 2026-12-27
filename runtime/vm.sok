@@ -413,6 +413,10 @@ fungsi run(program) {
 
     robah constants = program["constants"]
     robah instructions = program["instructions"]
+    robah prototypes = []
+    mun vm_boga_konci(program, "prototypes") {
+        prototypes = program["prototypes"]
+    }
     robah stack = []
     robah output = []
     robah depth = 0
