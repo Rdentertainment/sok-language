@@ -19,7 +19,12 @@ expected = {
     "arithmetic": ("leres", "run", "kosong", ["5"]),
     "branch": ("leres", "run", "kosong", ["5"]),
     "while": ("leres", "run", "kosong", ["0", "1", "2"]),
-    "unsupported_collection": ("salah", "vm_support", "UNSUPPORTED_FEATURE", ["2"]),
+    "list_index": ("leres", "run", "kosong", ["20"]),
+    "list_negative_index": ("leres", "run", "kosong", ["30"]),
+    "list_store_index": ("leres", "run", "kosong", ["99"]),
+    "dictionary_index": ("leres", "run", "kosong", ["8"]),
+    "dictionary_duplicate_key": ("leres", "run", "kosong", ["9"]),
+    "dictionary_store_index": ("leres", "run", "kosong", ["2"]),
     "zero_arg_function": ("leres", "run", "kosong", ["42"]),
     "multi_arg_function": ("leres", "run", "kosong", ["37"]),
     "mutable_parameter": ("leres", "run", "kosong", ["5"]),
@@ -69,5 +74,5 @@ while index < len(lines):
 
 if seen != list(expected):
     raise SystemExit(f"VM-S3 source pipeline cases mismatch: {seen!r}")
-print("SOK-owned VM-S3B1 source pipeline passed: 11 execution cases and 5 structured rejection cases")
+print("SOK-owned VM-S3B2 source pipeline collection cases passed with existing S3A/S3B1 coverage")
 PY
