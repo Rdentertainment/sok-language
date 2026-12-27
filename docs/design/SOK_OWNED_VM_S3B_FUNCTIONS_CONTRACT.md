@@ -1,6 +1,6 @@
 # SOK-owned VM-S3B: Function Execution Design Contract
 
-Status: implementation in progress on `feat/sok-owned-vm-s3b-functions`. VM-S3B1 runtime and source-pipeline support have been added; exact-head CI and semantic test validation are still pending.
+Status: VM-S3B1 implementation and validation passed on PR #313 head `46fce3452f990929041eb1d6df21403b7ac25e69`. This remains experimental and is not merged.
 
 ## Starting point
 
@@ -53,7 +53,7 @@ Do not include collection/indexing/iteration support, imports, module loading, c
 
 The current branch adds SOK-owned function values containing a prototype index and a captured lexical scope chain, mutable positional parameter binding, caller frames, return-value restoration, nested calls, recursion, and a 65,536-frame call-depth bound, matching the native VM limit. The source pipeline now admits the function opcode subset and dispatches it through `runtime/vm.sok`; it does not call the native VM. Runtime error instruction locations are indices in the active VM's instruction representation; SOK descriptor instruction indices must not be compared numerically with native bytecode byte offsets.
 
-The source-pipeline fixture currently covers scalar arithmetic/control flow, zero- and multi-argument calls, mutable parameters, arity rejection, implicit null return, nested calls, recursion, lexical closure capture, call-depth rejection, malformed prototype-index/overlap rejection, return-outside-function rejection, function branch/fallthrough escape rejection, and unsupported collection rejection. These are authored tests, not yet reported as passing: the exact PR head must run them before any completion claim.
+The source-pipeline fixture currently covers scalar arithmetic/control flow, zero- and multi-argument calls, mutable parameters, arity rejection, implicit null return, nested calls, recursion, lexical closure capture, call-depth rejection, malformed prototype-index/overlap rejection, return-outside-function rejection, function branch/fallthrough escape rejection, and unsupported collection rejection. These fixture cases passed on the exact PR head in GitHub Actions: SOK Tests 12/12 jobs and Native Runtime 1/1 job.
 
 ## Required test gates
 
