@@ -1,5 +1,5 @@
-# SOK-owned descriptor VM, experimental VM-S3B1.
-# Adds function values, lexical closures, positional calls, call frames, and return dispatch.
+# SOK-owned descriptor VM, experimental VM-S3B2.
+# Includes S3B1 functions/closures and S3B2 collection construction/indexing.
 
 fungsi vm_gagal(kode, pesen, indeks) {
     balikeun {"ok": salah, "error_code": kode, "error": pesen, "instruction": indeks, "output": []}
@@ -369,7 +369,7 @@ fungsi validasi(program) {
         }
 
         mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "JUMP" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "BINARY" jeung op != "MAKE_FUNCTION" jeung op != "CALL" jeung op != "RETURN" jeung op != "BUILD_LIST" jeung op != "BUILD_DICT" jeung op != "GET_INDEX" jeung op != "STORE_INDEX" {
-            balikeun vm_gagal("INVALID_OPCODE", "Opcode teu dirojong ku VM-S3B1: " + op, i)
+            balikeun vm_gagal("INVALID_OPCODE", "Opcode teu dirojong ku VM-S3B2: " + op, i)
         }
 
         mun op == "CONST" {
@@ -491,7 +491,7 @@ fungsi run(program) {
                 balikeun vm_gagal("INVALID_CONTROL_FLOW", "Eksekusi kaluar tina wilayah prototype", ip)
             }
         }
-        mun steps >= 1048576 { balikeun vm_gagal("EXECUTION_LIMIT", "Wates léngkah VM-S3B1 kahontal", ip) }
+        mun steps >= 1048576 { balikeun vm_gagal("EXECUTION_LIMIT", "Wates léngkah VM-S3B2 kahontal", ip) }
         steps = steps + 1
         robah next_ip = ip + 1
         robah item = instructions[ip]
@@ -500,12 +500,12 @@ fungsi run(program) {
         robah b = item["b"]
 
         mun op == "CONST" {
-            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip) }
+            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B2 kahontal", ip) }
             asupkeun(stack, constants[a])
             depth = depth + 1
         }
         mun op == "MAKE_FUNCTION" {
-            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip) }
+            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B2 kahontal", ip) }
             robah closure = {
                 "__sok_vm_function__": leres,
                 "prototype": a,
@@ -521,7 +521,7 @@ fungsi run(program) {
             robah callee_index = depth - required
             robah callee = stack[callee_index]
             mun jinis(callee) != "kamus" atawa teu vm_boga_konci(callee, "__sok_vm_function__") atawa teu callee["__sok_vm_function__"] {
-                balikeun vm_gagal("CALL_TYPE_ERROR", "Nilai anu ditelepon lain fungsi VM-S3B1", ip)
+                balikeun vm_gagal("CALL_TYPE_ERROR", "Nilai anu ditelepon lain fungsi VM-S3B2", ip)
             }
             mun teu vm_boga_konci(callee, "prototype") atawa teu vm_boga_konci(callee, "environment") atawa jinis(callee["environment"]) != "list" {
                 balikeun vm_gagal("INVALID_CLOSURE", "Metadata closure fungsi teu valid", ip)
@@ -535,10 +535,10 @@ fungsi run(program) {
                 balikeun vm_gagal("ARITY_ERROR", "Jumlah argumen fungsi teu cocog", ip)
             }
             mun panjang(frames) >= 65536 {
-                balikeun vm_gagal("CALL_DEPTH_LIMIT", "Wates jero CALL VM-S3B1 kahontal", ip)
+                balikeun vm_gagal("CALL_DEPTH_LIMIT", "Wates jero CALL VM-S3B2 kahontal", ip)
             }
             mun depth - required + 1 > 65536 {
-                balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip)
+                balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B2 kahontal", ip)
             }
             robah parameter_scope = scope_anyar()
             robah parameter_index = 0
@@ -589,7 +589,7 @@ fungsi run(program) {
             scope_count = frame["scope_count"]
             active_prototype = frame["active_prototype"]
             mun depth >= 65536 {
-                balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal nalika RETURN", ip)
+                balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B2 kahontal nalika RETURN", ip)
             }
             asupkeun(stack, return_value)
             depth = depth + 1
@@ -944,7 +944,7 @@ fungsi run(program) {
             mun depth != 0 { balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip) }
             next_ip = count
         }
-        mun depth > 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip) }
+        mun depth > 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B2 kahontal", ip) }
         ip = next_ip
         mun active_prototype >= 0 {
             mun ip < prototypes[active_prototype]["start"] atawa ip >= prototypes[active_prototype]["end"] {
