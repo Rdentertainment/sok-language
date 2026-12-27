@@ -244,12 +244,18 @@ expected_sok_only = {
     "scope_limit": "SCOPE_LIMIT",
     "static_unreachable_underflow": "STACK_UNDERFLOW",
     "static_stack_mismatch": "STACK_MISMATCH",
+    "function_stack_underflow": "STACK_UNDERFLOW",
+    "function_stack_mismatch": "STACK_MISMATCH",
+    "function_return_extra_stack": "INVALID_CONTROL_FLOW",
 }
 expected_sok_only_instruction = {
     "stack_growth_loop": 0,
     "scope_limit": 0,
     "static_unreachable_underflow": 2,
     "static_stack_mismatch": 5,
+    "function_stack_underflow": 1,
+    "function_stack_mismatch": 5,
+    "function_return_extra_stack": 3,
 }
 sok_only_negative = 0
 while index < len(lines) and lines[index].startswith("SOK_ONLY_NEGATIVE:"):
