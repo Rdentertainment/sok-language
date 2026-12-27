@@ -246,6 +246,7 @@ fungsi validasi(program) {
     }
     robah main_end = count
     mun panjang(prototypes) > 0 {
+        robah found_main_halt = salah
         robah scan_halt = 0
         salila scan_halt < count {
             mun jinis(instructions[scan_halt]) != "kamus" atawa teu vm_boga_konci(instructions[scan_halt], "op") {
@@ -253,12 +254,13 @@ fungsi validasi(program) {
             }
             mun instructions[scan_halt]["op"] == "HALT" {
                 main_end = scan_halt + 1
+                found_main_halt = leres
                 scan_halt = count
             } lain {
                 scan_halt = scan_halt + 1
             }
         }
-        mun main_end == count {
+        mun teu found_main_halt {
             balikeun vm_gagal("INVALID_CONTROL_FLOW", "Program utama kudu ditutup ku HALT", count - 1)
         }
         robah expected_start = main_end
