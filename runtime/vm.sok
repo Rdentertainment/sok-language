@@ -110,108 +110,127 @@ fungsi vm_salin_scope_chain(scopes) {
     balikeun captured
 }
 
-# Worklist-based control-flow stack analysis, matching the native validator phase.
-fungsi validasi_stack_flow(instructions) {
+# Worklist-based stack analysis for the main region and every function prototype.
+fungsi validasi_stack_flow(instructions, prototypes, main_end) {
     robah count = panjang(instructions)
     robah depths = []
-    robah queue = []
+    robah entries = [0]
     robah i = 0
     salila i < count {
         asupkeun(depths, -1)
         i = i + 1
     }
+    robah p = 0
+    salila p < panjang(prototypes) {
+        asupkeun(entries, prototypes[p]["start"])
+        p = p + 1
+    }
 
-    depths[0] = 0
-    asupkeun(queue, 0)
-    robah head = 0
-    salila head < panjang(queue) {
-        robah ip = queue[head]
-        head = head + 1
-        robah depth = depths[ip]
-        robah item = instructions[ip]
-        robah op = item["op"]
-        robah required = 0
-        robah next_depth = depth
-        robah terminal = salah
-        robah has_branch = salah
-        robah branch_target = 0
+    robah entry_index = 0
+    salila entry_index < panjang(entries) {
+        robah region_start = entries[entry_index]
+        robah region_end = main_end
+        mun entry_index > 0 {
+            region_end = prototypes[entry_index - 1]["end"]
+        }
+        mun depths[region_start] == -1 {
+            depths[region_start] = 0
+            robah queue = [region_start]
+            robah head = 0
+            salila head < panjang(queue) {
+                robah ip = queue[head]
+                head = head + 1
+                robah depth = depths[ip]
+                robah item = instructions[ip]
+                robah op = item["op"]
+                robah required = 0
+                robah next_depth = depth
+                robah terminal = salah
+                robah has_branch = salah
+                robah branch_target = 0
 
-        mun op == "CONST" atawa op == "LOAD" atawa op == "MAKE_FUNCTION" {
-            next_depth = depth + 1
-        }
-        mun op == "CALL" {
-            required = item["a"] + 1
-            mun required < 1 { balikeun vm_gagal("INVALID_OPERAND", "Jumlah argumen CALL teu valid", ip) }
-            mun depth >= required { next_depth = depth - required + 1 }
-        }
-        mun op == "RETURN" {
-            required = 1
-            terminal = leres
-        }
-        mun op == "DEFINE" atawa op == "STORE" atawa op == "POP" atawa op == "PRINT" {
-            required = 1
-            mun depth >= required { next_depth = depth - 1 }
-        }
-        mun op == "DUP" {
-            required = 1
-            next_depth = depth + 1
-        }
-        mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
-            required = 1
-        }
-        mun op == "BINARY" {
-            required = 2
-            mun depth >= required { next_depth = depth - 1 }
-        }
-        mun op == "JUMP" {
-            has_branch = leres
-            branch_target = item["a"]
-            terminal = leres
-        }
-        mun op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
-            required = 1
-            mun depth >= required { next_depth = depth - 1 }
-            has_branch = leres
-            branch_target = item["a"]
-        }
-        mun op == "HALT" {
-            mun depth != 0 {
-                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip)
-            }
-            terminal = leres
-        }
+                mun op == "CONST" atawa op == "LOAD" atawa op == "MAKE_FUNCTION" {
+                    next_depth = depth + 1
+                }
+                mun op == "CALL" {
+                    required = item["a"] + 1
+                    mun required < 1 { balikeun vm_gagal("INVALID_OPERAND", "Jumlah argumen CALL teu valid", ip) }
+                    mun depth >= required { next_depth = depth - required + 1 }
+                }
+                mun op == "RETURN" {
+                    required = 1
+                    mun depth != 1 {
+                        balikeun vm_gagal("INVALID_CONTROL_FLOW", "RETURN kudu boga hiji nilai hasil", ip)
+                    }
+                    terminal = leres
+                }
+                mun op == "DEFINE" atawa op == "STORE" atawa op == "POP" atawa op == "PRINT" {
+                    required = 1
+                    mun depth >= required { next_depth = depth - 1 }
+                }
+                mun op == "DUP" {
+                    required = 1
+                    next_depth = depth + 1
+                }
+                mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
+                    required = 1
+                }
+                mun op == "BINARY" {
+                    required = 2
+                    mun depth >= required { next_depth = depth - 1 }
+                }
+                mun op == "JUMP" {
+                    has_branch = leres
+                    branch_target = item["a"]
+                    terminal = leres
+                }
+                mun op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+                    required = 1
+                    mun depth >= required { next_depth = depth - 1 }
+                    has_branch = leres
+                    branch_target = item["a"]
+                }
+                mun op == "HALT" {
+                    mun depth != 0 {
+                        balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip)
+                    }
+                    terminal = leres
+                }
 
-        mun depth < required {
-            balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina validasi control-flow", ip)
-        }
+                mun depth < required {
+                    balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina validasi control-flow", ip)
+                }
 
-        mun has_branch {
-            mun branch_target < 0 atawa branch_target >= count {
-                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Target control-flow teu valid", ip)
-            }
-            mun depths[branch_target] == -1 {
-                depths[branch_target] = next_depth
-                asupkeun(queue, branch_target)
-            } lain {
-                mun depths[branch_target] != next_depth {
-                    balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", branch_target)
+                mun has_branch {
+                    mun branch_target < region_start atawa branch_target >= region_end {
+                        balikeun vm_gagal("INVALID_CONTROL_FLOW", "Target control-flow kaluar tina wilayah", ip)
+                    }
+                    mun depths[branch_target] == -1 {
+                        depths[branch_target] = next_depth
+                        asupkeun(queue, branch_target)
+                    } lain {
+                        mun depths[branch_target] != next_depth {
+                            balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", branch_target)
+                        }
+                    }
+                }
+
+                mun teu terminal {
+                    mun ip + 1 >= region_end {
+                        balikeun vm_gagal("INVALID_CONTROL_FLOW", "Control-flow kaluar tina wilayah instruksi", ip)
+                    }
+                    mun depths[ip + 1] == -1 {
+                        depths[ip + 1] = next_depth
+                        asupkeun(queue, ip + 1)
+                    } lain {
+                        mun depths[ip + 1] != next_depth {
+                            balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", ip + 1)
+                        }
+                    }
                 }
             }
         }
-
-        mun teu terminal {
-            mun ip + 1 >= count {
-                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Control-flow kaluar tina tabel instruksi", ip)
-            }
-            mun depths[ip + 1] == -1 {
-                depths[ip + 1] = next_depth
-                asupkeun(queue, ip + 1)
-            } lain {
-                mun depths[ip + 1] != next_depth {
-                    balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", ip + 1)
-                }
-            }
-        }
+        entry_index = entry_index + 1
     }
     balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": []}
 }
@@ -407,7 +426,7 @@ fungsi validasi(program) {
     mun panjang(prototypes) == 0 jeung instructions[count - 1]["op"] != "HALT" {
         balikeun vm_gagal("INVALID_CONTROL_FLOW", "Program kudu ditutup ku HALT", count - 1)
     }
-    robah flow_check = validasi_stack_flow(instructions)
+    robah flow_check = validasi_stack_flow(instructions, prototypes, main_end)
     mun teu flow_check["ok"] { balikeun flow_check }
     balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": []}
 }
