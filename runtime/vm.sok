@@ -1,6 +1,5 @@
-# SOK-owned descriptor VM, experimental VM-S2D.
-# Implements scalar/stack instructions plus lexical bindings and nested scopes.
-# Implements lexical scopes, bounded control flow, scalar unary operations, and an initial scalar BINARY subset.
+# SOK-owned descriptor VM, experimental VM-S3B1.
+# Adds function values, lexical closures, positional calls, call frames, and return dispatch.
 
 fungsi vm_gagal(kode, pesen, indeks) {
     balikeun {"ok": salah, "error_code": kode, "error": pesen, "instruction": indeks, "output": []}
@@ -99,99 +98,139 @@ fungsi indeks_scope(scopes, ngaran) {
     balikeun -1
 }
 
-# Worklist-based control-flow stack analysis, matching the native validator phase.
-fungsi validasi_stack_flow(instructions) {
+# Copy the scope chain container while retaining shared lexical scope records.
+# This freezes the visible parent chain without breaking captured mutable bindings.
+fungsi vm_salin_scope_chain(scopes) {
+    robah captured = []
+    robah i = 0
+    salila i < panjang(scopes) {
+        asupkeun(captured, scopes[i])
+        i = i + 1
+    }
+    balikeun captured
+}
+
+# Worklist-based stack analysis for the main region and every function prototype.
+fungsi validasi_stack_flow(instructions, prototypes, main_end) {
     robah count = panjang(instructions)
     robah depths = []
-    robah queue = []
+    robah entries = [0]
     robah i = 0
     salila i < count {
         asupkeun(depths, -1)
         i = i + 1
     }
+    robah p = 0
+    salila p < panjang(prototypes) {
+        asupkeun(entries, prototypes[p]["start"])
+        p = p + 1
+    }
 
-    depths[0] = 0
-    asupkeun(queue, 0)
-    robah head = 0
-    salila head < panjang(queue) {
-        robah ip = queue[head]
-        head = head + 1
-        robah depth = depths[ip]
-        robah item = instructions[ip]
-        robah op = item["op"]
-        robah required = 0
-        robah next_depth = depth
-        robah terminal = salah
-        robah has_branch = salah
-        robah branch_target = 0
+    robah entry_index = 0
+    salila entry_index < panjang(entries) {
+        robah region_start = entries[entry_index]
+        robah region_end = main_end
+        mun entry_index > 0 {
+            region_end = prototypes[entry_index - 1]["end"]
+        }
+        mun depths[region_start] == -1 {
+            depths[region_start] = 0
+            robah queue = [region_start]
+            robah head = 0
+            salila head < panjang(queue) {
+                robah ip = queue[head]
+                head = head + 1
+                robah depth = depths[ip]
+                robah item = instructions[ip]
+                robah op = item["op"]
+                robah required = 0
+                robah next_depth = depth
+                robah terminal = salah
+                robah has_branch = salah
+                robah branch_target = 0
 
-        mun op == "CONST" atawa op == "LOAD" {
-            next_depth = depth + 1
-        }
-        mun op == "DEFINE" atawa op == "STORE" atawa op == "POP" atawa op == "PRINT" {
-            required = 1
-            mun depth >= required { next_depth = depth - 1 }
-        }
-        mun op == "DUP" {
-            required = 1
-            next_depth = depth + 1
-        }
-        mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
-            required = 1
-        }
-        mun op == "BINARY" {
-            required = 2
-            mun depth >= required { next_depth = depth - 1 }
-        }
-        mun op == "JUMP" {
-            has_branch = leres
-            branch_target = item["a"]
-            terminal = leres
-        }
-        mun op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
-            required = 1
-            mun depth >= required { next_depth = depth - 1 }
-            has_branch = leres
-            branch_target = item["a"]
-        }
-        mun op == "HALT" {
-            mun depth != 0 {
-                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip)
-            }
-            terminal = leres
-        }
+                mun op == "CONST" atawa op == "LOAD" atawa op == "MAKE_FUNCTION" {
+                    next_depth = depth + 1
+                }
+                mun op == "CALL" {
+                    required = item["a"] + 1
+                    mun required < 1 { balikeun vm_gagal("INVALID_OPERAND", "Jumlah argumen CALL teu valid", ip) }
+                    mun depth >= required { next_depth = depth - required + 1 }
+                }
+                mun op == "RETURN" {
+                    required = 1
+                    mun depth != 1 {
+                        balikeun vm_gagal("INVALID_CONTROL_FLOW", "RETURN kudu boga hiji nilai hasil", ip)
+                    }
+                    terminal = leres
+                }
+                mun op == "DEFINE" atawa op == "STORE" atawa op == "POP" atawa op == "PRINT" {
+                    required = 1
+                    mun depth >= required { next_depth = depth - 1 }
+                }
+                mun op == "DUP" {
+                    required = 1
+                    next_depth = depth + 1
+                }
+                mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
+                    required = 1
+                }
+                mun op == "BINARY" {
+                    required = 2
+                    mun depth >= required { next_depth = depth - 1 }
+                }
+                mun op == "JUMP" {
+                    has_branch = leres
+                    branch_target = item["a"]
+                    terminal = leres
+                }
+                mun op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+                    required = 1
+                    mun depth >= required { next_depth = depth - 1 }
+                    has_branch = leres
+                    branch_target = item["a"]
+                }
+                mun op == "HALT" {
+                    mun depth != 0 {
+                        balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip)
+                    }
+                    terminal = leres
+                }
 
-        mun depth < required {
-            balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina validasi control-flow", ip)
-        }
+                mun depth < required {
+                    balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina validasi control-flow", ip)
+                }
 
-        mun has_branch {
-            mun branch_target < 0 atawa branch_target >= count {
-                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Target control-flow teu valid", ip)
-            }
-            mun depths[branch_target] == -1 {
-                depths[branch_target] = next_depth
-                asupkeun(queue, branch_target)
-            } lain {
-                mun depths[branch_target] != next_depth {
-                    balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", branch_target)
+                mun has_branch {
+                    mun branch_target < region_start atawa branch_target >= region_end {
+                        balikeun vm_gagal("INVALID_CONTROL_FLOW", "Target control-flow kaluar tina wilayah", ip)
+                    }
+                    mun depths[branch_target] == -1 {
+                        depths[branch_target] = next_depth
+                        asupkeun(queue, branch_target)
+                    } lain {
+                        mun depths[branch_target] != next_depth {
+                            balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", branch_target)
+                        }
+                    }
+                }
+
+                mun teu terminal {
+                    mun ip + 1 >= region_end {
+                        balikeun vm_gagal("INVALID_CONTROL_FLOW", "Control-flow kaluar tina wilayah instruksi", ip)
+                    }
+                    mun depths[ip + 1] == -1 {
+                        depths[ip + 1] = next_depth
+                        asupkeun(queue, ip + 1)
+                    } lain {
+                        mun depths[ip + 1] != next_depth {
+                            balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", ip + 1)
+                        }
+                    }
                 }
             }
         }
-
-        mun teu terminal {
-            mun ip + 1 >= count {
-                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Control-flow kaluar tina tabel instruksi", ip)
-            }
-            mun depths[ip + 1] == -1 {
-                depths[ip + 1] = next_depth
-                asupkeun(queue, ip + 1)
-            } lain {
-                mun depths[ip + 1] != next_depth {
-                    balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", ip + 1)
-                }
-            }
-        }
+        entry_index = entry_index + 1
     }
     balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": []}
 }
@@ -217,12 +256,70 @@ fungsi validasi(program) {
         balikeun vm_gagal("INVALID_DESCRIPTOR", "Ukuran descriptor ngaleuwihan wates VM-S2", -1)
     }
 
+    robah prototypes = []
     mun vm_boga_konci(program, "prototypes") {
         mun jinis(program["prototypes"]) != "list" {
             balikeun vm_gagal("INVALID_PROTOTYPE", "Tabel prototype teu valid", -1)
         }
-        mun panjang(program["prototypes"]) != 0 {
-            balikeun vm_gagal("UNSUPPORTED_FEATURE", "Prototype can dirojong ku VM-S2B", -1)
+        prototypes = program["prototypes"]
+    }
+    robah main_end = count
+    mun panjang(prototypes) > 0 {
+        robah found_main_halt = salah
+        robah scan_halt = 0
+        salila scan_halt < count {
+            mun jinis(instructions[scan_halt]) != "kamus" atawa teu vm_boga_konci(instructions[scan_halt], "op") {
+                balikeun vm_gagal("INVALID_INSTRUCTION", "Record instruksi teu valid", scan_halt)
+            }
+            mun instructions[scan_halt]["op"] == "HALT" {
+                main_end = scan_halt + 1
+                found_main_halt = leres
+                scan_halt = count
+            } lain {
+                scan_halt = scan_halt + 1
+            }
+        }
+        mun teu found_main_halt {
+            balikeun vm_gagal("INVALID_CONTROL_FLOW", "Program utama kudu ditutup ku HALT", count - 1)
+        }
+        robah expected_start = main_end
+        robah p = 0
+        salila p < panjang(prototypes) {
+            robah proto = prototypes[p]
+            mun jinis(proto) != "kamus" atawa teu vm_boga_konci(proto, "name") atawa teu vm_boga_konci(proto, "parameters") atawa teu vm_boga_konci(proto, "start") atawa teu vm_boga_konci(proto, "end") {
+                balikeun vm_gagal("INVALID_PROTOTYPE", "Metadata prototype teu lengkep", p)
+            }
+            mun jinis(proto["name"]) != "teks" atawa jinis(proto["parameters"]) != "list" {
+                balikeun vm_gagal("INVALID_PROTOTYPE", "Metadata prototype teu valid", p)
+            }
+            mun teu vm_angka_bulat_nonneg(proto["start"]) atawa teu vm_angka_bulat_nonneg(proto["end"]) {
+                balikeun vm_gagal("INVALID_PROTOTYPE", "Rentang prototype teu valid", p)
+            }
+            mun proto["start"] != expected_start atawa proto["start"] >= proto["end"] atawa proto["end"] > count {
+                balikeun vm_gagal("INVALID_PROTOTYPE", "Wilayah prototype teu padeukeut atawa kaluar tina program", p)
+            }
+            robah q = 0
+            salila q < panjang(proto["parameters"]) {
+                mun jinis(proto["parameters"][q]) != "teks" {
+                    balikeun vm_gagal("INVALID_PROTOTYPE", "Ngaran parameter teu valid", p)
+                }
+                robah duplicate = 0
+                salila duplicate < q {
+                    mun proto["parameters"][duplicate] == proto["parameters"][q] {
+                        balikeun vm_gagal("INVALID_PROTOTYPE", "Parameter duplikat", p)
+                    }
+                    duplicate = duplicate + 1
+                }
+                q = q + 1
+            }
+            mun instructions[proto["end"] - 1]["op"] != "RETURN" {
+                balikeun vm_gagal("INVALID_PROTOTYPE", "Prototype kudu ditutup ku RETURN", p)
+            }
+            expected_start = proto["end"]
+            p = p + 1
+        }
+        mun expected_start != count {
+            balikeun vm_gagal("INVALID_PROTOTYPE", "Aya instruksi di luar wilayah prototype", expected_start)
         }
     }
 
@@ -243,8 +340,8 @@ fungsi validasi(program) {
             balikeun vm_gagal("INVALID_OPCODE", "Opcode kudu teks", i)
         }
 
-        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "JUMP" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "BINARY" {
-            balikeun vm_gagal("INVALID_OPCODE", "Opcode teu dirojong ku VM-S2C: " + op, i)
+        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "JUMP" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "BINARY" jeung op != "MAKE_FUNCTION" jeung op != "CALL" jeung op != "RETURN" {
+            balikeun vm_gagal("INVALID_OPCODE", "Opcode teu dirojong ku VM-S3B1: " + op, i)
         }
 
         mun op == "CONST" {
@@ -275,21 +372,61 @@ fungsi validasi(program) {
                 balikeun vm_gagal("INVALID_OPERAND", "Operand BINARY teu valid", i)
             }
         }
+        mun op == "MAKE_FUNCTION" {
+            mun teu vm_angka_bulat_nonneg(a) atawa a >= panjang(prototypes) atawa teu vm_operand_nol(b) {
+                balikeun vm_gagal("INVALID_PROTOTYPE", "Indeks prototype teu valid", i)
+            }
+        }
+        mun op == "CALL" {
+            mun teu vm_angka_bulat_nonneg(a) atawa teu vm_operand_nol(b) {
+                balikeun vm_gagal("INVALID_OPERAND", "Operand CALL teu valid", i)
+            }
+        }
+        mun op == "RETURN" {
+            mun teu vm_operand_nol(a) atawa teu vm_operand_nol(b) {
+                balikeun vm_gagal("INVALID_OPERAND", "Operand RETURN teu valid", i)
+            }
+            mun panjang(prototypes) == 0 atawa i < main_end {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "RETURN teu meunang aya di program utama", i)
+            }
+        }
         mun op == "DUP" atawa op == "POP" atawa op == "PRINT" atawa op == "HALT" atawa op == "ENTER_SCOPE" atawa op == "EXIT_SCOPE" atawa op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
             mun teu vm_operand_nol(a) atawa teu vm_operand_nol(b) {
                 balikeun vm_gagal("INVALID_OPERAND", "Operand instruksi teu valid", i)
             }
         }
-        mun op == "HALT" jeung i != count - 1 {
-            balikeun vm_gagal("INVALID_CONTROL_FLOW", "HALT kudu jadi instruksi pamungkas", i)
+        mun op == "HALT" jeung ((panjang(prototypes) == 0 jeung i != count - 1) atawa (panjang(prototypes) > 0 jeung i != main_end - 1)) {
+            balikeun vm_gagal("INVALID_CONTROL_FLOW", "HALT kudu jadi panutup program utama", i)
+        }
+        mun panjang(prototypes) > 0 {
+            robah region_start = 0
+            robah region_end = main_end
+            mun i >= main_end {
+                robah p_region = 0
+                salila p_region < panjang(prototypes) {
+                    mun i >= prototypes[p_region]["start"] jeung i < prototypes[p_region]["end"] {
+                        region_start = prototypes[p_region]["start"]
+                        region_end = prototypes[p_region]["end"]
+                    }
+                    p_region = p_region + 1
+                }
+            }
+            mun op == "JUMP" atawa op == "JUMP_IF_FALSE" atawa op == "JUMP_IF_TRUE" {
+                mun a < region_start atawa a >= region_end {
+                    balikeun vm_gagal("INVALID_CONTROL_FLOW", "Cabang kaluar tina wilayah fungsi", i)
+                }
+            }
+            mun i >= main_end jeung op == "HALT" {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "HALT teu meunang aya dina fungsi", i)
+            }
         }
         i = i + 1
     }
 
-    mun instructions[count - 1]["op"] != "HALT" {
+    mun panjang(prototypes) == 0 jeung instructions[count - 1]["op"] != "HALT" {
         balikeun vm_gagal("INVALID_CONTROL_FLOW", "Program kudu ditutup ku HALT", count - 1)
     }
-    robah flow_check = validasi_stack_flow(instructions)
+    robah flow_check = validasi_stack_flow(instructions, prototypes, main_end)
     mun teu flow_check["ok"] { balikeun flow_check }
     balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": []}
 }
@@ -300,6 +437,10 @@ fungsi run(program) {
 
     robah constants = program["constants"]
     robah instructions = program["instructions"]
+    robah prototypes = []
+    mun vm_boga_konci(program, "prototypes") {
+        prototypes = program["prototypes"]
+    }
     robah stack = []
     robah output = []
     robah depth = 0
@@ -307,10 +448,17 @@ fungsi run(program) {
     robah count = panjang(instructions)
     robah scopes = [scope_anyar()]
     robah scope_count = 1
+    robah frames = []
+    robah active_prototype = -1
     robah steps = 0
 
     salila ip < count {
-        mun steps >= 1048576 { balikeun vm_gagal("EXECUTION_LIMIT", "Wates léngkah VM-S2C kahontal", ip) }
+        mun active_prototype >= 0 {
+            mun ip < prototypes[active_prototype]["start"] atawa ip >= prototypes[active_prototype]["end"] {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Eksekusi kaluar tina wilayah prototype", ip)
+            }
+        }
+        mun steps >= 1048576 { balikeun vm_gagal("EXECUTION_LIMIT", "Wates léngkah VM-S3B1 kahontal", ip) }
         steps = steps + 1
         robah next_ip = ip + 1
         robah item = instructions[ip]
@@ -319,9 +467,100 @@ fungsi run(program) {
         robah b = item["b"]
 
         mun op == "CONST" {
-            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S2 kahontal", ip) }
+            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip) }
             asupkeun(stack, constants[a])
             depth = depth + 1
+        }
+        mun op == "MAKE_FUNCTION" {
+            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip) }
+            robah closure = {
+                "__sok_vm_function__": leres,
+                "prototype": a,
+                "environment": vm_salin_scope_chain(scopes)
+            }
+            asupkeun(stack, closure)
+            depth = depth + 1
+        }
+        mun op == "CALL" {
+            robah argument_count = a
+            robah required = argument_count + 1
+            mun depth < required { balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina CALL", ip) }
+            robah callee_index = depth - required
+            robah callee = stack[callee_index]
+            mun jinis(callee) != "kamus" atawa teu vm_boga_konci(callee, "__sok_vm_function__") atawa teu callee["__sok_vm_function__"] {
+                balikeun vm_gagal("CALL_TYPE_ERROR", "Nilai anu ditelepon lain fungsi VM-S3B1", ip)
+            }
+            mun teu vm_boga_konci(callee, "prototype") atawa teu vm_boga_konci(callee, "environment") atawa jinis(callee["environment"]) != "list" {
+                balikeun vm_gagal("INVALID_CLOSURE", "Metadata closure fungsi teu valid", ip)
+            }
+            robah prototype_index = callee["prototype"]
+            mun teu vm_angka_bulat_nonneg(prototype_index) atawa prototype_index >= panjang(prototypes) {
+                balikeun vm_gagal("INVALID_PROTOTYPE", "Prototype fungsi teu valid nalika CALL", ip)
+            }
+            robah proto = prototypes[prototype_index]
+            mun argument_count != panjang(proto["parameters"]) {
+                balikeun vm_gagal("ARITY_ERROR", "Jumlah argumen fungsi teu cocog", ip)
+            }
+            mun panjang(frames) >= 65536 {
+                balikeun vm_gagal("CALL_DEPTH_LIMIT", "Wates jero CALL VM-S3B1 kahontal", ip)
+            }
+            mun depth - required + 1 > 65536 {
+                balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip)
+            }
+            robah parameter_scope = scope_anyar()
+            robah parameter_index = 0
+            salila parameter_index < argument_count {
+                parameter_scope["values"][proto["parameters"][parameter_index]] = stack[callee_index + 1 + parameter_index]
+                parameter_scope["mutable"][proto["parameters"][parameter_index]] = leres
+                parameter_index = parameter_index + 1
+            }
+            asupkeun(frames, {
+                "return_ip": ip + 1,
+                "stack_base": callee_index,
+                "scopes": scopes,
+                "scope_count": scope_count,
+                "active_prototype": active_prototype
+            })
+            robah caller_environment = callee["environment"]
+            scopes = vm_salin_scope_chain(caller_environment)
+            asupkeun(scopes, parameter_scope)
+            scope_count = panjang(scopes)
+            active_prototype = prototype_index
+            salila depth > callee_index {
+                cabut(stack, depth - 1)
+                depth = depth - 1
+            }
+            next_ip = proto["start"]
+        }
+        mun op == "RETURN" {
+            mun active_prototype < 0 atawa panjang(frames) == 0 {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "RETURN teu boga call frame aktif", ip)
+            }
+            mun depth < 1 {
+                balikeun vm_gagal("STACK_UNDERFLOW", "RETURN merlukeun nilai hasil", ip)
+            }
+            robah frame = frames[panjang(frames) - 1]
+            mun depth != frame["stack_base"] + 1 {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "RETURN kudu boga hiji nilai hasil", ip)
+            }
+            robah return_value = stack[depth - 1]
+            cabut(frames, panjang(frames) - 1)
+            mun frame["stack_base"] > 65535 {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack base call frame teu valid", ip)
+            }
+            salila depth > frame["stack_base"] {
+                cabut(stack, depth - 1)
+                depth = depth - 1
+            }
+            scopes = frame["scopes"]
+            scope_count = frame["scope_count"]
+            active_prototype = frame["active_prototype"]
+            mun depth >= 65536 {
+                balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal nalika RETURN", ip)
+            }
+            asupkeun(stack, return_value)
+            depth = depth + 1
+            next_ip = frame["return_ip"]
         }
         mun op == "DUP" {
             mun depth < 1 { balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina DUP", ip) }
@@ -563,12 +802,19 @@ fungsi run(program) {
             mun (op == "JUMP_IF_FALSE" jeung teu truth) atawa (op == "JUMP_IF_TRUE" jeung truth) { next_ip = a }
         }
         mun op == "HALT" {
-            # Native bytecode validation requires an empty stack at HALT.
+            mun active_prototype != -1 atawa panjang(frames) != 0 {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "HALT teu meunang ngeureunkeun fungsi aktif", ip)
+            }
             mun depth != 0 { balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip) }
             next_ip = count
         }
-        mun depth > 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S2 kahontal", ip) }
+        mun depth > 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip) }
         ip = next_ip
+        mun active_prototype >= 0 {
+            mun ip < prototypes[active_prototype]["start"] atawa ip >= prototypes[active_prototype]["end"] {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Fungsi kaluar tina wilayah prototype tanpa RETURN", ip)
+            }
+        }
     }
 
     balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": output}
