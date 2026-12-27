@@ -46,6 +46,7 @@ expected = {
     "list_store_error_stops": ("salah", "run", "INDEX_ERROR", ["*"]),
     "dictionary_store_bad_key": ("salah", "run", "TYPE_ERROR", ["*"]),
     "dictionary_bad_key": ("salah", "run", "TYPE_ERROR", ["*"]),
+    "dictionary_lookup_bad_key": ("salah", "run", "KEY_ERROR", ["*"]),
     "zero_arg_function": ("leres", "run", "kosong", ["42"]),
     "multi_arg_function": ("leres", "run", "kosong", ["37"]),
     "mutable_parameter": ("leres", "run", "kosong", ["5"]),
@@ -129,5 +130,44 @@ for name, source in native_cases.items():
             f"stderr={result.stderr!r}, status={result.returncode}"
         )
 
-print("SOK-owned VM-S3B2 source pipeline cases passed; 10 native-vs-SOK observable-output differential cases passed with existing S3A/S3B1 coverage")
+
+# Compare the structured SOK-owned error_code with the native VM's public
+# diagnostic category. The native CLI currently exposes these categories as
+# stable diagnostic text rather than a machine-readable error enum.
+native_error_cases = {
+    "list_index_bad_type": ("robah xs = [1, 2]\\ntulis xs[\\"x\\"]", "index error"),
+    "list_index_error_stops": ("robah xs = [1]\\ntulis xs[9]\\ntulis 777", "index error"),
+    "string_index_bad_type": ("robah text = \\"abc\\"\\ntulis text[\\"a\\"]", "type error"),
+    "dictionary_missing_key": ("robah data = {\\"a\\": 1}\\ntulis data[\\"missing\\"]", "key error"),
+    "empty_list": ("robah xs = []\\ntulis xs[0]", "index error"),
+    "empty_dictionary": ("robah data = {}\\ntulis data[\\"missing\\"]", "key error"),
+    "string_index_fractional": ("robah text = \\"abc\\"\\ntulis text[1.5]", "type error"),
+    "list_index_fractional": ("robah xs = [1, 2]\\ntulis xs[1.5]", "index error"),
+    "string_index_out_of_range": ("robah text = \\"abc\\"\\ntulis text[9]", "index error"),
+    "list_store_out_of_range": ("robah xs = [1, 2]\\nxs[9] = 3", "index error"),
+    "list_store_bad_type": ("robah xs = [1, 2]\\nxs[\\"x\\"] = 3", "index error"),
+    "list_store_error_stops": ("robah xs = [1]\\nxs[9] = 3\\ntulis 777", "index error"),
+    "dictionary_store_bad_key": ("robah data = {}\\ndata[[]] = 3", "type error"),
+    "dictionary_bad_key": ("robah data = {[1]: \\"bad\\"}\\ntulis data[1]", "type error"),
+    "dictionary_lookup_bad_key": ("robah data = {\\"a\\": 1}\\ntulis data[[]]", "key error"),
+}
+for name, (source, expected_error) in native_error_cases.items():
+    source_path = Path(sys.argv[1]).parent / f"native-error-{name}.sok"
+    source_path.write_text(source.replace("\\\\n", "\\n") + "\\n", encoding="utf-8")
+    result = subprocess.run(
+        [sys.argv[2], "run", str(source_path)], check=False,
+        capture_output=True, text=True, encoding="utf-8"
+    )
+    if result.returncode == 0 or expected_error not in result.stderr.lower():
+        raise SystemExit(
+            f"native error-category mismatch for {name}: "
+            f"expected {expected_error!r}, stderr={result.stderr!r}, "
+            f"stdout={result.stdout!r}, status={result.returncode}"
+        )
+    if result.stdout:
+        raise SystemExit(
+            f"native continued execution after {name}: stdout={result.stdout!r}"
+        )
+
+print("SOK-owned VM-S3B2 source pipeline cases passed; 10 native-vs-SOK success differentials and 15 native-vs-SOK error-category differentials passed with existing S3A/S3B1 coverage")
 PY
