@@ -1,6 +1,6 @@
 # SOK-owned VM-S3B2: Collections and Indexing Contract
 
-Status: S3B2 implementation passed exact-head CI on `c450aed415706c728297076b373129b1ead914e2` (13/13). A follow-up error-category differential audit was added on `3e59794f0130cae7864c82a2f21bd255e0d41176`; its exact-head CI is pending. This remains experimental, Draft, and unmerged. Final parity acceptance is still open; see "Audit findings and limits" below. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
+Status: Implementation and exact-head CI passed on PR #314 head `9df512dde0475abb40399d95990240e5563232f6` (13/13 checks). The S3B2 implementation remains experimental; PR #314 remains Draft and unmerged pending explicit merge approval and final review. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
 
 ## Goal
 
@@ -96,17 +96,18 @@ Negative:
 
 ## Audit findings and limits
 
-- The exact-head CI suite on `c450aed415706c728297076b373129b1ead914e2` passed 13/13: ten CPython/Ubuntu matrix jobs, two package-smoke jobs, and one C11 test job.
-- `test_vm_source_pipeline.sh` captures the SOK-written pipeline's structured `error_code` for every fixture. It runs ten identical successful snippets through the native CLI and compares output line-for-line. It also runs fifteen identical error snippets through native CLI and compares the native diagnostic category (`index error`, `type error`, or `key error`) against the expected SOK `error_code`. The native CLI currently exposes these categories as stable diagnostic text, not a machine-readable enum; the harness therefore normalizes the text category rather than reading a native structured result.
+- Exact-head GitHub Actions for `9df512dde0475abb40399d95990240e5563232f6` passed 13/13: ten CPython/Ubuntu matrix jobs, two package-smoke jobs, and one C11 test job.
+- The completed C11 job also passed strict C11 warnings, parser/statement/compiler differential tests, staged native install/CLI/uninstall, ASan/UBSan, and the SOK-owned VM suite.
+- `test_vm_source_pipeline.sh` passed ten identical successful snippets through the native CLI and compared output line-for-line. It also passed fifteen identical error snippets through native CLI and compared the native diagnostic category (`index error`, `type error`, or `key error`) against the expected SOK `error_code`. The native CLI currently exposes these categories as stable diagnostic text, not a machine-readable enum; the harness therefore normalizes the text category rather than reading a native structured result.
 - Dictionary duplicate-key value replacement is covered. Retention of the original insertion position is not directly observable in the current S3B2 fixture set because dictionary iteration is intentionally excluded; do not claim that property is experimentally verified for the SOK VM yet.
 - The native C implementation has explicit allocation-failure return paths. The current SOK VM fixtures do not inject allocation failures or establish equivalent structured OOM behavior. OOM parity remains unverified and must not be claimed.
-- The SOK-owned VM's string indexing fixture covers a multi-byte accented character (`café[3]`) and a negative ASCII index; `café[3]` is also included in the native differential cases. Supplementary-plane Unicode is now tested using `"A😀B"[1]` and included in native-vs-SOK output comparison. Malformed UTF-8 behavior is not separately tested.
+- String indexing covers a multi-byte accented character (`café[3]`), negative indexing, and supplementary-plane Unicode (`"A😀B"[1]`), including native-vs-SOK output comparison. Malformed UTF-8 behavior is not separately tested.
 
 ## Exit criteria
 
 - All included operations are implemented in SOK code with no native opcode-dispatch fallback.
 - Positive and negative fixtures pass on the exact PR head.
-- The ten positive and fifteen negative source-level native-vs-SOK differential cases are now automated. Error-category parity is covered at the CLI diagnostic boundary, with native text normalized to the same three categories as SOK's structured error codes. This does not prove parity for error offsets, exact messages, allocation failures, or every malformed input.
+- The ten positive and fifteen negative source-level native-vs-SOK differential cases are automated. Error-category parity is covered at the CLI diagnostic boundary, with native text normalized to the same three categories as SOK's structured error codes. This does not prove parity for error offsets, exact messages, allocation failures, or every malformed input.
 - Existing S3A/S3B1 behavior remains green; reuse existing CI coverage rather than duplicating tests without reason.
 - Capability gate and docs describe only the actually implemented subset.
 - CI passes on the exact PR head before merge.
