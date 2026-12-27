@@ -51,11 +51,13 @@ The VM result's own output and error contract is preserved. This wrapper does no
 
 The native test suite must invoke the SOK source pipeline module while staging the SOK-written VM and compiler modules into one temporary module directory. The VM executes the compiler's symbolic descriptor directly.
 
-Initial required cases:
+Required cases:
+
 - scalar arithmetic;
 - declarations plus conditional branch;
 - bounded `salila` loop;
 - unsupported collection opcode rejected before execution;
+- unsupported function prototype rejected before execution;
 - semantic error returned at the semantic stage;
 - syntax error returned at the parse stage.
 
