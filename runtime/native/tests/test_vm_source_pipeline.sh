@@ -1,0 +1,64 @@
+#!/bin/sh
+set -eu
+binary="$1"
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
+compiler_dir="$tmp_dir/compiler"
+cp -R ../../compiler "$compiler_dir"
+cp ../../runtime/vm.sok "$compiler_dir/vm.sok"
+cp ../../runtime/vm_source_pipeline.sok "$compiler_dir/vm_source_pipeline.sok"
+cp tests/fixtures/vm_source_pipeline.sok "$compiler_dir/test_vm_source_pipeline.sok"
+
+"$binary" run "$compiler_dir/test_vm_source_pipeline.sok" > "$tmp_dir/output.txt"
+python3 - "$tmp_dir/output.txt" <<'PY'
+from pathlib import Path
+import sys
+
+lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+expected = {
+    "arithmetic": ("leres", "run", "kosong", ["5"]),
+    "branch": ("leres", "run", "kosong", ["5"]),
+    "while": ("leres", "run", "kosong", ["0", "1", "2"]),
+    "unsupported_collection": ("salah", "vm_support", "UNSUPPORTED_FEATURE", ["2"]),
+    "unsupported_function": ("salah", "vm_support", "UNSUPPORTED_FEATURE", ["-1"]),
+    "semantic_error": ("salah", "semantic", "SEMANTIC_ERROR", ["-1"]),
+    "parse_error": ("salah", "parse", "PARSE_ERROR", ["-1"]),
+}
+index = 0
+seen = []
+while index < len(lines):
+    marker = lines[index]
+    if not marker.startswith("CASE:"):
+        raise SystemExit(f"unexpected output at line {index + 1}: {marker!r}")
+    name = marker[5:]
+    index += 1
+    if name not in expected:
+        raise SystemExit(f"unexpected case {name!r}")
+    ok, stage, code, values = expected[name]
+    actual_ok, actual_stage = lines[index:index + 2]
+    index += 2
+    if (actual_ok, actual_stage) != (ok, stage):
+        raise SystemExit(
+            f"{name}: expected status/stage {(ok, stage)!r}, "
+            f"got {(actual_ok, actual_stage)!r}"
+        )
+    actual_code = lines[index]
+    index += 1
+    if actual_code != code:
+        raise SystemExit(f"{name}: expected error_code {code!r}, got {actual_code!r}")
+    if ok == "leres":
+        count = int(lines[index])
+        index += 1
+        actual_values = lines[index:index + count]
+        index += count
+    else:
+        actual_values = [lines[index]]
+        index += 1
+    if actual_values != values:
+        raise SystemExit(f"{name}: expected values {values!r}, got {actual_values!r}")
+    seen.append(name)
+
+if seen != list(expected):
+    raise SystemExit(f"VM-S3 source pipeline cases mismatch: {seen!r}")
+print("SOK-owned VM-S3 source pipeline passed: 3 execution cases and 4 structured rejection cases")
+PY

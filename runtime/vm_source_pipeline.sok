@@ -1,0 +1,83 @@
+# VM-S3A source-to-SOK-owned-VM integration.
+# The SOK compiler produces symbolic IR; the SOK-written VM executes that IR
+# directly. No SOKBC serialization or native opcode dispatch is involved.
+
+paké parser
+paké semantic
+paké bytecode
+paké verifier
+paké vm
+
+fungsi gagal_pipeline(stage, code, message, instruction) {
+    balikeun {
+        "ok": salah,
+        "stage": stage,
+        "error_code": code,
+        "error": message,
+        "instruction": instruction
+    }
+}
+
+fungsi validasi_subset_vm(program) {
+    mun panjang(program["prototypes"]) > 0 {
+        balikeun gagal_pipeline("vm_support", "UNSUPPORTED_FEATURE", "Function prototypes are not supported by VM-S2", -1)
+    }
+
+    robah instructions = program["instructions"]
+    robah i = 0
+    salila i < panjang(instructions) {
+        robah op = instructions[i]["op"]
+        mun op != "HALT" jeung op != "CONST" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "PRINT" jeung op != "POP" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "DUP" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "JUMP" jeung op != "BINARY" {
+            balikeun gagal_pipeline("vm_support", "UNSUPPORTED_FEATURE", "Opcode " + op + " is not supported by VM-S2", i)
+        }
+        i = i + 1
+    }
+    balikeun {"ok": leres, "stage": "vm_support", "error_code": kosong, "error": kosong, "instruction": -1}
+}
+
+fungsi compile_source_to_vm(sumber) {
+    robah parsed = parse_program(sumber)
+    mun parsed["error"] != kosong {
+        balikeun gagal_pipeline("parse", "PARSE_ERROR", parsed["error"]["message"], -1)
+    }
+
+    robah checked = analyze_with_bindings(parsed["ast"], [])
+    mun teu checked["ok"] {
+        balikeun gagal_pipeline("semantic", "SEMANTIC_ERROR", "Analisis semantik gagal", -1)
+    }
+
+    robah symbolic = compile(parsed["ast"])
+    mun teu symbolic["ok"] {
+        balikeun gagal_pipeline("compile", "COMPILE_ERROR", symbolic["error"], -1)
+    }
+
+    robah verified = verify(symbolic)
+    mun teu verified["ok"] {
+        balikeun gagal_pipeline("verify", "VERIFY_ERROR", verified["error"], -1)
+    }
+
+    robah supported = validasi_subset_vm(symbolic)
+    mun teu supported["ok"] { balikeun supported }
+
+    robah executed = run(symbolic)
+    mun teu executed["ok"] {
+        balikeun {
+            "ok": salah,
+            "stage": "run",
+            "error_code": executed["error_code"],
+            "error": executed["error"],
+            "instruction": executed["instruction"],
+            "result": executed
+        }
+    }
+
+    balikeun {
+        "ok": leres,
+        "stage": "run",
+        "error_code": kosong,
+        "error": kosong,
+        "instruction": -1,
+        "result": executed,
+        "program": symbolic
+    }
+}

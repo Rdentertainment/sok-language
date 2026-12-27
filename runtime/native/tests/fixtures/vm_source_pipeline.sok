@@ -1,0 +1,29 @@
+paké vm_source_pipeline
+
+fungsi emit_case(name, source) {
+    robah result = compile_source_to_vm(source)
+    tulis "CASE:" + name
+    tulis result["ok"]
+    tulis result["stage"]
+    mun result["ok"] {
+        tulis result["error_code"]
+        robah output = result["result"]["output"]
+        tulis panjang(output)
+        robah i = 0
+        salila i < panjang(output) {
+            tulis output[i]
+            i = i + 1
+        }
+    } lain {
+        tulis result["error_code"]
+        tulis result["instruction"]
+    }
+}
+
+emit_case("arithmetic", "tulis 2 + 3")
+emit_case("branch", "robah angka = 8\nmun angka > 2 { tulis angka - 3 } lain { tulis 0 }")
+emit_case("while", "robah i = 0\nsalila i < 3 { tulis i\ni = i + 1 }")
+emit_case("unsupported_collection", "tulis [1, 2]")
+emit_case("unsupported_function", "fungsi tambah(a, b) { balikeun a + b }\ntulis tambah(4, 5)")
+emit_case("semantic_error", "tulis missing_name")
+emit_case("parse_error", "tulis (")
