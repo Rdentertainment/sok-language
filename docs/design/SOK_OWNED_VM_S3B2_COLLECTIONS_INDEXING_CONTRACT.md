@@ -1,6 +1,6 @@
 # SOK-owned VM-S3B2: Collections and Indexing Contract
 
-Status: Implementation in progress on PR #314. Initial BUILD_LIST/BUILD_DICT/GET_INDEX/STORE_INDEX dispatch is present; full parity and acceptance validation remain pending. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
+Status: Implementation and exact-head CI passed on PR #314 head `67941129de336699f93519e70e80827a1be138c7` (13/13). Additional STORE_INDEX negative fixtures are now added on a newer head and require a fresh exact-head CI run before acceptance. This remains experimental and unmerged. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
 
 ## Goal
 
@@ -85,6 +85,7 @@ Negative:
 - unsupported iteration opcode rejected at vm_support stage before execution;
 - failure paths prove execution stops at the failing instruction and no later instruction executes.
 - `list_index_error_stops` now places a `tulis 777` after an out-of-range read; the expected structured `INDEX_ERROR` must remain the result, proving the later instruction is not executed.
+- `list_store_bad_type` checks a non-numeric list write index; `list_store_error_stops` places a later `tulis 777` after an out-of-range write; `dictionary_store_bad_key` checks rejection of a collection key type outside the supported key set.
 
 ## Differential parity rules
 
