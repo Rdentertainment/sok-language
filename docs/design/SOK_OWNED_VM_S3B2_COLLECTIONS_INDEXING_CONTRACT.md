@@ -1,6 +1,6 @@
 # SOK-owned VM-S3B2: Collections and Indexing Contract
 
-Status: Design/acceptance contract only. Implementation has not started. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
+Status: Implementation in progress on PR #314. Initial BUILD_LIST/BUILD_DICT/GET_INDEX/STORE_INDEX dispatch is present; full parity and acceptance validation remain pending. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
 
 ## Goal
 
@@ -12,10 +12,10 @@ Pipeline remains:
 
 ## Included scope
 
-1. List construction (`BUILD_LIST`): pop N values and preserve source order.
-2. Dictionary construction (`BUILD_DICT`): pop key/value pairs and preserve source insertion order.
-3. Index reads (`GET_INDEX`): list, dictionary, and string.
-4. Index writes (`STORE_INDEX`): list and dictionary.
+1. List construction (`BUILD_LIST`): pop N values and preserve source order. Initial implementation added.
+2. Dictionary construction (`BUILD_DICT`): pop key/value pairs and preserve source insertion order. Initial implementation added.
+3. Index reads (`GET_INDEX`): list, dictionary, and string. Initial implementation added.
+4. Index writes (`STORE_INDEX`): list and dictionary. Initial implementation added.
 5. Negative list/string indices, with normalization equivalent to `length + index`.
 6. String indexing by UTF-8 Unicode codepoint, returning a one-character SOK string—not by byte offset.
 7. Structured error behavior and operand-stack integrity for all supported operations.
