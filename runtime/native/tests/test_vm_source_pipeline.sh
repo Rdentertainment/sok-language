@@ -28,6 +28,7 @@ expected = {
     "unicode_string_index": ("leres", "run", "kosong", ["é"]),
     "string_negative_index": ("leres", "run", "kosong", ["a"]),
     "list_index_bad_type": ("salah", "run", "INDEX_ERROR", ["6"]),
+    "list_index_error_stops": ("salah", "run", "INDEX_ERROR", ["*"]),
     "string_index_bad_type": ("salah", "run", "TYPE_ERROR", ["4"]),
     "dictionary_missing_key": ("salah", "run", "KEY_ERROR", ["6"]),
     "empty_list": ("salah", "run", "INDEX_ERROR", ["*"]),
