@@ -474,7 +474,7 @@ fungsi run(program) {
             mun argument_count != panjang(proto["parameters"]) {
                 balikeun vm_gagal("ARITY_ERROR", "Jumlah argumen fungsi teu cocog", ip)
             }
-            mun panjang(frames) >= 256 {
+            mun panjang(frames) >= 65536 {
                 balikeun vm_gagal("CALL_DEPTH_LIMIT", "Wates jero CALL VM-S3B1 kahontal", ip)
             }
             mun depth - required + 1 > 65536 {
@@ -484,7 +484,7 @@ fungsi run(program) {
             robah parameter_index = 0
             salila parameter_index < argument_count {
                 parameter_scope["values"][proto["parameters"][parameter_index]] = stack[callee_index + 1 + parameter_index]
-                parameter_scope["mutable"][proto["parameters"][parameter_index]] = salah
+                parameter_scope["mutable"][proto["parameters"][parameter_index]] = leres
                 parameter_index = parameter_index + 1
             }
             asupkeun(frames, {
