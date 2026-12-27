@@ -786,8 +786,13 @@ fungsi run(program) {
             mun depth != 0 { balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip) }
             next_ip = count
         }
-        mun depth > 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S2 kahontal", ip) }
+        mun depth > 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip) }
         ip = next_ip
+        mun active_prototype >= 0 {
+            mun ip < prototypes[active_prototype]["start"] atawa ip >= prototypes[active_prototype]["end"] {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Fungsi kaluar tina wilayah prototype tanpa RETURN", ip)
+            }
+        }
     }
 
     balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": output}
