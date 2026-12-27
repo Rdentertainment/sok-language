@@ -10,8 +10,9 @@ cp ../../runtime/vm_source_pipeline.sok "$compiler_dir/vm_source_pipeline.sok"
 cp tests/fixtures/vm_source_pipeline.sok "$compiler_dir/test_vm_source_pipeline.sok"
 
 "$binary" run "$compiler_dir/test_vm_source_pipeline.sok" > "$tmp_dir/output.txt"
-python3 - "$tmp_dir/output.txt" <<'PY'
+python3 - "$tmp_dir/output.txt" "$binary" <<'PY'
 from pathlib import Path
+import subprocess
 import sys
 
 lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
@@ -114,7 +115,7 @@ for name, source in native_cases.items():
     source_path = Path(sys.argv[1]).parent / f"native-differential-{name}.sok"
     source_path.write_text(source.replace("\\n", "\n") + "\n", encoding="utf-8")
     result = subprocess.run(
-        [sys.argv[1], "run", str(source_path)], check=False,
+        [sys.argv[2], "run", str(source_path)], check=False,
         capture_output=True, text=True, encoding="utf-8"
     )
     actual = result.stdout.splitlines()
