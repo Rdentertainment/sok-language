@@ -30,7 +30,7 @@ emit_case("mutable_parameter", "fungsi tambah_hiji(x) { x = x + 1\n balikeun x }
 emit_case("wrong_arity", "fungsi tambah(a, b) { balikeun a + b }\ntulis tambah(3)")
 emit_case("implicit_null_return", "fungsi tanpa_hasil() { robah x = 1 }\ntulis tanpa_hasil()")
 emit_case("nested_call", "fungsi tambah(a, b) { balikeun a + b }\nfungsi kali_dua(x) { balikeun tambah(x, x) }\ntulis kali_dua(6)")
-emit_case("recursion", "fungsi jumlah(n) { mun n == 0 { balikeun 0 } balikeun n + jumlah(n - 1) }\ntulis jumlah(5)")
+emit_case("recursion", "fungsi jumlah(n) { mun n == 0 { balikeun 0 }\nbalikeun n + jumlah(n - 1) }\ntulis jumlah(5)")
 emit_case("lexical_closure", "fungsi jieun() { robah x = 7\n fungsi baca() { balikeun x }\n balikeun baca }\nrobah x = 99\nrobah f = jieun()\ntulis f()")
 emit_case("caller_only_binding", "robah x = 7\nfungsi baca() { balikeun x }\nfungsi caller() { robah x = 99\n balikeun baca() }\ntulis caller()")
 emit_case("call_depth_limit", "fungsi loop(n) { balikeun loop(n) }\ntulis loop(65537)")
