@@ -1,6 +1,6 @@
 # SOK-owned VM-S3B: Function Execution Design Contract
 
-Status: design baseline on `feat/sok-owned-vm-s3b-functions`. No function execution support is implemented by this document.
+Status: implementation in progress on `feat/sok-owned-vm-s3b-functions`. VM-S3B1 runtime and source-pipeline support have been added; exact-head CI and semantic test validation are still pending.
 
 ## Starting point
 
@@ -48,6 +48,12 @@ The implementation must preserve SOK compiler/verifier semantics. It must not in
 ## Scope exclusions for S3B1
 
 Do not include collection/indexing/iteration support, imports, module loading, cross-image function calls, or changes to SOKBC v2. Built-ins are not automatically part of this gate; any built-in-call behavior must be separately specified and tested. The S3A scalar/control-flow subset must remain intact.
+
+## Current implementation checkpoint
+
+The current branch adds SOK-owned function values containing a prototype index and a captured lexical scope chain, positional parameter binding, caller frames, return-value restoration, nested calls, recursion, and a 256-frame call-depth bound. The source pipeline now admits the function opcode subset and dispatches it through `runtime/vm.sok`; it does not call the native VM.
+
+The source-pipeline fixture currently covers scalar arithmetic/control flow, zero- and multi-argument calls, arity rejection, implicit null return, nested calls, recursion, lexical closure capture, call-depth rejection, and unsupported collection rejection. These are authored tests, not yet reported as passing: the exact PR head must run them before any completion claim.
 
 ## Required test gates
 
