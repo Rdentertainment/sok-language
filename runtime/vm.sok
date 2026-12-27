@@ -660,9 +660,11 @@ fungsi run(program) {
                 asupkeun(hasil_list, stack[posisi])
                 posisi = posisi + 1
             }
-            salila depth > depth - jumlah {
+            robah sisa = jumlah
+            salila sisa > 0 {
                 cabut(stack, depth - 1)
                 depth = depth - 1
+                sisa = sisa - 1
             }
             mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack kahontal dina BUILD_LIST", ip) }
             asupkeun(stack, hasil_list)
@@ -683,9 +685,11 @@ fungsi run(program) {
                 hasil_kamus[konci] = nilai
                 posisi = posisi + 2
             }
-            salila depth > depth - diperlukeun {
+            robah sisa = diperlukeun
+            salila sisa > 0 {
                 cabut(stack, depth - 1)
                 depth = depth - 1
+                sisa = sisa - 1
             }
             mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack kahontal dina BUILD_DICT", ip) }
             asupkeun(stack, hasil_kamus)
@@ -743,9 +747,11 @@ fungsi run(program) {
                     balikeun vm_gagal("TYPE_ERROR", "Target teu bisa dirobah ku index", ip)
                 }
             }
-            salila depth > depth - 3 {
+            robah sisa = 3
+            salila sisa > 0 {
                 cabut(stack, depth - 1)
                 depth = depth - 1
+                sisa = sisa - 1
             }
         }
         mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
