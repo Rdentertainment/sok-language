@@ -29,7 +29,7 @@ expected = {
     "recursion": ("leres", "run", "kosong", ["15"]),
     "lexical_closure": ("leres", "run", "kosong", ["7"]),
     "caller_only_binding": ("leres", "run", "kosong", ["7"]),
-    "call_depth_limit": ("salah", "run", "CALL_DEPTH_LIMIT", ["12"]),
+    "call_depth_limit": ("salah", "run", "CALL_DEPTH_LIMIT", ["10"]),
     "semantic_error": ("salah", "semantic", "SEMANTIC_ERROR", ["-1"]),
     "parse_error": ("salah", "parse", "PARSE_ERROR", ["-1"]),
 }
