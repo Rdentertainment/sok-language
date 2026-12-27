@@ -248,6 +248,9 @@ fungsi validasi(program) {
     mun panjang(prototypes) > 0 {
         robah scan_halt = 0
         salila scan_halt < count {
+            mun jinis(instructions[scan_halt]) != "kamus" atawa teu vm_boga_konci(instructions[scan_halt], "op") {
+                balikeun vm_gagal("INVALID_INSTRUCTION", "Record instruksi teu valid", scan_halt)
+            }
             mun instructions[scan_halt]["op"] == "HALT" {
                 main_end = scan_halt + 1
                 scan_halt = count
