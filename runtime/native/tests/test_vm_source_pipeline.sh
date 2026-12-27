@@ -22,6 +22,7 @@ expected = {
     "unsupported_collection": ("salah", "vm_support", "UNSUPPORTED_FEATURE", ["2"]),
     "zero_arg_function": ("leres", "run", "kosong", ["42"]),
     "multi_arg_function": ("leres", "run", "kosong", ["37"]),
+    "mutable_parameter": ("leres", "run", "kosong", ["5"]),
     "wrong_arity": ("salah", "run", "ARITY_ERROR", ["4"]),
     "implicit_null_return": ("leres", "run", "kosong", ["kosong"]),
     "nested_call": ("leres", "run", "kosong", ["12"]),
@@ -68,5 +69,5 @@ while index < len(lines):
 
 if seen != list(expected):
     raise SystemExit(f"VM-S3 source pipeline cases mismatch: {seen!r}")
-print("SOK-owned VM-S3B1 source pipeline passed: 10 execution cases and 5 structured rejection cases")
+print("SOK-owned VM-S3B1 source pipeline passed: 11 execution cases and 5 structured rejection cases")
 PY
