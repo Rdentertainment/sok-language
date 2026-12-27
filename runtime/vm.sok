@@ -293,6 +293,9 @@ fungsi validasi(program) {
                 }
                 q = q + 1
             }
+            mun instructions[proto["end"] - 1]["op"] != "RETURN" {
+                balikeun vm_gagal("INVALID_PROTOTYPE", "Prototype kudu ditutup ku RETURN", p)
+            }
             expected_start = proto["end"]
             p = p + 1
         }
