@@ -27,6 +27,7 @@ expected = {
     "dictionary_duplicate_key": ("leres", "run", "kosong", ["9"]),
     "dictionary_store_index": ("leres", "run", "kosong", ["2"]),
     "unicode_string_index": ("leres", "run", "kosong", ["é"]),
+    "unicode_supplementary_index": ("leres", "run", "kosong", ["😀"]),
     "string_negative_index": ("leres", "run", "kosong", ["a"]),
     "list_index_bad_type": ("salah", "run", "INDEX_ERROR", ["6"]),
     "list_index_error_stops": ("salah", "run", "INDEX_ERROR", ["*"]),
@@ -110,6 +111,7 @@ native_cases = {
     "dictionary_store_index": 'robah data = {"a": 1}\\ndata["b"] = 2\\ntulis data["b"]',
     "dictionary_bool_number_keys": "robah data = {leres: 5, 1: 9, salah: 7, 0: 8}\\ntulis data[leres]\\ntulis data[0]",
     "unicode_string_index": 'robah text = "café"\\ntulis text[3]',
+    "unicode_supplementary_index": 'robah text = "A😀B"\\ntulis text[1]',
 }
 for name, source in native_cases.items():
     source_path = Path(sys.argv[1]).parent / f"native-differential-{name}.sok"
@@ -127,5 +129,5 @@ for name, source in native_cases.items():
             f"stderr={result.stderr!r}, status={result.returncode}"
         )
 
-print("SOK-owned VM-S3B2 source pipeline cases passed; 9 native-vs-SOK observable-output differential cases passed with existing S3A/S3B1 coverage")
+print("SOK-owned VM-S3B2 source pipeline cases passed; 10 native-vs-SOK observable-output differential cases passed with existing S3A/S3B1 coverage")
 PY
