@@ -28,8 +28,7 @@ Iteration (`ITER_START`, `ITER_NEXT`), slicing, comprehensions, collection metho
 - Construction preserves left-to-right source order.
 - Read and write accept integral numeric indices only.
 - Negative indices normalize relative to list length.
-- Out-of-range read/write returns `INDEX_ERROR`.
-- Non-integral or non-numeric index returns `TYPE_ERROR`.
+- Native parity: invalid, non-integral, non-numeric, negative-out-of-range, or positive-out-of-range list index returns `INDEX_ERROR` (the native `normalize_index` path uses one error category).
 - STORE_INDEX consumes target, index, and value operands and pushes no result, matching native dispatch order/effect.
 
 ### Dictionaries
@@ -50,9 +49,10 @@ Iteration (`ITER_START`, `ITER_NEXT`), slicing, comprehensions, collection metho
 - Invalid UTF-8 handling must follow the runtime's established string invariant; do not silently index raw bytes or fabricate replacement behavior.
 
 ### Operand and allocation safety
-- Validate operand availability before mutation.
-- On failure, return a structured error and do not leave a partially mutated operand stack or collection visible to subsequent execution.
-- Allocation failure must be surfaced as a deterministic runtime failure; do not misreport it as a type/index/key error.
+- Validate operand availability before dispatch; the verifier must reject statically provable underflow before execution.
+- Runtime failures terminate the current VM execution with a structured error; no later instruction may execute after a failed collection operation.
+- Do not promise operand-stack rollback on allocation failure unless both SOK and native implementations demonstrably provide it. Avoid exposing a partially constructed collection as a successful result.
+- Allocation failure must be surfaced as an out-of-memory/runtime allocation failure where the native VM distinguishes it; do not misreport it as an index/key error.
 - Keep the S3B1 call-frame, closure, and control-flow behavior unchanged.
 
 ## Capability gate and verifier
@@ -76,14 +76,14 @@ Positive:
 
 Negative:
 - list read/write out of range;
-- list/string index wrong type and non-integral number;
+- list wrong-type/non-integral index (native `INDEX_ERROR`); string wrong-type/non-integral index (`TYPE_ERROR`);
 - string index out of range;
 - missing dictionary key;
 - unsupported dictionary key type;
 - BUILD_LIST/BUILD_DICT malformed count and stack underflow;
 - malformed GET_INDEX/STORE_INDEX stack shape;
 - unsupported iteration opcode rejected at vm_support stage before execution;
-- failure paths prove no subsequent instruction observes partial stack/collection mutation.
+- failure paths prove execution stops at the failing instruction and no later instruction executes.
 
 ## Differential parity rules
 
