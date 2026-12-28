@@ -28,7 +28,7 @@ Matriks ieu ngabédakeun harti basa jeung kamampuh unggal sasaran palaksanaan. "
 | Sarat jeung pangulangan | `mun`/`lain`, `salila`, jeung `keur` pikeun daptar/téks | `mun`/`lain`, `salila`, jeung `keur` kaasup subset anu dirojong | `mun`/`lain`, `salila`, jeung `keur` pikeun daptar/téks geus didokuméntasikeun |
 | Fungsi jeung closure | Parameter posisi, mulangkeun ajén, rekursi, closure léksikal | Fungsi pamaké, parameter posisi, mulangkeun ajén, rekursi, jeung closure léksikal | Fungsi, argumén posisi, mulangkeun ajén, rekursi/closure dina jalur asli anu geus dilaksanakeun |
 | Daptar jeung indéks | Daptar anu bisa dirobah; indéks ti nol jeung ngarobah unsur | Literal daptar, indéks jero, jeung ngarobah unsur daptar | Daptar anu bisa dirobah, nyokot unsur, jeung ngarobah unsur |
-| Kamus | Kamus anu bisa dirobah kalayan konci anu bisa dijadikeun konci | Literal kamus, indéks jero, jeung ngarobah unsur | Kamus anu bisa dirobah kalayan **konci téks wungkul** |
+| Kamus | Kamus anu bisa dirobah kalayan konci anu bisa dijadikeun konci | Literal kamus, indéks jero, jeung ngarobah unsur | Kamus anu bisa dirobah kalayan konci téks, angka, jeung boolean; konci obyék can dirojong |
 | Fungsi bawaan | Sakabéh fungsi bawaan anu didaptarkeun dina katerangan basa | Paréntah nelepon fungsi bawaan geus aya; ulah nganggap sakabéh kaayaan hususna geus sarua | Ngawengku `nilai`; urutan konci/eusi kamus asli teu tangtu, béda jeung urutan diasupkeun dina Python; sababaraha paripolah séjén ogé béda |
 | Modul sumber lokal | `paké`, cache, deteksi siklus, panolakan ngaran papaséaan, jeung panyalindungan diréktori proyék | Pamuatan modul henteu kaasup kana subset bytecode anu didokuméntasikeun | Pamuat lokal `paké`, cache, deteksi siklus, panolakan ngaran papaséaan, jeung panyalindungan diréktori proyék/pustaka |
 | Pustaka baku | Pakakas inti mangrupa fungsi bawaan; modul SOK murni lain pakét Python anu stabil | Can aya pakét pustaka baku misah anu dipasang sacara stabil | Diréktori `stdlib/` ékspérimén; kudu dipilih ku `--stdlib DIR` |
@@ -41,7 +41,7 @@ Matriks ieu ngabédakeun harti basa jeung kamampuh unggal sasaran palaksanaan. "
 ## Wates kasaluyuan anu penting
 
 1. **Python jadi rujukan harti basa.** Lamun hiji sasaran palaksanaan béda, paripolah juru basa Python jeung `SPECIFICATION.md` anu nangtukeun kontrak basa ayeuna.
-2. **Palaksanaan asli lain gaganti anu sarua lengkep.** Éta maké angka binary64, konci kamus téks wungkul, sarta boga wates dina Unicode jeung sababaraha fungsi bawaan.
+2. **Palaksanaan asli lain gaganti anu sarua lengkep.** Éta maké angka binary64, narima konci kamus téks/angka/boolean tapi henteu obyék, sarta boga wates dina Unicode jeung sababaraha fungsi bawaan.
 3. **Vérsi bytecode béda.** Format bytecode Python dina mémori vérsi 1 jeung format `.sokbc` asli vérsi 2 mangrupa dua format anu béda.
 4. **Pamuatan modul gumantung kana sasaran.** Juru basa Python jeung pamuat asli boga paripolah modul lokal anu geus dijelaskeun. Subset mesin bytecode Python henteu ngajangjikeun pamuatan modul sumber.
 5. **Pustaka baku SOK murni masih ékspérimén.** Éta mangrupa kodeu sumber dina gudang pikeun paréntah asli, kudu dipilih ku `--stdlib`, henteu dipasang atawa dibéré vérsi otomatis.

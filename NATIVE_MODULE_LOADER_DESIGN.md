@@ -6,7 +6,7 @@ Status: implemented in the experimental native C11 CLI. This document records th
 
 The Python interpreter is the behavioral reference:
 
-- Resolve `<name>.sok` relative to the importing source file.
+- Resolve `<name>.sokbc` first and `<name>.sok` second relative to the importing source file in source CLI mode.
 - Canonicalize the candidate path and reject paths outside the entry-point project root.
 - Cache a module after successful execution.
 - Detect an import cycle using the active loading stack.
@@ -29,7 +29,7 @@ This permits compiler-owned module programs to be destroyed after execution whil
 The native CLI connects the `SOK_BC_IMPORT` opcode to a source-aware import callback. The loader:
 
 1. Accepts one ASCII identifier as the module name.
-2. Resolves a sibling `.sok` file relative to the source file currently importing it.
+2. Resolves sibling modules relative to the source file currently importing it. Ordinary source CLI mode prefers `.sokbc`, then falls back to `.sok`; standalone VM and bytecode-only bootstrap modes accept `.sokbc` only.
 3. Canonicalizes the candidate path and requires it to remain inside the canonical directory of the entry-point source file.
 4. Rejects missing files, non-regular files, and paths that escape the project root (including symlink escapes).
 5. Detects cycles using an active-loading stack.
@@ -60,15 +60,15 @@ The proposed CLI contract is:
 sok run --stdlib <directory> <file.sok>
 ```
 
-Resolution order:
+Resolution order for ordinary source CLI mode:
 
-1. Try the importing source file's directory.
-2. If no local module exists, try the explicitly configured standard-library root.
+1. Try `<name>.sokbc`, then `<name>.sok`, in the importing source file's directory.
+2. If no local module exists, try the explicitly configured standard-library root with the same `.sokbc`-before-`.sok` precedence.
 3. Canonicalize the selected file and verify it is inside the project root or the configured standard-library root, respectively.
 4. Cache by canonical path so identical files loaded through different routes share one module record.
 5. For imports originating inside a standard-library module, resolve siblings in that module's directory first, then fall back to the same standard-library root.
 
-The standard-library root must be opt-in at first; an implicit current-working-directory search would make module resolution depend on ambient process state. The CLI should reject an invalid configured directory before executing the entry point. Tests must cover local-module shadowing, stdlib fallback, nested stdlib imports, missing modules, symlink escapes from both roots, cache reuse, and project-root confinement.
+The standard-library root must be opt-in; an implicit current-working-directory search would make module resolution depend on ambient process state. The CLI rejects an invalid configured directory before executing the entry point. Tests cover local-module shadowing, stdlib fallback, nested stdlib imports, missing modules, symlink escapes from both roots, cache reuse, and project-root confinement.
 
 ## Acceptance example
 

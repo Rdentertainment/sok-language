@@ -182,7 +182,7 @@ make -C runtime/native install PREFIX=/usr/local
 
 On Termux, use `PREFIX="$PREFIX"`. Uninstall with `make -C runtime/native uninstall PREFIX=...`.
 
-The native runtime supports a documented subset including variables, expressions, conditions, loops, functions, closures, lists, dictionaries, indexing, built-ins, and local modules. It is **not** feature-equivalent to the Python reference. Native numbers use C `double`, native dictionaries accept string keys only, and Unicode and selected built-in behaviors differ. Read [Native Runtime Specification](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md) and [Native VM Compatibility Inventory](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md) before relying on native-specific behavior.
+The native runtime supports a documented subset including variables, expressions, conditions, loops, functions, closures, lists, dictionaries, indexing, built-ins, and local modules. It is **not** feature-equivalent to the Python reference. Native numbers use C `double`; native dictionaries accept string, numeric, and boolean scalar keys, while object keys remain unsupported. Unicode and selected built-in behaviors differ. Read [Native Runtime Specification](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md) and [Native VM Compatibility Inventory](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md) before relying on native-specific behavior.
 
 ### Bytecode tools
 
@@ -199,6 +199,8 @@ The native build provides `sok-vm` for executing serialized `.sokbc` bytecode im
 Use the [English language reference](language-reference.md) for the detailed grammar-level behavior, values, operators and precedence, scope, collections, built-ins, modules, errors, REPL, formatter, LSP, and execution-target boundaries.
 
 ## Implementation and stability
+
+See [Project Status](https://github.com/Rdentertainment/sok-language/blob/main/PROJECT_STATUS.md) for the current implementation and release-state summary.
 
 The [English implementation matrix](implementation-matrix.md) compares feature support and stability boundaries across execution targets.
 

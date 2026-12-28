@@ -21,7 +21,7 @@ The native language path supports literals, variable declarations and assignment
 
 ## Native module loader
 
-The native CLI resolves a module name as a sibling `.sok` file relative to the source file currently performing the import. Module names are restricted to ASCII identifiers. The entry-point source directory is the canonical project root; canonicalized module paths must remain inside that root, including after symlink resolution.
+Ordinary native source CLI mode resolves a module name in the importing source file's directory, preferring `<name>.sokbc` and then `<name>.sok`. Standalone `sok-vm` and bytecode-only bootstrap modes resolve `.sokbc` modules only. Module names are restricted to ASCII identifiers. The entry-point source directory is the canonical project root; canonicalized module paths must remain inside that root, including after symlink resolution.
 
 A successfully executed module is cached by canonical path. An active-loading stack detects circular imports. Each module executes in its own lexical environment whose parent is the shared global environment. Module-local bindings are exported into the importing environment while preserving binding identity and mutability. Conflicting local names reject the import atomically rather than partially overwriting the destination.
 

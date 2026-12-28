@@ -1,9 +1,9 @@
 # SOKBC Codec Implementation Prerequisite Audit
 
-Date: 2026-12-24  
-Audited baseline: `main` after PR #279 (merge `7cc41968e73591a2f8196203ea4739fddbf7081a`).
+Date: 2026-12-28
+Audited baseline: `main` at `ff53793505b93bb9af5e0b7e7511e559ad569056`.
 
-Status: byte-buffer and root-confined binary file capabilities are implemented in the experimental native VM. SOKBC v2 codec logic remains in C.
+Status: byte-buffer and root-confined binary file capabilities are implemented in the experimental native VM. An experimental SOK-written SOKBC v2 serializer has byte-for-byte parity tests against the C encoder. The SOK decoder and independent validator remain unimplemented; the C decoder/validator are still trusted.
 
 ## Findings
 
@@ -16,28 +16,25 @@ Status: byte-buffer and root-confined binary file capabilities are implemented i
 | Binary file I/O | `baca_file_byte`, `tulis_file_byte`; explicit `--io-root`; root-confined host callbacks | Implemented in experimental native VM/CLI |
 | Compiler descriptor | `compiler/pipeline.sok` and `compiler/native.sok` produce structured descriptor data | Implemented |
 | Descriptor-to-native conversion | `runtime/native/src/sok_compiler_descriptor.c` traverses SOK values and allocates C tables | C implementation |
-| SOKBC v2 encoder/decoder | `runtime/native/src/sok_bytecode_io.c` owns byte serialization and parsing | C implementation |
+| SOKBC v2 serializer | `compiler/sokbc_serialize.sok`, `compiler/sokbc_binary.sok`; parity tests in `compiler/test_sokbc_serializer_parity.sok` and `runtime/native/tests/test_sokbc_serializer_parity.c` | Experimental SOK implementation; shared-fixture parity verified |
+| SOKBC v2 decoder/validator | `runtime/native/src/sok_bytecode_io.c`, `runtime/native/src/sok_bytecode.c` | C implementation; SOK replacement remains future work |
 
 ## Current pipeline
 
-1. SOK-written lexer, parser, semantic analyzer, symbolic bytecode generator, verifier, and lowering produce a structured descriptor.
-2. The C compiler driver/descriptor adapter converts that descriptor to `SokBytecodeProgram`.
-3. The C SOKBC v2 encoder serializes the program.
-4. The C CLI writes the resulting binary file.
+The established native compile path still uses the C compiler driver/descriptor adapter and C encoder. Separately, `compiler/sokbc_pipeline.sok` runs the SOK-written parser, semantic analyzer, bytecode generator, verifier, and SOK serializer to produce SOKBC v2 bytes. The native C decoder/validator remains the implementation that reads and executes those bytes.
 
-This is meaningful SOK-written compiler work, but not a SOK-owned binary codec.
+This is a SOK-owned experimental writer, not yet a complete SOK-owned binary codec.
 
 ## Remaining codec prerequisites and risks
 
-The byte container and file persistence prerequisites are now available in the experimental native VM. Codec implementation can begin with bounded byte-level readers/writers, but the following must be designed or verified before claiming complete v2 support:
+The byte container and file persistence prerequisites are available in the experimental native VM, and the writer milestone is implemented. The following remain before claiming complete SOK-owned v2 codec support:
 
-- SOK-level unsigned little-endian u32 helpers, with overflow checks and no reliance on lossy binary64 arithmetic for 32-bit values.
-- Exact preservation of all 64 binary64 payload bits, including NaN payloads and signed zero. Current SOK numeric operations are not automatically a safe bit-casting API.
-- A deterministic way to construct/inspect all constant kinds and structured bytecode records from SOK, or a documented bridge that does not hide serialization logic in C.
-- Decoder bounds checks before count-driven loops/allocations, strict malformed-input errors, and byte offsets.
-- Fixture-driven interoperability against the C codec, including cross-process write/read.
+- A SOK decoder with bounds checks before count-driven loops/allocations, strict malformed-input errors, and byte offsets.
+- Verified preservation of every v2 binary64 payload bit, including NaN payloads and signed zero; numeric operations are not automatically a safe bit-casting API.
+- Fixture-driven decoder rejection tests and cross-process interoperability: write with one implementation, read with the other.
+- Resource limits and error behavior that match the documented codec contract.
 
-The first codec milestone should explicitly define what can be encoded exactly with the currently available SOK primitives. Do not silently normalize binary64 values or narrow the v2 contract.
+Do not silently normalize binary64 values or narrow the v2 contract while extending the writer or implementing the decoder.
 
 ## Approved prerequisite contract
 
@@ -49,7 +46,7 @@ The owner-approved baseline is recorded in `SOK_HOST_BYTE_IO_CONTRACT_PROPOSAL.m
 
 The host adapter may provide memory and operating-system file services. It must not parse SOKBC headers, encode records, validate programs, or decide codec errors. Those responsibilities belong in SOK.
 
-The contract has been implemented in stages: native byte-buffer storage, SOK-visible byte primitives, bounded binary file adapter, and VM capability wiring (PRs #272–#279). The C codec remains the trusted oracle until the SOK implementation passes byte-for-byte valid-fixture parity, malformed-input rejection tests, and cross-process read/write tests.
+The contract has been implemented in stages: native byte-buffer storage, SOK-visible byte primitives, bounded binary file adapter, and VM capability wiring (PRs #272–#279). The SOK writer has since passed its current byte-for-byte shared-fixture parity tests (PRs #294–#305). The C decoder remains trusted until SOK decoding, malformed-input rejection, and cross-process read/write tests pass.
 
 ## Golden fixture status
 

@@ -1,6 +1,6 @@
 # SOKBC v2 Wire Format
 
-Status: documentation of the existing experimental native C11 codec. This document does not introduce a new format version, change the v0.1.0 stable Python contract, or claim that SOK can yet serialize SOKBC itself.
+Status: documentation of the experimental SOKBC v2 format. The native C11 codec remains the reference encoder/decoder; an experimental SOK-written serializer now emits SOKBC v2 from symbolic compiler IR and is tested for byte parity on shared fixtures. SOK-written decoding and independent validation are not yet implemented. This document does not introduce a new format version or change the v0.1.0 stable Python contract.
 
 Implementation reference:
 - `runtime/native/src/sok_bytecode_io.c`
@@ -8,6 +8,9 @@ Implementation reference:
 - `runtime/native/include/sok_bytecode.h`
 - `runtime/native/tests/test_bytecode.c`
 - `runtime/native/tests/test_bytecode_golden.c`
+- `compiler/sokbc_serialize.sok`
+- `compiler/test_sokbc_serializer_parity.sok`
+- `runtime/native/tests/test_sokbc_serializer_parity.c`
 
 ## Encoding conventions
 
@@ -95,16 +98,16 @@ A conforming v2 decoder must:
 - preserve raw string/source-line bytes and their lengths;
 - validate the decoded program before it is accepted as an executable image.
 
-The native decoder reports a `SokBytecodeCodecCode` and byte offset. The structural validator reports a separate `SokBytecodeValidationCode` and instruction offset. A future SOK codec should preserve this separation between wire-format errors and semantic/structural program errors, even if its public error representation differs.
+The native decoder reports a `SokBytecodeCodecCode` and byte offset. The structural validator reports a separate `SokBytecodeValidationCode` and instruction offset. A future SOK decoder should preserve this separation between wire-format errors and semantic/structural program errors, even if its public error representation differs.
 
 ## Compatibility and migration contract
 
 1. The existing C11 encoder is the initial byte-for-byte oracle for valid v2 programs.
 2. The existing C11 decoder and validator are initial rejection-behavior oracles, subject to documented native limitations.
-3. A SOK-written encoder must match C output byte-for-byte for shared valid fixtures.
+3. The experimental SOK-written serializer in `compiler/sokbc_serialize.sok` matches C output byte-for-byte for the current shared parity fixtures, including all v2 opcode encodings, string-operand interning, constants, prototypes, and source maps. This does not establish parity for every valid program.
 4. A SOK-written decoder must round-trip the shared fixtures and reject malformed inputs without out-of-bounds reads or partial acceptance.
-5. Cross-process tests must write with one implementation and read with the other; in-process round trips alone are insufficient.
-6. The C codec remains the trusted implementation until the SOK codec passes the agreed conformance suite. Do not remove the C codec as part of the first SOK codec milestone.
+5. Cross-process tests must write with one implementation and read with the other; current serializer parity checks do not by themselves establish this interoperability.
+6. The C decoder and validator remain trusted until the SOK reader passes the agreed conformance suite. Do not remove the C codec as part of the first SOK codec milestone.
 
 ## Known implementation limits / open questions
 
@@ -126,6 +129,6 @@ The golden program contains:
 - three instructions: CONST, PRINT, HALT;
 - three source-map entries, including a null source-line entry.
 
-The shared corpus under `fixtures/sokbc-v2/` contains two valid fixtures and eighteen malformed fixtures covering header, tags, flags, operands, prototypes, truncation, and trailing data. The native fixture harness checks these against the C decoder oracle. A SOK-written reader/writer remains future work.
+The shared corpus under `fixtures/sokbc-v2/` contains valid and malformed fixtures covering header, tags, flags, operands, prototypes, truncation, and trailing data. The native fixture harness checks these against the C decoder oracle. The SOK-written serializer has separate byte-parity and malformed-symbolic-IR tests; a SOK-written reader and cross-process codec interoperability remain future work.
 
-The native experimental VM now exposes GC-owned byte buffers and capability-gated raw binary file I/O (`baca_file_byte`, `tulis_file_byte`, `--io-root`). This removes the prior storage and file-access blockers, but does not implement any SOKBC encoding, decoding, or validation logic. See `SOKBC_CODEC_PREREQUISITES.md` for remaining codec risks.
+The native experimental VM exposes GC-owned byte buffers and capability-gated raw binary file I/O (`baca_file_byte`, `tulis_file_byte`, `--io-root`). SOK owns an experimental v2 writer, but decoding, independent validation, and file-level cross-process interoperability remain open. See `SOKBC_CODEC_PREREQUISITES.md` for remaining codec risks.

@@ -3,6 +3,7 @@
 **Kaayaan:** wengkuan kasaluyuan geus disatujuan ku nu boga proyék; sarat panarimaan rilis téknis masih kudu lulus.  
 **Persetujuan nu boga proyék:** 23 Désémber 2026.  
 **Dasar pamariksaan:** cabang `main` dina commit `6c6f26929caccf31a72389aeff565481e0b9ec5c`, 23 Désémber 2026.
+**Tambahan palaksanaan engké:** palaksanaan asli ayeuna narima konci kamus téks, angka, jeung boolean sarta ngajaga urutan `konci`/`nilai`; konci obyék, kasaluyuan Unicode lengkep, jeung palaksanaan stabil lengkep can dirojong. Tambahan ieu henteu ngarobah wengkuan sasaran stabil anu geus disatujuan.
 
 Usulan ieu ngawatesan rilis stabil munggaran kana paripolah anu miboga hiji palaksanaan rujukan sarta tés konformansi anu bisa dijalankeun. Jalur palaksanaan ékspérimén henteu otomatis dijadikeun jangji kasaluyuan.
 
@@ -32,7 +33,7 @@ Paripolah juru basa rujukan jadi patokan harti basa. Kecap-kecap pesen kasalahan
 
 Juru basa rujukan ngajaga urutan unsur kamus sakumaha urutan diasupkeun. Dina sasaran rujukan, `konci(kamus)` jeung `nilai(kamus)` mulangkeun konci jeung ajén nurutkeun urutan éta.
 
-Palaksanaan asli C11 ayeuna ngan narima konci kamus mangrupa téks sarta maké urutan iterasi tabel hash anu henteu ditangtukeun. Hasil `konci` jeung `nilai` dina palaksanaan asli henteu ngajangjikeun urutan diasupkeun saperti Python. Ieu wates kasaluyuan palaksanaan asli anu écés; palaksanaan asli henteu kaasup kana sasaran stabil 1.0 anu diusulkeun.
+Palaksanaan asli C11 narima konci kamus téks, angka, jeung boolean, tapi henteu konci obyék. Operasi `konci` jeung `nilai` ngajaga urutan diasupkeun asli pikeun konci anu dirojong; kasaluyuan urutan asli/Python can luar tina sasaran stabil. Ieu wates kasaluyuan palaksanaan asli anu écés; palaksanaan asli henteu kaasup kana sasaran stabil 1.0 anu diusulkeun.
 
 ## 3. Status unggal sasaran palaksanaan
 

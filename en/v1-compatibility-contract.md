@@ -3,6 +3,7 @@
 **Status:** owner-approved compatibility scope; release acceptance gates remain open.  
 **Owner approval:** 2026-12-23.  
 **Baseline reviewed:** `main` at `6c6f26929caccf31a72389aeff565481e0b9ec5c`, 2026-12-23.
+**Native implementation addendum:** later native changes added string/numeric/boolean dictionary keys and insertion-order `konci`/`nilai`; object keys, Unicode parity, and the full stable target remain unsupported. This addendum does not change the owner-approved stable-target scope.
 
 This proposal narrows the first stable release to behavior that has one authoritative implementation and executable conformance tests. It deliberately does not turn experimental execution paths into compatibility promises.
 
@@ -32,7 +33,7 @@ The Python reference behavior is the semantic oracle. Error wording, traceback f
 
 The reference interpreter preserves dictionary insertion order. In the reference target, `konci(dictionary)` and `nilai(dictionary)` return keys and values in that insertion order.
 
-The native C11 runtime currently uses string-only dictionary keys and an unspecified hash-table iteration order. Its `konci` and `nilai` results do not promise Python insertion order. This is an explicit native compatibility limitation; native execution is not part of the proposed stable 1.0 target.
+The native C11 runtime accepts string, numeric, and boolean scalar dictionary keys, but not object keys. Its `konci` and `nilai` operations preserve native insertion order for supported keys; exact native/Python ordering remains outside the stable target. This is an explicit native compatibility boundary; native execution is not part of the proposed stable 1.0 target.
 
 ## 3. Execution-target status
 

@@ -2,7 +2,7 @@
 
 **Edition:** English  
 **Language contract:** current Python reference interpreter  
-**Project version:** `0.1.0.dev0` (experimental; not SOK 1.0)
+**Project version:** `0.1.0` (Python reference contract; not SOK 1.0)
 
 This reference describes the language behavior defined by the repository's current `SPECIFICATION.md`. The Python interpreter is the semantic reference. The Python bytecode VM and native C11 runtime are separate experimental execution targets and must not be assumed to have identical behavior.
 
@@ -173,7 +173,7 @@ robah settings = {"theme": "dark"}
 settings["theme"] = "light"
 ```
 
-Dictionaries are mutable. Missing-key reads fail at runtime. Existing-key writes replace a value; new-key writes add an entry. Repeated keys in a literal keep the last value. The reference interpreter accepts hashable keys; the native C11 runtime currently has the narrower rule of string-only keys.
+Dictionaries are mutable. Missing-key reads fail at runtime. Existing-key writes replace a value; new-key writes add an entry. Repeated keys in a literal keep the last value. The reference interpreter accepts hashable keys. The native C11 runtime accepts string, numeric, and boolean scalar keys; object keys remain unsupported.
 
 ## 10. Functions
 
@@ -245,7 +245,7 @@ tulis tambah(10, 20)
 
 A module is evaluated once per interpreter/loader instance and cached by resolved path. Re-importing reuses the cached module. Exported bindings are shared, including mutable bindings. Conflicting imported names fail instead of silently overwriting local names. Circular imports are rejected.
 
-The Python reference loader confines resolved modules to the entry-point source directory; symlinks that resolve outside it are rejected. In the REPL, lookup starts from the current working directory. The native loader is experimental, restricts module names to ASCII identifiers, and has its own explicit `--stdlib DIR` search root. Module loading is not package management: there is no package registry, manifest, dependency resolver, or version model.
+The Python reference loader confines resolved modules to the entry-point source directory; symlinks that resolve outside it are rejected. In the REPL, lookup starts from the current working directory. The native source loader is experimental, restricts module names to ASCII identifiers, and has an explicit `--stdlib DIR` search root. Ordinary native source mode prefers sibling `.sokbc` modules before `.sok`; standalone bytecode VM modes use `.sokbc` only. Module loading is not package management: there is no package registry, manifest, dependency resolver, or version model.
 
 ## 13. Errors and source locations
 
@@ -282,7 +282,7 @@ The formatter preserves comments and string contents and does not rewrite operat
 
 The Python bytecode VM has its own in-memory format version 1. The native serialized `.sokbc` container is format version 2. These are not interchangeable version numbers.
 
-The native runtime uses C `double` numeric values and string-only dictionary keys. Unicode behavior and selected built-ins also differ. The repository's pure-SOK `stdlib/` directory is experimental source code; native users must explicitly select it with `sok run --stdlib DIR file.sok`. It is not an automatically installed, versioned library.
+The native runtime uses C `double` numeric values and accepts string, numeric, and boolean dictionary keys. Object keys, complete Unicode behavior, and selected built-ins remain unsupported or different. The repository's pure-SOK `stdlib/` directory is experimental source code; native users must explicitly select it with `sok run --stdlib DIR file.sok`. It is not an automatically installed, versioned library.
 
 SOK is not currently self-hosting. The bootstrap path still relies on native runtime services and a descriptor bridge. Do not interpret the existence of SOK-written compiler components as proof of full self-hosting.
 
