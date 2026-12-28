@@ -300,7 +300,7 @@ robah first_foreign_run = run(caller_b)
 # Mutating the source descriptor after the first call must not change the
 # already captured owner snapshot.
 owner_a["constants"][0] = 999
-owner_a["instructions"][1]["a"] = 0
+owner_a["instructions"][1]["op"] = "POP"
 robah second_foreign_run = run(caller_b)
 tulis "SOK_ONLY:program_bound_closures"
 tulis first_foreign_run["ok"]
