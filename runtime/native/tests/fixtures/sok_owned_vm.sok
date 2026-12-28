@@ -330,6 +330,19 @@ tulis recursive_result["error_code"]
 tulis panjang(recursive_result["output"])
 mun panjang(recursive_result["output"]) > 0 { tulis recursive_result["output"][0] }
 
+# A foreign call inside a caller iterator must preserve that iterator,
+# while RETURN cleans an iterator created inside the callee.
+robah iterator_owner = {"version": 1, "constants": [[1, 2], 314], "instructions": [instruction("HALT", 0, 0), instruction("CONST", 0, 0), instruction("ITER_START", 0, 0), instruction("ITER_NEXT", "inner", 7), instruction("CONST", 1, 0), instruction("RETURN", 0, 0), instruction("CONST", 1, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "foreign_iterating", "parameters": [], "start": 1, "end": 8}]}
+robah iterator_closure = {"__sok_vm_function__": leres, "prototype": 0, "owner_program": iterator_owner, "environment": []}
+robah iterator_caller = {"version": 1, "constants": [[10, 20], iterator_closure], "instructions": [instruction("CONST", 0, 0), instruction("ITER_START", 0, 0), instruction("ITER_NEXT", "outer", 8), instruction("CONST", 1, 0), instruction("CALL", 0, 0), instruction("PRINT", 0, 0), instruction("EXIT_SCOPE", 0, 0), instruction("JUMP", 2, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah iterator_result = run(iterator_caller)
+tulis "SOK_ONLY:foreign_call_iterator_isolation"
+tulis iterator_result["ok"]
+tulis iterator_result["error_code"]
+tulis panjang(iterator_result["output"])
+mun panjang(iterator_result["output"]) > 0 { tulis iterator_result["output"][0] }
+mun panjang(iterator_result["output"]) > 1 { tulis iterator_result["output"][1] }
+
 expect_failure("invalid_closure_owner", {
     "version": 1,
     "constants": [{
