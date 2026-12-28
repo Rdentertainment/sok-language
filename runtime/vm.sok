@@ -1,5 +1,5 @@
-# SOK-owned descriptor VM, experimental VM-S3B1.
-# Adds function values, lexical closures, positional calls, call frames, and return dispatch.
+# SOK-owned descriptor VM, experimental VM-S3B2.
+# Includes S3B1 functions/closures and S3B2 collection construction/indexing.
 
 fungsi vm_gagal(kode, pesen, indeks) {
     balikeun {"ok": salah, "error_code": kode, "error": pesen, "instruction": indeks, "output": []}
@@ -24,6 +24,20 @@ fungsi vm_angka_bulat_nonneg(nilai) {
 
 fungsi vm_operand_nol(nilai) {
     balikeun jinis(nilai) == "angka" jeung nilai == 0
+}
+
+fungsi vm_indeks_normalisasi(nilai, ukuran) {
+    mun jinis(nilai) != "angka" atawa nilai != handap(nilai) {
+        balikeun -1
+    }
+    robah indeks = nilai
+    mun indeks < 0 { indeks = ukuran + indeks }
+    mun indeks < 0 atawa indeks >= ukuran { balikeun -1 }
+    balikeun indeks
+}
+
+fungsi vm_kunci_kamus_valid(nilai) {
+    balikeun jinis(nilai) == "teks" atawa jinis(nilai) == "boolean" atawa jinis(nilai) == "angka"
 }
 
 fungsi angka_maksimum() {
@@ -175,9 +189,23 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                 mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
                     required = 1
                 }
-                mun op == "BINARY" {
+                mun op == "BINARY" atawa op == "GET_INDEX" {
                     required = 2
                     mun depth >= required { next_depth = depth - 1 }
+                }
+                mun op == "STORE_INDEX" {
+                    required = 3
+                    mun depth >= required { next_depth = depth - 3 }
+                }
+                mun op == "BUILD_LIST" {
+                    required = item["a"]
+                    mun required < 0 atawa required != handap(required) { balikeun vm_gagal("INVALID_OPERAND", "Jumlah elemen list teu valid", ip) }
+                    mun depth >= required { next_depth = depth - required + 1 }
+                }
+                mun op == "BUILD_DICT" {
+                    required = item["a"] * 2
+                    mun required < 0 atawa required != handap(required) { balikeun vm_gagal("INVALID_OPERAND", "Jumlah pasangan dictionary teu valid", ip) }
+                    mun depth >= required { next_depth = depth - required + 1 }
                 }
                 mun op == "JUMP" {
                     has_branch = leres
@@ -340,8 +368,8 @@ fungsi validasi(program) {
             balikeun vm_gagal("INVALID_OPCODE", "Opcode kudu teks", i)
         }
 
-        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "JUMP" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "BINARY" jeung op != "MAKE_FUNCTION" jeung op != "CALL" jeung op != "RETURN" {
-            balikeun vm_gagal("INVALID_OPCODE", "Opcode teu dirojong ku VM-S3B1: " + op, i)
+        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "JUMP" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "BINARY" jeung op != "MAKE_FUNCTION" jeung op != "CALL" jeung op != "RETURN" jeung op != "BUILD_LIST" jeung op != "BUILD_DICT" jeung op != "GET_INDEX" jeung op != "STORE_INDEX" {
+            balikeun vm_gagal("INVALID_OPCODE", "Opcode teu dirojong ku VM-S3B2: " + op, i)
         }
 
         mun op == "CONST" {
@@ -377,9 +405,14 @@ fungsi validasi(program) {
                 balikeun vm_gagal("INVALID_PROTOTYPE", "Indeks prototype teu valid", i)
             }
         }
-        mun op == "CALL" {
+        mun op == "CALL" atawa op == "BUILD_LIST" atawa op == "BUILD_DICT" {
             mun teu vm_angka_bulat_nonneg(a) atawa teu vm_operand_nol(b) {
-                balikeun vm_gagal("INVALID_OPERAND", "Operand CALL teu valid", i)
+                balikeun vm_gagal("INVALID_OPERAND", "Operand jumlah elemen teu valid", i)
+            }
+        }
+        mun op == "GET_INDEX" atawa op == "STORE_INDEX" {
+            mun teu vm_operand_nol(a) atawa teu vm_operand_nol(b) {
+                balikeun vm_gagal("INVALID_OPERAND", "Operand indexing teu valid", i)
             }
         }
         mun op == "RETURN" {
@@ -458,7 +491,7 @@ fungsi run(program) {
                 balikeun vm_gagal("INVALID_CONTROL_FLOW", "Eksekusi kaluar tina wilayah prototype", ip)
             }
         }
-        mun steps >= 1048576 { balikeun vm_gagal("EXECUTION_LIMIT", "Wates léngkah VM-S3B1 kahontal", ip) }
+        mun steps >= 1048576 { balikeun vm_gagal("EXECUTION_LIMIT", "Wates léngkah VM-S3B2 kahontal", ip) }
         steps = steps + 1
         robah next_ip = ip + 1
         robah item = instructions[ip]
@@ -467,12 +500,12 @@ fungsi run(program) {
         robah b = item["b"]
 
         mun op == "CONST" {
-            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip) }
+            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B2 kahontal", ip) }
             asupkeun(stack, constants[a])
             depth = depth + 1
         }
         mun op == "MAKE_FUNCTION" {
-            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip) }
+            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B2 kahontal", ip) }
             robah closure = {
                 "__sok_vm_function__": leres,
                 "prototype": a,
@@ -488,7 +521,7 @@ fungsi run(program) {
             robah callee_index = depth - required
             robah callee = stack[callee_index]
             mun jinis(callee) != "kamus" atawa teu vm_boga_konci(callee, "__sok_vm_function__") atawa teu callee["__sok_vm_function__"] {
-                balikeun vm_gagal("CALL_TYPE_ERROR", "Nilai anu ditelepon lain fungsi VM-S3B1", ip)
+                balikeun vm_gagal("CALL_TYPE_ERROR", "Nilai anu ditelepon lain fungsi VM-S3B2", ip)
             }
             mun teu vm_boga_konci(callee, "prototype") atawa teu vm_boga_konci(callee, "environment") atawa jinis(callee["environment"]) != "list" {
                 balikeun vm_gagal("INVALID_CLOSURE", "Metadata closure fungsi teu valid", ip)
@@ -502,10 +535,10 @@ fungsi run(program) {
                 balikeun vm_gagal("ARITY_ERROR", "Jumlah argumen fungsi teu cocog", ip)
             }
             mun panjang(frames) >= 65536 {
-                balikeun vm_gagal("CALL_DEPTH_LIMIT", "Wates jero CALL VM-S3B1 kahontal", ip)
+                balikeun vm_gagal("CALL_DEPTH_LIMIT", "Wates jero CALL VM-S3B2 kahontal", ip)
             }
             mun depth - required + 1 > 65536 {
-                balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip)
+                balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B2 kahontal", ip)
             }
             robah parameter_scope = scope_anyar()
             robah parameter_index = 0
@@ -556,7 +589,7 @@ fungsi run(program) {
             scope_count = frame["scope_count"]
             active_prototype = frame["active_prototype"]
             mun depth >= 65536 {
-                balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal nalika RETURN", ip)
+                balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B2 kahontal nalika RETURN", ip)
             }
             asupkeun(stack, return_value)
             depth = depth + 1
@@ -617,6 +650,109 @@ fungsi run(program) {
             mun scope_count <= 1 { balikeun vm_gagal("SCOPE_ERROR", "Scope underflow", ip) }
             cabut(scopes, scope_count - 1)
             scope_count = scope_count - 1
+        }
+        mun op == "BUILD_LIST" {
+            robah jumlah = a
+            mun depth < jumlah { balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina BUILD_LIST", ip) }
+            robah hasil_list = []
+            robah posisi = depth - jumlah
+            salila posisi < depth {
+                asupkeun(hasil_list, stack[posisi])
+                posisi = posisi + 1
+            }
+            robah sisa = jumlah
+            salila sisa > 0 {
+                cabut(stack, depth - 1)
+                depth = depth - 1
+                sisa = sisa - 1
+            }
+            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack kahontal dina BUILD_LIST", ip) }
+            asupkeun(stack, hasil_list)
+            depth = depth + 1
+        }
+        mun op == "BUILD_DICT" {
+            robah jumlah = a
+            robah diperlukeun = jumlah * 2
+            mun depth < diperlukeun { balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina BUILD_DICT", ip) }
+            robah hasil_kamus = {}
+            robah posisi = depth - diperlukeun
+            salila posisi < depth {
+                robah konci = stack[posisi]
+                robah nilai = stack[posisi + 1]
+                mun teu vm_kunci_kamus_valid(konci) {
+                    balikeun vm_gagal("TYPE_ERROR", "Dictionary key kudu teks, boolean, atawa angka", ip)
+                }
+                hasil_kamus[konci] = nilai
+                posisi = posisi + 2
+            }
+            robah sisa = diperlukeun
+            salila sisa > 0 {
+                cabut(stack, depth - 1)
+                depth = depth - 1
+                sisa = sisa - 1
+            }
+            mun depth >= 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack kahontal dina BUILD_DICT", ip) }
+            asupkeun(stack, hasil_kamus)
+            depth = depth + 1
+        }
+        mun op == "GET_INDEX" {
+            mun depth < 2 { balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina GET_INDEX", ip) }
+            robah target = stack[depth - 2]
+            robah indeks = stack[depth - 1]
+            robah hasil = kosong
+            mun jinis(target) == "list" atawa jinis(target) == "teks" {
+                robah normalized = vm_indeks_normalisasi(indeks, panjang(target))
+                mun normalized < 0 {
+                    mun jinis(target) == "teks" jeung (jinis(indeks) != "angka" atawa indeks != handap(indeks)) {
+                        balikeun vm_gagal("TYPE_ERROR", "String index kudu angka bulat", ip)
+                    }
+                    balikeun vm_gagal("INDEX_ERROR", "Indeks di luar rentang", ip)
+                }
+                hasil = target[normalized]
+            } lain {
+                mun jinis(target) == "kamus" {
+                    mun teu vm_kunci_kamus_valid(indeks) {
+                        balikeun vm_gagal("KEY_ERROR", "Dictionary key teu valid atawa teu kapanggih", ip)
+                    }
+                    mun teu vm_boga_konci(target, indeks) {
+                        balikeun vm_gagal("KEY_ERROR", "Dictionary key teu kapanggih", ip)
+                    }
+                    hasil = target[indeks]
+                } lain {
+                    balikeun vm_gagal("TYPE_ERROR", "Nilai teu bisa di-index", ip)
+                }
+            }
+            stack[depth - 2] = hasil
+            cabut(stack, depth - 1)
+            depth = depth - 1
+        }
+        mun op == "STORE_INDEX" {
+            mun depth < 3 { balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina STORE_INDEX", ip) }
+            robah target = stack[depth - 3]
+            robah indeks = stack[depth - 2]
+            robah nilai = stack[depth - 1]
+            mun jinis(target) == "list" {
+                robah normalized = vm_indeks_normalisasi(indeks, panjang(target))
+                mun normalized < 0 {
+                    balikeun vm_gagal("INDEX_ERROR", "Indeks di luar rentang", ip)
+                }
+                target[normalized] = nilai
+            } lain {
+                mun jinis(target) == "kamus" {
+                    mun teu vm_kunci_kamus_valid(indeks) {
+                        balikeun vm_gagal("TYPE_ERROR", "Dictionary key teu valid", ip)
+                    }
+                    target[indeks] = nilai
+                } lain {
+                    balikeun vm_gagal("TYPE_ERROR", "Target teu bisa dirobah ku index", ip)
+                }
+            }
+            robah sisa = 3
+            salila sisa > 0 {
+                cabut(stack, depth - 1)
+                depth = depth - 1
+                sisa = sisa - 1
+            }
         }
         mun op == "TO_BOOL" atawa op == "NOT" atawa op == "NEG" {
             mun depth < 1 { balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina operasi unary", ip) }
@@ -808,7 +944,7 @@ fungsi run(program) {
             mun depth != 0 { balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip) }
             next_ip = count
         }
-        mun depth > 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B1 kahontal", ip) }
+        mun depth > 65536 { balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B2 kahontal", ip) }
         ip = next_ip
         mun active_prototype >= 0 {
             mun ip < prototypes[active_prototype]["start"] atawa ip >= prototypes[active_prototype]["end"] {

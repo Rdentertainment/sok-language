@@ -23,8 +23,8 @@ fungsi validasi_subset_vm(program) {
     robah i = 0
     salila i < panjang(instructions) {
         robah op = instructions[i]["op"]
-        mun op != "HALT" jeung op != "CONST" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "PRINT" jeung op != "POP" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "DUP" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "JUMP" jeung op != "BINARY" jeung op != "MAKE_FUNCTION" jeung op != "CALL" jeung op != "RETURN" {
-            balikeun gagal_pipeline("vm_support", "UNSUPPORTED_FEATURE", "Opcode " + op + " is not supported by VM-S3B1", i)
+        mun op != "HALT" jeung op != "CONST" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "PRINT" jeung op != "POP" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "DUP" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "JUMP" jeung op != "BINARY" jeung op != "MAKE_FUNCTION" jeung op != "CALL" jeung op != "RETURN" jeung op != "BUILD_LIST" jeung op != "BUILD_DICT" jeung op != "GET_INDEX" jeung op != "STORE_INDEX" {
+            balikeun gagal_pipeline("vm_support", "UNSUPPORTED_FEATURE", "Opcode " + op + " is not supported by VM-S3B2", i)
         }
         i = i + 1
     }
