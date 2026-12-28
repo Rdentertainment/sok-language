@@ -71,6 +71,8 @@ expected = {
     "iterate_orphan_next": ("salah", "verify", "ITERATOR_UNDERFLOW", ["0"]),
     "iterate_depth_join_mismatch": ("salah", "verify", "ITERATOR_MISMATCH", ["4"]),
     "iterate_operand_stack_imbalance": ("salah", "verify", "INVALID_CONTROL_FLOW", ["3"]),
+    "iterate_invalid_binding": ("salah", "verify", "INVALID_OPERAND", ["0"]),
+    "iterate_out_of_region_target": ("salah", "verify", "INVALID_CONTROL_FLOW", ["0"]),
 }
 index = 0
 seen = []
