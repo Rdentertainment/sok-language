@@ -139,6 +139,24 @@ if truthiness_output != expected_truthiness:
     )
 index += truthiness_count
 
+if index >= len(lines) or lines[index] != "SOK_ONLY:program_bound_closures":
+    raise SystemExit(f"missing program-bound closure fixture: {lines[index:index + 2]!r}")
+index += 1
+if index >= len(lines) or lines[index] != "leres":
+    raise SystemExit("program-bound closure execution failed")
+index += 1
+if index >= len(lines) or lines[index] != "kosong":
+    raise SystemExit("program-bound closure must return error_code=kosong")
+index += 1
+foreign_output_count = int(lines[index])
+index += 1
+foreign_output = lines[index:index + foreign_output_count]
+if foreign_output != ["314", "314"]:
+    raise SystemExit(
+        f"program-bound closure owner dispatch/snapshot mismatch: {foreign_output!r}"
+    )
+index += foreign_output_count
+
 expected_negative = {
     "unknown_opcode": 0,
     "invalid_descriptor": -1,
@@ -174,6 +192,7 @@ expected_negative = {
     "nonterminating_loop": 0,
     "invalid_neg_type": 1,
     "unary_underflow": 0,
+    "invalid_closure_owner": 1,
 }
 while index < len(lines) and lines[index].startswith("NEGATIVE:"):
     marker = lines[index]
@@ -225,6 +244,7 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
         "nonterminating_loop": "EXECUTION_LIMIT",
         "invalid_neg_type": "TYPE_ERROR",
         "unary_underflow": "STACK_UNDERFLOW",
+        "invalid_closure_owner": "INVALID_CLOSURE_OWNER",
     }
     if (
         instruction != expected_negative[name]
