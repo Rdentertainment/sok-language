@@ -552,7 +552,8 @@ fungsi vm_salin_program_descriptor(program) {
         "version": program["version"],
         "constants": constants,
         "instructions": instructions,
-        "prototypes": prototypes
+        "prototypes": prototypes,
+        "__sok_vm_owned_program__": leres
     }
 }
 
@@ -619,12 +620,17 @@ fungsi run(program) {
                 balikeun vm_gagal("INVALID_CLOSURE", "Metadata closure fungsi teu valid", ip)
             }
             robah callee_program = callee["owner_program"]
-            robah owner_check = validasi(callee_program)
-            mun teu owner_check["ok"] {
-                balikeun vm_gagal("INVALID_CLOSURE_OWNER", "Program pemilik closure teu valid", ip)
+            # Validate and snapshot foreign descriptors once. VM-owned snapshots
+            # are immutable by ownership convention and reused by recursive calls;
+            # recopying/revalidating here would make deep recursion quadratic.
+            mun jinis(callee_program) != "kamus" atawa teu vm_boga_konci(callee_program, "__sok_vm_owned_program__") atawa callee_program["__sok_vm_owned_program__"] != leres {
+                robah owner_check = validasi(callee_program)
+                mun teu owner_check["ok"] {
+                    balikeun vm_gagal("INVALID_CLOSURE_OWNER", "Program pemilik closure teu valid", ip)
+                }
+                callee_program = vm_salin_program_descriptor(callee_program)
+                callee["owner_program"] = callee_program
             }
-            callee_program = vm_salin_program_descriptor(callee_program)
-            callee["owner_program"] = callee_program
             robah callee_prototypes = callee_program["prototypes"]
             robah prototype_index = callee["prototype"]
             mun teu vm_angka_bulat_nonneg(prototype_index) atawa prototype_index >= panjang(callee_prototypes) {
