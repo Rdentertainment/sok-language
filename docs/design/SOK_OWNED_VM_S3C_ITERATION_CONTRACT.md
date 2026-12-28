@@ -1,12 +1,12 @@
 # SOK-Owned VM-S3C: Iteration Contract
 
-Status: Design contract prepared after VM-S3B2 merge PR #314 (merge commit `5170b3ec8ebaa4dc94e66a38bf744fa6bebcdd60`). No S3C runtime implementation is admitted by this document alone. Target: `feat/sok-owned-vm-s3c-iteration`.
+Status: Initial S3C implementation and source-pipeline admission are now present on `feat/sok-owned-vm-s3c-iteration`; exact-head CI and differential behavior are not yet verified. This is an experimental implementation, not a completed milestone. Base includes VM-S3B2 merge PR #314 (merge commit `5170b3ec8ebaa4dc94e66a38bf744fa6bebcdd60`).
 
 ## Goal
 
 Implement the already-compiled `ITER_START` and `ITER_NEXT` operations in `runtime/vm.sok`, then admit them through `runtime/vm_source_pipeline.sok`. Execution must remain entirely in the SOK-written VM. Native VM behavior is the reference for the overlapping supported subset, not an execution fallback.
 
-The compiler already lowers a source `for` statement to:
+The compiler already lowers a source `keur` statement to:
 
 ```
 compile iterable
