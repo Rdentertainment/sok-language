@@ -533,7 +533,7 @@ fungsi run(program) {
                 balikeun vm_gagal("INVALID_CONTROL_FLOW", "Eksekusi kaluar tina wilayah prototype", ip)
             }
         }
-        mun steps >= 1048576 { balikeun vm_gagal("EXECUTION_LIMIT", "Wates léngkah VM-S3B2 kahontal", ip) }
+        mun steps >= 131072 { balikeun vm_gagal("EXECUTION_LIMIT", "Wates léngkah VM-S3B2 kahontal", ip) }
         steps = steps + 1
         robah next_ip = ip + 1
         robah item = instructions[ip]
