@@ -157,6 +157,26 @@ if foreign_output != ["314", "314"]:
     )
 index += foreign_output_count
 
+for marker, expected_value in [
+    ("SOK_ONLY:nested_foreign_calls", "314"),
+    ("SOK_ONLY:foreign_owner_recursion", "1"),
+]:
+    if index >= len(lines) or lines[index] != marker:
+        raise SystemExit(f"missing SOK-only cross-program fixture {marker}: {lines[index:index + 2]!r}")
+    index += 1
+    if index >= len(lines) or lines[index] != "leres":
+        raise SystemExit(f"{marker} execution failed")
+    index += 1
+    if index >= len(lines) or lines[index] != "kosong":
+        raise SystemExit(f"{marker} must return error_code=kosong")
+    index += 1
+    output_count = int(lines[index])
+    index += 1
+    output = lines[index:index + output_count]
+    if output != [expected_value]:
+        raise SystemExit(f"{marker} output mismatch: expected={[expected_value]!r}, actual={output!r}")
+    index += output_count
+
 expected_negative = {
     "unknown_opcode": 0,
     "invalid_descriptor": -1,
