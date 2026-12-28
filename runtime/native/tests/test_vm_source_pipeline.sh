@@ -20,6 +20,12 @@ expected = {
     "arithmetic": ("leres", "run", "kosong", ["5"]),
     "branch": ("leres", "run", "kosong", ["5"]),
     "while": ("leres", "run", "kosong", ["0", "1", "2"]),
+    "iterate_list": ("leres", "run", "kosong", ["3", "5", "8"]),
+    "iterate_empty_list": ("leres", "run", "kosong", ["9"]),
+    "iterate_string_unicode": ("leres", "run", "kosong", ["A", "é", "😀"]),
+    "iterate_nested": ("leres", "run", "kosong", ["14", "15", "24", "25"]),
+    "iterate_function_call": ("leres", "run", "kosong", ["4", "6", "8"]),
+    "iterate_dictionary_unsupported": ("salah", "run", "TYPE_ERROR", ["*"]),
     "list_index": ("leres", "run", "kosong", ["20"]),
     "list_negative_index": ("leres", "run", "kosong", ["30"]),
     "list_store_index": ("leres", "run", "kosong", ["99"]),
@@ -103,6 +109,11 @@ if seen != list(expected):
 # (native compiler + native VM) and compare observable output with the
 # SOK-written parser/compiler/VM pipeline results captured above.
 native_cases = {
+    "iterate_list": "robah xs = [3, 5, 8]\\nkeur item dina xs { tulis item }",
+    "iterate_empty_list": "robah xs = []\\nkeur item dina xs { tulis item }\\ntulis 9",
+    "iterate_string_unicode": 'keur hurup dina "Aé😀" { tulis hurup }',
+    "iterate_nested": "robah xs = [1, 2]\\nrobah ys = [4, 5]\\nkeur x dina xs { keur y dina ys { tulis x * 10 + y } }",
+    "iterate_function_call": "fungsi dua(x) { balikeun x * 2 }\\nrobah xs = [2, 3, 4]\\nkeur x dina xs { tulis dua(x) }",
     "list_index": "robah xs = [10, 20, 30]\\ntulis xs[1]",
     "list_negative_index": "robah xs = [10, 20, 30]\\ntulis xs[-1]",
     "list_store_negative": "robah xs = [1, 2, 3]\\nxs[-1] = 44\\ntulis xs[2]",
@@ -135,6 +146,7 @@ for name, source in native_cases.items():
 # diagnostic category. The native CLI currently exposes these categories as
 # stable diagnostic text rather than a machine-readable error enum.
 native_error_cases = {
+    "iterate_dictionary_unsupported": (r'robah data = {"a": 1}\nkeur item dina data { tulis item }', "type error"),
     "list_index_bad_type": (r'robah xs = [1, 2]\ntulis xs["x"]', "index error"),
     "list_index_error_stops": (r'robah xs = [1]\ntulis xs[9]\ntulis 777', "index error"),
     "string_index_bad_type": (r'robah text = "abc"\ntulis text["a"]', "type error"),
@@ -169,5 +181,5 @@ for name, (source, expected_error) in native_error_cases.items():
             f"native continued execution after {name}: stdout={result.stdout!r}"
         )
 
-print("SOK-owned VM-S3B2 source pipeline cases passed; 10 native-vs-SOK success differentials and 15 native-vs-SOK error-category differentials passed with existing S3A/S3B1 coverage")
+print("SOK-owned VM-S3C source pipeline cases passed; S3B2 differentials plus S3C list/string/nested/function iteration differentials passed")
 PY
