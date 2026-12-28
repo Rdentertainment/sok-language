@@ -1,13 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="SOK mark">
-  <rect width="128" height="128" rx="20" fill="#0c0c0c"/>
-  <!-- Character: tablet-shield body -->
-  <path fill="#121212" stroke="#d4a84b" stroke-width="4"
-        d="M34 22 h60 v52 c0 24 -30 38 -30 38 s-30 -14 -30 -38 z"/>
-  <!-- Chevron eye -->
-  <path fill="#d4a84b" d="M48 52 L64 42 L80 52 L64 62 Z"/>
-  <!-- Mouth line -->
-  <path fill="none" stroke="#d4a84b" stroke-width="3.5" stroke-linecap="round"
-        d="M46 74 H82"/>
-  <!-- Crown diamond -->
-  <path fill="#d4a84b" d="M64 28 l5 5 -5 5 -5 -5 z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="SOK">
+  <rect width="128" height="128" rx="22" fill="#0c0c0c"/>
+  <!-- Modern geometric wordmark: S O K -->
+  <!-- S -->
+  <path fill="none" stroke="#d4a84b" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"
+        d="M22 40 H52 C60 40 60 52 52 52 H38 C30 52 30 68 38 68 H58"/>
+  <!-- O -->
+  <rect x="66" y="38" width="26" height="32" rx="13" fill="none" stroke="#d4a84b" stroke-width="7"/>
+  <!-- K -->
+  <path fill="none" stroke="#d4a84b" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"
+        d="M102 38 V70 M102 54 L118 38 M102 54 L118 70"/>
+  <!-- underline accent -->
+  <rect x="22" y="84" width="96" height="4" rx="1" fill="#d4a84b" opacity="0.85"/>
 </svg>
