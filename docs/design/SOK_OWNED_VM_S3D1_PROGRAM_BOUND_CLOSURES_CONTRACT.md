@@ -48,7 +48,9 @@ The implementation must define how a closure's owner program remains valid for t
 - The snapshot copies the constants table container while retaining runtime constant values by reference, preserving list/dictionary/function identity semantics.
 - The snapshot copies every instruction record and prototype record, including a fresh parameter-name list. This prevents external mutation of instruction operands or prototype ranges from redirecting an existing closure.
 - `MAKE_FUNCTION` stores this snapshot as `owner_program` on the closure.
-- `CALL` validates the closure owner, snapshots its descriptor metadata before dispatch, and switches the active program tables. The call frame retains the caller's descriptor/tables and restores them on `RETURN`.
+- `CALL` validates and snapshots an externally supplied owner descriptor on first use. The resulting VM-owned snapshot carries an internal ownership marker and is reused by subsequent calls, including recursion; it is not recopied or revalidated on every call.
+- This reuse is required to keep recursive call-depth checks bounded: revalidating and copying the whole program on each recursive `CALL` makes the path quadratic in call depth.
+- The call frame retains the caller's descriptor/tables and restores them on `RETURN`.
 - Runtime constant objects are deliberately not deep-copied; their identity and mutability remain language values, not executable metadata.
 
 This is a structural metadata snapshot, not a deep clone of arbitrary runtime object graphs.
