@@ -301,5 +301,5 @@ while index < len(lines) and lines[index].startswith("SOK_ONLY_NEGATIVE:"):
 
 if cases != 8 or negative != len(expected_negative) or sok_only_negative != len(expected_sok_only):
     raise SystemExit(f"VM-S2D coverage mismatch: valid={cases}, negative={negative}, SOK-only={sok_only_negative}")
-print(f"SOK-owned VM-S2D passed: {cases} scalar native-oracle cases, SOK and native object identity cases, {negative} rejection cases, {sok_only_negative} SOK-only resource-limit cases")
+print(f"SOK-owned VM-S3D1 passed: {cases} scalar native-oracle cases, SOK and native object identity cases, {negative} rejection cases, {sok_only_negative} SOK-only resource-limit cases")
 PY
