@@ -1,4 +1,5 @@
 paké vm_source_pipeline
+paké vm
 
 fungsi emit_case(name, source) {
     robah result = compile_source_to_vm(source)
@@ -70,3 +71,44 @@ emit_case("caller_only_binding", "robah x = 7\nfungsi baca() { balikeun x }\nfun
 emit_case("call_depth_limit", "fungsi loop(n) { balikeun loop(n) }\ntulis loop(65537)")
 emit_case("semantic_error", "tulis missing_name")
 emit_case("parse_error", "tulis (")
+
+fungsi emit_validation_case(name, program) {
+    robah result = validasi(program)
+    tulis "CASE:" + name
+    tulis result["ok"]
+    tulis "verify"
+    tulis result["error_code"]
+    tulis result["instruction"]
+}
+
+emit_case("iterate_binding_scope", "keur item dina [1] { tulis item }\ntulis item")
+emit_validation_case("iterate_orphan_next", {
+    "version": 1,
+    "constants": [],
+    "instructions": [
+        {"op": "ITER_NEXT", "a": "item", "b": 2},
+        {"op": "HALT", "a": 0, "b": 0},
+        {"op": "HALT", "a": 0, "b": 0}
+    ]
+})
+emit_validation_case("iterate_depth_join_mismatch", {
+    "version": 1,
+    "constants": [leres, []],
+    "instructions": [
+        {"op": "CONST", "a": 0, "b": 0},
+        {"op": "JUMP_IF_FALSE", "a": 4, "b": 0},
+        {"op": "CONST", "a": 1, "b": 0},
+        {"op": "ITER_START", "a": 0, "b": 0},
+        {"op": "HALT", "a": 0, "b": 0}
+    ]
+})
+emit_validation_case("iterate_operand_stack_imbalance", {
+    "version": 1,
+    "constants": [[], 9],
+    "instructions": [
+        {"op": "CONST", "a": 0, "b": 0},
+        {"op": "CONST", "a": 1, "b": 0},
+        {"op": "ITER_START", "a": 0, "b": 0},
+        {"op": "HALT", "a": 0, "b": 0}
+    ]
+})
