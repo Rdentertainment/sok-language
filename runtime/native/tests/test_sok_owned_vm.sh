@@ -9,8 +9,11 @@ compiler_dir="$tmp_dir/compiler"
 cp -R ../../compiler "$compiler_dir"
 cp ../../runtime/vm.sok "$compiler_dir/vm.sok"
 cp "$program" "$compiler_dir/test_sok_owned_vm.sok"
-"$binary" run "$compiler_dir/test_sok_owned_vm.sok" > "$tmp_dir/output.txt"
-python3 - "$tmp_dir/output.txt" "$vm" "$tmp_dir" <<'PY'
+mkdir -p "$tmp_dir/native-owner"
+printf 'paké owner\\ntulis owner_value()\\ntulis owner_value()\\n' > "$tmp_dir/native-owner/main.sok"
+printf 'fungsi owner_value() {\\n    balikeun 314\\n}\\n' > "$tmp_dir/native-owner/owner.sok"
+"$binary" run "$tmp_dir/native-owner/main.sok" > "$tmp_dir/native-owner-output.txt"
+python3 - "$tmp_dir/output.txt" "$vm" "$tmp_dir" "$tmp_dir/native-owner-output.txt" <<'PY'
 from pathlib import Path
 import subprocess
 import sys
@@ -18,6 +21,9 @@ import sys
 lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
 vm = sys.argv[2]
 root = Path(sys.argv[3])
+native_owner_output = Path(sys.argv[4]).read_text(encoding="utf-8")
+if native_owner_output != "314\\n314\\n":
+    raise SystemExit(f"native module-loader closure oracle mismatch: {native_owner_output!r}")
 index = 0
 cases = 0
 negative = 0
@@ -228,6 +234,7 @@ expected_negative = {
     "unary_underflow": 0,
     "missing_closure_owner": 1,
     "invalid_closure_prototype_index": 1,
+    "invalid_closure_prototype_range": 1,
     "invalid_closure_owner": 1,
     "forged_owner_marker": 1,
 }
@@ -283,6 +290,7 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
         "unary_underflow": "STACK_UNDERFLOW",
         "missing_closure_owner": "INVALID_CLOSURE",
         "invalid_closure_prototype_index": "INVALID_PROTOTYPE",
+        "invalid_closure_prototype_range": "INVALID_CLOSURE_OWNER",
         "invalid_closure_owner": "INVALID_CLOSURE_OWNER",
         "forged_owner_marker": "INVALID_CLOSURE_OWNER",
     }
