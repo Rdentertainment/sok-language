@@ -339,6 +339,8 @@ robah iterator_result = run(iterator_caller)
 tulis "SOK_ONLY:foreign_call_iterator_isolation"
 tulis iterator_result["ok"]
 tulis iterator_result["error_code"]
+tulis iterator_result["error"]
+tulis iterator_result["instruction"]
 tulis panjang(iterator_result["output"])
 mun panjang(iterator_result["output"]) > 0 { tulis iterator_result["output"][0] }
 mun panjang(iterator_result["output"]) > 1 { tulis iterator_result["output"][1] }
