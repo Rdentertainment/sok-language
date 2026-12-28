@@ -272,6 +272,55 @@ salila truthiness_index < panjang(executed_object_truthiness["output"]) {
     truthiness_index = truthiness_index + 1
 }
 
+# A foreign closure must dispatch through its owner descriptor even when the
+# caller has a different prototype at the same numeric index.
+robah owner_a = {
+    "version": 1,
+    "constants": [314],
+    "instructions": [instruction("HALT", 0, 0), instruction("CONST", 0, 0), instruction("RETURN", 0, 0)],
+    "prototypes": [{"name": "owner_f", "parameters": [], "start": 1, "end": 3}]
+}
+robah foreign_closure = {
+    "__sok_vm_function__": leres,
+    "prototype": 0,
+    "owner_program": owner_a,
+    "environment": []
+}
+robah caller_b = {
+    "version": 1,
+    "constants": [foreign_closure, 999],
+    "instructions": [
+        instruction("CONST", 0, 0), instruction("CALL", 0, 0),
+        instruction("PRINT", 0, 0), instruction("HALT", 0, 0),
+        instruction("CONST", 1, 0), instruction("RETURN", 0, 0)
+    ],
+    "prototypes": [{"name": "caller_shadow", "parameters": [], "start": 4, "end": 6}]
+}
+robah first_foreign_run = run(caller_b)
+# Mutating the source descriptor after the first call must not change the
+# already captured owner snapshot.
+owner_a["constants"][0] = 999
+owner_a["instructions"][1]["a"] = 0
+robah second_foreign_run = run(caller_b)
+tulis "SOK_ONLY:program_bound_closures"
+tulis first_foreign_run["ok"]
+tulis first_foreign_run["error_code"]
+tulis panjang(first_foreign_run["output"]) + panjang(second_foreign_run["output"])
+tulis first_foreign_run["output"][0]
+tulis second_foreign_run["output"][0]
+
+expect_failure("invalid_closure_owner", {
+    "version": 1,
+    "constants": [{
+        "__sok_vm_function__": leres,
+        "prototype": 0,
+        "owner_program": {"version": 1, "constants": [], "instructions": [], "prototypes": []},
+        "environment": []
+    }],
+    "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)],
+    "prototypes": []
+}, 1)
+
 expect_failure("invalid_neg_type", {"version": 1, "constants": ["no"], "instructions": [instruction("CONST", 0, 0), instruction("NEG", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 1)
 expect_failure("unary_underflow", {"version": 1, "constants": [], "instructions": [instruction("NOT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 
