@@ -1,6 +1,6 @@
 # SOK-owned VM-S3B2: Collections and Indexing Contract
 
-Status: Implementation commit `9df512dde0475abb40399d95990240e5563232f6` passed 13/13 checks. Follow-up documentation commit `824d5a5afab85c66391c05bcd8658f321dc12331` also passed both exact-head workflows: SOK tests (13 jobs) and Native Runtime (1 job). The S3B2 implementation remains experimental; PR #314 remains Draft and unmerged pending final review and merge authorization. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
+Status: Merged to `main` through PR #314 at merge commit `5170b3ec8ebaa4dc94e66a38bf744fa6bebcdd60` (2026-12-28). Implementation head `42be223e5d2e841660a56513d2484f8172a086e5` passed 13/13 exact-head checks; the follow-up documentation head `824d5a5afab85c66391c05bcd8658f321dc12331` also passed both exact-head workflows. The S3B2 implementation remains experimental. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
 
 ## Goal
 
