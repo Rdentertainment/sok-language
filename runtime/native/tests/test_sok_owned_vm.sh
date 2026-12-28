@@ -157,9 +157,10 @@ if foreign_output != ["314", "314"]:
     )
 index += foreign_output_count
 
-for marker, expected_value in [
-    ("SOK_ONLY:nested_foreign_calls", "314"),
-    ("SOK_ONLY:foreign_owner_recursion", "1"),
+for marker, expected_values in [
+    ("SOK_ONLY:nested_foreign_calls", ["314"]),
+    ("SOK_ONLY:foreign_owner_recursion", ["1"]),
+    ("SOK_ONLY:foreign_call_iterator_isolation", ["314", "314"]),
 ]:
     if index >= len(lines) or lines[index] != marker:
         raise SystemExit(f"missing SOK-only cross-program fixture {marker}: {lines[index:index + 2]!r}")
@@ -173,8 +174,8 @@ for marker, expected_value in [
     output_count = int(lines[index])
     index += 1
     output = lines[index:index + output_count]
-    if output != [expected_value]:
-        raise SystemExit(f"{marker} output mismatch: expected={[expected_value]!r}, actual={output!r}")
+    if output != expected_values:
+        raise SystemExit(f"{marker} output mismatch: expected={expected_values!r}, actual={output!r}")
     index += output_count
 
 expected_negative = {
