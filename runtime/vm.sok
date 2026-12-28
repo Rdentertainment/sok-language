@@ -128,10 +128,12 @@ fungsi vm_salin_scope_chain(scopes) {
 fungsi validasi_stack_flow(instructions, prototypes, main_end) {
     robah count = panjang(instructions)
     robah depths = []
+    robah iterator_depths = []
     robah entries = [0]
     robah i = 0
     salila i < count {
         asupkeun(depths, -1)
+        asupkeun(iterator_depths, -1)
         i = i + 1
     }
     robah p = 0
@@ -149,12 +151,14 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
         }
         mun depths[region_start] == -1 {
             depths[region_start] = 0
+            iterator_depths[region_start] = 0
             robah queue = [region_start]
             robah head = 0
             salila head < panjang(queue) {
                 robah ip = queue[head]
                 head = head + 1
                 robah depth = depths[ip]
+                robah iterator_depth = iterator_depths[ip]
                 robah item = instructions[ip]
                 robah op = item["op"]
                 robah required = 0
@@ -162,6 +166,8 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                 robah terminal = salah
                 robah has_branch = salah
                 robah branch_target = 0
+                robah next_iterator_depth = iterator_depth
+                robah branch_iterator_depth = iterator_depth
 
                 mun op == "CONST" atawa op == "LOAD" atawa op == "MAKE_FUNCTION" {
                     next_depth = depth + 1
@@ -196,6 +202,10 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                 mun op == "ITER_START" {
                     required = 1
                     mun depth >= required { next_depth = depth - 1 }
+                    mun iterator_depth >= 65536 {
+                        balikeun vm_gagal("ITERATOR_LIMIT", "Wates iterator kahontal dina validasi control-flow", ip)
+                    }
+                    next_iterator_depth = iterator_depth + 1
                 }
                 mun op == "STORE_INDEX" {
                     required = 3
@@ -223,12 +233,19 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     branch_target = item["a"]
                 }
                 mun op == "ITER_NEXT" {
+                    mun iterator_depth < 1 {
+                        balikeun vm_gagal("ITERATOR_UNDERFLOW", "ITER_NEXT tanpa iterator aktif dina jalur control-flow", ip)
+                    }
                     has_branch = leres
                     branch_target = item["b"]
+                    branch_iterator_depth = iterator_depth - 1
                 }
                 mun op == "HALT" {
                     mun depth != 0 {
                         balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip)
+                    }
+                    mun iterator_depth != 0 {
+                        balikeun vm_gagal("INVALID_CONTROL_FLOW", "Iterator kudu beres samemeh HALT", ip)
                     }
                     terminal = leres
                 }
@@ -243,10 +260,14 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     }
                     mun depths[branch_target] == -1 {
                         depths[branch_target] = next_depth
+                        iterator_depths[branch_target] = branch_iterator_depth
                         asupkeun(queue, branch_target)
                     } lain {
                         mun depths[branch_target] != next_depth {
                             balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", branch_target)
+                        }
+                        mun iterator_depths[branch_target] != branch_iterator_depth {
+                            balikeun vm_gagal("ITERATOR_MISMATCH", "Jero iterator béda dina control-flow join", branch_target)
                         }
                     }
                 }
@@ -257,10 +278,14 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     }
                     mun depths[ip + 1] == -1 {
                         depths[ip + 1] = next_depth
+                        iterator_depths[ip + 1] = next_iterator_depth
                         asupkeun(queue, ip + 1)
                     } lain {
                         mun depths[ip + 1] != next_depth {
                             balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", ip + 1)
+                        }
+                        mun iterator_depths[ip + 1] != next_iterator_depth {
+                            balikeun vm_gagal("ITERATOR_MISMATCH", "Jero iterator béda dina control-flow join", ip + 1)
                         }
                     }
                 }
