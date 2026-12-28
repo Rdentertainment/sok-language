@@ -193,6 +193,7 @@ expected_negative = {
     "invalid_neg_type": 1,
     "unary_underflow": 0,
     "invalid_closure_owner": 1,
+    "forged_owner_marker": 1,
 }
 while index < len(lines) and lines[index].startswith("NEGATIVE:"):
     marker = lines[index]
@@ -245,6 +246,7 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
         "invalid_neg_type": "TYPE_ERROR",
         "unary_underflow": "STACK_UNDERFLOW",
         "invalid_closure_owner": "INVALID_CLOSURE_OWNER",
+        "forged_owner_marker": "INVALID_CLOSURE_OWNER",
     }
     if (
         instruction != expected_negative[name]
