@@ -78,8 +78,9 @@ This is a structural metadata snapshot, not a deep clone of arbitrary runtime ob
 
 ### Regression and differential
 - Preserve S3A/S3B1/S3B2/S3C fixtures.
-- Compare the overlapping cross-program closure behavior with native VM module-loader fixtures.
+- Compare the SOK-owned cross-program closure result against a native VM module-loader fixture that imports a separate module and calls its exported function repeatedly.
 - Compare output and stable error categories; do not compare raw symbolic instruction indices with native byte offsets.
+- The native module-loader fixture is a behavioral oracle only; SOK-owned `IMPORT` remains explicitly unsupported in this stage.
 
 ## Explicit exclusions
 
