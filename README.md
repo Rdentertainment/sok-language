@@ -27,7 +27,7 @@ The following are roadmap work items, not claims that these gates have already p
 1. **Preserve the bootstrap baseline.** Keep Stage 6 and Gate B1 reproducible; retain the existing compiler sources, manifests, provenance, and CI evidence.
 2. **Specify the native SOK runtime boundary.** Inventory every current C11/Python responsibility, define bytecode and runtime contracts, and identify the minimum host-OS ABI required.
 3. **Implement a SOK-owned VM.** Port bytecode execution semantics to SOK, test it against the existing C11 VM and Python reference behavior for the agreed supported subset, and prove deterministic execution.
-4. **Implement a SOK-owned bytecode codec.** Read, validate, and write the agreed bytecode format in SOK; verify round trips, malformed-input rejection, and compatibility with existing fixtures.
+4. **Complete a SOK-owned bytecode codec.** An experimental SOKBC v2 serializer already writes symbolic compiler IR in SOK and has byte-for-byte parity tests against the C encoder. The SOK decoder, independent validation, malformed-input parity, and cross-process read/write coverage remain.
 5. **Move compiler orchestration and CLI into SOK.** Replace C/Python orchestration and descriptor adaptation with SOK implementations, retaining only explicitly documented OS ABI calls where necessary.
 6. **Implement the SOK interpreter/runtime in SOK.** Reproduce the stable language semantics incrementally, using differential tests against the Python reference interpreter until parity is demonstrated for the declared scope.
 7. **Expand compiler self-hosting.** Extend beyond the frozen Gate B1 subset through an explicitly approved conformance corpus covering lexer, parser, semantic analysis, modules, code generation, and error behavior.
@@ -42,7 +42,7 @@ The following are roadmap work items, not claims that these gates have already p
 | SOK-written compiler bootstrap Stage 1–6 | Complete for the bounded Gate B1 subset | Gate B1 passed 2026-12-23; nine compiler modules; identical bytecode hashes across Stage 1–6 |
 | Full compiler/language conformance beyond Gate B1 | Incomplete; audit and expansion required | Do not infer full parity from Gate B1 |
 | SOK-owned VM | Not yet complete | C11 VM remains trusted substrate |
-| SOK-owned bytecode codec | Not yet complete | C11 codec remains trusted substrate |
+| SOK-owned bytecode codec | In progress: SOKBC v2 serialization implemented; decoding/validation remain | `compiler/sokbc_serialize.sok`; native C encoder byte-parity tests; C decoder remains trusted |
 | SOK-owned CLI/orchestration and descriptor bridge | Not yet complete | Native host services/bridge remain |
 | SOK-owned interpreter/runtime | Not yet complete | Python reference and C11 runtime are not yet replaced |
 | Clean-room bootstrap without Python/C11 toolchain dependencies | Not yet demonstrated | Requires all replacement components and reproducible evidence |
@@ -168,7 +168,7 @@ This installs `sok`, `sok-vm`, and `sok-compile-vm` into the selected prefix's `
 
 ### Native module loading
 
-For `paké nama_modul`, the native CLI resolves `nama_modul.sok` relative to the source file containing the import. Resolution is canonicalized and confined to the directory containing the entry-point source file. Successful modules are cached, repeated imports reuse the cached exports, circular imports are rejected, and conflicting exported names fail rather than overwrite existing bindings.
+For `paké nama_modul`, ordinary native CLI source mode resolves siblings relative to the importing source file, preferring `nama_modul.sokbc` and then falling back to `nama_modul.sok`. Standalone `sok-vm` and bytecode-only bootstrap modes use `.sokbc` only. Resolution is canonicalized and confined to the entry-point project root or explicit standard-library root. Successful modules are cached, repeated imports reuse cached exports, circular imports are rejected, and conflicting exported names fail rather than overwrite existing bindings.
 
 The native loader currently accepts one ASCII identifier as a module name. By default it resolves sibling modules only. Pass `--stdlib DIR` to enable a second, explicit search root: the importing file's directory is checked first, then `DIR`. Modules imported from the standard library can import sibling standard-library modules. Both roots are canonicalized and enforced after symlink resolution. The standard-library directory is opt-in; there is no implicit global search path.
 
@@ -176,7 +176,7 @@ This is not yet a package manager: there is no registry, dependency solver, pack
 
 ## Compatibility boundary
 
-The native runtime is experimental and is not yet feature-equivalent to the Python reference implementation. Native numbers use C `double`, native dictionaries currently accept string keys only, and Unicode behavior is incomplete. Some built-ins and error/display behavior also differ. The native runtime itself remains implemented in C11 and is not self-hosted; the SOK-written compiler pipeline is self-hosting only for the frozen bootstrap subset.
+The native runtime is experimental and is not yet feature-equivalent to the Python reference implementation. Native numbers use C `double`; native dictionaries accept string, numeric, and boolean scalar keys, while object keys remain unsupported. Unicode behavior is incomplete, and some built-ins and error/display behavior also differ. The native runtime itself remains implemented in C11 and is not self-hosted; the SOK-written compiler pipeline is self-hosting only for the frozen bootstrap subset.
 
 The language exposes core math, text, collection, and conversion operations as built-ins (for example `mutlak`, `rapihkeun`, and `kana_angka`). The repository also includes an initial pure-SOK native standard library under `stdlib/`. Its modules include `matematika.sok`, `teks.sok`, `koleksi.sok`, and shared helpers in `dasar.sok`. Use `sok run --stdlib stdlib file.sok` to import it. Automatic installation, versioned compatibility guarantees, and package distribution remain future work.
 
@@ -191,6 +191,8 @@ Editor highlighting does not imply full language-server support. The Python impl
 See [editor setup details](editors/README.md).
 
 ## Documentation
+
+For the current implementation/release state, see [Project Status](PROJECT_STATUS.md).
 
 Choose one language edition; each page is written entirely in its selected language:
 

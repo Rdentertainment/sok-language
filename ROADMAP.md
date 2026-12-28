@@ -75,7 +75,8 @@ This roadmap distinguishes implemented capabilities from experimental work and c
 - [x] Add initial symbolic bytecode structural verification and control-flow worklist analysis
 - [x] Add symbolic function prototype metadata and per-function control-flow verification
 - [x] Generate function prototypes and function bodies from SOK ASTs for the frozen subset
-- [ ] Implement native SOKBC v2 bytecode serialization in SOK
+- [x] Implement experimental SOKBC v2 bytecode serialization in SOK with byte-for-byte parity tests against the native C encoder (PRs #294–#305)
+- [ ] Implement SOKBC v2 decoding and independent malformed-input validation in SOK, including cross-process interoperability tests
 - [x] Bootstrap compiler stages using the trusted native runtime (six-stage Gate B1)
 - [x] Verify reproducible self-compilation for the owner-approved frozen subset and document the bootstrap chain
 

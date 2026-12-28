@@ -28,8 +28,8 @@ This matrix distinguishes language semantics from execution-target capabilities.
 | Conditions and loops | `mun`/`lain`, `salila`, and `keur` over lists/strings | `mun`/`lain`, `salila`, and `keur` are in the supported subset | `mun`/`lain`, `salila`, and `keur` over lists/strings are documented |
 | Functions and closures | Positional parameters, return, recursion, lexical closures | User functions, positional parameters, return, recursion, and lexical closures | Functions, positional arguments, return, recursion/closures in the implemented native path |
 | Lists and indexing | Mutable ordered lists; zero-based indexing and indexed assignment | List literals, nested indexing, and indexed assignment | Mutable lists, indexing, and indexed assignment |
-| Dictionaries | Mutable mappings with hashable keys | Dictionary literals, nested indexing, and indexed assignment | Mutable dictionaries with **string keys only** |
-| Built-ins | Full built-in set listed in the language reference | Built-in call instructions exist; do not assume parity for every built-in edge case | Includes `nilai`; native dictionary key/value iteration order is unspecified, unlike Python insertion order; other selected behavior differs |
+| Dictionaries | Mutable mappings with hashable keys | Dictionary literals, nested indexing, and indexed assignment | Mutable dictionaries with string, numeric, and boolean scalar keys; object keys remain unsupported |
+| Built-ins | Full built-in set listed in the language reference | Built-in call instructions exist; do not assume parity for every built-in edge case | Includes `nilai`; `konci`/`nilai` preserve native insertion order for supported keys; selected built-in behavior differs |
 | Local source modules | `paké`, caching, cycle detection, collision rejection, and project-root confinement | Module loading is not part of the documented bytecode subset | Local `paké` loader, cache, cycle detection, collision rejection, and project/stdlib root confinement |
 | Standard library | Core utilities are built-ins; pure-SOK modules are not a stable Python package | No stable separately installed standard-library package is declared | Experimental repository `stdlib/`; load explicitly with `--stdlib DIR` |
 | Interactive REPL | Supported by `sok` and `python -m sok` | Not provided as a bytecode-VM REPL | Not declared as a native runtime feature |
@@ -41,7 +41,7 @@ This matrix distinguishes language semantics from execution-target capabilities.
 ## Compatibility boundaries that matter
 
 1. **Python is the semantic authority.** When a target differs, the Python reference behavior and `SPECIFICATION.md` define the current language contract.
-2. **The native runtime is not a drop-in equivalent.** It uses binary64 numbers, string-only dictionary keys, and has incomplete Unicode and selected built-in compatibility.
+2. **The native runtime is not a drop-in equivalent.** It uses binary64 numbers, supports string/numeric/boolean dictionary keys but not object keys, and has incomplete Unicode and selected built-in compatibility.
 3. **The bytecode versions are separate.** Python bytecode in-memory format v1 and native serialized `.sokbc` format v2 are different formats.
 4. **Module loading is target-specific.** The Python reference loader and native loader have documented local-file behavior. The Python bytecode VM's documented feature subset does not claim source-module loading.
 5. **The pure-SOK standard library is experimental.** It is repository source code for the native CLI, selected explicitly with `--stdlib`; it is not automatically installed or versioned.

@@ -1,8 +1,26 @@
 # Historical release-candidate audit — SOK v0.1.0 (pre-publication)
 
-> **Current release status (verified 2026-12-23): SOK v0.1.0 is published.** The annotated tag `v0.1.0` points to commit `e98b71bb58f751d4074b238af61bb7ba796f64ac`; the GitHub Release is public at https://github.com/Rdentertainment/sok-language/releases/tag/v0.1.0 and contains `sok_language-0.1.0-py3-none-any.whl`, `sok_language-0.1.0.tar.gz`, and `SHA256SUMS`. The pre-publication checklists and NO-GO statements below are retained as historical audit records, not current publication instructions. The stable v0.1.0 contract remains the Python reference interpreter; the bytecode compiler/VM and native C11 runtime remain experimental.
+> **This file contains historical audits and superseded NO-GO decisions.** Use [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for current implementation status. The SOK v0.1.0 package metadata is `0.1.0`; the published release and immutable artifact history remain recorded below. The stable v0.1.0 contract remains the Python reference interpreter; bytecode, native, and SOK-owned VM/codec work remain experimental or in migration.
 >
 > **Post-tag correction:** PR #232 corrected the runtime version identity on `main` after the v0.1.0 tag was created. The published v0.1.0 artifacts are immutable and were not retroactively rebuilt; the correction applies to current source and subsequent package builds.
+
+## Current release-state summary
+
+- Package and source version: `0.1.0`.
+- Stable implementation target: Python reference interpreter.
+- Experimental targets: Python bytecode VM, native C11 source runtime, native
+  `.sokbc` VM, SOK-owned VM components, and SOK-owned codec work.
+- Gate B1: passed for the owner-approved frozen compiler subset.
+- SOK 1.0: not ready for publication; normative specification, conformance,
+  platform, native distribution, and final release gates remain open.
+
+The sections after this summary are archival snapshots. A `NO-GO`,
+`0.1.0.dev0`, or "until Gate B1 passes" statement must be read in the context of
+the audit date and may have been superseded by a later addendum.
+
+---
+
+## Historical archive begins here
 
 
 **Audit date:** 2026-12-23  
@@ -488,7 +506,7 @@ This is an evidence-based release gate, not a statement that SOK 1.0 is complete
 
 - Separate English and Sundanese SOK 1.0 compatibility-contract proposals are maintained at `en/v1-compatibility-contract.md` and `su/kontrak-kasaluyuan-v1.md`.
 - The proposal's conservative stable target is the Python reference interpreter only. The proposed verified matrix is CPython 3.10–3.14 on Ubuntu 22.04/24.04 x86_64.
-- Python dictionary iteration preserves insertion order. The native C11 runtime currently uses string-only dictionary keys and unspecified hash-table iteration order; native `konci` and `nilai` do not promise Python insertion order.
+- Python dictionary iteration preserves insertion order. The native C11 runtime now accepts string, numeric, and boolean scalar keys and preserves native insertion order for `konci` and `nilai`; object keys remain unsupported, and native/Python parity is not complete.
 - The native runtime, Python bytecode VM, serialized `.sokbc` VM, and SOK-written compiler bootstrap remain experimental. The bootstrap is now an explicit mandatory SOK 1.0 release gate, not a post-1.0 roadmap item.
 - SOK is **not self-hosting**. The bootstrap still uses native runtime services, a bytecode VM, descriptor bridge, and prebuilt compiler-module bytecode. Full self-hosting requires the acceptance chain in `SELF_HOSTING_BOOTSTRAP.md`, including self-compilation and a reproducible rebuild.
 - PR #184 refreshed both contract proposals with the current platform and package evidence. All 14 exact-head checks passed on `584038733361a841fb99b54f7f561f568e623a44`; merge commit `3661bcb23484bd080edadd72143f138da91ebf8a`. The proposal remains unaccepted.

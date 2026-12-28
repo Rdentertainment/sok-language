@@ -2,7 +2,7 @@
 
 **Édisi:** Basa Sunda  
 **Kontrak basa:** juru basa rujukan Python anu ayeuna  
-**Vérsi proyék:** `0.1.0.dev0` (ékspérimén; lain SOK 1.0)
+**Vérsi proyék:** `0.1.0` (kontrak rujukan Python; lain SOK 1.0)
 
 Katerangan ieu ngajelaskeun paripolah basa anu ditetepkeun dina `SPECIFICATION.md` ayeuna. Juru basa Python jadi rujukan utama pikeun harti paripolah basa. Mesin bytecode Python jeung palaksanaan asli C11 mangrupa jalur ékspérimén anu misah; ulah nganggap paripolahna geus sarua.
 
@@ -173,7 +173,7 @@ robah setelan = {"tema": "poek"}
 setelan["tema"] = "caang"
 ```
 
-Kamus bisa dirobah. Maca konci anu teu aya bakal gagal nalika program dijalankeun. Nulis kana konci anu geus aya ngaganti ajénna; nulis kana konci anyar nambahan éntri. Lamun aya konci anu sarua dina hiji wangun kamus, ajén anu pamungkas anu dipaké. Juru basa rujukan narima konci anu bisa dijadikeun konci; palaksanaan asli C11 ayeuna leuwih heureut, ngan narima konci téks.
+Kamus bisa dirobah. Maca konci anu teu aya bakal gagal nalika program dijalankeun. Nulis kana konci anu geus aya ngaganti ajénna; nulis kana konci anyar nambahan éntri. Lamun aya konci anu sarua dina hiji wangun kamus, ajén anu pamungkas anu dipaké. Juru basa rujukan narima konci anu bisa dijadikeun konci. Palaksanaan asli C11 narima konci téks, angka, jeung boolean; konci obyék can dirojong.
 
 ## 10. Fungsi
 
@@ -245,7 +245,7 @@ tulis tambah(10, 20)
 
 Modul dijalankeun sakali pikeun unggal juru basa atawa pamuat, tuluy disimpen dina cache dumasar kana jalur berkas anu geus diréngsékeun. Impor deui maké modul anu aya dina cache. Ngaran anu diékspor dibagikeun, kaasup ajén anu bisa dirobah. Lamun aya ngaran impor anu papaséaan jeung ngaran lokal, impor ditolak. Impor anu muter deui ka dirina sorangan ogé ditolak.
 
-Pamuat Python ngajaga sangkan jalur modul tetep aya di jero diréktori sumber titik asup; tautan simbolis anu nunjuk ka luar ditolak. Dina REPL, panéangan dimimitian ti diréktori gawé ayeuna. Pamuat asli masih ékspérimén, ngan narima ngaran modul ASCII, sarta boga jalur pustaka baku tambahan anu kudu dipilih ku `--stdlib DIR`. Ieu lain pangatur pakét: can aya daptar pakét, manifest, panyusun kagumantungan, atawa modél vérsi.
+Pamuat Python ngajaga sangkan jalur modul tetep aya di jero diréktori sumber titik asup; tautan simbolis anu nunjuk ka luar ditolak. Dina REPL, panéangan dimimitian ti diréktori gawé ayeuna. Pamuat asli masih ékspérimén, ngan narima ngaran modul ASCII, sarta boga jalur pustaka baku tambahan anu kudu dipilih ku `--stdlib DIR`. Mode sumber asli leuwih heula milih modul `.sokbc`, tuluy `.sok`; mesin bytecode mandiri ngan narima `.sokbc`. Ieu lain pangatur pakét: can aya daptar pakét, manifest, panyusun kagumantungan, atawa modél vérsi.
 
 ## 13. Kasalahan jeung posisi sumber
 
@@ -282,7 +282,7 @@ Pangrapih ngajaga koméntar jeung eusi téks; éta henteu ngarobah operator, ék
 
 Mesin bytecode Python boga vérsi format dina mémori sorangan, nyaéta vérsi 1. Wadah bytecode asli `.sokbc` maké vérsi format 2. Dua angka vérsi éta henteu silih ngagantikeun.
 
-Palaksanaan asli maké angka C `double` sarta kamus anu koncina ngan téks. Paripolah Unicode jeung sababaraha fungsi bawaan ogé béda. Diréktori `stdlib/` mangrupa kode sumber SOK anu masih ékspérimén; pamaké palaksanaan asli kudu milihna sacara écés ku `sok run --stdlib DIR file.sok`. Pustaka éta can dipasang otomatis sarta can boga vérsi pakét anu tetep.
+Palaksanaan asli maké angka C `double` sarta kamus anu narima konci téks, angka, jeung boolean. Konci obyék, paripolah Unicode lengkep, jeung sababaraha fungsi bawaan can dirojong atawa masih béda. Diréktori `stdlib/` mangrupa kode sumber SOK anu masih ékspérimén; pamaké palaksanaan asli kudu milihna sacara écés ku `sok run --stdlib DIR file.sok`. Pustaka éta can dipasang otomatis sarta can boga vérsi pakét anu tetep.
 
 SOK can bisa ngawangun sakabéh pakakasna ku dirina sorangan. Jalur bootstrap masih merlukeun jasa palaksanaan asli jeung panyambung déskriptor. Ayana komponén kompilator anu ditulis ku SOK henteu jadi bukti yén kamampuh self-hosting geus kahontal.
 

@@ -71,7 +71,7 @@ The number helpers expect integer-like inputs where the algorithm requires them 
 - The modules are experimental and have no semantic-version compatibility guarantee.
 - They are not automatically installed with the native executables.
 - Select the source directory explicitly with `--stdlib DIR`.
-- The native runtime currently uses C `double` numbers and string-only dictionary keys; see the [native runtime contract](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md).
+- The native runtime currently uses C `double` numbers and accepts string, numeric, and boolean dictionary keys; object keys remain unsupported. See the [native runtime contract](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md).
 - The standard library is not a package manager and provides no registry, manifest, dependency solver, or version resolution.
 - Test module behavior with the exact runtime and version used by your application.
 
