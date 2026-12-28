@@ -1,6 +1,6 @@
 # SOK-owned VM-S3B2: Collections and Indexing Contract
 
-Status: Implementation and exact-head CI passed on PR #314 head `9df512dde0475abb40399d95990240e5563232f6` (13/13 checks). The S3B2 implementation remains experimental; PR #314 remains Draft and unmerged pending explicit merge approval and final review. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
+Status: Implementation commit `9df512dde0475abb40399d95990240e5563232f6` passed 13/13 checks. Follow-up documentation commit `824d5a5afab85c66391c05bcd8658f321dc12331` also passed both exact-head workflows: SOK tests (13 jobs) and Native Runtime (1 job). The S3B2 implementation remains experimental; PR #314 remains Draft and unmerged pending final review and merge authorization. Base: VM-S3B1 merge commit `5e81debbab8f57c26afcfadf90a6aba960454de0`.
 
 ## Goal
 
@@ -37,8 +37,8 @@ Iteration (`ITER_START`, `ITER_NEXT`), slicing, comprehensions, collection metho
 - String keys compare by exact string content.
 - Boolean and numeric keys use native numeric equality (`true == 1`, `false == 0`).
 - A later duplicate key overwrites the earlier value; native behavior retains the key's original insertion position.
-- Unsupported key types produce `TYPE_ERROR`.
-- Missing-key reads produce `KEY_ERROR`.
+- Unsupported key types during dictionary construction (`BUILD_DICT`) and indexed assignment (`STORE_INDEX`) produce `TYPE_ERROR`.
+- Dictionary indexed reads (`GET_INDEX`) classify an invalid or absent key as `KEY_ERROR`, matching the current native CLI differential contract; this is intentionally operation-specific.
 - `STORE_INDEX` inserts or replaces a key and pushes no result.
 
 ### Strings
@@ -96,7 +96,7 @@ Negative:
 
 ## Audit findings and limits
 
-- Exact-head GitHub Actions for `9df512dde0475abb40399d95990240e5563232f6` passed 13/13: ten CPython/Ubuntu matrix jobs, two package-smoke jobs, and one C11 test job.
+- Exact-head GitHub Actions for implementation commit `9df512dde0475abb40399d95990240e5563232f6` passed 13/13: ten CPython/Ubuntu matrix jobs, two package-smoke jobs, and one C11 test job. The follow-up documentation-only head `824d5a5afab85c66391c05bcd8658f321dc12331` independently passed both workflows: 13 SOK/package jobs and one Native Runtime C11 job.
 - The completed C11 job also passed strict C11 warnings, parser/statement/compiler differential tests, staged native install/CLI/uninstall, ASan/UBSan, and the SOK-owned VM suite.
 - `test_vm_source_pipeline.sh` passed ten identical successful snippets through the native CLI and compared output line-for-line. It also passed fifteen identical error snippets through native CLI and compared the native diagnostic category (`index error`, `type error`, or `key error`) against the expected SOK `error_code`. The native CLI currently exposes these categories as stable diagnostic text, not a machine-readable enum; the harness therefore normalizes the text category rather than reading a native structured result.
 - Dictionary duplicate-key value replacement is covered. Retention of the original insertion position is not directly observable in the current S3B2 fixture set because dictionary iteration is intentionally excluded; do not claim that property is experimentally verified for the SOK VM yet.
