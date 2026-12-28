@@ -320,7 +320,7 @@ tulis panjang(nested_result["output"])
 mun panjang(nested_result["output"]) > 0 { tulis nested_result["output"][0] }
 
 # A recursive function must keep dispatching against its foreign owner.
-robah recursive_owner = {"version": 1, "constants": [0, 1], "instructions": [instruction("HALT", 0, 0), instruction("LOAD", "n", 0), instruction("CONST", 0, 0), instruction("BINARY", "==", 0), instruction("JUMP_IF_FALSE", 7, 0), instruction("CONST", 1, 0), instruction("RETURN", 0, 0), instruction("LOAD", "n", 0), instruction("CONST", 1, 0), instruction("BINARY", "-", 0), instruction("MAKE_FUNCTION", 0, 0), instruction("CALL", 1, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "recursive_foreign", "parameters": ["n"], "start": 1, "end": 13}]}
+robah recursive_owner = {"version": 1, "constants": [1], "instructions": [instruction("HALT", 0, 0), instruction("LOAD", "n", 0), instruction("TO_BOOL", 0, 0), instruction("JUMP_IF_FALSE", 10, 0), instruction("LOAD", "n", 0), instruction("CONST", 0, 0), instruction("BINARY", "-", 0), instruction("MAKE_FUNCTION", 0, 0), instruction("CALL", 1, 0), instruction("RETURN", 0, 0), instruction("CONST", 0, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "recursive_foreign", "parameters": ["n"], "start": 1, "end": 12}]}
 robah recursive_closure = {"__sok_vm_function__": leres, "prototype": 0, "owner_program": recursive_owner, "environment": []}
 robah recursive_caller = {"version": 1, "constants": [recursive_closure, 5], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("CALL", 1, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
 robah recursive_result = run(recursive_caller)
