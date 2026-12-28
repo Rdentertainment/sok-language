@@ -281,6 +281,8 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
         "nonterminating_loop": "EXECUTION_LIMIT",
         "invalid_neg_type": "TYPE_ERROR",
         "unary_underflow": "STACK_UNDERFLOW",
+        "missing_closure_owner": "INVALID_CLOSURE",
+        "invalid_closure_prototype_index": "INVALID_PROTOTYPE",
         "invalid_closure_owner": "INVALID_CLOSURE_OWNER",
         "forged_owner_marker": "INVALID_CLOSURE_OWNER",
     }
