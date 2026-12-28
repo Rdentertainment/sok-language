@@ -1,4 +1,5 @@
 paké vm_source_pipeline
+paké vm
 
 fungsi emit_case(name, source) {
     robah result = compile_source_to_vm(source)
@@ -23,6 +24,14 @@ fungsi emit_case(name, source) {
 emit_case("arithmetic", "tulis 2 + 3")
 emit_case("branch", "robah angka = 8\nmun angka > 2 { tulis angka - 3 } lain { tulis 0 }")
 emit_case("while", "robah i = 0\nsalila i < 3 { tulis i\ni = i + 1 }")
+emit_case("iterate_list", "robah xs = [3, 5, 8]\nkeur item dina xs { tulis item }")
+emit_case("iterate_empty_list", "robah xs = []\nkeur item dina xs { tulis item }\ntulis 9")
+emit_case("iterate_string_unicode", "keur hurup dina \"Aé😀\" { tulis hurup }")
+emit_case("iterate_empty_string", "keur hurup dina \"\" { tulis hurup }\ntulis 11")
+emit_case("iterate_function_local_return", "fungsi kahiji(xs) { keur item dina xs { balikeun item }\n balikeun 0 }\ntulis kahiji([7, 8])")
+emit_case("iterate_nested", "robah xs = [1, 2]\nrobah ys = [4, 5]\nkeur x dina xs { keur y dina ys { tulis x * 10 + y } }")
+emit_case("iterate_function_call", "fungsi dua(x) { balikeun x * 2 }\nrobah xs = [2, 3, 4]\nkeur x dina xs { tulis dua(x) }")
+emit_case("iterate_dictionary_unsupported", "robah data = {\"a\": 1}\nkeur item dina data { tulis item }")
 emit_case("list_index", "robah xs = [10, 20, 30]\ntulis xs[1]")
 emit_case("list_negative_index", "robah xs = [10, 20, 30]\ntulis xs[-1]")
 emit_case("list_store_index", "robah xs = [10, 20]\nxs[1] = 99\ntulis xs[1]")
@@ -62,3 +71,26 @@ emit_case("caller_only_binding", "robah x = 7\nfungsi baca() { balikeun x }\nfun
 emit_case("call_depth_limit", "fungsi loop(n) { balikeun loop(n) }\ntulis loop(65537)")
 emit_case("semantic_error", "tulis missing_name")
 emit_case("parse_error", "tulis (")
+
+fungsi emit_validation_case(name, program) {
+    robah result = validasi(program)
+    tulis "CASE:" + name
+    tulis result["ok"]
+    tulis "verify"
+    tulis result["error_code"]
+    tulis result["instruction"]
+}
+
+emit_case("iterate_binding_scope", "keur item dina [1] { tulis item }\ntulis item")
+robah program_iterate_orphan_next = { "version": 1, "constants": [], "instructions": [ {"op": "ITER_NEXT", "a": "item", "b": 1}, {"op": "HALT", "a": 0, "b": 0} ] }
+emit_validation_case("iterate_orphan_next", program_iterate_orphan_next)
+robah program_iterate_function_orphan_next = { "version": 1, "constants": [], "instructions": [ {"op": "HALT", "a": 0, "b": 0}, {"op": "ITER_NEXT", "a": "item", "b": 2}, {"op": "RETURN", "a": 0, "b": 0} ], "prototypes": [ {"name": "f", "parameters": [], "start": 1, "end": 3} ] }
+emit_validation_case("iterate_function_orphan_next", program_iterate_function_orphan_next)
+robah program_iterate_depth_join_mismatch = { "version": 1, "constants": [leres, []], "instructions": [ {"op": "CONST", "a": 0, "b": 0}, {"op": "JUMP_IF_FALSE", "a": 4, "b": 0}, {"op": "CONST", "a": 1, "b": 0}, {"op": "ITER_START", "a": 0, "b": 0}, {"op": "HALT", "a": 0, "b": 0} ] }
+emit_validation_case("iterate_depth_join_mismatch", program_iterate_depth_join_mismatch)
+robah program_iterate_operand_stack_imbalance = { "version": 1, "constants": [[], 9], "instructions": [ {"op": "CONST", "a": 0, "b": 0}, {"op": "CONST", "a": 1, "b": 0}, {"op": "ITER_START", "a": 0, "b": 0}, {"op": "HALT", "a": 0, "b": 0} ] }
+emit_validation_case("iterate_operand_stack_imbalance", program_iterate_operand_stack_imbalance)
+robah program_iterate_invalid_binding = { "version": 1, "constants": [], "instructions": [ {"op": "ITER_NEXT", "a": 7, "b": 1}, {"op": "HALT", "a": 0, "b": 0} ] }
+emit_validation_case("iterate_invalid_binding", program_iterate_invalid_binding)
+robah program_iterate_out_of_region_target = { "version": 1, "constants": [7], "instructions": [ {"op": "ITER_NEXT", "a": "item", "b": 2}, {"op": "HALT", "a": 0, "b": 0}, {"op": "CONST", "a": 0, "b": 0}, {"op": "RETURN", "a": 0, "b": 0} ], "prototypes": [ {"name": "f", "parameters": [], "start": 2, "end": 4} ] }
+emit_validation_case("iterate_out_of_region_target", program_iterate_out_of_region_target)

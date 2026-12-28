@@ -1,5 +1,5 @@
-# SOK-owned descriptor VM, experimental VM-S3B2.
-# Includes S3B1 functions/closures and S3B2 collection construction/indexing.
+# SOK-owned descriptor VM, experimental VM-S3C.
+# Includes S3B1 functions/closures, S3B2 collections/indexing, and S3C iteration.
 
 fungsi vm_gagal(kode, pesen, indeks) {
     balikeun {"ok": salah, "error_code": kode, "error": pesen, "instruction": indeks, "output": []}
@@ -128,10 +128,12 @@ fungsi vm_salin_scope_chain(scopes) {
 fungsi validasi_stack_flow(instructions, prototypes, main_end) {
     robah count = panjang(instructions)
     robah depths = []
+    robah iterator_depths = []
     robah entries = [0]
     robah i = 0
     salila i < count {
         asupkeun(depths, -1)
+        asupkeun(iterator_depths, -1)
         i = i + 1
     }
     robah p = 0
@@ -149,12 +151,14 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
         }
         mun depths[region_start] == -1 {
             depths[region_start] = 0
+            iterator_depths[region_start] = 0
             robah queue = [region_start]
             robah head = 0
             salila head < panjang(queue) {
                 robah ip = queue[head]
                 head = head + 1
                 robah depth = depths[ip]
+                robah iterator_depth = iterator_depths[ip]
                 robah item = instructions[ip]
                 robah op = item["op"]
                 robah required = 0
@@ -162,6 +166,8 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                 robah terminal = salah
                 robah has_branch = salah
                 robah branch_target = 0
+                robah next_iterator_depth = iterator_depth
+                robah branch_iterator_depth = iterator_depth
 
                 mun op == "CONST" atawa op == "LOAD" atawa op == "MAKE_FUNCTION" {
                     next_depth = depth + 1
@@ -193,6 +199,14 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     required = 2
                     mun depth >= required { next_depth = depth - 1 }
                 }
+                mun op == "ITER_START" {
+                    required = 1
+                    mun depth >= required { next_depth = depth - 1 }
+                    mun iterator_depth >= 65536 {
+                        balikeun vm_gagal("ITERATOR_LIMIT", "Wates iterator kahontal dina validasi control-flow", ip)
+                    }
+                    next_iterator_depth = iterator_depth + 1
+                }
                 mun op == "STORE_INDEX" {
                     required = 3
                     mun depth >= required { next_depth = depth - 3 }
@@ -218,9 +232,20 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     has_branch = leres
                     branch_target = item["a"]
                 }
+                mun op == "ITER_NEXT" {
+                    mun iterator_depth < 1 {
+                        balikeun vm_gagal("ITERATOR_UNDERFLOW", "ITER_NEXT tanpa iterator aktif dina jalur control-flow", ip)
+                    }
+                    has_branch = leres
+                    branch_target = item["b"]
+                    branch_iterator_depth = iterator_depth - 1
+                }
                 mun op == "HALT" {
                     mun depth != 0 {
                         balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip)
+                    }
+                    mun iterator_depth != 0 {
+                        balikeun vm_gagal("INVALID_CONTROL_FLOW", "Iterator kudu beres samemeh HALT", ip)
                     }
                     terminal = leres
                 }
@@ -235,10 +260,14 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     }
                     mun depths[branch_target] == -1 {
                         depths[branch_target] = next_depth
+                        iterator_depths[branch_target] = branch_iterator_depth
                         asupkeun(queue, branch_target)
                     } lain {
                         mun depths[branch_target] != next_depth {
                             balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", branch_target)
+                        }
+                        mun iterator_depths[branch_target] != branch_iterator_depth {
+                            balikeun vm_gagal("ITERATOR_MISMATCH", "Jero iterator béda dina control-flow join", branch_target)
                         }
                     }
                 }
@@ -249,10 +278,14 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     }
                     mun depths[ip + 1] == -1 {
                         depths[ip + 1] = next_depth
+                        iterator_depths[ip + 1] = next_iterator_depth
                         asupkeun(queue, ip + 1)
                     } lain {
                         mun depths[ip + 1] != next_depth {
                             balikeun vm_gagal("STACK_MISMATCH", "Jero stack béda dina control-flow join", ip + 1)
+                        }
+                        mun iterator_depths[ip + 1] != next_iterator_depth {
+                            balikeun vm_gagal("ITERATOR_MISMATCH", "Jero iterator béda dina control-flow join", ip + 1)
                         }
                     }
                 }
@@ -368,7 +401,7 @@ fungsi validasi(program) {
             balikeun vm_gagal("INVALID_OPCODE", "Opcode kudu teks", i)
         }
 
-        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "JUMP" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "BINARY" jeung op != "MAKE_FUNCTION" jeung op != "CALL" jeung op != "RETURN" jeung op != "BUILD_LIST" jeung op != "BUILD_DICT" jeung op != "GET_INDEX" jeung op != "STORE_INDEX" {
+        mun op != "CONST" jeung op != "DUP" jeung op != "POP" jeung op != "PRINT" jeung op != "HALT" jeung op != "LOAD" jeung op != "DEFINE" jeung op != "STORE" jeung op != "ENTER_SCOPE" jeung op != "EXIT_SCOPE" jeung op != "JUMP" jeung op != "JUMP_IF_FALSE" jeung op != "JUMP_IF_TRUE" jeung op != "TO_BOOL" jeung op != "NOT" jeung op != "NEG" jeung op != "BINARY" jeung op != "MAKE_FUNCTION" jeung op != "CALL" jeung op != "RETURN" jeung op != "BUILD_LIST" jeung op != "BUILD_DICT" jeung op != "GET_INDEX" jeung op != "STORE_INDEX" jeung op != "ITER_START" jeung op != "ITER_NEXT" {
             balikeun vm_gagal("INVALID_OPCODE", "Opcode teu dirojong ku VM-S3B2: " + op, i)
         }
 
@@ -410,9 +443,14 @@ fungsi validasi(program) {
                 balikeun vm_gagal("INVALID_OPERAND", "Operand jumlah elemen teu valid", i)
             }
         }
-        mun op == "GET_INDEX" atawa op == "STORE_INDEX" {
+        mun op == "GET_INDEX" atawa op == "STORE_INDEX" atawa op == "ITER_START" {
             mun teu vm_operand_nol(a) atawa teu vm_operand_nol(b) {
-                balikeun vm_gagal("INVALID_OPERAND", "Operand indexing teu valid", i)
+                balikeun vm_gagal("INVALID_OPERAND", "Operand indexing/iterator teu valid", i)
+            }
+        }
+        mun op == "ITER_NEXT" {
+            mun jinis(a) != "teks" atawa teu vm_angka_bulat_nonneg(b) atawa b >= count {
+                balikeun vm_gagal("INVALID_OPERAND", "Operand ITER_NEXT teu valid", i)
             }
         }
         mun op == "RETURN" {
@@ -449,6 +487,9 @@ fungsi validasi(program) {
                     balikeun vm_gagal("INVALID_CONTROL_FLOW", "Cabang kaluar tina wilayah fungsi", i)
                 }
             }
+            mun op == "ITER_NEXT" jeung (b < region_start atawa b >= region_end) {
+                balikeun vm_gagal("INVALID_CONTROL_FLOW", "Target ITER_NEXT kaluar tina wilayah fungsi", i)
+            }
             mun i >= main_end jeung op == "HALT" {
                 balikeun vm_gagal("INVALID_CONTROL_FLOW", "HALT teu meunang aya dina fungsi", i)
             }
@@ -482,6 +523,7 @@ fungsi run(program) {
     robah scopes = [scope_anyar()]
     robah scope_count = 1
     robah frames = []
+    robah iterators = []
     robah active_prototype = -1
     robah steps = 0
 
@@ -552,7 +594,8 @@ fungsi run(program) {
                 "stack_base": callee_index,
                 "scopes": scopes,
                 "scope_count": scope_count,
-                "active_prototype": active_prototype
+                "active_prototype": active_prototype,
+                "iterator_count": panjang(iterators)
             })
             robah caller_environment = callee["environment"]
             scopes = vm_salin_scope_chain(caller_environment)
@@ -577,7 +620,11 @@ fungsi run(program) {
                 balikeun vm_gagal("INVALID_CONTROL_FLOW", "RETURN kudu boga hiji nilai hasil", ip)
             }
             robah return_value = stack[depth - 1]
+            robah saved_iterator_count = frame["iterator_count"]
             cabut(frames, panjang(frames) - 1)
+            salila panjang(iterators) > saved_iterator_count {
+                cabut(iterators, panjang(iterators) - 1)
+            }
             mun frame["stack_base"] > 65535 {
                 balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack base call frame teu valid", ip)
             }
@@ -725,6 +772,62 @@ fungsi run(program) {
             stack[depth - 2] = hasil
             cabut(stack, depth - 1)
             depth = depth - 1
+        }
+        mun op == "ITER_START" {
+            robah frame_stack_base = 0
+            robah iterator_base = 0
+            mun panjang(frames) > 0 {
+                robah current_frame = frames[panjang(frames) - 1]
+                frame_stack_base = current_frame["stack_base"]
+                iterator_base = current_frame["iterator_count"]
+            }
+            mun depth < 1 atawa depth - 1 != frame_stack_base {
+                balikeun vm_gagal("STACK_UNDERFLOW", "ITER_START merlukeun stack frame saimbang", ip)
+            }
+            robah iterable = stack[depth - 1]
+            mun jinis(iterable) != "list" jeung jinis(iterable) != "teks" {
+                balikeun vm_gagal("TYPE_ERROR", "ITER_START ngan narima list atawa string", ip)
+            }
+            mun panjang(iterators) >= 65536 {
+                balikeun vm_gagal("STACK_LIMIT", "Wates iterator kahontal", ip)
+            }
+            cabut(stack, depth - 1)
+            depth = depth - 1
+            asupkeun(iterators, {"iterable": iterable, "index": 0, "frame_base": iterator_base})
+        }
+        mun op == "ITER_NEXT" {
+            robah frame_stack_base = 0
+            robah iterator_base = 0
+            mun panjang(frames) > 0 {
+                robah current_frame = frames[panjang(frames) - 1]
+                frame_stack_base = current_frame["stack_base"]
+                iterator_base = current_frame["iterator_count"]
+            }
+            mun depth != frame_stack_base {
+                balikeun vm_gagal("SCOPE_ERROR", "ITER_NEXT merlukeun stack frame saimbang", ip)
+            }
+            mun panjang(iterators) <= iterator_base {
+                balikeun vm_gagal("SCOPE_ERROR", "ITER_NEXT tanpa ITER_START dina frame ayeuna", ip)
+            }
+            robah iterator_index = panjang(iterators) - 1
+            robah iterator = iterators[iterator_index]
+            robah iterable = iterator["iterable"]
+            robah ukuran = panjang(iterable)
+            mun iterator["index"] >= ukuran {
+                cabut(iterators, iterator_index)
+                next_ip = b
+            } lain {
+                mun scope_count >= 65536 {
+                    balikeun vm_gagal("SCOPE_LIMIT", "Wates scope kahontal dina ITER_NEXT", ip)
+                }
+                robah item_value = iterable[iterator["index"]]
+                asupkeun(scopes, scope_anyar())
+                scope_count = scope_count + 1
+                scopes[scope_count - 1]["values"][a] = item_value
+                scopes[scope_count - 1]["mutable"][a] = salah
+                iterator["index"] = iterator["index"] + 1
+                iterators[iterator_index] = iterator
+            }
         }
         mun op == "STORE_INDEX" {
             mun depth < 3 { balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina STORE_INDEX", ip) }
