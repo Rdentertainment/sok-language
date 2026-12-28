@@ -1,6 +1,6 @@
 # SOK-Owned VM-S3C: Iteration Contract
 
-Status: Initial S3C implementation and source-pipeline admission are present on `feat/sok-owned-vm-s3c-iteration`. CI passed on commit `223a203eff138dd35685951d3bdcaa64e5915f5c`; follow-up acceptance fixtures for empty-string iteration and function-local early return are now added and require exact-head CI. This remains experimental and is not a completed milestone. Base includes VM-S3B2 merge PR #314 (merge commit `5170b3ec8ebaa4dc94e66a38bf744fa6bebcdd60`).
+Status: Initial S3C implementation and source-pipeline admission are present on `feat/sok-owned-vm-s3c-iteration`. Follow-up verifier work now tracks iterator depth on each control-flow edge, rejects iterator underflow and inconsistent iterator-depth joins, and adds verifier-negative plus loop-binding-scope fixtures. These follow-up changes require exact-head CI before acceptance. This remains experimental and is not a completed milestone. Base includes VM-S3B2 merge PR #314 (merge commit `5170b3ec8ebaa4dc94e66a38bf744fa6bebcdd60`).
 
 ## Goal
 
@@ -102,24 +102,23 @@ In `runtime/native/src/sok_vm.c`:
 ### Positive
 - Iterate an empty list (zero body executions).
 - Iterate a list with at least three distinct values and verify order.
-- Iterate an empty string.
 - Iterate ASCII and multi-byte Unicode strings.
 - Iterate a supplementary-plane codepoint such as `😀`.
 - Iterate an empty string (zero body executions).
 - Function-local loop inside a called function, including early return from the loop, proving iterator cleanup on return.
 - Nested list loops, proving LIFO iterator behavior and outer binding preservation.
 - Function call inside a loop, proving caller iterator preservation.
-- Function-local loop inside a called function, proving iterator cleanup on return.
-- Loop variable scope does not leak after the loop; verify behavior against native.
+- Loop variable scope does not leak after the loop; source-pipeline semantic rejection is covered. Native diagnostic parity is not separately asserted.
 - Preserve all existing S3A/S3B1/S3B2 fixtures.
 
 ### Negative
 - Scalar, dictionary, and other unsupported iterable types return the native-equivalent type error.
-- `ITER_NEXT` without `ITER_START`.
+- `ITER_NEXT` without `ITER_START` (verifier rejects iterator underflow).
+- Iterator-depth mismatch at a control-flow join (verifier rejects inconsistent depth).
+- Non-empty operand stack at `HALT` after malformed iterator setup (verifier rejects invalid control flow).
 - Iterator/operand-stack imbalance.
 - Invalid loop binding operand.
 - Invalid or out-of-region exhaustion target.
-- Iterator-depth mismatch at control-flow joins.
 - Error paths prove no subsequent instruction executes.
 - Malformed nested/function iterator state is rejected without corrupting caller state.
 
