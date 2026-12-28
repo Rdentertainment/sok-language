@@ -274,6 +274,10 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     has_branch = leres
                     branch_target = item["a"]
                 }
+                mun op == "ITER_NEXT" {
+                    has_branch = leres
+                    branch_target = item["b"]
+                }
                 mun op == "HALT" {
                     mun depth != 0 {
                         balikeun vm_gagal("INVALID_CONTROL_FLOW", "Stack kudu kosong nalika HALT", ip)
