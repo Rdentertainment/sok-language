@@ -345,6 +345,29 @@ tulis panjang(iterator_result["output"])
 mun panjang(iterator_result["output"]) > 0 { tulis iterator_result["output"][0] }
 mun panjang(iterator_result["output"]) > 1 { tulis iterator_result["output"][1] }
 
+expect_failure("missing_closure_owner", {
+    "version": 1,
+    "constants": [{
+        "__sok_vm_function__": leres,
+        "prototype": 0,
+        "environment": []
+    }],
+    "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)],
+    "prototypes": []
+}, 1)
+
+expect_failure("invalid_closure_prototype_index", {
+    "version": 1,
+    "constants": [{
+        "__sok_vm_function__": leres,
+        "prototype": 1,
+        "owner_program": {"version": 1, "constants": [1], "instructions": [instruction("HALT", 0, 0), instruction("CONST", 0, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "valid_owner_fn", "parameters": [], "start": 1, "end": 3}]},
+        "environment": []
+    }],
+    "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)],
+    "prototypes": []
+}, 1)
+
 expect_failure("invalid_closure_owner", {
     "version": 1,
     "constants": [{
