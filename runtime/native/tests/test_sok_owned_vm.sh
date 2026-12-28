@@ -226,6 +226,8 @@ expected_negative = {
     "nonterminating_loop": 0,
     "invalid_neg_type": 1,
     "unary_underflow": 0,
+    "missing_closure_owner": 1,
+    "invalid_closure_prototype_index": 1,
     "invalid_closure_owner": 1,
     "forged_owner_marker": 1,
 }
