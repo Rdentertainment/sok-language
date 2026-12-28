@@ -317,7 +317,7 @@ tulis "SOK_ONLY:nested_foreign_calls"
 tulis nested_result["ok"]
 tulis nested_result["error_code"]
 tulis panjang(nested_result["output"])
-tulis nested_result["output"][0]
+mun panjang(nested_result["output"]) > 0 { tulis nested_result["output"][0] }
 
 # A recursive function must keep dispatching against its foreign owner.
 robah recursive_owner = {"version": 1, "constants": [0, 1], "instructions": [instruction("HALT", 0, 0), instruction("LOAD", "n", 0), instruction("CONST", 0, 0), instruction("BINARY", "==", 0), instruction("JUMP_IF_FALSE", 7, 0), instruction("CONST", 1, 0), instruction("RETURN", 0, 0), instruction("LOAD", "n", 0), instruction("CONST", 1, 0), instruction("BINARY", "-", 0), instruction("MAKE_FUNCTION", 0, 0), instruction("CALL", 1, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "recursive_foreign", "parameters": ["n"], "start": 1, "end": 13}]}
@@ -328,7 +328,7 @@ tulis "SOK_ONLY:foreign_owner_recursion"
 tulis recursive_result["ok"]
 tulis recursive_result["error_code"]
 tulis panjang(recursive_result["output"])
-tulis recursive_result["output"][0]
+mun panjang(recursive_result["output"]) > 0 { tulis recursive_result["output"][0] }
 
 expect_failure("invalid_closure_owner", {
     "version": 1,
