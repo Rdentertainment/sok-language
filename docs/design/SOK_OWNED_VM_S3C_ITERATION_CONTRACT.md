@@ -1,6 +1,6 @@
 # SOK-Owned VM-S3C: Iteration Contract
 
-Status: Initial S3C implementation and source-pipeline admission are present on `feat/sok-owned-vm-s3c-iteration`. Follow-up verifier work tracks iterator depth on each control-flow edge, rejects iterator underflow and inconsistent iterator-depth joins, and has fixtures for underflow, depth mismatch, operand-stack imbalance, invalid binding operands, out-of-region exhaustion targets, and loop-binding scope. Native differential error coverage also asserts that unsupported dictionary iteration does not execute subsequent output. These additions require exact-head CI before acceptance. This remains experimental and is not a completed milestone. Base includes VM-S3B2 merge PR #314 (merge commit `5170b3ec8ebaa4dc94e66a38bf744fa6bebcdd60`).
+Status: **Merged** in PR #315 to `main` on 2026-12-28 (merge commit `ff53793505b93bb9af5e0b7e7511e559ad569056`). Exact-head SOK Tests passed all 12 jobs and Native Runtime CI passed on PR head `43e4b94c3f0b7b7c3d978bf214c960101e169129`. VM-S3C remains experimental and does not claim full VM self-hosting or dictionary iteration.
 
 ## Goal
 
