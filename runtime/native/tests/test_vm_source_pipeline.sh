@@ -67,6 +67,10 @@ expected = {
     "call_depth_limit": ("salah", "run", "CALL_DEPTH_LIMIT", ["10"]),
     "semantic_error": ("salah", "semantic", "SEMANTIC_ERROR", ["-1"]),
     "parse_error": ("salah", "parse", "PARSE_ERROR", ["-1"]),
+    "iterate_binding_scope": ("salah", "semantic", "SEMANTIC_ERROR", ["-1"]),
+    "iterate_orphan_next": ("salah", "verify", "ITERATOR_UNDERFLOW", ["0"]),
+    "iterate_depth_join_mismatch": ("salah", "verify", "ITERATOR_MISMATCH", ["4"]),
+    "iterate_operand_stack_imbalance": ("salah", "verify", "INVALID_CONTROL_FLOW", ["3"]),
 }
 index = 0
 seen = []
