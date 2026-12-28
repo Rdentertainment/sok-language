@@ -1,9 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SOK">
   <rect width="64" height="64" rx="12" fill="#0c0c0c"/>
-  <path fill="#121212" stroke="#d4a84b" stroke-width="2.25"
-        d="M17 12 h30 v25 c0 12 -15 19 -15 19 s-15 -7 -15 -19 z"/>
-  <path fill="#d4a84b" d="M24 27 L32 22 L40 27 L32 32 Z"/>
-  <path fill="none" stroke="#d4a84b" stroke-width="2" stroke-linecap="round"
-        d="M23 38 H41"/>
-  <path fill="#d4a84b" d="M32 15.5 l2.4 2.4 -2.4 2.4 -2.4 -2.4 z"/>
+  <!-- S -->
+  <path fill="none" stroke="#d4a84b" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"
+        d="M10 20 H26 C30 20 30 27 26 27 H18 C14 27 14 36 18 36 H30"/>
+  <!-- O -->
+  <rect x="33" y="19" width="14" height="18" rx="7" fill="none" stroke="#d4a84b" stroke-width="4"/>
+  <!-- K -->
+  <path fill="none" stroke="#d4a84b" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"
+        d="M52 19 V37 M52 28 L60 19 M52 28 L60 37"/>
+  <rect x="10" y="44" width="44" height="2.5" rx="1" fill="#d4a84b" opacity="0.85"/>
 </svg>
