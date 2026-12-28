@@ -322,7 +322,7 @@ expect_failure("forged_owner_marker", {
     "constants": [{
         "__sok_vm_function__": leres,
         "prototype": 0,
-        "owner_program": {"__sok_vm_owned_program__": leres},
+        "owner_program": {"__sok_vm_owned_program__": []},
         "environment": []
     }],
     "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)],
