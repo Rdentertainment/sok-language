@@ -165,12 +165,25 @@ for marker, expected_values in [
     if index >= len(lines) or lines[index] != marker:
         raise SystemExit(f"missing SOK-only cross-program fixture {marker}: {lines[index:index + 2]!r}")
     index += 1
-    if index >= len(lines) or lines[index] != "leres":
-        raise SystemExit(f"{marker} execution failed")
+    if index >= len(lines):
+        raise SystemExit(f"{marker} missing execution status")
+    ok = lines[index]
     index += 1
-    if index >= len(lines) or lines[index] != "kosong":
-        raise SystemExit(f"{marker} must return error_code=kosong")
+    if index >= len(lines):
+        raise SystemExit(f"{marker} missing error code")
+    error_code = lines[index]
     index += 1
+    if marker == "SOK_ONLY:foreign_call_iterator_isolation":
+        error_message = lines[index] if index < len(lines) else "<missing>"
+        index += 1
+        error_instruction = lines[index] if index < len(lines) else "<missing>"
+        index += 1
+        if ok != "leres":
+            raise SystemExit(f"{marker} failed: {error_code}: {error_message} at instruction {error_instruction}")
+    elif ok != "leres":
+        raise SystemExit(f"{marker} execution failed: {error_code}")
+    if error_code != "kosong":
+        raise SystemExit(f"{marker} must return error_code=kosong, got {error_code}")
     output_count = int(lines[index])
     index += 1
     output = lines[index:index + output_count]
