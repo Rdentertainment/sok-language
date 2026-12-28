@@ -1,6 +1,6 @@
 # SOK-Owned VM-S3D1: Program-Bound Closures Contract
 
-Status: implementation in progress on branch `feat/vm-s3d1-program-bound-closures`; no `IMPORT` admission or module-loader changes are included.
+Status: implementation and exact-head CI complete on branch `feat/vm-s3d1-program-bound-closures`; PR #317 remains Draft and unmerged. No `IMPORT` admission or module-loader changes are included.
 
 Base: `main` after VM-S3C merge `ff53793505b93bb9af5e0b7e7511e559ad569056`.
 
@@ -72,7 +72,7 @@ This is a structural metadata snapshot, not a deep clone of arbitrary runtime ob
 - Invalid owner-program descriptor or prototype index.
 - Forged ownership marker on a caller-supplied descriptor is rejected.
 - Owner-program prototype range outside its instruction table.
-- Corrupted call-frame owner metadata must fail closed.
+- Call frames are VM-private records with no supported external mutation surface. Direct corruption injection is therefore not exposed as a public fixture; runtime validates return-frame stack bounds and restores the saved owner/tables as one internal frame operation. This is a documented testability limitation, not a claim that arbitrary memory corruption is recoverable.
 - No execution may continue in the caller's instruction table after switching to a foreign closure.
 - No native dispatch fallback.
 
@@ -96,9 +96,9 @@ This is a structural metadata snapshot, not a deep clone of arbitrary runtime ob
 - The ownership model is explicit and cannot leave dangling or mutable program references.
 - Cross-program closures dispatch against their own program.
 - Call frames restore all caller execution state, including iterator depth.
-- Positive, negative, and regression tests pass on the exact PR head.
-- Native differential fixtures establish parity for the overlapping behavior.
-- Exact-head SOK Tests and Native Runtime CI pass.
+- Positive, negative, and regression fixtures pass on the exact PR head, including foreign prototype collision, owner snapshot mutation, nested A→B→C calls, foreign-owner recursion, iterator isolation, missing owner, invalid owner marker, invalid prototype index, and out-of-range owner prototype metadata.
+- Native differential fixtures establish parity for the overlapping cross-program closure behavior; a native module-loader fixture imports a separate module and calls its export repeatedly as the behavioral oracle.
+- Exact-head SOK Tests and Native Runtime CI pass at head `92b65563282963eb4aa7d0ee5029bb89594f321f`; Native Runtime includes strict C11, parser/statement/compiler differential tests, staged installation/CLI/uninstall, and ASan+UBSan.
 - Documentation states that this is a prerequisite for imports, not module import support itself.
 
 ## Compatibility boundary
