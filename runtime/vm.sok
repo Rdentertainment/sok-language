@@ -508,7 +508,7 @@ fungsi validasi(program) {
 # Freeze descriptor tables for closures. Runtime values in constants keep their
 # identity; instruction/prototype metadata is copied so later caller mutation
 # cannot redirect an existing closure to different code.
-fungsi vm_salin_program_descriptor(program) {
+fungsi vm_salin_program_descriptor(program, ownership_token) {
     robah constants = []
     robah i = 0
     salila i < panjang(program["constants"]) {
@@ -553,7 +553,7 @@ fungsi vm_salin_program_descriptor(program) {
         "constants": constants,
         "instructions": instructions,
         "prototypes": prototypes,
-        "__sok_vm_owned_program__": leres
+        "__sok_vm_owned_program__": ownership_token
     }
 }
 
@@ -561,7 +561,8 @@ fungsi run(program) {
     robah checked = validasi(program)
     mun teu checked["ok"] { balikeun checked }
 
-    robah owner_program = vm_salin_program_descriptor(program)
+    robah ownership_token = []
+    robah owner_program = vm_salin_program_descriptor(program, ownership_token)
     robah constants = owner_program["constants"]
     robah instructions = owner_program["instructions"]
     robah prototypes = owner_program["prototypes"]
@@ -623,12 +624,12 @@ fungsi run(program) {
             # Validate and snapshot foreign descriptors once. VM-owned snapshots
             # are immutable by ownership convention and reused by recursive calls;
             # recopying/revalidating here would make deep recursion quadratic.
-            mun jinis(callee_program) != "kamus" atawa teu vm_boga_konci(callee_program, "__sok_vm_owned_program__") atawa callee_program["__sok_vm_owned_program__"] != leres {
+            mun jinis(callee_program) != "kamus" atawa teu vm_boga_konci(callee_program, "__sok_vm_owned_program__") atawa callee_program["__sok_vm_owned_program__"] != ownership_token {
                 robah owner_check = validasi(callee_program)
                 mun teu owner_check["ok"] {
                     balikeun vm_gagal("INVALID_CLOSURE_OWNER", "Program pemilik closure teu valid", ip)
                 }
-                callee_program = vm_salin_program_descriptor(callee_program)
+                callee_program = vm_salin_program_descriptor(callee_program, ownership_token)
                 callee["owner_program"] = callee_program
             }
             robah callee_prototypes = callee_program["prototypes"]
