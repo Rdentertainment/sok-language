@@ -193,63 +193,7 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     required = 2
                     mun depth >= required { next_depth = depth - 1 }
                 }
-                mun op == "ITER_START" {
-            robah frame_stack_base = 0
-            robah iterator_base = 0
-            mun panjang(frames) > 0 {
-                robah current_frame = frames[panjang(frames) - 1]
-                frame_stack_base = current_frame["stack_base"]
-                iterator_base = current_frame["iterator_count"]
-            }
-            mun depth < 1 atawa depth - 1 != frame_stack_base {
-                balikeun vm_gagal("STACK_UNDERFLOW", "ITER_START merlukeun stack frame saimbang", ip)
-            }
-            robah iterable = stack[depth - 1]
-            mun jinis(iterable) != "list" jeung jinis(iterable) != "teks" {
-                balikeun vm_gagal("TYPE_ERROR", "ITER_START ngan narima list atawa string", ip)
-            }
-            mun panjang(iterators) >= 65536 {
-                balikeun vm_gagal("STACK_LIMIT", "Wates iterator kahontal", ip)
-            }
-            cabut(stack, depth - 1)
-            depth = depth - 1
-            asupkeun(iterators, {"iterable": iterable, "index": 0, "frame_base": iterator_base})
-        }
-        mun op == "ITER_NEXT" {
-            robah frame_stack_base = 0
-            robah iterator_base = 0
-            mun panjang(frames) > 0 {
-                robah current_frame = frames[panjang(frames) - 1]
-                frame_stack_base = current_frame["stack_base"]
-                iterator_base = current_frame["iterator_count"]
-            }
-            mun depth != frame_stack_base {
-                balikeun vm_gagal("SCOPE_ERROR", "ITER_NEXT merlukeun stack frame saimbang", ip)
-            }
-            mun panjang(iterators) <= iterator_base {
-                balikeun vm_gagal("SCOPE_ERROR", "ITER_NEXT tanpa ITER_START dina frame ayeuna", ip)
-            }
-            robah iterator_index = panjang(iterators) - 1
-            robah iterator = iterators[iterator_index]
-            robah iterable = iterator["iterable"]
-            robah ukuran = panjang(iterable)
-            mun iterator["index"] >= ukuran {
-                cabut(iterators, iterator_index)
-                next_ip = b
-            } lain {
-                mun scope_count >= 65536 {
-                    balikeun vm_gagal("SCOPE_LIMIT", "Wates scope kahontal dina ITER_NEXT", ip)
-                }
-                robah item_value = iterable[iterator["index"]]
-                asupkeun(scopes, scope_anyar())
-                scope_count = scope_count + 1
-                scopes[scope_count - 1]["values"][a] = item_value
-                scopes[scope_count - 1]["mutable"][a] = salah
-                iterator["index"] = iterator["index"] + 1
-                iterators[iterator_index] = iterator
-            }
-        }
-        mun op == "STORE_INDEX" {
+                mun op == "STORE_INDEX" {
                     required = 3
                     mun depth >= required { next_depth = depth - 3 }
                 }
@@ -799,6 +743,62 @@ fungsi run(program) {
             stack[depth - 2] = hasil
             cabut(stack, depth - 1)
             depth = depth - 1
+        }
+        mun op == "ITER_START" {
+            robah frame_stack_base = 0
+            robah iterator_base = 0
+            mun panjang(frames) > 0 {
+                robah current_frame = frames[panjang(frames) - 1]
+                frame_stack_base = current_frame["stack_base"]
+                iterator_base = current_frame["iterator_count"]
+            }
+            mun depth < 1 atawa depth - 1 != frame_stack_base {
+                balikeun vm_gagal("STACK_UNDERFLOW", "ITER_START merlukeun stack frame saimbang", ip)
+            }
+            robah iterable = stack[depth - 1]
+            mun jinis(iterable) != "list" jeung jinis(iterable) != "teks" {
+                balikeun vm_gagal("TYPE_ERROR", "ITER_START ngan narima list atawa string", ip)
+            }
+            mun panjang(iterators) >= 65536 {
+                balikeun vm_gagal("STACK_LIMIT", "Wates iterator kahontal", ip)
+            }
+            cabut(stack, depth - 1)
+            depth = depth - 1
+            asupkeun(iterators, {"iterable": iterable, "index": 0, "frame_base": iterator_base})
+        }
+        mun op == "ITER_NEXT" {
+            robah frame_stack_base = 0
+            robah iterator_base = 0
+            mun panjang(frames) > 0 {
+                robah current_frame = frames[panjang(frames) - 1]
+                frame_stack_base = current_frame["stack_base"]
+                iterator_base = current_frame["iterator_count"]
+            }
+            mun depth != frame_stack_base {
+                balikeun vm_gagal("SCOPE_ERROR", "ITER_NEXT merlukeun stack frame saimbang", ip)
+            }
+            mun panjang(iterators) <= iterator_base {
+                balikeun vm_gagal("SCOPE_ERROR", "ITER_NEXT tanpa ITER_START dina frame ayeuna", ip)
+            }
+            robah iterator_index = panjang(iterators) - 1
+            robah iterator = iterators[iterator_index]
+            robah iterable = iterator["iterable"]
+            robah ukuran = panjang(iterable)
+            mun iterator["index"] >= ukuran {
+                cabut(iterators, iterator_index)
+                next_ip = b
+            } lain {
+                mun scope_count >= 65536 {
+                    balikeun vm_gagal("SCOPE_LIMIT", "Wates scope kahontal dina ITER_NEXT", ip)
+                }
+                robah item_value = iterable[iterator["index"]]
+                asupkeun(scopes, scope_anyar())
+                scope_count = scope_count + 1
+                scopes[scope_count - 1]["values"][a] = item_value
+                scopes[scope_count - 1]["mutable"][a] = salah
+                iterator["index"] = iterator["index"] + 1
+                iterators[iterator_index] = iterator
+            }
         }
         mun op == "STORE_INDEX" {
             mun depth < 3 { balikeun vm_gagal("STACK_UNDERFLOW", "Stack underflow dina STORE_INDEX", ip) }
