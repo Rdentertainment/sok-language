@@ -286,16 +286,7 @@ robah foreign_closure = {
     "owner_program": owner_a,
     "environment": []
 }
-robah caller_b = {
-    "version": 1,
-    "constants": [foreign_closure, 999],
-    "instructions": [
-        instruction("CONST", 0, 0), instruction("CALL", 0, 0),
-        instruction("PRINT", 0, 0), instruction("HALT", 0, 0),
-        instruction("CONST", 1, 0), instruction("RETURN", 0, 0)
-    ],
-    "prototypes": [{"name": "caller_shadow", "parameters": [], "start": 4, "end": 6}]
-}
+robah caller_b = {"version": 1, "constants": [foreign_closure, 999], "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0), instruction("CONST", 1, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "caller_shadow", "parameters": [], "start": 4, "end": 6}]}
 robah first_foreign_run = run(caller_b)
 # Mutating the source descriptor after the first call must not change the
 # already captured owner snapshot.
