@@ -316,6 +316,19 @@ expect_failure("invalid_closure_owner", {
     "prototypes": []
 }, 1)
 
+# A caller-supplied boolean marker must not impersonate a VM-owned snapshot.
+expect_failure("forged_owner_marker", {
+    "version": 1,
+    "constants": [{
+        "__sok_vm_function__": leres,
+        "prototype": 0,
+        "owner_program": {"__sok_vm_owned_program__": leres},
+        "environment": []
+    }],
+    "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)],
+    "prototypes": []
+}, 1)
+
 expect_failure("invalid_neg_type", {"version": 1, "constants": ["no"], "instructions": [instruction("CONST", 0, 0), instruction("NEG", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 1)
 expect_failure("unary_underflow", {"version": 1, "constants": [], "instructions": [instruction("NOT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 
