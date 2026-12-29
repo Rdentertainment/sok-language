@@ -95,6 +95,19 @@ The current `Interpreter.__init__` registers only the public standard builtins i
 
 The native C11 embedding adapter still needs a matching private builtin/capability injection mechanism. It must not expose the existing `SokVMImportFn` callback as a second module execution path: the private hook is only the host read/resolve operation called by SOK-owned `IMPORT` semantics. This distinction needs a dedicated native integration design and tests before S3D2A implementation can be approved.
 
+#### Native C11 adapter feasibility audit
+
+The native VM represents builtins as closures with reserved function IDs. Its `CALL` dispatch recognizes the builtin-ID range and routes those calls through `builtin_call`; ordinary `LOAD` can synthesize a builtin only when its name appears in the public `BUILTIN_NAMES` table. This suggests a constrained native adapter design:
+
+- reserve one internal resolver capability ID that is not present in `BUILTIN_NAMES` and cannot be produced by source-level `LOAD`;
+- create that capability only through a dedicated embedding API, not `sok_closure_new` with a caller-guessed ID exposed to user code;
+- inject the resulting opaque closure only into the private lexical environment of the capability-aware SOK VM wrapper, never the user program's global environment;
+- route its invocation through a dedicated `builtin_call` case that reads a resolver callback/context from the active VM execution options and accepts only opaque source identity plus validated module name;
+- do not route it to `SokVMImportFn`; that callback remains the native bytecode import implementation and must not execute imported modules on behalf of SOK-owned dispatch.
+
+This is an adapter design candidate, not an approved ABI yet. The public C API needs an explicit capability constructor/execute option, GC-safe lifetime for the resolver context, and a way to retain/release opaque source identities in closures. The current `SokClosureObject` API retains environment and bytecode image only; source identity must be added as private closure metadata and saved/restored in native call frames if the SOK VM itself is hosted by the C11 runtime.
+
+
 
 **Call-frame rule:** source identity is closure-owned. `MAKE_FUNCTION` copies the current opaque identity handle into the closure's private metadata; `CALL` switches the active identity from that metadata; the frame saves the caller identity; `RETURN` restores it. An imported module's top-level execution starts with the source identity returned by the resolver. Its exported closures retain that identity after module initialization returns.
 
