@@ -207,7 +207,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
         """Pin the known gap: deferred imports currently use the caller path.
 
         The desired S3D2 behavior is stdlib-helper because ambil_helper is
-        defined by stdlib/library.sok. Until closures retain source identity,
+        defined by stdlib/matematika.sok. Until closures retain source identity,
         both current adapters resolve helper from the active caller instead.
         This is a characterization test, not the desired final semantics.
         """
@@ -218,7 +218,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
             project.mkdir()
             stdlib.mkdir()
 
-            (stdlib / "library.sok").write_text(
+            (stdlib / "matematika.sok").write_text(
                 'fungsi ambil_helper() {\n'
                 '  paké helper\n'
                 '  balikeun marker\n'
@@ -238,7 +238,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
                 "paké helper\n"
                 "tulis marker\n"
             )
-            main.write_text("paké library\\n" + main_source, encoding="utf-8")
+            main.write_text("paké matematika\\n" + main_source, encoding="utf-8")
 
             # The reference adapter has no separate stdlib search root. Load
             # the library while rooted at stdlib, then execute its exported
@@ -249,7 +249,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
             reference = Interpreter(output=reference_output.append)
             reference.module_root = stdlib.resolve()
             reference.current_source_path = stdlib / "bootstrap.sok"
-            reference.import_module("library", reference.global_env)
+            reference.import_module("matematika", reference.global_env)
             reference.run(main_source, source_path=main)
             self.assertEqual(
                 reference_output,
