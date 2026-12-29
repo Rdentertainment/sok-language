@@ -142,6 +142,28 @@ def main() -> int:
             results["cases"].append(run_case(binary, project, f"deep-{size}-modules",
                                                args.repeats, time_bin))
 
+            project = prepare_case(root, f"shared-{size}")
+            branches = [f"branch{i:05d}" for i in range(size)]
+            write_module(project / "main.sok", branches)
+            for name in branches:
+                write_module(project / f"{name}.sok", ["common"])
+            write_module(project / "common.sok", [], instructions=1)
+            results["cases"].append(run_case(binary, project, f"shared-dependency-{size}-branches",
+                                               args.repeats, time_bin))
+
+            project = prepare_case(root, f"repeated-{size}")
+            repeated = ["shared"] * size
+            write_module(project / "main.sok", repeated)
+            write_module(project / "shared.sok", [], instructions=1)
+            results["cases"].append(run_case(binary, project, f"repeated-import-{size}",
+                                               args.repeats, time_bin))
+
+            project = prepare_case(root, f"instructions-{size}")
+            write_module(project / "main.sok", ["payload"])
+            write_module(project / "payload.sok", [], instructions=size * 100)
+            results["cases"].append(run_case(binary, project, f"instructions-{size * 100}",
+                                               args.repeats, time_bin))
+
         output = args.json.resolve()
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
