@@ -19,11 +19,15 @@ def _host_for(artifact=VM_ARTIFACT):
     return ExperimentalSOKVMHost(hashlib.sha256(artifact).hexdigest())
 
 
-def _empty_program():
+def _print_program():
     return {
         "version": 1,
-        "constants": [],
-        "instructions": [{"op": "HALT", "a": 0, "b": 0}],
+        "constants": ["host-bootstrap-ok"],
+        "instructions": [
+            {"op": "CONST", "a": 0, "b": 0},
+            {"op": "PRINT", "a": 0, "b": 0},
+            {"op": "HALT", "a": 0, "b": 0},
+        ],
         "prototypes": [],
     }
 
@@ -32,10 +36,10 @@ def test_host_bootstraps_and_invokes_verified_sok_vm():
     host = _host_for()
     host.bootstrap(VM_ARTIFACT)
 
-    result = host.invoke(_empty_program())
+    result = host.invoke(_print_program())
 
     assert result["ok"] is True
-    assert result["output"] == []
+    assert result["output"] == ["host-bootstrap-ok"]
     host.release()
 
 
