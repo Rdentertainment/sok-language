@@ -133,6 +133,11 @@ static SokValue invoke_through_host_wrapper(SokRuntime *runtime,
                                   guest_name, guest_descriptor));
     SokVMResult executed = sok_vm_execute_in_environment(
         runtime, &wrapper, invocation_environment, NULL, NULL);
+    if (executed.code != SOK_VM_OK) {
+        fprintf(stderr, "host wrapper failed: code=%d offset=%zu validation=%d\\n",
+                (int)executed.code, executed.instruction_offset,
+                (int)executed.validation_code);
+    }
     assert(executed.code == SOK_VM_OK);
     SokValue result = dictionary_get_name(
         runtime, invocation_environment, "__host_result");
