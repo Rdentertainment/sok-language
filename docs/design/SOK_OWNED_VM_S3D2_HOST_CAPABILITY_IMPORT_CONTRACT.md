@@ -104,6 +104,8 @@ Add a regression fixture with an entry program importing a library module from t
 
 The native CLI currently tracks one mutable `current_source_path` around module top-level execution and restores it before returning to the importer. It does not attach source identity to native closure objects. Thus this deferred-import-in-exported-function case is a known parity risk in the current native host path; do not assume native behavior is correct here. S3D2A's closure-owned identity rule is normative and must be tested directly.
 
+Source audit evidence on `main`: `runtime/native/src/sok_vm.c` creates a closure with `sok_closure_new_with_image(runtime, prototype, environment, active_image)` (around line 1188), and the CALL path restores the callee bytecode image from the closure (around line 1578), but neither operation carries a module source identity. `runtime/native/src/sok_main.c` swaps `loader->current_source_path` to the resolved module path only around the module's top-level `sok_vm_execute_in_environment_with_importer` call and restores the previous path immediately after it returns (around lines 344–350). This confirms the source-identity metadata gap; a dedicated native regression test is still needed to demonstrate the user-visible deferred-import failure before calling it a proven runtime bug.
+
 ### 3.1. Host-call boundary audit (required design refinement)
 
 The current SOK-written VM has no generic host-callable value representation:
