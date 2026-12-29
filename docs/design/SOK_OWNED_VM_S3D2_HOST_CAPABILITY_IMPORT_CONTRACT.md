@@ -142,6 +142,8 @@ The current native loader does not define explicit policy limits for module-name
 
 ### Required S3D2A policy
 
+The reproducible measurement procedure is specified in [`S3D2A_RESOURCE_LIMIT_BENCHMARK_PLAN.md`](S3D2A_RESOURCE_LIMIT_BENCHMARK_PLAN.md). It defines workload families, Ubuntu baselines, sampling, reporting, and acceptance gates. It is a plan, not evidence that measurements have already run.
+
 Before implementation is considered ready, specify finite, deterministic, configurable defaults for:
 - module-name length;
 - source byte length;
