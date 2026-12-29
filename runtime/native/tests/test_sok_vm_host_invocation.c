@@ -142,8 +142,10 @@ static SokValue invoke_through_host_wrapper(SokRuntime *runtime,
                 (int)executed.validation_code);
     }
     assert(executed.code == SOK_VM_OK);
-    SokValue result = dictionary_get_name(
-        runtime, invocation_environment, "__host_result");
+    SokValue result_name = string_value(runtime, "__host_result");
+    SokValue result = sok_null();
+    assert(sok_environment_get(runtime, invocation_environment,
+                               result_name, &result));
     assert(sok_root_pop(runtime, 1U));
     return result;
 }
