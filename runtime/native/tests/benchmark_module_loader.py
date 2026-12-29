@@ -107,9 +107,35 @@ def main() -> int:
     temporary = tempfile.TemporaryDirectory(prefix="sok-s3d2a-") if owned_temp else None
     root = Path(temporary.name) if temporary else args.work_dir.resolve()
     root.mkdir(parents=True, exist_ok=True)
+    try:
+        compiler_version = subprocess.run(
+            ["cc", "--version"], capture_output=True, text=True, check=False
+        ).stdout.splitlines()[0]
+    except (OSError, IndexError):
+        compiler_version = "unavailable"
+    memory_total_kib = None
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemTotal:"):
+                memory_total_kib = int(line.split()[1])
+                break
+    except OSError:
+        pass
+    cgroup_memory_limit = None
+    try:
+        cgroup_memory_limit = Path("/sys/fs/cgroup/memory.max").read_text(
+            encoding="utf-8"
+        ).strip()
+    except OSError:
+        pass
     results = {
         "purpose": "native module-loader baseline only; not S3D2A conformance",
         "platform": platform.platform(),
+        "processor": platform.processor(),
+        "logical_cpus": os.cpu_count(),
+        "memory_total_kib": memory_total_kib,
+        "cgroup_memory_limit_bytes": cgroup_memory_limit,
+        "compiler_version": compiler_version,
         "python": platform.python_version(),
         "binary": str(binary),
         "repeats": args.repeats,
