@@ -65,6 +65,7 @@ tetep kudu_pilih = salah atawa bisa_asup
 mun kudu_pilih {
     tulis "Hayu!"
 }
+# EXPECT: "Hayu!"
 ```
 
 `jeung` binds more tightly than `atawa`. The right operand of `jeung` is skipped when the left operand is false; the right operand of `atawa` is skipped when the left operand is true. Both operators convert truthy/falsy operands to a boolean result.
