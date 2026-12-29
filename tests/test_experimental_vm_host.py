@@ -61,9 +61,9 @@ def test_guest_program_cannot_resolve_trusted_vm_implementation_names():
     host.bootstrap(VM_ARTIFACT)
     guest_program = {
         "version": 1,
-        "constants": ["vm_salin_program_descriptor"],
+        "constants": [],
         "instructions": [
-            {"op": "LOAD", "a": 0, "b": 0},
+            {"op": "LOAD", "a": "vm_salin_program_descriptor", "b": 0},
             {"op": "POP", "a": 0, "b": 0},
             {"op": "HALT", "a": 0, "b": 0},
         ],
