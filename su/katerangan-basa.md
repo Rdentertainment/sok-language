@@ -2,7 +2,7 @@
 
 **Édisi:** Basa Sunda  
 **Kontrak basa:** juru basa rujukan Python anu ayeuna  
-**Vérsi proyék:** `0.1.0.dev0` (ékspérimén; lain SOK 1.0)
+**Vérsi rilis proyék:** `0.1.0` (rilis awal; kontrak basa saméméh vérsi 1.0)
 
 Katerangan ieu ngajelaskeun paripolah basa anu ditetepkeun dina `SPECIFICATION.md` ayeuna. Juru basa Python jadi rujukan utama pikeun harti paripolah basa. Mesin bytecode Python jeung palaksanaan asli C11 mangrupa jalur ékspérimén anu misah; ulah nganggap paripolahna geus sarua.
 
