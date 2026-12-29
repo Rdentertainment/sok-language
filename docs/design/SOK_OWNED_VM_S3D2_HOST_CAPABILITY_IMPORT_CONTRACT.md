@@ -83,10 +83,12 @@ The existing native behavior is the reference for the overlapping source-module 
 6. A successfully evaluated module is cached by canonical identity. A subsequent import reuses the same module environment and binding identities; it does not re-execute the module body.
 7. A module environment is parented by the shared global environment.
 8. Only module-local bindings are exported; inherited global bindings are not re-exported.
-9. Export merging preserves value/binding identity and mutability semantics supported by the language.
-10. Conflicting local names reject the import atomically: no partial export set may be installed.
-11. A failed module evaluation is not inserted into the successful cache. Active-import state and temporary roots/environments must be cleaned on every failure path.
-12. Nested imports resolve relative to the nested module's own source identity.
+9. Export merging preserves the exact binding-cell identity, not merely the current value. The native environment stores a `SokBindingObject` per local name; import copies the binding object reference into the destination. Mutability and later assignment are therefore shared between the module environment and importer.
+10. Only module-local bindings are exported; inherited globals are excluded because the importer enumerates the module environment's local binding dictionary.
+11. Conflicting local names are detected in a preflight pass and reject the import before any export is installed.
+12. The current native merge path does **not** prove full all-or-nothing behavior under allocation failure: it pre-reserves the destination hash table, but `sok_dictionary_set` can still allocate the insertion-order key array during the commit loop. S3D2A must reserve both structures before mutation or stage the complete merge, so any merge failure leaves the destination unchanged. Do not claim native OOM-atomicity parity until the native path is separately fixed and tested.
+13. A failed module evaluation is not inserted into the successful path cache. However, the current CLI keeps module environments in `cache_roots` for the runtime lifetime, including an environment whose evaluation later fails. S3D2A must clean failed temporary environments/roots and bound successful cache retention.
+14. Nested imports resolve relative to the nested module's own source identity.
 
 The initial SOK implementation must match these rules for the supported `.sok` subset. Any unavoidable difference must be explicit and covered by a named test/limitation.
 
@@ -135,16 +137,22 @@ The initial SOK implementation must match these rules for the supported `.sok` s
 
 ## 8. Resource and security limits
 
-Before implementation, record concrete defaults and configurable overrides for:
+### Audit of the current native baseline
+
+The current native loader does not define explicit policy limits for module-name length, source bytes, number of unique imports, active import depth, aggregate instructions/constants, cache retention, or diagnostic length. `read_source` allocates from the file size without a loader-level ceiling; `ModuleLoader.loading` and `cache` grow dynamically; and `cache_roots` retains module environments for the runtime lifetime. `PATH_MAX` bounds path buffers, not module count or source size. The VM's default operand stack limit (`SOK_VM_DEFAULT_MAX_STACK`, 65,536) is not an import-depth or aggregate-program limit. These are implementation facts, not acceptable S3D2A policy defaults.
+
+### Required S3D2A policy
+
+Before implementation is considered ready, specify finite, deterministic, configurable defaults for:
 - module-name length;
 - source byte length;
-- number of unique modules per execution;
+- unique modules per execution;
 - active import depth;
-- total compiled instruction/constants per module and across the import graph;
-- cache/environment retention;
+- per-module and aggregate compiled instruction/constant budgets;
+- successful cache/environment retention;
 - diagnostic length.
 
-Defaults must be finite, deterministic, and documented. They must be chosen from measured current runtime constraints and native CLI behavior, not guessed. All limits must fail deterministically and clean up temporary state. The host resolver is a capability boundary, not a sandbox against arbitrary native code; its implementation and root policy remain security-critical.
+Do not copy `PATH_MAX` or the operand stack limit as substitutes. Select actual numeric defaults only after a bounded stress/benchmark run on the supported CI platforms and document the observed memory/runtime envelope. Until those measurements and defaults are recorded, the resource-limit gate remains **open** and implementation must not begin. Every limit failure must be deterministic and must release temporary roots, environments, buffers, and active-import entries. The host resolver is a capability boundary, not a sandbox against arbitrary native code; its implementation and root policy remain security-critical.
 
 ## 9. Explicit exclusions
 
