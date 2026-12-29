@@ -191,6 +191,41 @@ A side table keyed by runtime object identity is a possible alternative, but onl
 
 This direction preserves the ownership boundary: the host runtime stores/roots opaque metadata, while the SOK-written VM remains responsible for language-level call semantics. It does not authorize native VM dispatch as a fallback and does not change the frozen Gate B1 or stable Python reference-interpreter compatibility target.
 
+##### Adapter-specific representation contract and trust boundary
+
+The audit distinguishes three closure representations; they must not be conflated:
+
+1. The stable Python reference interpreter's ordinary language functions are already represented by the private `Function` dataclass (`params`, `body`, `closure`) in `src/sok/interpreter.py`. SOK code cannot access Python attributes through the language's expression model. The interpreter's `jinis` builtin recognizes `Function` as `fungsi`.
+2. The native C11 runtime already has an opaque `SOK_OBJECT_CLOSURE` (`SokClosureObject`) for its own bytecode VM. It stores a function ID, lexical environment, and optional bytecode image; the GC traces the environment and releases the image. This is not automatically the same object as the symbolic closure constructed by `runtime/vm.sok`.
+3. The SOK-written VM currently constructs its own guest function values as ordinary SOK dictionaries in `MAKE_FUNCTION`. That VM code executes on both the Python reference interpreter and the native C11 runtime. Therefore fixing only `SokClosureObject` does not fix the SOK-written VM's dictionary-backed guest closures.
+
+Python adapter requirements:
+- Introduce a private VM-closure value type distinct from the reference interpreter's source-level `Function` and `BuiltinFunction`. It carries the SOK VM prototype index, owning program descriptor, captured VM scope chain, and opaque source identity.
+- The type must not be a `dict` subclass and must not expose a language-level attribute/index protocol. The SOK `GET_INDEX`/`STORE_INDEX` operations must reject it; the `jinis` builtin may report only `fungsi`.
+- Construction and metadata retrieval must be available only to a trusted VM execution context. Do not install a callable `BuiltinFunction` in `global_env`, a user scope, constants, or the operand stack. A normal SOK function must not be able to capture or call the constructor/accessor.
+- The trusted VM bridge must validate the VM-closure type and return a bounded internal record to the VM dispatch logic. It must not expose Python object attributes or a generic reflection facility.
+
+Native C11 adapter requirements:
+- Add a distinct GC-managed opaque object kind for SOK-written-VM closures (proposed name `SOK_OBJECT_VM_CLOSURE`), rather than silently changing the semantics of the existing native bytecode `SOK_OBJECT_CLOSURE`.
+- Its private payload contains the validated prototype index, owner-program descriptor, captured VM scope chain, and opaque source-identity handle. GC marking must trace the owner descriptor and scope chain; object finalization must release the source identity exactly once.
+- Provide private native construction/accessor operations for the trusted SOK VM execution context only. Do not add the operations to `BUILTIN_NAMES` or make them resolvable through ordinary SOK `LOAD`.
+- Update native `jinis` to report the new object as `fungsi`, while generic dictionary operations continue to reject it. Preserve existing public native closure behavior and existing `SOK_OBJECT_CLOSURE` API.
+
+Trusted VM bridge invocation is the remaining design seam. It must not be implemented as a normal guest-callable builtin injected into the global environment or a guest lexical scope. Acceptable designs are a runtime-private VM intrinsic available only while executing the trusted VM implementation, or an explicit private execution-context channel that the SOK VM can invoke but guest bytecode cannot name, load, or capture. The chosen mechanism must work identically in Python and C11, be absent from public reflection/name lookup, and be covered by a guest-program isolation test. If the existing runtime cannot provide that boundary without a general FFI, stop and revise the embedding design rather than weakening the boundary.
+
+Required parity and adversarial tests:
+- A closure created by `runtime/vm.sok` is callable and reports `jinis(closure) == "fungsi"` on both runtimes.
+- `GET_INDEX` and `STORE_INDEX` against the closure fail with the same stable type-error category on both runtimes; no metadata key names or values are observable.
+- Guest code cannot discover, load, call, or capture the private constructor/accessor through global names, local names, dictionary keys, constants, or forged dictionary records.
+- A forged dictionary containing `__sok_vm_function__`, `prototype`, `owner_program`, and `environment` remains an ordinary dictionary and is rejected by `CALL`.
+- Ordinary user dictionaries remain readable, writable, and mutable; list/dictionary semantics outside closure values are unchanged.
+- Mutating the original source program, copied descriptor, guest environment, or a forged dictionary after closure creation cannot redirect the closure or replace its captured environment/source identity.
+- Native GC retains owner descriptor, captured scopes, and source identity while a closure is reachable, and releases them once after the closure becomes unreachable. Python object lifetime must exhibit equivalent observable behavior without manual reference counting.
+- Exercise nested foreign-program calls, recursion, closures returned from module top-level execution, deferred imports after module return, and resolver-session teardown.
+
+Decision gate: do not implement the opaque closure adapter until the private bridge invocation mechanism is specified for both runtimes. A Python private class alone is not sufficient if SOK VM source cannot construct/inspect it without exposing a guest-callable builtin; a native GC object alone is not sufficient for the same reason.
+
+
 
 
 ### 3.1. Host-call boundary audit (required design refinement)
