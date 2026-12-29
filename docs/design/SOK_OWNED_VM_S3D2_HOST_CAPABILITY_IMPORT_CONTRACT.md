@@ -58,6 +58,23 @@ Failure returns a structured host error. The host must derive the importing dire
 
 The capability representation must be an explicit VM capability record or equivalent opaque host object, not a globally discoverable builtin. Its resolver operation receives the current opaque source identity and validated module name, and returns the next source identity with the bounded source payload. The concrete object representation must be chosen during implementation design review, but the identity propagation and nested-call restoration semantics in this contract are normative. It must be testable and unavailable when no capability is supplied.
 
+### 3.2. Source identity is closure-owned, not only dynamically scoped
+
+The parser accepts an `IMPORT` statement in a function body, and the SOK bytecode compiler lowers every `import` AST node to an `IMPORT` instruction. Therefore an exported function may perform an import later, after the module's top-level execution has returned.
+
+A source identity stored only in the current VM invocation is insufficient. S3D2A must make source identity part of closure ownership:
+
+- capability-aware module execution starts with the host-issued identity of that module;
+- `MAKE_FUNCTION` captures the current opaque source identity alongside `owner_program` and lexical environment;
+- `CALL` switches the active source identity to the called closure's captured identity, even when the closure is invoked by another module or the entry program;
+- the call frame saves the caller's active source identity;
+- `RETURN` restores the caller's source identity with the rest of the frame;
+- an `IMPORT` inside that function resolves relative to the function's defining module, not the file that happened to call it.
+
+Add a regression fixture with an entry program importing a library module from the configured standard-library root. The library exports a function whose body imports `helper`; the project root also contains a different `helper.sok`. Calling the exported function must load the helper adjacent to the library module. Assert the returned value/printed marker identifies the standard-library helper. Also cover nested calls, recursion, and closure calls after the original module top-level frame has returned.
+
+The native CLI currently tracks one mutable `current_source_path` around module top-level execution and restores it before returning to the importer. It does not attach source identity to native closure objects. Thus this deferred-import-in-exported-function case is a known parity risk in the current native host path; do not assume native behavior is correct here. S3D2A's closure-owned identity rule is normative and must be tested directly.
+
 ### 3.1. Host-call boundary audit (required design refinement)
 
 The current SOK-written VM has no generic host-callable value representation:
