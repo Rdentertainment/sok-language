@@ -627,3 +627,78 @@ Audit baseline: `main` at the time of review; the following are code observation
 5. Integrate closure-owned source identity and the resolver capability after closure authenticity is proven.
 
 This audit does not authorize runtime changes, public builtins, a general FFI, arbitrary filesystem access, `IMPORT` admission, or changes to Gate B1 / SOKBC v2 / the stable v0.1.0 compatibility matrix.
+
+#### 3.9. Experimental VM host API and trusted-bootstrap boundary
+
+This section selects the **private trusted-module environment plus host-only invocation** model for the experimental SOK-owned VM. It is a design contract, not authorization to implement it in this change.
+
+**Trust root and artifact identity**
+- The trusted VM artifact is the exact packaged `runtime/vm.sok` byte sequence (including its encoding and line endings). The host verifies its SHA-256 against an expected digest pinned outside the artifact itself.
+- The expected digest must be supplied by a reviewed host build/package input (for example, a generated constant committed with the release/build metadata). It must not be calculated from the same mutable file at runtime and then accepted as its own expected value.
+- A test may inject a test-only expected digest through a private harness API. That override is unavailable to ordinary CLI arguments, SOK source, environment variables, or guest modules in production mode.
+- A missing, malformed, or mismatched digest fails closed with `TRUSTED_VM_ARTIFACT_INVALID`; no fallback to ordinary module loading or native VM dispatch is permitted.
+- The trusted identity is a host-issued opaque token bound to the verified artifact digest and current runtime instance. A path, basename, module name, or guest-provided string is never a trust token.
+
+**Private host API (conceptual; not language builtins)**
+```text
+trusted_vm = host.bootstrap_sok_vm(artifact_bytes, pinned_digest, runtime_instance)
+result = host.invoke_sok_vm(trusted_vm, guest_program, guest_environment, execution_limits)
+host.release_sok_vm(trusted_vm)
+
+private_env = host.create_vm_private_environment(runtime_instance)
+vm_closure = host.vm_closure_create(private_env, owner_program, prototype, lexical_environment, source_identity)
+payload = host.vm_closure_inspect(private_env, vm_closure)
+host.vm_closure_retain_source_identity(vm_closure, source_identity)
+host.vm_closure_release_source_identity(vm_closure)
+
+module = host.resolve_and_read_module(importer_source_identity, validated_module_name, resolver_session)
+```
+
+The names above describe host-internal operations, not callable SOK identifiers or a stable public ABI. Adapters may use different private implementation details. The observable contract and error categories must match.
+
+**Bootstrap lifecycle**
+1. The embedding host obtains the packaged artifact bytes and independently obtains the pinned expected digest.
+2. The host verifies the digest before parsing, compiling, or executing any VM source. No code from an unverified artifact executes.
+3. The host creates a private implementation environment containing only the narrow VM-internal primitives required by the SOK VM implementation. It is not inserted into the guest global environment.
+4. The host evaluates the verified VM artifact in a trusted module environment whose parent is that private implementation environment. Ordinary modules continue to use their existing global parent and cannot request this mode.
+5. The host retains the trusted VM entry-point handle privately and invokes it directly. It does not publish the handle, VM module environment, private parent, or internal primitives as guest bindings, exports, constants, or values.
+6. The VM receives a separate guest program environment. Guest `LOAD`, dictionary operations, reflection, and imports operate only on guest-visible state; they cannot resolve names from the VM implementation's private environment.
+7. Teardown revokes the trusted handle, closes associated resolver sessions, and releases private roots only after active VM frames and closures have either completed or been safely revoked.
+
+**Private primitive access rules**
+- Private primitives are resolved lexically only by functions defined in the verified VM implementation environment. They are not registered in public `BUILTIN_NAMES`, standard global environments, module registries, or ordinary import search paths.
+- Ordinary source code that uses the same spelling receives the ordinary undefined-name behavior. Importing a same-named user module cannot obtain the trusted VM environment.
+- The host invokes the VM entry point through a private embedding path; there is no guest-visible `call_trusted_vm`, `make_vm_closure`, `inspect_vm_closure`, or general host-call facility.
+- The private primitive set is operation-specific: VM closure construction/inspection, owner-program descriptor retention, source-identity retention, and resolver invocation. It does not include arbitrary Python/C calls, filesystem APIs, process execution, network access, or generic FFI.
+- VM-internal primitive calls validate the trusted VM handle and runtime-instance identity on every use. A stale, foreign-runtime, or revoked handle fails closed.
+
+**Guest environment separation**
+- `guest_environment` is never parented by `private_env` or the trusted VM module environment.
+- Guest functions created by the guest program capture only guest lexical environments and the guest program descriptor/source identity supplied by the VM. They cannot capture VM implementation locals or private primitive bindings.
+- VM implementation functions may access private primitives through their trusted lexical parent, but the VM must not return those function values or their environments to guest code.
+- Diagnostics and output must not reveal artifact paths, pinned digests, private environment contents, resolver handles, or internal primitive names.
+
+**Adapter obligations**
+- Python: implement this in a private experimental host/VM adapter, not by adding names to `Interpreter.global_env` or changing stable `Function` semantics. Python underscore-prefixed modules are organization, not the security boundary; the actual boundary is that only host code retains and invokes the trusted entry point and guest SOK environments never receive private objects.
+- Native C11: implement the private bootstrap and invocation path in internal host code, not through `BUILTIN_NAMES` or ordinary `LOAD`. The trusted entry point and private context must be rooted for the duration of execution; all new private values must participate in native GC and teardown rules.
+- Both: reject guest attempts to access private primitive names, obtain trusted handles, or pass forged values as private handles. Paired conformance tests must prove the same guest-observable result.
+
+**Stable error categories**
+- `TRUSTED_VM_ARTIFACT_INVALID`: digest absent, malformed, or mismatched.
+- `TRUSTED_VM_BOOTSTRAP_UNAVAILABLE`: adapter cannot create the required private execution boundary.
+- `VM_PRIVATE_CAPABILITY_DENIED`: an untrusted or guest-originated caller attempts a private operation.
+- `VM_PRIVATE_HANDLE_EXPIRED`: trusted handle or resolver session has been revoked or expired.
+- `VM_CLOSURE_INVALID`: value is not an authentic closure owned by this VM/runtime instance.
+- `IMPORT_CAPABILITY_UNAVAILABLE`: VM has no authorized resolver capability for this execution.
+
+**Required boundary tests before opaque-closure implementation**
+1. Correct pinned artifact bootstraps; one-byte artifact modification, absent digest, and wrong digest all fail before VM source executes.
+2. Ordinary CLI execution of a copied or same-named `vm.sok` does not receive private capabilities.
+3. Guest code cannot resolve private primitive names, inspect trusted module globals, import the trusted VM handle, or obtain it through a returned value.
+4. A user module with the same basename/module name as the trusted VM remains an ordinary module and cannot shadow or impersonate the trusted artifact.
+5. Guest program environment has no private parent; guest-defined functions cannot call or capture private primitives.
+6. The host can invoke the trusted VM entry point, and only that entry point can create authentic SOK-owned VM closures.
+7. Cross-runtime tests assert identical error categories and guest-visible outputs for all cases.
+8. Revocation during active execution is deferred safely until frames unwind; post-revocation calls fail with `VM_PRIVATE_HANDLE_EXPIRED` and never dereference freed context.
+
+**Implementation gate:** do not start opaque closure object changes until the private bootstrap boundary passes the paired tests above in both adapters. If either adapter cannot provide this boundary without exposing a public builtin or general FFI, stop and revise the architecture rather than weakening the isolation contract. This remains separate from S3D2A import implementation and does not authorize `IMPORT` admission.
