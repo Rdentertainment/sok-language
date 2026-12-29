@@ -177,6 +177,21 @@ Required follow-up before S3D2A implementation:
 
 Scope note: this is a newly identified hardening requirement for the already-merged S3D1 closure representation, not a reason to reopen Gate B1 or rewrite the accepted S3D1 semantics. It should be handled as a narrowly scoped closure-encapsulation prerequisite before S3D2A. PR #320 remains design-only and must stay Draft until the representation and tests are reviewed.
 
+#### Preferred implementation direction for closure encapsulation
+
+Prefer a dedicated opaque VM-closure value managed by each supported runtime adapter, rather than continuing to use a mutable dictionary as the callable object:
+
+- Python reference adapter: a private VM-closure class/value whose metadata fields are not exposed as a language dictionary. The adapter's private constructor/accessor bridge is available to the trusted SOK VM implementation, not installed as user-program builtins.
+- Native C11 adapter: a dedicated GC-managed VM-closure object type (or a clearly separated internal closure payload) with private accessors. GC must trace the owner-program descriptor and captured lexical environment, and release the opaque source-identity handle exactly once.
+- SOK-written VM: `MAKE_FUNCTION` asks the private adapter bridge to create the opaque closure from prototype, owner-program descriptor, captured environment, and current source identity. `CALL` asks the bridge to validate/read that metadata, then performs parameter binding, program switching, frame management, and `RETURN` restoration itself.
+- Ordinary dictionary `GET_INDEX`/`STORE_INDEX` on a VM closure must fail with a stable type error. The public `jinis` result may identify it as `fungsi`, but must not reveal its private metadata through dictionary operations or reflection.
+- The bridge must not become a general FFI. Its operations are limited to closure construction and validated metadata retrieval for the trusted VM implementation; user SOK code cannot request arbitrary metadata or create a VM closure.
+
+A side table keyed by runtime object identity is a possible alternative, but only if the key is a non-forgeable object identity, the table keeps the key alive, the native GC traces all metadata references, and collection removes entries without leaks. Do not key the table by a user-visible integer, string, or dictionary marker. The opaque runtime-managed closure value is the simpler preferred direction because it makes the callable identity and metadata lifetime explicit.
+
+This direction preserves the ownership boundary: the host runtime stores/roots opaque metadata, while the SOK-written VM remains responsible for language-level call semantics. It does not authorize native VM dispatch as a fallback and does not change the frozen Gate B1 or stable Python reference-interpreter compatibility target.
+
+
 
 ### 3.1. Host-call boundary audit (required design refinement)
 
