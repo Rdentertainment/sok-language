@@ -203,6 +203,81 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
             encoding="utf-8",
         )
 
+    def test_deferred_import_characterizes_current_caller_path_resolution(self):
+        """Pin the known gap: deferred imports currently use the caller path.
+
+        The desired S3D2 behavior is stdlib-helper because ambil_helper is
+        defined by stdlib/library.sok. Until closures retain source identity,
+        both current adapters resolve helper from the active caller instead.
+        This is a characterization test, not the desired final semantics.
+        """
+        with tempfile.TemporaryDirectory(prefix="sok-deferred-import-") as directory:
+            root = Path(directory)
+            project = root / "project"
+            stdlib = root / "stdlib"
+            project.mkdir()
+            stdlib.mkdir()
+
+            (stdlib / "library.sok").write_text(
+                'fungsi ambil_helper() {\n'
+                '  paké helper\n'
+                '  balikeun marker\n'
+                '}\n',
+                encoding="utf-8",
+            )
+            (stdlib / "helper.sok").write_text(
+                'tetep marker = "stdlib-helper"\n', encoding="utf-8"
+            )
+            (project / "helper.sok").write_text(
+                'tetep marker = "project-helper"\n', encoding="utf-8"
+            )
+            main = project / "main.sok"
+            main_source = (
+                "tulis ambil_helper()\n"
+                "tulis ambil_helper()\n"
+                "paké helper\n"
+                "tulis marker\n"
+            )
+            main.write_text(main_source, encoding="utf-8")
+
+            # The reference adapter has no separate stdlib search root. Load
+            # the library while rooted at stdlib, then execute its exported
+            # closure from a project entry point. This isolates the same
+            # defining-module-versus-caller-path question without changing
+            # the v0.1.0 import API or its compatibility contract.
+            reference_output = []
+            reference = Interpreter(output=reference_output.append)
+            reference.module_root = stdlib.resolve()
+            reference.current_source_path = stdlib / "bootstrap.sok"
+            reference.import_module("library", reference.global_env)
+            reference.run(main_source, source_path=main)
+            self.assertEqual(
+                reference_output,
+                ["project-helper", "project-helper", "project-helper"],
+            )
+
+            # Native CLI supports a distinct standard-library root, so this
+            # exercises the real project-vs-stdlib collision directly.
+            native = subprocess.run(
+                [
+                    str(NATIVE_BIN),
+                    "run",
+                    "--stdlib",
+                    str(stdlib),
+                    str(main),
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(native.returncode, 0, msg=native.stderr)
+            self.assertEqual(native.stderr, "")
+            self.assertEqual(
+                native.stdout.splitlines(),
+                ["project-helper", "project-helper", "project-helper"],
+            )
+
     def test_native_module_loading_matches_reference_interpreter(self):
         with tempfile.TemporaryDirectory(prefix="sok-module-conformance-") as directory:
             root = Path(directory)
