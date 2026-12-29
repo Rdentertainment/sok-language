@@ -238,7 +238,7 @@ class NativeRuntimeConformanceTests(unittest.TestCase):
                 "paké helper\n"
                 "tulis marker\n"
             )
-            main.write_text(main_source, encoding="utf-8")
+            main.write_text("paké library\\n" + main_source, encoding="utf-8")
 
             # The reference adapter has no separate stdlib search root. Load
             # the library while rooted at stdlib, then execute its exported
