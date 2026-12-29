@@ -71,20 +71,20 @@ static SokValue make_guest_program(SokRuntime *runtime, bool try_private_name) {
     assert(sok_value_type(prototypes) == SOK_VALUE_OBJECT);
 
     if (try_private_name) {
-        assert(sok_list_append(constants, string_value(runtime, "run")));
-        assert(sok_list_append(instructions, instruction(
+        assert(sok_list_append(runtime, constants, string_value(runtime, "run")));
+        assert(sok_list_append(runtime, instructions, instruction(
             runtime, "LOAD", string_value(runtime, "run"), sok_integer(0.0))));
-        assert(sok_list_append(instructions, instruction(
+        assert(sok_list_append(runtime, instructions, instruction(
             runtime, "POP", sok_integer(0.0), sok_integer(0.0))));
     } else {
-        assert(sok_list_append(constants,
+        assert(sok_list_append(runtime, constants,
             string_value(runtime, "native-host-wrapper-ok")));
-        assert(sok_list_append(instructions, instruction(
+        assert(sok_list_append(runtime, instructions, instruction(
             runtime, "CONST", sok_integer(0.0), sok_integer(0.0))));
-        assert(sok_list_append(instructions, instruction(
+        assert(sok_list_append(runtime, instructions, instruction(
             runtime, "PRINT", sok_integer(0.0), sok_integer(0.0))));
     }
-    assert(sok_list_append(instructions, instruction(
+    assert(sok_list_append(runtime, instructions, instruction(
         runtime, "HALT", sok_integer(0.0), sok_integer(0.0))));
 
     dictionary_set(runtime, descriptor, "version", sok_integer(1.0));
