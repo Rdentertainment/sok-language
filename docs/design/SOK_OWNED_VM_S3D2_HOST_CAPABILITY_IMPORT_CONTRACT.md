@@ -107,6 +107,32 @@ The native VM represents builtins as closures with reserved function IDs. Its `C
 
 This is an adapter design candidate, not an approved ABI yet. The public C API needs an explicit capability constructor/execute option, GC-safe lifetime for the resolver context, and a way to retain/release opaque source identities in closures. The current `SokClosureObject` API retains environment and bytecode image only; source identity must be added as private closure metadata and saved/restored in native call frames if the SOK VM itself is hosted by the C11 runtime.
 
+##### Native opaque source-identity ownership contract (required)
+
+The source identity must be a host-issued, opaque, reference-counted handle, not a `SokValue`, path string, public builtin, or forgeable closure marker. The embedding API must define retain/release operations for the handle and make their ownership rules explicit. The VM must never dereference the host payload or interpret it as a path.
+
+Ownership rules:
+
+1. The capability-aware entry point acquires one VM-owned reference to the initial source identity for the duration of the top-level execution. The caller keeps its own reference and may release it after the call returns.
+2. A successful resolver result transfers one owned source-identity reference to the VM. If the VM rejects the result (invalid format, malformed payload, or resource-limit violation), it releases that transferred reference exactly once.
+3. `MAKE_FUNCTION` retains the current identity into private closure metadata. This reference lives as long as the closure object lives, including after its defining module's top-level execution has returned.
+4. When the native GC reclaims a closure, `free_object` releases its captured source-identity reference exactly once, alongside the existing bytecode-image release. The GC must not need to inspect or interpret the host identity payload.
+5. Before `CALL` switches to a closure's identity, the VM retains the caller's current identity in the call frame. It then acquires an active reference to the callee closure's identity. `RETURN` releases the callee active reference and restores the saved caller reference. The frame must also be unwound on every VM error/early-exit path.
+6. The active top-level module identity is released when that module execution exits. Exported closures keep their own retained references. Cache keys/canonical identity remain separate private values; a cache entry must not accidentally own or leak a source handle unless its documented cache policy requires it.
+7. Resolver context lifetime is separate from source-identity lifetime. The capability-aware execution owns or retains its resolver context until all nested imports finish; closures must not retain a resolver callback/context unless the public embedding contract explicitly supports calling those closures after the embedding session ends. Calling a deferred-import closure after its resolver session has ended must fail closed with `IMPORT_CAPABILITY_UNAVAILABLE`, not use a dangling context.
+
+Implementation requirements:
+
+- Extend the native closure representation with private source-identity metadata; extend `SokVMCallFrame` with the caller identity; add the active identity to the VM execution state.
+- Audit all paths that create, copy, cache, return, or reclaim closures. A closure created during module execution must capture the module identity, not the caller's identity.
+- Ensure the GC lifecycle is exact: closure reclamation releases one reference; reachable closures preserve the handle; no double-release, use-after-free, or identity leak is permitted. If identity handles are represented as GC-managed objects instead, the closure must trace that object and the same lifetime guarantees still apply.
+- Retain/release must be safe during VM allocation and GC. Release must be non-allocating and must not re-enter or mutate the VM/runtime; retain must either succeed atomically or leave ownership unchanged.
+- On `CALL` or frame-allocation failure, preserve the previous active identity and release any partially acquired callee/frame references. On VM abort, unwind every retained frame identity and the active identity.
+- Add tests for: closure survives collection after module top-level return; unreachable closure collection releases its identity; nested A→B→C calls restore the correct identity; recursion and early return in a loop; failed resolver result releases once; VM error unwinds every retained identity; and a deferred-import closure called after resolver-session teardown fails closed.
+
+Current native evidence: `SokClosureObject` contains only `function_id`, `environment`, and `image`; its GC tracing marks only the environment, and `free_object` releases only the bytecode image. `SokVMCallFrame` stores return IP, operand-stack base, iterator depth, function end, previous environment, and previous image, but no source identity. Therefore this is a concrete native runtime representation change, not merely a typedef or adapter wrapper.
+
+
 
 
 **Call-frame rule:** source identity is closure-owned. `MAKE_FUNCTION` copies the current opaque identity handle into the closure's private metadata; `CALL` switches the active identity from that metadata; the frame saves the caller identity; `RETURN` restores it. An imported module's top-level execution starts with the source identity returned by the resolver. Its exported closures retain that identity after module initialization returns.
