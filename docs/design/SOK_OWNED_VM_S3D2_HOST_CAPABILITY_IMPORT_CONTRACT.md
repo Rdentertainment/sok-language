@@ -427,3 +427,104 @@ Do not silently special-case a filename such as vm.sok, and do not treat a user 
 **Source-identity finding:** both current runtimes have the same structural deferred-import gap. Python Function captures only Environment, while current_source_path is interpreter-wide and restored after module initialization. Native closures capture environment/image but not source identity, and the CLI restores current_source_path after top-level module execution. This is strong source-level evidence that deferred imports from exported functions cannot reliably resolve relative to their defining module; it is not yet labeled a proven user-visible regression until a dedicated Python and native fixture demonstrates the wrong-helper collision described in §3.2.
 
 **Decision:** the isolated private-parent candidate is not accepted as-is. The existing loaders do not expose the required trusted bootstrap hook. The design gate remains open until the team selects and specifies either a trusted bootstrap loader mode or a private execution-context channel, then adds paired isolation and deferred-import regression tests. No runtime implementation is authorized by this audit.
+
+
+### 3.5. Trusted bootstrap contract and deferred-import regression matrix
+
+This section converts the loader audit into an implementable design gate. It does not select an implementation ABI or authorize runtime changes.
+
+#### 3.5.1. Bootstrap identity must be explicit
+
+A trusted VM implementation must be identified by the host bootstrap caller, never by a guest-controlled module name, basename, path string, or source declaration.
+
+The bootstrap operation must receive or internally reference:
+- the exact bundled VM source artifact selected by the build/package;
+- its expected content identity (at minimum a build-pinned digest or equivalent immutable package identity);
+- the host-created implementation environment;
+- the private bridge capability set allowed for that VM build.
+
+The bootstrap operation must fail closed if the artifact is absent, mismatched, supplied from an untrusted project root, or cannot be distinguished from an ordinary import. A user module named vm.sok, a module exporting functions named vm_closure_create/vm_closure_inspect/vm_import_resolve, or a module with copied source text must not receive the private environment.
+
+No source-level IMPORT may invoke the trusted bootstrap operation. Normal module import must continue to create a normal module environment parented by the public global environment.
+
+#### 3.5.2. Required trusted-bootstrap lifecycle
+
+The following lifecycle is the minimum acceptable private-parent design if selected:
+
+1. The embedding host creates a private implementation environment that is not reachable from the public global environment.
+2. The host verifies the exact bundled VM artifact identity before parsing/executing it.
+3. The host creates a trusted VM implementation environment whose parent is the private implementation environment.
+4. Only the trusted VM implementation is executed in that environment. The VM's exported API is collected from its own local bindings only.
+5. The host retains the trusted VM environment for the documented runtime lifetime. It must not insert the private parent into the public global environment, ordinary module environments, or guest VM scope chains.
+6. Every ordinary module continues to use the existing public-global parent and local-only export semantics.
+7. Teardown releases the trusted VM environment and private capability state according to the runtime's normal ownership/GC rules.
+
+If a runtime cannot guarantee all seven properties without a public builtin or general FFI, the private-parent approach is rejected for that runtime. The design must then use an explicit runtime-private execution-context channel with equivalent observable isolation.
+
+#### 3.5.3. Cross-runtime API shape
+
+The two adapters may have different internal representations, but must expose the same conceptual host contract:
+
+- bootstrap_trusted_vm(artifact_identity, private_capabilities) -> trusted_vm_handle
+- execute_sok_vm(trusted_vm_handle, program, optional_import_session) -> result
+- resolve_and_read_module(importer_source_identity, validated_module_name) -> bounded_host_result
+
+These are embedding/host operations, not SOK language functions. They must not be discoverable by guest name lookup, dictionary enumeration, reflection, or ordinary module import. The resolver session is invocation-scoped; source identities are closure-owned references and must not keep a destroyed resolver context alive.
+
+The trusted VM handle is not a language value. The VM closure is also not a language dictionary: it remains an opaque private value with no guest-visible metadata fields.
+
+#### 3.5.4. Deferred-import regression fixture
+
+Add an identical logical fixture to the Python reference adapter and native C11 CLI before claiming deferred-import parity:
+
+```text
+fixture/
+  project/
+    main.sok
+    helper.sok
+  stdlib/
+    library.sok
+    helper.sok
+```
+
+Fixture behavior:
+- project/main.sok imports library from the configured standard-library root and calls its exported function after the library's top-level initialization has completed.
+- stdlib/library.sok exports ambil_helper(); the function body, not the module top level, imports helper and returns a marker exported by that helper.
+- stdlib/helper.sok returns the marker stdlib-helper.
+- project/helper.sok returns the different marker project-helper.
+
+Expected result: stdlib-helper.
+
+The test must prove all of the following:
+- the exported function retains the source identity of stdlib/library.sok;
+- its deferred import resolves adjacent to the defining module;
+- the caller's source identity is restored after the function returns;
+- a subsequent import from project/main.sok resolves against the project root, not the stdlib root;
+- repeated calls reuse the canonical module cache and do not re-execute module top-level code;
+- nested A -> B -> C imports preserve each active source identity;
+- recursive and early-returning functions restore caller identity on every return path;
+- resolver failure and VM failure restore identity and clear active-import state.
+
+Use distinct output markers and explicit counters rather than relying only on successful exit status. Add a negative control in which the function is deliberately invoked from a second module with a third conflicting helper; its result must still come from the function's defining module.
+
+#### 3.5.5. Bootstrap isolation fixture matrix
+
+Run the same observable matrix on Python and native C11:
+- trusted bundled VM artifact receives the private bridge and can create/inspect opaque VM closures;
+- user module with the same basename cannot receive it;
+- user module that declares every private bridge name remains an ordinary module;
+- private names are absent from public globals, imported exports, guest scopes, constants, and VM-visible dictionaries;
+- guest code cannot obtain a trusted VM handle or invoke the resolver directly;
+- forged closure-shaped dictionaries are rejected by CALL;
+- VM closures reject generic dictionary indexing and assignment;
+- ordinary dictionaries remain fully mutable;
+- a failed trusted bootstrap leaves no partially registered module or capability;
+- repeated bootstrap is either safely idempotent for the same verified artifact or fails with a deterministic already-initialized result; it must never silently replace a live trusted VM.
+
+#### 3.5.6. Current adapter gaps and implementation order
+
+The current Python reference interpreter is not yet a trusted-bootstrap implementation: Interpreter.import_module always uses Environment(self.global_env), Function captures only its lexical environment, and current_source_path is interpreter-wide mutable state. The current native CLI likewise creates imported environments under the public global environment and temporarily swaps ModuleLoader.current_source_path; native closures and call frames do not retain source identity.
+
+Therefore, do not start by adding resolver primitives to either runtime. First land paired regression fixtures that demonstrate the deferred-import behavior and pin the expected semantics. Then specify and implement the trusted bootstrap entry point and opaque VM-closure/source-identity representation. Finally add capability resolution, cache/cycle semantics, bounded resources, and OOM-safe export merge.
+
+The Python reference interpreter's existing user-facing import semantics and the stable v0.1.0 compatibility matrix must remain unchanged unless a separately reviewed compatibility decision explicitly changes them. S3D2 implementation work must not silently use the reference interpreter as an experimental VM adapter or modify Gate B1.
