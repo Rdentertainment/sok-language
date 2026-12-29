@@ -79,6 +79,23 @@ Do not select limits at the first failure point. Identify the largest reliably p
 
 The selected limits must be mutually consistent. For example, the maximum source size, maximum module count, and maximum import depth must be simultaneously achievable within the aggregate instruction/constant and memory budgets.
 
+## 5.1. First native baseline results (2026-12-29)
+
+The first optimized native CLI benchmark completed successfully on both CI images using five measured repetitions after warm-up. Raw JSON artifacts are attached to the S3D2A Resource Benchmark workflow run.
+
+| Workload at size 64 | Ubuntu 22.04 median | Ubuntu 24.04 median | Peak RSS 22.04 / 24.04 |
+|---|---:|---:|---:|
+| Single source, 64 KiB | 1.583 ms | 1.537 ms | 2,176 / 2,244 KiB |
+| Wide graph, 64 modules | 2.769 ms | 2.427 ms | 2,176 / 2,272 KiB |
+| Deep graph, 64 modules | 3.273 ms | 2.906 ms | 2,816 / 2,920 KiB |
+| Shared dependency, 64 branches | 3.527 ms | 3.142 ms | 2,176 / 2,244 KiB |
+| Repeated import, 64 references | 2.139 ms | 1.971 ms | 2,176 / 2,368 KiB |
+| 6,400 source instructions | 6.145 ms | 6.194 ms | 5,760 / 5,768 KiB |
+
+These values describe only the current native CLI process on GitHub-hosted runners. They are not S3D2A performance targets, do not isolate every allocator/compiler cost, and are too small a range to choose production resource caps. GNU `time %e` has centisecond resolution and reads as zero for these short runs; the harness therefore uses a monotonic high-resolution process timer for summary statistics and retains GNU time as a secondary cross-check.
+
+The next stress pass extends the matrix through 256 modules/depth, 256 KiB source, and 25,600 instructions. Review that pass before proposing numeric defaults. Do not extrapolate a production ceiling from the 64-size baseline.
+
 ## 6. Policy dimensions to freeze
 
 S3D2A design review must approve finite defaults and documented override behavior for:
