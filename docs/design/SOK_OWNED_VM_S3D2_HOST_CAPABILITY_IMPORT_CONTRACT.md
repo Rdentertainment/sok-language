@@ -562,3 +562,45 @@ A raw path string alone is insufficient as a capability. Guest code may not cons
 The current characterization in PR #321 is deliberately not the acceptance test for this contract. It pins the existing caller-relative behavior (project-helper) in both adapters without changing the v0.1.0 reference API. The S3D2 acceptance fixture is a separate future test and must expect stdlib-helper for a function defined by stdlib/library.sok, while proving that a later import from project/main.sok still resolves project/helper.sok. Do not invert the characterization test's expectation until the implementation and the full paired acceptance matrix land together.
 
 Implementation gate remains unchanged: this section is a design contract only. It does not authorize changes to the stable Python reference interpreter, Gate B1, native CLI import semantics, or the SOK-owned VM source pipeline before the paired acceptance fixtures and trusted bootstrap boundary are reviewed.
+
+#### 3.7. Opaque SOK-owned VM closure representation
+
+The closure used by the SOK-written VM is a runtime-private value, distinct from both an ordinary SOK dictionary and the host runtime's ordinary language-function closure. It must not be represented by a dictionary plus a reserved marker key. A marker key is forgeable, and dictionary indexing lets guest code inspect or replace the prototype, owner program, lexical environment, or source identity.
+
+Cross-runtime representation requirements:
+- Python adapter: use a private runtime value type with identity-based authenticity. Do not register it as a public builtin or expose its constructor through the SOK environment.
+- Native C11 adapter: use a distinct GC-managed object kind for SOK-owned VM closures (separate from the existing native bytecode-function closure object). Only trusted VM internals may construct or inspect it.
+- Both adapters: `CALL` accepts only authentic SOK-owned VM closure values. A guest-created dictionary with lookalike keys must fail with the same stable `CALL_TYPE_ERROR` category.
+- `jinis(closure)` reports the existing language-facing function type (`fungsi`) without exposing metadata. Exact cross-runtime error text is not required; error category and observable behavior are.
+
+Guest-observable value semantics:
+- A closure is not a dictionary: `GET_INDEX` and `STORE_INDEX` reject it with the normal non-indexable/type error path; dictionary enumeration, key enumeration, and dictionary length never reveal its fields.
+- Ordinary dictionaries retain their existing mutability, insertion order, equality, and indexing semantics. No reserved key names are removed from ordinary dictionaries.
+- Closure equality is identity equality, not structural equality over code, owner, environment, or source identity. A copied reference denotes the same closure; constructing a new closure creates a distinct identity.
+- A closure is not a valid dictionary key unless the language's existing key contract is separately expanded. This work must not silently make closures hashable.
+- String conversion, diagnostics, and debugging output must not serialize owner descriptors, environment contents, host handles, canonical paths, or resolver capability data.
+- Closure metadata is not serializable as an ordinary SOK value or export record. If a future serializer supports closures, it requires a separate reviewed format and must not serialize live host capabilities.
+
+Private payload and ownership:
+- The private payload contains the immutable owner-program descriptor, prototype index, captured lexical environment, opaque defining-source identity, and the minimal runtime/session ownership needed to validate later calls.
+- The owner-program descriptor and source identity remain separate fields with separate validation and lifetime rules.
+- The closure retains its lexical environment and owner descriptor for as long as the closure is reachable. The source identity retains only a safe resolver-session reference or a revocable session token; it must never retain a dangling callback context.
+- Native GC tracing must visit the captured environment and owner descriptor references; source-identity retain/release must be balanced exactly once on allocation failure, normal collection, runtime teardown, and failed call unwind.
+- Python reference release must not rely on `__del__` ordering for correctness. Use explicit session/handle ownership or a safe object-lifetime model; interpreter shutdown and cyclic closure/environment graphs must not call into destroyed host state.
+- No guest operation may mutate any private payload field. Host APIs must validate object ownership against the current runtime instance to reject stale or foreign-runtime values.
+
+Required adversarial tests in both adapters:
+1. Read closure["prototype"], closure["owner_program"], closure["environment"], and closure["source_identity"]: reject as non-indexable.
+2. Attempt closure["prototype"] = another_index and closure["owner_program"] = forged_program: reject and leave later invocation unchanged.
+3. Pass a dictionary containing `__sok_vm_function__`, `prototype`, `owner_program`, and `environment` to CALL: reject as `CALL_TYPE_ERROR`.
+4. Copy all apparent metadata from one closure into a dictionary or another closure: no authority or callability is transferred.
+5. Attempt to use closure as a dictionary key: reject under existing key rules.
+6. Verify `jinis(closure) == "fungsi"`, ordinary dictionaries remain indexable/mutable, and two references to one closure retain identity semantics.
+7. Force GC while a closure is reachable only through a captured environment, then call it; verify owner program and environment remain valid.
+8. Release the last closure reference and collect; verify source identity and resolver-session references are released exactly once.
+9. Destroy/revoke the resolver session before a deferred call; receive a stable expired-session error, never use-after-free or fallback to caller identity.
+10. Inject allocation failures at closure creation and frame creation; verify no leaked source identity, owner descriptor, roots, or partially published closure.
+
+Migration boundary: this representation change applies to the experimental SOK-written VM closure only. It does not replace or alter ordinary source-language `Function` values in the stable Python reference interpreter, nor existing native C11 bytecode closures. It does not authorize changes to Gate B1, SOKBC v2, or the v0.1.0 compatibility matrix.
+
+Implementation remains blocked pending review of this contract and a paired test harness that can exercise the private value boundary in both adapters. No source-pipeline opcode admission or runtime implementation is authorized by this section.
