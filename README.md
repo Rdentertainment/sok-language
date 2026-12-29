@@ -166,7 +166,7 @@ make -C runtime/native install PREFIX="$native_prefix"
 export PATH="$native_prefix/bin:$PATH"
 ```
 
-This installs `sok`, `sok-vm`, and `sok-compile-vm` into the selected prefix's `bin` directory. Remove them with `make -C runtime/native uninstall PREFIX="$PREFIX"` (or use `PREFIX=/usr/local` on a conventional Linux installation).
+This installs `sok`, `sok-vm`, and `sok-compile-vm` into the selected prefix's `bin` directory. Remove them with the same prefix used for installation: `make -C runtime/native uninstall PREFIX="$native_prefix"` on Termux, or `PREFIX=/usr/local` on a conventional Linux installation.
 
 **Important — do not install the Python and native `sok` commands into the same `bin` directory.** Both distributions use the executable name `sok`; the native install overwrites the Python console script, and native uninstall removes that same path. Keep the Python reference CLI as the default, or install the native tools under a separate prefix, for example `make -C runtime/native install PREFIX="$HOME/.local/sok-native"`, then put `"$HOME/.local/sok-native/bin"` before other SOK paths in `PATH` only when you want the native CLI. `sok-vm` and `sok-compile-vm` have distinct names.
 
