@@ -58,6 +58,35 @@ Failure returns a structured host error. The host must derive the importing dire
 
 The capability representation must be an explicit VM capability record or equivalent opaque host object, not a globally discoverable builtin. Its resolver operation receives the current opaque source identity and validated module name, and returns the next source identity with the bounded source payload. The concrete object representation must be chosen during implementation design review, but the identity propagation and nested-call restoration semantics in this contract are normative. It must be testable and unavailable when no capability is supplied.
 
+### 3.3. Concrete host-resolver bridge ABI (proposed decision)
+
+Use a **VM-private, operation-specific host hook**, not a general host-callable language value.
+
+The capability-aware embedding entry point is conceptually:
+
+```text
+run_with_module_resolver(program, host_resolver, initial_source_identity)
+```
+
+Normative properties:
+
+1. `host_resolver` and `initial_source_identity` are stored in private VM execution state. Neither is inserted into the program's global environment, lexical scopes, constants, or operand stack, and neither is exposed through reflection or ordinary variable lookup.
+2. The only host operation exposed to SOK-owned VM dispatch is `resolve_and_read_module(importer_identity, validated_module_name)`. It is not a general callable value and cannot be invoked by arbitrary SOK expressions.
+3. Only the VM's validated `IMPORT` dispatch may request this operation. The hook receives the current closure-owned source identity and the module-name string after identifier validation. It never accepts a path from SOK code.
+4. On success, the hook returns a private host result containing an opaque canonical identity, an opaque source identity for nested imports, the declared format, and bounded source bytes/text. The VM validates the result shape/limits, compiles the source through its own pipeline, and executes it through its own dispatch loop.
+5. The host resolver owns path resolution, realpath/root containment, regular-file checks, file reads, and host error translation. It does not compile source, execute bytecode, create SOK environments, cache modules, detect language-level cycles, or merge exports.
+6. The host result and identity handles are not language values. They remain in VM-private state and are only used for cache/cycle keys and nested execution. No identity is converted back into a path string for SOK code.
+7. If the entry point receives no resolver, the VM rejects a well-formed `IMPORT` with `IMPORT_CAPABILITY_UNAVAILABLE` before any host operation. The existing `run(program)` remains unchanged and has no resolver.
+8. Resolver failure returns a closed, enumerated error category and bounded diagnostic. Raw host paths, arbitrary OS error strings, and host handles are not exposed to SOK programs.
+
+This design deliberately avoids adding a generic foreign-function interface or a forgeable dictionary marker. It does require a small host integration hook in the execution adapter for each supported embedding runtime. That hook is narrowly scoped to resolving and reading one validated module name relative to one host-issued source identity; it is not a filesystem API.
+
+**Call-frame rule:** source identity is closure-owned. `MAKE_FUNCTION` copies the current opaque identity handle into the closure's private metadata; `CALL` switches the active identity from that metadata; the frame saves the caller identity; `RETURN` restores it. An imported module's top-level execution starts with the source identity returned by the resolver. Its exported closures retain that identity after module initialization returns.
+
+**ABI acceptance tests:** no resolver; valid resolver; malformed module name never calls resolver; resolver cannot be obtained by SOK global/lexical lookup; ordinary SOK dictionaries cannot impersonate the hook; nested relative imports; exported function deferred import; nested foreign closure calls; recursive calls; resolver failure; source-byte limit; and source-identity restoration after both success and error.
+
+This is the proposed concrete ABI for review. It does not authorize implementation until the host integration point is confirmed against the Python reference execution adapter and the supported native embedding boundary.
+
 ### 3.2. Source identity is closure-owned, not only dynamically scoped
 
 The parser accepts an `IMPORT` statement in a function body, and the SOK bytecode compiler lowers every `import` AST node to an `IMPORT` instruction. Therefore an exported function may perform an import later, after the module's top-level execution has returned.
