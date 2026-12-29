@@ -84,10 +84,10 @@ The existing native behavior is the reference for the overlapping source-module 
 7. A module environment is parented by the shared global environment.
 8. Only module-local bindings are exported; inherited global bindings are not re-exported.
 9. Export merging preserves the exact binding-cell identity, not merely the current value. The native environment stores a `SokBindingObject` per local name; import copies the binding object reference into the destination. Mutability and later assignment are therefore shared between the module environment and importer.
-11. Conflicting local names are detected in a preflight pass and reject the import before any export is installed.
-12. The current native merge path does **not** prove full all-or-nothing behavior under allocation failure: it pre-reserves the destination hash table, but `sok_dictionary_set` can still allocate the insertion-order key array during the commit loop. S3D2A must reserve both structures before mutation or stage the complete merge, so any merge failure leaves the destination unchanged. Do not claim native OOM-atomicity parity until the native path is separately fixed and tested.
-13. A failed module evaluation is not inserted into the successful path cache. However, the current CLI keeps module environments in `cache_roots` for the runtime lifetime, including an environment whose evaluation later fails. S3D2A must clean failed temporary environments/roots and bound successful cache retention.
-14. Nested imports resolve relative to the nested module's own source identity.
+10. Conflicting local names are detected in a preflight pass and reject the import before any export is installed.
+11. The current native merge path does **not** prove full all-or-nothing behavior under allocation failure: it pre-reserves the destination hash table, but `sok_dictionary_set` can still allocate the insertion-order key array during the commit loop. S3D2A must reserve both structures before mutation or stage the complete merge, so any merge failure leaves the destination unchanged. Do not claim native OOM-atomicity parity until the native path is separately fixed and tested.
+12. A failed module evaluation is not inserted into the successful path cache. However, the current CLI keeps module environments in `cache_roots` for the runtime lifetime, including an environment whose evaluation later fails. S3D2A must clean failed temporary environments/roots and bound successful cache retention.
+13. Nested imports resolve relative to the nested module's own source identity.
 
 The initial SOK implementation must match these rules for the supported `.sok` subset. Any unavoidable difference must be explicit and covered by a named test/limitation.
 
