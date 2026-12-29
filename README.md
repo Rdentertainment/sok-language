@@ -166,6 +166,8 @@ make -C runtime/native install PREFIX="$PREFIX"
 
 This installs `sok`, `sok-vm`, and `sok-compile-vm` into the selected prefix's `bin` directory. Remove them with `make -C runtime/native uninstall PREFIX="$PREFIX"` (or use `PREFIX=/usr/local` on a conventional Linux installation).
 
+**Important — do not install the Python and native `sok` commands into the same `bin` directory.** Both distributions use the executable name `sok`; the native install overwrites the Python console script, and native uninstall removes that same path. Keep the Python reference CLI as the default, or install the native tools under a separate prefix, for example `make -C runtime/native install PREFIX="$HOME/.local/sok-native"`, then put `"$HOME/.local/sok-native/bin"` before other SOK paths in `PATH` only when you want the native CLI. `sok-vm` and `sok-compile-vm` have distinct names.
+
 ### Native module loading
 
 For `paké nama_modul`, the native CLI resolves `nama_modul.sok` relative to the source file containing the import. Resolution is canonicalized and confined to the directory containing the entry-point source file. Successful modules are cached, repeated imports reuse the cached exports, circular imports are rejected, and conflicting exported names fail rather than overwrite existing bindings.
