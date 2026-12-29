@@ -137,7 +137,7 @@ static SokValue invoke_through_host_wrapper(SokRuntime *runtime,
     SokVMResult executed = sok_vm_execute_in_environment(
         runtime, &wrapper, invocation_environment, NULL, NULL);
     if (executed.code != SOK_VM_OK) {
-        fprintf(stderr, "host wrapper failed: code=%d offset=%zu validation=%d\\n",
+        fprintf(stderr, "host wrapper failed: code=%d offset=%zu validation=%d\n",
                 (int)executed.code, executed.instruction_offset,
                 (int)executed.validation_code);
     }
@@ -146,6 +146,7 @@ static SokValue invoke_through_host_wrapper(SokRuntime *runtime,
     SokValue result = sok_null();
     assert(sok_environment_get(runtime, invocation_environment,
                                result_name, &result));
+    assert(sok_root_push(runtime, result));
     assert(sok_root_pop(runtime, 1U));
     return result;
 }
@@ -175,8 +176,6 @@ int main(int argc, char **argv) {
     assert(sok_root_push(runtime, success_descriptor));
     SokValue success = invoke_through_host_wrapper(
         runtime, trusted_environment, success_descriptor);
-    assert(sok_value_as_bool(dictionary_get_name(runtime, success, "ok"),
-                             &(bool){false}));
     bool ok = false;
     assert(sok_value_as_bool(dictionary_get_name(runtime, success, "ok"), &ok));
     assert(ok);
@@ -205,7 +204,7 @@ int main(int argc, char **argv) {
     assert(error_length == strlen("NAME_ERROR"));
     assert(memcmp(error_bytes, "NAME_ERROR", error_length) == 0);
 
-    assert(sok_root_pop(runtime, 3U));
+    assert(sok_root_pop(runtime, 5U));
     assert(sok_root_depth(runtime) == root_base);
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
