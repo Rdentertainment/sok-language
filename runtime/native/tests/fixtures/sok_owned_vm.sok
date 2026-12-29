@@ -272,6 +272,139 @@ salila truthiness_index < panjang(executed_object_truthiness["output"]) {
     truthiness_index = truthiness_index + 1
 }
 
+# A foreign closure must dispatch through its owner descriptor even when the
+# caller has a different prototype at the same numeric index.
+robah owner_a = {
+    "version": 1,
+    "constants": [314],
+    "instructions": [instruction("HALT", 0, 0), instruction("CONST", 0, 0), instruction("RETURN", 0, 0)],
+    "prototypes": [{"name": "owner_f", "parameters": [], "start": 1, "end": 3}]
+}
+robah foreign_closure = {
+    "__sok_vm_function__": leres,
+    "prototype": 0,
+    "owner_program": owner_a,
+    "environment": []
+}
+robah caller_b = {"version": 1, "constants": [foreign_closure, 999], "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0), instruction("CONST", 1, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "caller_shadow", "parameters": [], "start": 4, "end": 6}]}
+robah first_foreign_run = run(caller_b)
+# Mutating the source descriptor after the first call must not change the
+# already captured owner snapshot.
+robah owner_constants = owner_a["constants"]
+cabut(owner_constants, 0)
+asupkeun(owner_constants, 999)
+robah owner_instructions = owner_a["instructions"]
+robah owner_instruction = owner_instructions[1]
+owner_instruction["op"] = "POP"
+robah second_foreign_run = run(caller_b)
+tulis "SOK_ONLY:program_bound_closures"
+tulis first_foreign_run["ok"]
+tulis first_foreign_run["error_code"]
+tulis panjang(first_foreign_run["output"]) + panjang(second_foreign_run["output"])
+tulis first_foreign_run["output"][0]
+tulis second_foreign_run["output"][0]
+
+# Nested foreign calls A -> B -> C must restore each owning program.
+robah nested_program_c = {"version": 1, "constants": [314], "instructions": [instruction("HALT", 0, 0), instruction("CONST", 0, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "nested_c", "parameters": [], "start": 1, "end": 3}]}
+robah nested_closure_c = {"__sok_vm_function__": leres, "prototype": 0, "owner_program": nested_program_c, "environment": []}
+robah nested_program_b = {"version": 1, "constants": [nested_closure_c], "instructions": [instruction("HALT", 0, 0), instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "nested_b", "parameters": [], "start": 1, "end": 4}]}
+robah nested_closure_b = {"__sok_vm_function__": leres, "prototype": 0, "owner_program": nested_program_b, "environment": []}
+robah nested_program_a = {"version": 1, "constants": [nested_closure_b], "instructions": [instruction("HALT", 0, 0), instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "nested_a", "parameters": [], "start": 1, "end": 4}]}
+robah nested_closure_a = {"__sok_vm_function__": leres, "prototype": 0, "owner_program": nested_program_a, "environment": []}
+robah nested_caller = {"version": 1, "constants": [nested_closure_a], "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah nested_result = run(nested_caller)
+tulis "SOK_ONLY:nested_foreign_calls"
+tulis nested_result["ok"]
+tulis nested_result["error_code"]
+tulis panjang(nested_result["output"])
+mun panjang(nested_result["output"]) > 0 { tulis nested_result["output"][0] }
+
+# A recursive function must keep dispatching against its foreign owner.
+robah recursive_owner = {"version": 1, "constants": [1], "instructions": [instruction("HALT", 0, 0), instruction("LOAD", "n", 0), instruction("TO_BOOL", 0, 0), instruction("JUMP_IF_FALSE", 10, 0), instruction("MAKE_FUNCTION", 0, 0), instruction("LOAD", "n", 0), instruction("CONST", 0, 0), instruction("BINARY", "-", 0), instruction("CALL", 1, 0), instruction("RETURN", 0, 0), instruction("CONST", 0, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "recursive_foreign", "parameters": ["n"], "start": 1, "end": 12}]}
+robah recursive_closure = {"__sok_vm_function__": leres, "prototype": 0, "owner_program": recursive_owner, "environment": []}
+robah recursive_caller = {"version": 1, "constants": [recursive_closure, 5], "instructions": [instruction("CONST", 0, 0), instruction("CONST", 1, 0), instruction("CALL", 1, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah recursive_result = run(recursive_caller)
+tulis "SOK_ONLY:foreign_owner_recursion"
+tulis recursive_result["ok"]
+tulis recursive_result["error_code"]
+tulis panjang(recursive_result["output"])
+mun panjang(recursive_result["output"]) > 0 { tulis recursive_result["output"][0] }
+
+# A foreign call inside a caller iterator must preserve that iterator,
+# while RETURN cleans an iterator created inside the callee.
+robah iterator_owner = {"version": 1, "constants": [[1, 2], 314], "instructions": [instruction("HALT", 0, 0), instruction("CONST", 0, 0), instruction("ITER_START", 0, 0), instruction("ITER_NEXT", "inner", 6), instruction("CONST", 1, 0), instruction("RETURN", 0, 0), instruction("CONST", 1, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "foreign_iterating", "parameters": [], "start": 1, "end": 8}]}
+robah iterator_closure = {"__sok_vm_function__": leres, "prototype": 0, "owner_program": iterator_owner, "environment": []}
+robah iterator_caller = {"version": 1, "constants": [[10, 20], iterator_closure], "instructions": [instruction("CONST", 0, 0), instruction("ITER_START", 0, 0), instruction("ITER_NEXT", "outer", 8), instruction("CONST", 1, 0), instruction("CALL", 0, 0), instruction("PRINT", 0, 0), instruction("EXIT_SCOPE", 0, 0), instruction("JUMP", 2, 0), instruction("HALT", 0, 0)], "prototypes": []}
+robah iterator_result = run(iterator_caller)
+tulis "SOK_ONLY:foreign_call_iterator_isolation"
+tulis iterator_result["ok"]
+tulis iterator_result["error_code"]
+tulis iterator_result["error"]
+tulis iterator_result["instruction"]
+tulis panjang(iterator_result["output"])
+mun panjang(iterator_result["output"]) > 0 { tulis iterator_result["output"][0] }
+mun panjang(iterator_result["output"]) > 1 { tulis iterator_result["output"][1] }
+
+expect_failure("missing_closure_owner", {
+    "version": 1,
+    "constants": [{
+        "__sok_vm_function__": leres,
+        "prototype": 0,
+        "environment": []
+    }],
+    "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)],
+    "prototypes": []
+}, 1)
+
+expect_failure("invalid_closure_prototype_index", {
+    "version": 1,
+    "constants": [{
+        "__sok_vm_function__": leres,
+        "prototype": 1,
+        "owner_program": {"version": 1, "constants": [1], "instructions": [instruction("HALT", 0, 0), instruction("CONST", 0, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "valid_owner_fn", "parameters": [], "start": 1, "end": 3}]},
+        "environment": []
+    }],
+    "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)],
+    "prototypes": []
+}, 1)
+
+expect_failure("invalid_closure_prototype_range", {
+    "version": 1,
+    "constants": [{
+        "__sok_vm_function__": leres,
+        "prototype": 0,
+        "owner_program": {"version": 1, "constants": [1], "instructions": [instruction("HALT", 0, 0), instruction("CONST", 0, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "out_of_range_owner_fn", "parameters": [], "start": 1, "end": 4}]},
+        "environment": []
+    }],
+    "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)],
+    "prototypes": []
+}, 1)
+
+expect_failure("invalid_closure_owner", {
+    "version": 1,
+    "constants": [{
+        "__sok_vm_function__": leres,
+        "prototype": 0,
+        "owner_program": {"version": 1, "constants": [], "instructions": [], "prototypes": []},
+        "environment": []
+    }],
+    "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)],
+    "prototypes": []
+}, 1)
+
+# A caller-supplied boolean marker must not impersonate a VM-owned snapshot.
+expect_failure("forged_owner_marker", {
+    "version": 1,
+    "constants": [{
+        "__sok_vm_function__": leres,
+        "prototype": 0,
+        "owner_program": {"__sok_vm_owned_program__": []},
+        "environment": []
+    }],
+    "instructions": [instruction("CONST", 0, 0), instruction("CALL", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)],
+    "prototypes": []
+}, 1)
+
 expect_failure("invalid_neg_type", {"version": 1, "constants": ["no"], "instructions": [instruction("CONST", 0, 0), instruction("NEG", 0, 0), instruction("POP", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 1)
 expect_failure("unary_underflow", {"version": 1, "constants": [], "instructions": [instruction("NOT", 0, 0), instruction("HALT", 0, 0)], "prototypes": []}, 0)
 

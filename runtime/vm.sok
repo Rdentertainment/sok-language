@@ -505,16 +505,67 @@ fungsi validasi(program) {
     balikeun {"ok": leres, "error_code": kosong, "error": kosong, "instruction": -1, "output": []}
 }
 
+# Freeze descriptor tables for closures. Runtime values in constants keep their
+# identity; instruction/prototype metadata is copied so later caller mutation
+# cannot redirect an existing closure to different code.
+fungsi vm_salin_program_descriptor(program, ownership_token) {
+    robah constants = []
+    robah i = 0
+    salila i < panjang(program["constants"]) {
+        asupkeun(constants, program["constants"][i])
+        i = i + 1
+    }
+
+    robah instructions = []
+    i = 0
+    salila i < panjang(program["instructions"]) {
+        robah source = program["instructions"][i]
+        robah item = {"op": source["op"], "a": source["a"], "b": source["b"]}
+        mun vm_boga_konci(source, "line") { item["line"] = source["line"] }
+        mun vm_boga_konci(source, "column") { item["column"] = source["column"] }
+        asupkeun(instructions, item)
+        i = i + 1
+    }
+
+    robah prototypes = []
+    mun vm_boga_konci(program, "prototypes") {
+        i = 0
+        salila i < panjang(program["prototypes"]) {
+            robah source = program["prototypes"][i]
+            robah parameters = []
+            robah j = 0
+            salila j < panjang(source["parameters"]) {
+                asupkeun(parameters, source["parameters"][j])
+                j = j + 1
+            }
+            asupkeun(prototypes, {
+                "name": source["name"],
+                "parameters": parameters,
+                "start": source["start"],
+                "end": source["end"]
+            })
+            i = i + 1
+        }
+    }
+
+    balikeun {
+        "version": program["version"],
+        "constants": constants,
+        "instructions": instructions,
+        "prototypes": prototypes,
+        "__sok_vm_owned_program__": ownership_token
+    }
+}
+
 fungsi run(program) {
     robah checked = validasi(program)
     mun teu checked["ok"] { balikeun checked }
 
-    robah constants = program["constants"]
-    robah instructions = program["instructions"]
-    robah prototypes = []
-    mun vm_boga_konci(program, "prototypes") {
-        prototypes = program["prototypes"]
-    }
+    robah ownership_token = []
+    robah owner_program = vm_salin_program_descriptor(program, ownership_token)
+    robah constants = owner_program["constants"]
+    robah instructions = owner_program["instructions"]
+    robah prototypes = owner_program["prototypes"]
     robah stack = []
     robah output = []
     robah depth = 0
@@ -551,6 +602,7 @@ fungsi run(program) {
             robah closure = {
                 "__sok_vm_function__": leres,
                 "prototype": a,
+                "owner_program": owner_program,
                 "environment": vm_salin_scope_chain(scopes)
             }
             asupkeun(stack, closure)
@@ -565,14 +617,27 @@ fungsi run(program) {
             mun jinis(callee) != "kamus" atawa teu vm_boga_konci(callee, "__sok_vm_function__") atawa teu callee["__sok_vm_function__"] {
                 balikeun vm_gagal("CALL_TYPE_ERROR", "Nilai anu ditelepon lain fungsi VM-S3B2", ip)
             }
-            mun teu vm_boga_konci(callee, "prototype") atawa teu vm_boga_konci(callee, "environment") atawa jinis(callee["environment"]) != "list" {
+            mun teu vm_boga_konci(callee, "prototype") atawa teu vm_boga_konci(callee, "owner_program") atawa teu vm_boga_konci(callee, "environment") atawa jinis(callee["environment"]) != "list" {
                 balikeun vm_gagal("INVALID_CLOSURE", "Metadata closure fungsi teu valid", ip)
             }
-            robah prototype_index = callee["prototype"]
-            mun teu vm_angka_bulat_nonneg(prototype_index) atawa prototype_index >= panjang(prototypes) {
-                balikeun vm_gagal("INVALID_PROTOTYPE", "Prototype fungsi teu valid nalika CALL", ip)
+            robah callee_program = callee["owner_program"]
+            # Validate and snapshot foreign descriptors once. VM-owned snapshots
+            # are immutable by ownership convention and reused by recursive calls;
+            # recopying/revalidating here would make deep recursion quadratic.
+            mun jinis(callee_program) != "kamus" atawa teu vm_boga_konci(callee_program, "__sok_vm_owned_program__") atawa callee_program["__sok_vm_owned_program__"] != ownership_token {
+                robah owner_check = validasi(callee_program)
+                mun teu owner_check["ok"] {
+                    balikeun vm_gagal("INVALID_CLOSURE_OWNER", "Program pemilik closure teu valid", ip)
+                }
+                callee_program = vm_salin_program_descriptor(callee_program, ownership_token)
+                callee["owner_program"] = callee_program
             }
-            robah proto = prototypes[prototype_index]
+            robah callee_prototypes = callee_program["prototypes"]
+            robah prototype_index = callee["prototype"]
+            mun teu vm_angka_bulat_nonneg(prototype_index) atawa prototype_index >= panjang(callee_prototypes) {
+                balikeun vm_gagal("INVALID_PROTOTYPE", "Prototype fungsi teu valid dina program pemilik", ip)
+            }
+            robah proto = callee_prototypes[prototype_index]
             mun argument_count != panjang(proto["parameters"]) {
                 balikeun vm_gagal("ARITY_ERROR", "Jumlah argumen fungsi teu cocog", ip)
             }
@@ -595,8 +660,18 @@ fungsi run(program) {
                 "scopes": scopes,
                 "scope_count": scope_count,
                 "active_prototype": active_prototype,
+                "owner_program": owner_program,
+                "constants": constants,
+                "instructions": instructions,
+                "prototypes": prototypes,
+                "count": count,
                 "iterator_count": panjang(iterators)
             })
+            owner_program = callee_program
+            constants = owner_program["constants"]
+            instructions = owner_program["instructions"]
+            prototypes = owner_program["prototypes"]
+            count = panjang(instructions)
             robah caller_environment = callee["environment"]
             scopes = vm_salin_scope_chain(caller_environment)
             asupkeun(scopes, parameter_scope)
@@ -635,6 +710,11 @@ fungsi run(program) {
             scopes = frame["scopes"]
             scope_count = frame["scope_count"]
             active_prototype = frame["active_prototype"]
+            owner_program = frame["owner_program"]
+            constants = frame["constants"]
+            instructions = frame["instructions"]
+            prototypes = frame["prototypes"]
+            count = frame["count"]
             mun depth >= 65536 {
                 balikeun vm_gagal("STACK_LIMIT", "Wates stack VM-S3B2 kahontal nalika RETURN", ip)
             }

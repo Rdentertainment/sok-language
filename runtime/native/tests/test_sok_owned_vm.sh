@@ -10,7 +10,11 @@ cp -R ../../compiler "$compiler_dir"
 cp ../../runtime/vm.sok "$compiler_dir/vm.sok"
 cp "$program" "$compiler_dir/test_sok_owned_vm.sok"
 "$binary" run "$compiler_dir/test_sok_owned_vm.sok" > "$tmp_dir/output.txt"
-python3 - "$tmp_dir/output.txt" "$vm" "$tmp_dir" <<'PY'
+mkdir -p "$tmp_dir/native-owner"
+printf 'paké owner\ntulis owner_value()\ntulis owner_value()\n' > "$tmp_dir/native-owner/main.sok"
+printf 'fungsi owner_value() {\n    balikeun 314\n}\n' > "$tmp_dir/native-owner/owner.sok"
+"$binary" run "$tmp_dir/native-owner/main.sok" > "$tmp_dir/native-owner-output.txt"
+python3 - "$tmp_dir/output.txt" "$vm" "$tmp_dir" "$tmp_dir/native-owner-output.txt" <<'PY'
 from pathlib import Path
 import subprocess
 import sys
@@ -18,6 +22,9 @@ import sys
 lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
 vm = sys.argv[2]
 root = Path(sys.argv[3])
+native_owner_output = Path(sys.argv[4]).read_text(encoding="utf-8")
+if native_owner_output != "314\n314\n":
+    raise SystemExit(f"native module-loader closure oracle mismatch: {native_owner_output!r}")
 index = 0
 cases = 0
 negative = 0
@@ -139,6 +146,58 @@ if truthiness_output != expected_truthiness:
     )
 index += truthiness_count
 
+if index >= len(lines) or lines[index] != "SOK_ONLY:program_bound_closures":
+    raise SystemExit(f"missing program-bound closure fixture: {lines[index:index + 2]!r}")
+index += 1
+if index >= len(lines) or lines[index] != "leres":
+    raise SystemExit("program-bound closure execution failed")
+index += 1
+if index >= len(lines) or lines[index] != "kosong":
+    raise SystemExit("program-bound closure must return error_code=kosong")
+index += 1
+foreign_output_count = int(lines[index])
+index += 1
+foreign_output = lines[index:index + foreign_output_count]
+if foreign_output != ["314", "314"]:
+    raise SystemExit(
+        f"program-bound closure owner dispatch/snapshot mismatch: {foreign_output!r}"
+    )
+index += foreign_output_count
+
+for marker, expected_values in [
+    ("SOK_ONLY:nested_foreign_calls", ["314"]),
+    ("SOK_ONLY:foreign_owner_recursion", ["1"]),
+    ("SOK_ONLY:foreign_call_iterator_isolation", ["314", "314"]),
+]:
+    if index >= len(lines) or lines[index] != marker:
+        raise SystemExit(f"missing SOK-only cross-program fixture {marker}: {lines[index:index + 2]!r}")
+    index += 1
+    if index >= len(lines):
+        raise SystemExit(f"{marker} missing execution status")
+    ok = lines[index]
+    index += 1
+    if index >= len(lines):
+        raise SystemExit(f"{marker} missing error code")
+    error_code = lines[index]
+    index += 1
+    if marker == "SOK_ONLY:foreign_call_iterator_isolation":
+        error_message = lines[index] if index < len(lines) else "<missing>"
+        index += 1
+        error_instruction = lines[index] if index < len(lines) else "<missing>"
+        index += 1
+        if ok != "leres":
+            raise SystemExit(f"{marker} failed: {error_code}: {error_message} at instruction {error_instruction}")
+    elif ok != "leres":
+        raise SystemExit(f"{marker} execution failed: {error_code}")
+    if error_code != "kosong":
+        raise SystemExit(f"{marker} must return error_code=kosong, got {error_code}")
+    output_count = int(lines[index])
+    index += 1
+    output = lines[index:index + output_count]
+    if output != expected_values:
+        raise SystemExit(f"{marker} output mismatch: expected={expected_values!r}, actual={output!r}")
+    index += output_count
+
 expected_negative = {
     "unknown_opcode": 0,
     "invalid_descriptor": -1,
@@ -174,6 +233,11 @@ expected_negative = {
     "nonterminating_loop": 0,
     "invalid_neg_type": 1,
     "unary_underflow": 0,
+    "missing_closure_owner": 1,
+    "invalid_closure_prototype_index": 1,
+    "invalid_closure_prototype_range": 1,
+    "invalid_closure_owner": 1,
+    "forged_owner_marker": 1,
 }
 while index < len(lines) and lines[index].startswith("NEGATIVE:"):
     marker = lines[index]
@@ -225,6 +289,11 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
         "nonterminating_loop": "EXECUTION_LIMIT",
         "invalid_neg_type": "TYPE_ERROR",
         "unary_underflow": "STACK_UNDERFLOW",
+        "missing_closure_owner": "INVALID_CLOSURE",
+        "invalid_closure_prototype_index": "INVALID_PROTOTYPE",
+        "invalid_closure_prototype_range": "INVALID_CLOSURE_OWNER",
+        "invalid_closure_owner": "INVALID_CLOSURE_OWNER",
+        "forged_owner_marker": "INVALID_CLOSURE_OWNER",
     }
     if (
         instruction != expected_negative[name]
@@ -281,5 +350,5 @@ while index < len(lines) and lines[index].startswith("SOK_ONLY_NEGATIVE:"):
 
 if cases != 8 or negative != len(expected_negative) or sok_only_negative != len(expected_sok_only):
     raise SystemExit(f"VM-S2D coverage mismatch: valid={cases}, negative={negative}, SOK-only={sok_only_negative}")
-print(f"SOK-owned VM-S2D passed: {cases} scalar native-oracle cases, SOK and native object identity cases, {negative} rejection cases, {sok_only_negative} SOK-only resource-limit cases")
+print(f"SOK-owned VM-S3D1 passed: {cases} scalar native-oracle cases, SOK and native object identity cases, {negative} rejection cases, {sok_only_negative} SOK-only resource-limit cases")
 PY
