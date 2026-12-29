@@ -1,0 +1,172 @@
+# SOK-Owned VM-S3D2: Host-Capability Module Import Contract
+
+Status: design proposal only. No implementation, opcode admission, native loader changes, or compatibility claim is included.
+
+Base: `main` at `a20d882312bf6fee815731c1b4f114bde5927885`, after VM-S3D1 merge.
+
+## 1. Why S3D2 follows S3D1
+
+VM-S3D1 binds every closure to its owning program descriptor. This is a prerequisite for importing separately compiled source modules: a function exported by a module must continue dispatching against that module's prototype table after the importing program resumes.
+
+The native implementation already separates VM semantics from operating-system access. `runtime/native/src/sok_vm.c` handles `SOK_BC_IMPORT` by invoking a caller-supplied `SokVMImportFn`; the VM itself does not resolve paths or read files. The CLI-side host in `runtime/native/src/sok_main.c` implements resolution, project-root confinement, cache, cycle detection, module environments, compilation/loading, and export merging.
+
+S3D2 should preserve this capability boundary rather than copy filesystem code into the SOK-written VM.
+
+## 2. Goal
+
+Add SOK-owned `IMPORT` execution semantics while keeping filesystem access behind an explicit, least-privilege host module capability.
+
+The SOK-written VM and SOK compiler pipeline own:
+- validating and dispatching the symbolic `IMPORT` instruction;
+- asking the supplied host capability to resolve/read a module;
+- compiling supported source modules through the SOK source-to-symbolic-VM pipeline;
+- tracking active imports and successful module cache entries;
+- creating module lexical environments parented by the shared global environment;
+- merging module-local exported bindings into the importing environment;
+- preserving closure ownership through S3D1 descriptors;
+- structured failure propagation and cleanup.
+
+The host owns only operations that require operating-system authority:
+- resolving a logical module name relative to the importing source identity;
+- canonicalizing and checking the resolved path against configured project/stdlib roots;
+- reading the resolved source file under configured resource limits;
+- returning an opaque canonical module identity and source content/handle.
+
+The host capability must not expose arbitrary path reads, arbitrary directory enumeration, arbitrary writes, process execution, or ambient filesystem access to SOK code.
+
+## 3. Proposed execution boundary
+
+The SOK VM must not call native VM opcode dispatch and must not invoke the native module importer as a hidden execution fallback.
+
+The SOK VM receives an explicit module-resolver capability through a separate capability-aware entry point. Keep the existing `run(program)` behavior stable by retaining it as the no-capability entry point; introduce a distinct capability-aware entry point rather than silently changing existing call arity.
+
+Conceptual host operation:
+
+`resolve_and_read(importer_identity, module_name) -> result`
+
+Success returns a record containing:
+- opaque canonical identity used for cache/cycle comparison;
+- canonical source identity used as the parent for nested imports;
+- module format;
+- source bytes/text, bounded by host policy.
+
+Failure returns a structured host error. The host must derive the importing directory from its trusted identity/handle, not trust a caller-supplied arbitrary path string.
+
+The precise SOK-callable representation of this capability (injected builtin closure versus VM options record) is an implementation detail to settle before implementation. It must be explicit, testable, and unavailable when no capability is supplied.
+
+## 4. Initial format scope
+
+S3D2A initially supports source modules with the `.sok` format and compiles them using the SOK source-to-symbolic-VM pipeline.
+
+The native loader currently prefers `.sokbc` over `.sok`. The SOK-owned VM does not yet decode/execute SOKBC images. Therefore:
+- do not claim full native module-loader parity in S3D2A;
+- do not silently treat SOKBC as source;
+- if resolution selects a `.sokbc` artifact, return a stable unsupported-format error rather than executing it through native dispatch;
+- document this temporary format boundary;
+- consider S3D2B for SOKBC decode-to-symbolic descriptor integration only after S3D2A is proven.
+
+No package manifests, registries, version solving, namespace paths, or package manager are part of S3D2A.
+
+## 5. Loader semantics to preserve
+
+The existing native behavior is the reference for the overlapping source-module subset:
+
+1. Module names are validated identifiers; path separators and traversal syntax are not accepted as module names.
+2. Source lookup is relative to the importing source file, not the process working directory.
+3. Canonical paths must remain inside the configured project root or configured standard-library root. Symlink resolution must happen before containment validation.
+4. Only regular files are loadable.
+5. A canonical module identity already in the active import stack is a circular import and must fail deterministically.
+6. A successfully evaluated module is cached by canonical identity. A subsequent import reuses the same module environment and binding identities; it does not re-execute the module body.
+7. A module environment is parented by the shared global environment.
+8. Only module-local bindings are exported; inherited global bindings are not re-exported.
+9. Export merging preserves value/binding identity and mutability semantics supported by the language.
+10. Conflicting local names reject the import atomically: no partial export set may be installed.
+11. A failed module evaluation is not inserted into the successful cache. Active-import state and temporary roots/environments must be cleaned on every failure path.
+12. Nested imports resolve relative to the nested module's own source identity.
+
+The initial SOK implementation must match these rules for the supported `.sok` subset. Any unavoidable difference must be explicit and covered by a named test/limitation.
+
+## 6. Required VM behavior
+
+- `IMPORT` consumes a validated module-name constant and has no operand-stack result, matching the native opcode's statement-like behavior.
+- Missing resolver capability fails closed with a stable `IMPORT_CAPABILITY_UNAVAILABLE`-class error.
+- Invalid module-name constants and malformed import operands are rejected before host invocation.
+- Host resolution/read failures are surfaced as structured import errors without leaking arbitrary host paths or sensitive OS details into language output.
+- Module source is compiled by SOK's own source pipeline and executed by the SOK-written VM. No C/native opcode fallback.
+- The importing lexical environment is the destination for exports; module-local declarations remain isolated.
+- Module closures retain their S3D1 owner-program descriptor and remain callable after module initialization returns.
+- Import execution must not corrupt caller operand stack, lexical scopes, active prototype, call frames, or iterator state.
+- Failure must not leave partially merged exports, a stale active-import entry, or a successful cache entry.
+
+## 7. Required tests
+
+### Positive
+- Import a simple source module and read an exported value.
+- Import a module exporting a function, call it after module initialization, and verify the closure dispatches against the module's owner program.
+- Same module imported more than once executes its body once and reuses binding identity.
+- Mutating an exported mutable binding is observed through the imported binding according to language binding semantics.
+- Nested imports resolve relative to the importing module, not the entry program.
+- Two independent modules may each define prototype index zero; calls dispatch to the correct owner.
+- Import inside a function or nested lexical scope targets the documented importing environment.
+- Caller iterator and stack state remain valid across successful imports.
+
+### Negative/security
+- Missing resolver capability.
+- Empty, malformed, traversal-like, or separator-containing module names.
+- Module outside project root.
+- Symlink resolving outside configured roots.
+- Non-regular file, missing file, unreadable file, over-limit source.
+- Circular import, including indirect A -> B -> A.
+- Conflicting export names; assert no partial binding mutation.
+- Syntax/semantic/verification/runtime failure in imported source; assert no successful cache entry.
+- Unsupported `.sokbc` artifact in S3D2A; assert no native fallback.
+- Malformed host response/identity and invalid source payload.
+- Host resolver error must not cause execution of a different candidate.
+
+### Differential
+- Compare SOK-owned and native behavior for source-only cases with the same project layout, root policy, module graph, exports, and expected output/error category.
+- Compare observable behavior, not internal environment representation or raw instruction offsets.
+- Keep SOKBC-only behavior outside the parity claim until a later stage supports it.
+
+## 8. Resource and security limits
+
+Before implementation, specify limits for:
+- module-name length;
+- source byte length;
+- number of unique modules per execution;
+- active import depth;
+- total compiled instruction/constants per module and across the import graph;
+- cache/environment retention;
+- diagnostic length.
+
+All limits must fail deterministically and clean up temporary state. The host resolver is a capability boundary, not a sandbox against arbitrary native code; its implementation and root policy remain security-critical.
+
+## 9. Explicit exclusions
+
+- Arbitrary filesystem access from the SOK VM.
+- File writes, process execution, network access, dynamic loading, or directory listing.
+- SOKBC module execution in S3D2A.
+- Package manager, registries, manifests, semantic version resolution, namespace paths.
+- Changes to the stable Python reference interpreter, v0.1.0 compatibility matrix, frozen Gate B1, or existing self-hosting acceptance criteria.
+- Claims that the whole compiler/runtime/toolchain is self-hosted.
+- Native dispatch fallback from the SOK-owned VM.
+
+## 10. Exit criteria
+
+- Capability interface and failure model are specified and tested.
+- SOK-owned VM validates and dispatches `IMPORT` without native opcode fallback.
+- Host resolver enforces canonical path and configured-root boundaries.
+- Source modules compile and execute through the SOK compiler pipeline and SOK-written VM.
+- Cache, cycles, module environments, export identity/mutability, atomic conflicts, and cleanup pass positive/negative tests.
+- S3D1 cross-program closure tests continue to pass for imported functions.
+- Source-only differential tests pass against native behavior for the explicitly overlapping subset.
+- Exact-head SOK Tests and Native Runtime CI pass.
+- Documentation clearly states that S3D2A is source-module support, not full SOKBC/package-manager support.
+
+## 11. Stage split
+
+- **S3D2A — source import through host capability:** host resolves and reads bounded source; SOK owns compile/execute/cache/cycle/environment/export semantics.
+- **S3D2B — compiled module artifacts:** investigate SOKBC decoding into a SOK-owned executable descriptor without native dispatch fallback.
+- **Later — resolver independence:** only after security and behavior are proven, consider moving more resolver policy into SOK while keeping the OS boundary capability-based.
+
+This document is a proposal. Implementation must not begin until the capability representation, source identity model, export-binding semantics, and resource limits are reviewed and frozen.
