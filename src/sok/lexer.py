@@ -17,6 +17,16 @@ class Token:
     line: int
     column: int
 
+
+def _parse_integer_literal(raw: str) -> int:
+    """Parse an integer literal without Python's configurable digit limit."""
+    value = 0
+    for offset in range(0, len(raw), 9):
+        chunk = raw[offset:offset + 9]
+        value = value * (10 ** len(chunk)) + int(chunk, 10)
+    return value
+
+
 class LexerError(Exception):
     def __init__(self, message, line, column):
         self.message = message
@@ -79,7 +89,7 @@ class Lexer:
                     while self._peek() in "0123456789":
                         self._advance()
                 raw = self.source[start:self.i]
-                out.append(Token("NUMBER", float(raw) if "." in raw else int(raw), line, col))
+                out.append(Token("NUMBER", float(raw) if "." in raw else _parse_integer_literal(raw), line, col))
                 continue
             if self._identifier_start(ch):
                 start = self.i
