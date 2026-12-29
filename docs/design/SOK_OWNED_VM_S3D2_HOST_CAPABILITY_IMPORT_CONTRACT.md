@@ -387,3 +387,43 @@ Do not copy `PATH_MAX` or the operand stack limit as substitutes. Select actual 
 - **Later — resolver independence:** only after security and behavior are proven, consider moving more resolver policy into SOK while keeping the OS boundary capability-based.
 
 This document is a proposal. Implementation must not begin until the capability representation, source identity model, export-binding semantics, and resource limits are reviewed and frozen.
+
+
+### 3.4. Trusted VM bootstrap and private-parent loader audit
+
+The proposed isolated implementation-parent environment is **not provided by the current loader paths**. The source audit found the following:
+
+**Python reference interpreter (src/sok/interpreter.py, main at audit time):**
+- Interpreter.__init__ creates one public global_env and installs the standard builtins there.
+- Interpreter.import_module always creates imported module environments as Environment(self.global_env); it has no trusted-module mode, parent override, or non-exported implementation-parent parameter.
+- import_module exports module_env.values into the importing environment, which is local-only, but the imported module's parent is always the ordinary public global environment.
+- Function captures only its lexical Environment; it has no private VM-closure type or source-identity field.
+- current_source_path is interpreter-wide mutable state. It is changed while a module's top-level body executes and restored immediately after that body. A later call to a function exported by that module therefore has no closure-owned source identity in the current reference interpreter.
+
+**Native C11 CLI loader (runtime/native/src/sok_main.c, main at audit time):**
+- Both run_file and the SOK compiler bootstrap create a single global environment and pass it to the normal VM execution entry point.
+- module_import always creates an imported module environment with sok_environment_new(runtime, loader->global_environment); there is no trusted-VM-specific parent override or bootstrap-only capability environment.
+- The loader merges only the module environment's local bindings through sok_environment_import_bindings. This supports non-export of inherited bindings, but does not by itself create or enforce a private parent for the bundled VM implementation.
+- The loader's mutable current_source_path is swapped only around a module's top-level execution and restored immediately afterward. The native bytecode closure stores its environment and bytecode image, but no module source identity; the call frame likewise has no source-identity field.
+
+**Conclusion on the candidate architecture:**
+The private-parent design remains feasible as a narrowly scoped trusted-bootstrap feature, but it is not a configuration that can be enabled using the existing ordinary paké/module-import path. Simply adding internal primitives to a parent environment would not help unless the trusted runtime/vm.sok load is distinguishable from a user import and the loader guarantees that only the bundled trusted VM receives that parent.
+
+Before implementation, the design must choose one explicit mechanism:
+
+1. **Trusted bootstrap loader mode:** a host-controlled bootstrap API loads the exact bundled VM implementation from a pinned/trusted source identity into an environment whose parent is the private implementation-capability environment. The API must not be reachable by source-level module names or user-supplied files. Normal module imports retain their existing global parent and local-only export behavior.
+2. **Private execution-context channel:** the VM implementation receives the minimal opaque bridge through runtime-private execution state, without placing bridge values in any guest-visible environment. This may be cleaner if both runtimes can expose the same trusted-only boundary.
+
+Do not silently special-case a filename such as vm.sok, and do not treat a user module with the same basename or declarations as trusted. The trusted identity must be established by the embedding/bootstrap caller, not by guest-controlled path text.
+
+**Required bootstrap isolation tests:**
+- The exact bundled VM implementation can resolve private bridge operations; an ordinary user module with the same filename, module name, or declarations cannot.
+- Private bridge names are absent from the public global environment and from every imported module's exported local bindings.
+- A user import cannot cause the loader to return or reuse the trusted VM environment under a colliding logical name.
+- Guest bytecode cannot resolve, enumerate, capture, or call the private bridge.
+- Ordinary imported modules still inherit the public global environment and retain current local-only export semantics.
+- Both Python and native adapters pass the same observable isolation tests.
+
+**Source-identity finding:** both current runtimes have the same structural deferred-import gap. Python Function captures only Environment, while current_source_path is interpreter-wide and restored after module initialization. Native closures capture environment/image but not source identity, and the CLI restores current_source_path after top-level module execution. This is strong source-level evidence that deferred imports from exported functions cannot reliably resolve relative to their defining module; it is not yet labeled a proven user-visible regression until a dedicated Python and native fixture demonstrates the wrong-helper collision described in §3.2.
+
+**Decision:** the isolated private-parent candidate is not accepted as-is. The existing loaders do not expose the required trusted bootstrap hook. The design gate remains open until the team selects and specifies either a trusted bootstrap loader mode or a private execution-context channel, then adds paired isolation and deferred-import regression tests. No runtime implementation is authorized by this audit.
