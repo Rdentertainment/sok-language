@@ -81,6 +81,21 @@ Normative properties:
 
 This design deliberately avoids adding a generic foreign-function interface or a forgeable dictionary marker. It does require a small host integration hook in the execution adapter for each supported embedding runtime. That hook is narrowly scoped to resolving and reading one validated module name relative to one host-issued source identity; it is not a filesystem API.
 
+#### Python reference-adapter feasibility audit
+
+The current reference interpreter already has a host-callable value type: `BuiltinFunction` (a frozen dataclass). Its expression evaluator recognizes that type in the `call` expression and dispatches it through `Interpreter.call_builtin` (see `src/sok/interpreter.py`, approximately lines 99, 118, and 440–445). This provides a concrete integration path for the Python reference adapter:
+
+- construct a dedicated resolver `BuiltinFunction` internally in the embedding adapter;
+- pass it only as a private argument to the new VM capability-aware entry point, not through `global_env.define` and not as a language global;
+- keep the resolver argument in the VM wrapper's lexical local state; the user program's symbolic VM scopes are separate and cannot `LOAD` that host object;
+- in the SOK VM's validated `IMPORT` branch, invoke this private builtin directly with only the opaque source identity and validated module name;
+- implement the dedicated name in `Interpreter.call_builtin` with bounded argument/result validation and no arbitrary path parameter.
+
+The current `Interpreter.__init__` registers only the public standard builtins in `global_env`; the private resolver must not be added to that list. This is a plausible reference-runtime adapter, not yet implemented or tested.
+
+The native C11 embedding adapter still needs a matching private builtin/capability injection mechanism. It must not expose the existing `SokVMImportFn` callback as a second module execution path: the private hook is only the host read/resolve operation called by SOK-owned `IMPORT` semantics. This distinction needs a dedicated native integration design and tests before S3D2A implementation can be approved.
+
+
 **Call-frame rule:** source identity is closure-owned. `MAKE_FUNCTION` copies the current opaque identity handle into the closure's private metadata; `CALL` switches the active identity from that metadata; the frame saves the caller identity; `RETURN` restores it. An imported module's top-level execution starts with the source identity returned by the resolver. Its exported closures retain that identity after module initialization returns.
 
 **ABI acceptance tests:** no resolver; valid resolver; malformed module name never calls resolver; resolver cannot be obtained by SOK global/lexical lookup; ordinary SOK dictionaries cannot impersonate the hook; nested relative imports; exported function deferred import; nested foreign closure calls; recursive calls; resolver failure; source-byte limit; and source-identity restoration after both success and error.
