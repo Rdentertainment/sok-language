@@ -38,11 +38,15 @@ The host capability must not expose arbitrary path reads, arbitrary directory en
 
 The SOK VM must not call native VM opcode dispatch and must not invoke the native module importer as a hidden execution fallback.
 
-The SOK VM receives an explicit module-resolver capability through a separate capability-aware entry point. Keep the existing `run(program)` behavior stable by retaining it as the no-capability entry point; introduce a distinct capability-aware entry point rather than silently changing existing call arity.
+The SOK VM receives an explicit module-resolver capability and an opaque source identity through a separate capability-aware entry point. Keep the existing `run(program)` behavior stable by retaining it as the no-capability entry point; introduce a distinct capability-aware entry point rather than silently changing existing call arity.
+
+The source identity is host-issued and opaque. It identifies the exact source currently being executed and is carried in VM execution state. When an imported module is executed, its returned identity becomes the source identity for that nested execution; when it returns, the caller's identity is restored with the rest of the caller frame. SOK code cannot forge or replace this identity with an arbitrary path string.
 
 Conceptual host operation:
 
 `resolve_and_read(importer_identity, module_name) -> result`
+
+The VM passes its current opaque `importer_identity` to the capability on every import. This makes nested imports resolve relative to the module that contains the import instruction, rather than relying on mutable ambient host state.
 
 Success returns a record containing:
 - opaque canonical identity used for cache/cycle comparison;
@@ -52,7 +56,7 @@ Success returns a record containing:
 
 Failure returns a structured host error. The host must derive the importing directory from its trusted identity/handle, not trust a caller-supplied arbitrary path string.
 
-The precise SOK-callable representation of this capability (injected builtin closure versus VM options record) is an implementation detail to settle before implementation. It must be explicit, testable, and unavailable when no capability is supplied.
+The capability representation must be an explicit VM capability record or equivalent opaque host object, not a globally discoverable builtin. Its resolver operation receives the current opaque source identity and validated module name, and returns the next source identity with the bounded source payload. The concrete object representation must be chosen during implementation design review, but the identity propagation and nested-call restoration semantics in this contract are normative. It must be testable and unavailable when no capability is supplied.
 
 ## 4. Initial format scope
 
@@ -88,8 +92,8 @@ The initial SOK implementation must match these rules for the supported `.sok` s
 
 ## 6. Required VM behavior
 
-- `IMPORT` consumes a validated module-name constant and has no operand-stack result, matching the native opcode's statement-like behavior.
-- Missing resolver capability fails closed with a stable `IMPORT_CAPABILITY_UNAVAILABLE`-class error.
+- `IMPORT` reads its module name from instruction operand `a` as a validated string constant and has no operand-stack result, matching native `SOK_BC_IMPORT` behavior. It does not consume an operand-stack value.
+- With no resolver capability, `IMPORT` fails closed using the VM's import-error category; malformed constant index/type is invalid bytecode. SOK diagnostics may expose stable subcodes such as `IMPORT_CAPABILITY_UNAVAILABLE` and `IMPORT_INVALID_NAME`, but must preserve the distinction between missing capability and malformed bytecode.
 - Invalid module-name constants and malformed import operands are rejected before host invocation.
 - Host resolution/read failures are surfaced as structured import errors without leaking arbitrary host paths or sensitive OS details into language output.
 - Module source is compiled by SOK's own source pipeline and executed by the SOK-written VM. No C/native opcode fallback.
@@ -108,6 +112,7 @@ The initial SOK implementation must match these rules for the supported `.sok` s
 - Nested imports resolve relative to the importing module, not the entry program.
 - Two independent modules may each define prototype index zero; calls dispatch to the correct owner.
 - Import inside a function or nested lexical scope targets the documented importing environment.
+- Nested import A -> B -> C proves that each resolver call receives the source identity for the currently executing module (B when B imports C), then restores A's identity when B returns.
 - Caller iterator and stack state remain valid across successful imports.
 
 ### Negative/security
@@ -130,7 +135,7 @@ The initial SOK implementation must match these rules for the supported `.sok` s
 
 ## 8. Resource and security limits
 
-Before implementation, specify limits for:
+Before implementation, record concrete defaults and configurable overrides for:
 - module-name length;
 - source byte length;
 - number of unique modules per execution;
@@ -139,7 +144,7 @@ Before implementation, specify limits for:
 - cache/environment retention;
 - diagnostic length.
 
-All limits must fail deterministically and clean up temporary state. The host resolver is a capability boundary, not a sandbox against arbitrary native code; its implementation and root policy remain security-critical.
+Defaults must be finite, deterministic, and documented. They must be chosen from measured current runtime constraints and native CLI behavior, not guessed. All limits must fail deterministically and clean up temporary state. The host resolver is a capability boundary, not a sandbox against arbitrary native code; its implementation and root policy remain security-critical.
 
 ## 9. Explicit exclusions
 
