@@ -225,6 +225,26 @@ Required parity and adversarial tests:
 
 Decision gate: do not implement the opaque closure adapter until the private bridge invocation mechanism is specified for both runtimes. A Python private class alone is not sufficient if SOK VM source cannot construct/inspect it without exposing a guest-callable builtin; a native GC object alone is not sufficient for the same reason.
 
+##### Candidate private bridge placement: isolated VM implementation parent environment
+
+A concrete candidate now exists that avoids adding a new SOK opcode or a guest-visible global builtin. Load the trusted SOK VM implementation into an isolated implementation environment with a host-created, non-exported parent environment:
+
+- The host creates a private implementation-capability environment containing only narrowly scoped primitives such as `vm_closure_create`, `vm_closure_inspect`, and (for S3D2) `vm_import_resolve`.
+- The trusted `runtime/vm.sok` module's lexical environment has this private environment as a parent. Its own declared functions can resolve the primitives through normal lexical lookup.
+- The guest VM's symbolic `scopes` and guest module environments remain ordinary VM-owned data structures and are never populated with the implementation-capability environment or its values.
+- The module loader exports only the trusted VM module's own local bindings. The private parent environment is not enumerated as module-local exports and is not merged into the caller's environment.
+- User programs execute in their normal global/module environments, which do not inherit from the implementation-capability environment. There is no public name in `global_env` or guest scopes by which user code can resolve the primitives.
+- The private environment is created only by the trusted runtime bootstrap path for the bundled VM implementation. Loading a user-supplied module with the same filename or declaring the same identifier must not grant the capability.
+
+Python feasibility: `Interpreter` already models lexical environments as `Environment(parent)` and resolves through parents. The host can create a private parent containing immutable `BuiltinFunction` instances and use it only as the parent of the trusted VM implementation module environment. Those instances must not be inserted into `Interpreter.global_env`, and the trusted module loader must export only its own local bindings.
+
+Native feasibility: the C11 runtime already supports parent-linked environment objects and local-only binding export. The host can create a private parent environment and insert internal builtin closure objects there using reserved IDs that are not present in `BUILTIN_NAMES`; the trusted VM module environment is parented by that private environment. The reserved IDs must be constructible only by the trusted loader/bootstrap path and must not be synthesizable by ordinary `LOAD` or user source names.
+
+Critical isolation tests: assert that the internal primitives resolve from trusted VM implementation functions; are absent from public global bindings and imported module exports; cannot be named or loaded by guest VM bytecode; are not captured into guest lexical scope snapshots; and remain unavailable when a user substitutes a module that merely declares matching names. Also verify that ordinary user modules retain their current parent/global lookup and export behavior.
+
+This is a candidate architecture, not yet verified against every loader path. Before accepting it, audit the actual native and Python module-loading/bootstrap paths to prove that the trusted VM implementation can receive the private parent without changing normal module semantics. If that audit fails, the alternative must be a dedicated runtime-private execution-context channel; do not fall back to a public builtin or generic FFI.
+
+
 
 
 
