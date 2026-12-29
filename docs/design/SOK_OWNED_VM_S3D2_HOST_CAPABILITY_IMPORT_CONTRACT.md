@@ -702,3 +702,36 @@ The names above describe host-internal operations, not callable SOK identifiers 
 8. Revocation during active execution is deferred safely until frames unwind; post-revocation calls fail with `VM_PRIVATE_HANDLE_EXPIRED` and never dereference freed context.
 
 **Implementation gate:** do not start opaque closure object changes until the private bootstrap boundary passes the paired tests above in both adapters. If either adapter cannot provide this boundary without exposing a public builtin or general FFI, stop and revise the architecture rather than weakening the isolation contract. This remains separate from S3D2A import implementation and does not authorize `IMPORT` admission.
+
+
+#### 3.10. Host-bootstrap implementation audit — adapter split and native trust-root blocker
+
+Audit baseline: repository `main` at commit `a20d882312bf6fee815731c1b4f114bde5927885`; this section records implementation feasibility, not a runtime change.
+
+**Python execution boundary**
+
+- `Environment(parent)` provides lexical parent isolation, and `Function` retains the environment in which it was created. This is a viable mechanism for a trusted VM implementation environment only if the host constructs and retains that environment directly.
+- The stable `Interpreter.__init__` currently creates its own public `global_env`, registers the standard builtins there, and exposes no host-only trusted-module bootstrap or host-only entry-point invocation.
+- `Interpreter.run(source, source_path)` always executes in `self.global_env`. Ordinary imports create module environments parented by that same public global environment. Therefore, merely evaluating `runtime/vm.sok` with `run()` cannot create the required private-parent boundary.
+- A Python adapter must be a distinct experimental host component. It must own construction of the private environment, evaluate the verified VM source into that environment through a deliberately private execution path, retain the VM entry point outside SOK globals, and create guest environments with no parent edge to the private environment. Do not add a `trusted` flag to ordinary guest source or a private name to the public builtin registry.
+- Python's `hashlib.sha256` is available in the standard library, so the digest calculation itself introduces no third-party dependency. This does not solve how the expected digest is reviewed, pinned, and distributed.
+
+**Native C11 execution boundary**
+
+- The existing native public embedding API in `sok_vm.h` executes native bytecode programs. `SokVMImportFn` and `SokVMFileCapability` belong to that native bytecode VM; neither is a private execution API for the SOK-written symbolic VM.
+- The current CLI owns module loading in `sok_main.c`. Its ordinary run path creates a global environment, compiles source to native bytecode, and invokes the native bytecode VM. The SOK-written `runtime/vm.sok` is therefore currently an ordinary guest program when exercised by the native test harness.
+- The C11 value model has a native bytecode closure object and GC support, but no distinct SOK-written-VM private value or trusted VM handle. The native bytecode closure must not be repurposed.
+- `runtime/native/Makefile` currently links the runtime with `-lm`; no SHA-256 or cryptographic provider is declared. A C11 adapter cannot claim to verify the pinned artifact until the project chooses and tests a digest provider that is available on every supported build target. Calling an external `sha256sum` process is not an acceptable substitute: it adds ambient process execution, platform dependence, and a second trust boundary.
+- Before native implementation, choose one reviewed strategy: (a) an explicitly accepted cryptographic library dependency with documented minimum versions and CI coverage, or (b) a small, independently reviewed SHA-256 implementation with published test vectors and sanitizer coverage. Do not silently introduce OpenSSL or write unreviewed cryptographic code as part of the adapter patch.
+- Native bootstrap also needs an internal host path to create the trusted implementation environment, compile/execute the VM source in that environment, retain its entry point, and invoke it with a separate guest environment. The current public `sok_vm_execute_in_environment_with_capabilities` signature does not provide that SOK-written-VM operation.
+
+**Sequencing decision**
+
+The original paired-adapter requirement remains the final acceptance gate, but implementation should be staged to avoid a false claim of parity:
+
+1. Resolve the native SHA-256 provider and private environment/invocation design in a short C11 host-boundary decision record. No source code is changed while either choice is unresolved.
+2. Implement the Python experimental adapter and its host/guest isolation tests in a separate PR. These tests prove only the Python adapter; they do not satisfy the paired gate.
+3. Implement the C11 adapter using the reviewed digest strategy and a distinct private execution path. Do not route SOK-owned VM `IMPORT` through `SokVMImportFn`.
+4. Add paired tests for digest failure, guest isolation, handle revocation, and host-only invocation. Only after both adapters pass may opaque SOK VM closure implementation begin.
+
+**Explicit non-goals for this stage:** no changes to the stable Python reference interpreter's public semantics, native bytecode import behavior, `runtime/vm_source_pipeline.sok` opcode admission, SOKBC v2, Gate B1, or the v0.1.0 compatibility matrix. No `IMPORT` implementation and no closure representation changes are included.
