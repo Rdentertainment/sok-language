@@ -146,8 +146,7 @@ static SokValue invoke_through_host_wrapper(SokRuntime *runtime,
     SokValue result = sok_null();
     assert(sok_environment_get(runtime, invocation_environment,
                                result_name, &result));
-    assert(sok_root_push(runtime, result));
-    assert(sok_root_pop(runtime, 1U));
+    /* Keep the invocation environment rooted until the caller checks result. */
     return result;
 }
 
@@ -176,6 +175,7 @@ int main(int argc, char **argv) {
     assert(sok_root_push(runtime, success_descriptor));
     SokValue success = invoke_through_host_wrapper(
         runtime, trusted_environment, success_descriptor);
+    (void)sok_gc_collect(runtime);
     bool ok = false;
     assert(sok_value_as_bool(dictionary_get_name(runtime, success, "ok"), &ok));
     assert(ok);
@@ -194,6 +194,7 @@ int main(int argc, char **argv) {
     assert(sok_root_push(runtime, isolated_descriptor));
     SokValue isolated = invoke_through_host_wrapper(
         runtime, trusted_environment, isolated_descriptor);
+    (void)sok_gc_collect(runtime);
     ok = true;
     assert(sok_value_as_bool(dictionary_get_name(runtime, isolated, "ok"), &ok));
     assert(!ok);
