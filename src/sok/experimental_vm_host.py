@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import string
 
 from .interpreter import Environment, Function, Interpreter, ReturnSignal
 from .parser import parse
@@ -44,13 +45,11 @@ class ExperimentalSOKVMHost:
                 "TRUSTED_VM_ARTIFACT_INVALID",
                 "a 64-character pinned SHA-256 digest is required",
             )
-        try:
-            bytes.fromhex(pinned_sha256)
-        except ValueError as exc:
+        if any(character not in string.hexdigits for character in pinned_sha256):
             raise ExperimentalVMHostError(
                 "TRUSTED_VM_ARTIFACT_INVALID",
                 "the pinned SHA-256 digest is malformed",
-            ) from exc
+            )
 
         self._pinned_sha256 = pinned_sha256.lower()
         self._owner_token = object()
@@ -79,7 +78,7 @@ class ExperimentalSOKVMHost:
         try:
             source = artifact_bytes.decode("utf-8", errors="strict")
             tree = parse(source)
-        except (UnicodeDecodeError, Exception) as exc:
+        except Exception as exc:
             raise ExperimentalVMHostError(
                 "TRUSTED_VM_ARTIFACT_INVALID",
                 "the verified VM artifact is not valid SOK source",
