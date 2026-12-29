@@ -117,11 +117,14 @@ static SokValue invoke_through_host_wrapper(SokRuntime *runtime,
         { SOK_BC_DEFINE, 2U, 0U },
         { SOK_BC_HALT, 0U, 0U }
     };
+    const SokBytecodeSourceLocation locations[
+        sizeof(instructions) / sizeof(instructions[0])] = {{0}};
     const SokBytecodeProgram wrapper = {
         SOK_BYTECODE_FORMAT_VERSION,
         constants, sizeof(constants) / sizeof(constants[0]),
         instructions, sizeof(instructions) / sizeof(instructions[0]),
-        NULL, 0U, NULL, 0U
+        NULL, 0U, locations,
+        sizeof(locations) / sizeof(locations[0])
     };
 
     SokValue invocation_environment =
