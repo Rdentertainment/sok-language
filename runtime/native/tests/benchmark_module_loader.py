@@ -61,15 +61,18 @@ def run_case(binary: Path, project: Path, label: str, repeats: int,
                 "wall_seconds_including_process_start": round(elapsed, 6),
                 "peak_rss_kib": int(measured[1]),
             })
-    times = sorted(x["wall_seconds_gnu_time"] for x in samples)
+    # GNU time's %e is only centisecond-resolution on these runners and
+    # reports 0.00 for sub-centisecond cases. Use the parent monotonic clock
+    # for summary statistics; retain GNU time's value as a secondary sample.
+    times = sorted(x["wall_seconds_including_process_start"] for x in samples)
     rss = [x["peak_rss_kib"] for x in samples]
     middle = len(times) // 2
     median = times[middle] if len(times) % 2 else (times[middle - 1] + times[middle]) / 2
     return {
         "case": label,
         "repeats": repeats,
-        "median_wall_seconds": median,
-        "max_wall_seconds": max(times),
+        "median_wall_seconds_including_process_start": median,
+        "max_wall_seconds_including_process_start": max(times),
         "max_peak_rss_kib": max(rss),
         "samples": samples,
     }
