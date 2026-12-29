@@ -266,8 +266,8 @@ class Interpreter:
             self.module_root = Path.cwd().resolve()
             previous_path = self.current_source_path
             self.current_source_path = self.current_source_path or (self.module_root / "<repl>")
-        tree = parse(source)
         try:
+            tree = parse(source)
             try:
                 self.execute(tree, self.global_env)
             except ReturnSignal as exc:
