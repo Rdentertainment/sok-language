@@ -160,6 +160,24 @@ The native CLI currently tracks one mutable `current_source_path` around module 
 
 Source audit evidence on `main`: `runtime/native/src/sok_vm.c` creates a closure with `sok_closure_new_with_image(runtime, prototype, environment, active_image)` (around line 1188), and the CALL path restores the callee bytecode image from the closure (around line 1578), but neither operation carries a module source identity. `runtime/native/src/sok_main.c` swaps `loader->current_source_path` to the resolved module path only around the module's top-level `sok_vm_execute_in_environment_with_importer` call and restores the previous path immediately after it returns (around lines 344–350). This confirms the source-identity metadata gap; a dedicated native regression test is still needed to demonstrate the user-visible deferred-import failure before calling it a proven runtime bug.
 
+### 3.2.1. Closure metadata encapsulation is a prerequisite
+
+A further audit of `runtime/vm.sok` found that the SOK-written VM represents a function closure as an ordinary mutable dictionary with the keys `__sok_vm_function__`, `prototype`, `owner_program`, and `environment`. The same VM implements generic `GET_INDEX` and `STORE_INDEX` for dictionaries. `CALL` then reads those closure fields directly from the dictionary.
+
+This means the closure's dispatch metadata is not private or immutable under the current value model. A program that obtains a function value can read its metadata with dictionary indexing and can overwrite fields such as `prototype`, `owner_program`, or `environment` with `STORE_INDEX`. In particular, changing `prototype` to another valid prototype index can redirect a call without forging the owner token. The owner-program snapshot protects against mutation of the original caller descriptor; it does not protect the closure dictionary that points to the snapshot.
+
+This is directly relevant to S3D2: putting an opaque source identity in another closure-dictionary key would make the identity inspectable and replaceable in the same way. Do not add source identity as an ordinary dictionary field and do not claim closure-owned identity is secure until closure metadata is encapsulated.
+
+Required follow-up before S3D2A implementation:
+- Design a VM-private closure metadata representation that user SOK code cannot index, overwrite, clone, or forge. It must protect at least function/prototype identity, owner-program descriptor, captured lexical environment, and source identity.
+- Audit whether the implementation needs a runtime-level opaque closure object, or a private identity registry/side table backed by a non-forgeable runtime object identity. A user-visible integer token or hidden dictionary key is not sufficient.
+- Preserve the SOK-written VM ownership model: the VM controls closure creation/call/return; the host supplies only the minimal opaque storage/identity primitive if the existing language value model cannot provide it safely.
+- Add adversarial tests that attempt to read and mutate each metadata field, substitute a different valid prototype, transplant metadata between closures, forge a closure-shaped dictionary, and reuse a copied ownership token. These attempts must fail closed or have no effect.
+- Add a regression proving ordinary mutable user dictionaries remain mutable; the fix must not globally disable dictionary indexing or assignment.
+
+Scope note: this is a newly identified hardening requirement for the already-merged S3D1 closure representation, not a reason to reopen Gate B1 or rewrite the accepted S3D1 semantics. It should be handled as a narrowly scoped closure-encapsulation prerequisite before S3D2A. PR #320 remains design-only and must stay Draft until the representation and tests are reviewed.
+
+
 ### 3.1. Host-call boundary audit (required design refinement)
 
 The current SOK-written VM has no generic host-callable value representation:
