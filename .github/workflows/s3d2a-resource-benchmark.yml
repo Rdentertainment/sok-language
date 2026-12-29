@@ -1,0 +1,49 @@
+name: S3D2A Resource Benchmark
+
+on:
+  pull_request:
+    paths:
+      - "runtime/native/tests/benchmark_module_loader.py"
+      - "runtime/native/src/**"
+      - "runtime/native/include/**"
+      - "runtime/native/Makefile"
+      - ".github/workflows/s3d2a-resource-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: Native module loader baseline (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record host and toolchain
+        run: |
+          uname -a
+          lscpu
+          grep MemTotal /proc/meminfo
+          cc --version
+          python3 --version
+          if [ -r /sys/fs/cgroup/memory.max ]; then cat /sys/fs/cgroup/memory.max; fi
+      - name: Build native CLI
+        run: make -C runtime/native build/sok
+      - name: Run deterministic benchmark matrix
+        run: |
+          python3 runtime/native/tests/benchmark_module_loader.py \
+            --binary runtime/native/build/sok \
+            --sizes 1,4,16,64,128,256 \
+            --repeats 5 \
+            --json "$RUNNER_TEMP/s3d2a-native-baseline-${{ matrix.os }}.json"
+      - name: Upload raw benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: s3d2a-native-baseline-${{ matrix.os }}
+          path: ${{ runner.temp }}/s3d2a-native-baseline-${{ matrix.os }}.json
+          if-no-files-found: error
