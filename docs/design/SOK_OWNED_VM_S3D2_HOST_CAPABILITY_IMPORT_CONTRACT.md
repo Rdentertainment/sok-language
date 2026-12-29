@@ -58,6 +58,19 @@ Failure returns a structured host error. The host must derive the importing dire
 
 The capability representation must be an explicit VM capability record or equivalent opaque host object, not a globally discoverable builtin. Its resolver operation receives the current opaque source identity and validated module name, and returns the next source identity with the bounded source payload. The concrete object representation must be chosen during implementation design review, but the identity propagation and nested-call restoration semantics in this contract are normative. It must be testable and unavailable when no capability is supplied.
 
+### 3.1. Host-call boundary audit (required design refinement)
+
+The current SOK-written VM has no generic host-callable value representation:
+
+- `run(program)` accepts only the program and creates its own execution state; it has no capability-aware entry point yet.
+- The SOK VM's `CALL` dispatch accepts only a dictionary closure carrying `__sok_vm_function__ = true`; it rejects other callable values with `CALL_TYPE_ERROR`.
+- A plain SOK dictionary containing a key such as `resolve` is not an invokable host capability and is forgeable by ordinary SOK code. Do not treat a marker dictionary or ordinary SOK closure as an OS-authority boundary.
+- The native VM's existing `SokVMImportFn` callback belongs to native `SOK_BC_IMPORT` dispatch. Calling it as a fallback from SOK-owned VM execution would violate the no-native-opcode-fallback rule.
+
+Therefore the capability-aware entry point needs a minimal, explicit host-call bridge. The implementation design must choose and test an opaque host-issued capability value (not constructible by SOK code) and a narrowly scoped invocation path that accepts only the current source identity and a validated module name, returning a bounded source payload plus the next opaque identity. The bridge must be unavailable without a supplied capability, must not expose arbitrary path/file operations, and must not call native VM opcode dispatch. A globally callable helper, if the embedding ABI requires one, must reject every call without the unforgeable invocation-scoped capability token and must not itself grant ambient filesystem authority.
+
+This is a real prerequisite, not an implementation detail to postpone: S3D2A must not start until the host-call bridge ABI, token lifetime/ownership, failure representation, and nested source-identity restoration are specified and tested. Keep `run(program)` behavior unchanged; the new capability-aware entry point must be explicit.
+
 ## 4. Initial format scope
 
 S3D2A initially supports source modules with the `.sok` format and compiles them using the SOK source-to-symbolic-VM pipeline.
