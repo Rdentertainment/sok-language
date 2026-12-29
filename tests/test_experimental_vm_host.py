@@ -63,21 +63,49 @@ class ExperimentalVMHostTests(unittest.TestCase):
     def test_guest_program_cannot_resolve_trusted_vm_implementation_names(self):
         host = _host_for()
         host.bootstrap(VM_ARTIFACT)
-        guest_program = {
-            "version": 1,
-            "constants": [],
-            "instructions": [
-                {"op": "LOAD", "a": "vm_salin_program_descriptor", "b": 0},
-                {"op": "POP", "a": 0, "b": 0},
-                {"op": "HALT", "a": 0, "b": 0},
-            ],
-            "prototypes": [],
-        }
         try:
-            result = host.invoke(guest_program)
-            self.assertIs(result["ok"], False)
-            self.assertEqual(result["error_code"], "NAME_ERROR")
-            self.assertEqual(result["output"], [])
+            for private_name in (
+                "run",
+                "validasi",
+                "vm_salin_program_descriptor",
+                "scope_anyar",
+            ):
+                with self.subTest(private_name=private_name):
+                    guest_program = {
+                        "version": 1,
+                        "constants": [],
+                        "instructions": [
+                            {"op": "LOAD", "a": private_name, "b": 0},
+                            {"op": "POP", "a": 0, "b": 0},
+                            {"op": "HALT", "a": 0, "b": 0},
+                        ],
+                        "prototypes": [],
+                    }
+                    result = host.invoke(guest_program)
+                    self.assertIs(result["ok"], False)
+                    self.assertEqual(result["error_code"], "NAME_ERROR")
+                    self.assertEqual(result["output"], [])
+        finally:
+            host.release()
+
+    def test_bootstrap_rejects_non_utf8_artifact_after_digest_verification(self):
+        invalid_source = b"\\xff\\xfe"
+        host = ExperimentalSOKVMHost(hashlib.sha256(invalid_source).hexdigest())
+        with self.assertRaises(ExperimentalVMHostError) as error:
+            host.bootstrap(invalid_source)
+        self.assertEqual(
+            error.exception.code, "TRUSTED_VM_ARTIFACT_INVALID"
+        )
+
+    def test_bootstrap_handle_cannot_be_replaced_without_release(self):
+        host = _host_for()
+        host.bootstrap(VM_ARTIFACT)
+        try:
+            with self.assertRaises(ExperimentalVMHostError) as error:
+                host.bootstrap(VM_ARTIFACT)
+            self.assertEqual(
+                error.exception.code, "TRUSTED_VM_BOOTSTRAP_UNAVAILABLE"
+            )
         finally:
             host.release()
 
