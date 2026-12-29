@@ -70,6 +70,8 @@ make -C runtime/native uninstall PREFIX=/usr/local
 
 On Termux, use `PREFIX="$PREFIX"`. The native `stdlib/` source directory is not automatically installed; pass `--stdlib DIR` explicitly.
 
+**Important command-name conflict:** Python and native installations both provide an executable named `sok`. Installing both into the same `bin` directory overwrites the Python CLI, and native uninstall removes that shared path. Keep the Python CLI as the default, or use a separate native prefix, for example `make -C runtime/native install PREFIX="$HOME/.local/sok-native"`, and prepend `"$HOME/.local/sok-native/bin"` to `PATH` only when using the native CLI. `sok-vm` and `sok-compile-vm` do not conflict.
+
 ## Exit behavior and diagnostics
 
 - The Python source runner returns a non-zero exit status for source, syntax, or runtime errors.
