@@ -38,7 +38,7 @@ jobs:
         run: |
           python3 runtime/native/tests/benchmark_module_loader.py \
             --binary runtime/native/build/sok \
-            --sizes 1,4,16,64 \
+            --sizes 1,4,16,64,128,256 \
             --repeats 5 \
             --json "$RUNNER_TEMP/s3d2a-native-baseline-${{ matrix.os }}.json"
       - name: Upload raw benchmark results
