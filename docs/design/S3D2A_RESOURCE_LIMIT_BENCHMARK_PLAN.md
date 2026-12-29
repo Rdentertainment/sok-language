@@ -40,6 +40,22 @@ Record for every run:
 
 Use the same release-like optimized build for policy measurements. Run a smaller sanitizer pass separately to catch lifetime and cleanup defects; do not mix sanitizer RSS into the production envelope.
 
+## 3.1. Existing harness
+
+A deterministic Linux harness has been added at `runtime/native/tests/benchmark_module_loader.py`. It invokes the real native CLI and records GNU `time` wall time and peak RSS in KiB. It includes single-source size, wide graph, deep graph, shared dependency, repeated import, and instruction-count workloads.
+
+Example after building the native CLI from `runtime/native`:
+
+```sh
+python3 tests/benchmark_module_loader.py \\
+  --binary build/sok \\
+  --sizes 1,4,16,64 \\
+  --repeats 5 \\
+  --json build/s3d2a-benchmark-results.json
+```
+
+Run the command on both Ubuntu CI baselines. Preserve the JSON output as a CI artifact. The harness currently measures the **native baseline only**; it does not test S3D2A semantics, and it does not establish policy limits until results are reviewed. Sanitizer runs should be separate from optimized-build measurements.
+
 ## 4. Workload families
 
 Generate deterministic temporary project trees using the existing native module-loader test syntax and CLI invocation. The generator must record every generated path and source byte count.
