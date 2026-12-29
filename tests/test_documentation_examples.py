@@ -32,8 +32,8 @@ def documentation_pages():
     )
 
 
-SOK_FENCE = re.compile(r"```sok[ \\t]*\\r?\\n(.*?)\\r?\\n```", re.DOTALL)
-MODULE_MARKER = re.compile(r"^#\\s+([A-Za-z_][A-Za-z0-9_]*\\.sok)\\s*$")
+SOK_FENCE = re.compile(r"```sok[ \t]*\r?\n(.*?)\r?\n```", re.DOTALL)
+MODULE_MARKER = re.compile(r"^#\s+([A-Za-z_][A-Za-z0-9_]*\.sok)\s*$")
 EXPECTED_OUTPUT_MARKER = "# EXPECT:"
 
 
@@ -55,7 +55,7 @@ def extract_expected_output(source):
         else:
             program_lines.append(line)
 
-    return "\\n".join(program_lines), expected
+    return "\n".join(program_lines), expected
 
 
 def materialize_example(source, directory):
@@ -67,7 +67,7 @@ def materialize_example(source, directory):
 
     def finish_file():
         if current_name is not None:
-            files[current_name] = "\\n".join(current_lines).strip() + "\\n"
+            files[current_name] = "\n".join(current_lines).strip() + "\n"
 
     for line in source.splitlines():
         marker = MODULE_MARKER.match(line)
@@ -83,7 +83,7 @@ def materialize_example(source, directory):
     finish_file()
 
     if files:
-        if "\\n".join(preamble).strip():
+        if "\n".join(preamble).strip():
             raise AssertionError("module example has source text before its file markers")
         for name, contents in files.items():
             (directory / name).write_text(contents, encoding="utf-8")
@@ -100,7 +100,7 @@ def materialize_example(source, directory):
 class DocumentationExampleTests(unittest.TestCase):
     def test_expected_output_directives_are_removed_and_decoded(self):
         program, expected = extract_expected_output(
-            'tulis "first"\\n# EXPECT: "first"\\n# EXPECT: 42'
+            'tulis "first"\n# EXPECT: "first"\n# EXPECT: 42'
         )
         self.assertEqual(program, 'tulis "first"')
         self.assertEqual(expected, ["first", 42])
