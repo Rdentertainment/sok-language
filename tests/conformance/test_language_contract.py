@@ -162,6 +162,31 @@ class SOKConformanceTests(unittest.TestCase):
             self.run_program("tulis 10 / 0")
 
 
+    def test_parse_failure_restores_source_path_before_repl_module_lookup(self):
+        with TemporaryDirectory() as project, TemporaryDirectory() as repl_directory:
+            project_root = Path(project)
+            repl_root = Path(repl_directory)
+            bad_file = project_root / "broken.sok"
+            bad_file.write_text("tulis )", encoding="utf-8")
+            (repl_root / "modul.sok").write_text(
+                "tetep hasil = 42", encoding="utf-8"
+            )
+
+            output = []
+            interpreter = Interpreter(output.append)
+            with self.assertRaises(ParseError):
+                interpreter.run("tulis )", source_path=bad_file)
+
+            previous_directory = Path.cwd()
+            try:
+                import os
+                os.chdir(repl_root)
+                interpreter.run("paké modul\\ntulis hasil")
+            finally:
+                os.chdir(previous_directory)
+
+            self.assertEqual(output, [42])
+
     def test_imported_module_exports_functions_and_values(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
