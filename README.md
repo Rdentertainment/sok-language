@@ -161,7 +161,9 @@ make -C runtime/native install PREFIX=/usr/local
 On Termux:
 
 ```bash
-make -C runtime/native install PREFIX="$PREFIX"
+native_prefix="$HOME/.local/sok-native"
+make -C runtime/native install PREFIX="$native_prefix"
+export PATH="$native_prefix/bin:$PATH"
 ```
 
 This installs `sok`, `sok-vm`, and `sok-compile-vm` into the selected prefix's `bin` directory. Remove them with `make -C runtime/native uninstall PREFIX="$PREFIX"` (or use `PREFIX=/usr/local` on a conventional Linux installation).
