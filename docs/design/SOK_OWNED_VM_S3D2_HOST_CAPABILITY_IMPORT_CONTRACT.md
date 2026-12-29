@@ -604,3 +604,26 @@ Required adversarial tests in both adapters:
 Migration boundary: this representation change applies to the experimental SOK-written VM closure only. It does not replace or alter ordinary source-language `Function` values in the stable Python reference interpreter, nor existing native C11 bytecode closures. It does not authorize changes to Gate B1, SOKBC v2, or the v0.1.0 compatibility matrix.
 
 Implementation remains blocked pending review of this contract and a paired test harness that can exercise the private value boundary in both adapters. No source-pipeline opcode admission or runtime implementation is authorized by this section.
+
+#### 3.8. Repository audit: trusted bootstrap and value-model feasibility
+
+Audit baseline: `main` at the time of review; the following are code observations, not implementation claims.
+
+**SOK VM loading path:** `runtime/native/tests/test_sok_owned_vm.sh` copies `runtime/vm.sok` into a temporary compiler directory, copies a test program beside it, and invokes the ordinary native CLI as `sok run <test-file>`. `runtime/vm_source_pipeline.sok` imports `parser`, `semantic`, `bytecode`, `verifier`, and `vm` using ordinary `paké` statements, then calls the public SOK function `run(symbolic)`. The pipeline's admitted opcode list ends at `ITER_NEXT`; it does not admit `IMPORT`. The test harness is useful for conformance testing but is not a trusted-bootstrap mechanism.
+
+**No trusted bootstrap boundary was found in the inspected path:** the VM source is loaded as an ordinary source module alongside compiler modules. The inspected native CLI loader has no artifact-digest pinning, host-issued trusted VM handle, private parent environment, or execution-context capability argument. A filename, module name, or copied source file cannot be treated as proof of trust. Therefore the proposed trusted-bootstrap lifecycle cannot be implemented merely by adding a hidden-looking SOK variable or a special module basename.
+
+**Python reference boundary:** `src/sok/interpreter.py` currently models source functions as `Function(params, body, closure)` and builtins as `BuiltinFunction(name)`. The interpreter's public global environment registers the builtins. `jinis` recognizes only the existing scalar/container/function classes; indexing accepts only list/string/dict; calls accept `BuiltinFunction` or `Function`. There is no separate SOK-owned VM value type or private execution context in this stable interpreter. Adding VM-only closure objects to this interpreter would expand its runtime value model and must not be smuggled into the v0.1.0 reference compatibility surface.
+
+**Native C11 boundary:** `runtime/native/include/sok_value.h` and `runtime/native/src/sok_value.c` define `SOK_OBJECT_CLOSURE`, which is a native bytecode closure containing a function ID, lexical environment, and retained `SokBytecodeImage`. The native VM creates it at `SOK_BC_MAKE_FUNCTION`; its `CALL` path resolves a prototype in that native bytecode image. This is not a suitable representation for the SOK-written VM's symbolic program descriptors: reusing it would conflate native bytecode closures with SOK-owned VM closures and couple the latter to the wrong dispatch path. The native value model's GC already traces ordinary closure environments and releases retained bytecode images, but a new private object kind would need its own explicit payload and tracing/release rules.
+
+**Consequent architecture decision:** do not implement opaque SOK VM closures by (a) adding reserved dictionary fields, (b) reusing `SOK_OBJECT_CLOSURE`, or (c) adding a public builtin to the stable Python reference interpreter. The next prerequisite is a separately scoped experimental VM host boundary in both adapters. That boundary must provide private create/inspect/call operations for the SOK-owned VM closure and an authenticated VM bootstrap handle, while remaining unreachable through guest globals, module imports, dictionary reflection, and ordinary source functions. The native and Python adapters may use different internal mechanisms but must expose identical guest-observable behavior.
+
+**Implementation sequencing after this audit:**
+1. Specify the experimental host API and trusted-artifact verification source (immutable embedded artifact or pinned digest); decide how it is supplied by packaging/build, not by guest code.
+2. Add a private execution context to the experimental SOK VM runner, with no changes to the stable reference interpreter's public API or ordinary source-function semantics.
+3. Add paired native/Python tests proving that ordinary guest code cannot obtain the bootstrap handle or construct an authentic VM closure.
+4. Only then add the opaque closure value representation and its adversarial/GC tests.
+5. Integrate closure-owned source identity and the resolver capability after closure authenticity is proven.
+
+This audit does not authorize runtime changes, public builtins, a general FFI, arbitrary filesystem access, `IMPORT` admission, or changes to Gate B1 / SOKBC v2 / the stable v0.1.0 compatibility matrix.
