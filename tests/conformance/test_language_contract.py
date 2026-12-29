@@ -179,9 +179,8 @@ class SOKConformanceTests(unittest.TestCase):
 
             previous_directory = Path.cwd()
             try:
-                import os
                 os.chdir(repl_root)
-                interpreter.run("paké modul\\ntulis hasil")
+                interpreter.run("paké modul\ntulis hasil")
             finally:
                 os.chdir(previous_directory)
 
