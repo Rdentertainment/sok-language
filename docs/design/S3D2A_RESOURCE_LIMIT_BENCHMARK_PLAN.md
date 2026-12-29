@@ -79,22 +79,24 @@ Do not select limits at the first failure point. Identify the largest reliably p
 
 The selected limits must be mutually consistent. For example, the maximum source size, maximum module count, and maximum import depth must be simultaneously achievable within the aggregate instruction/constant and memory budgets.
 
-## 5.1. First native baseline results (2026-12-29)
+## 5.1. Native baseline results (2026-12-29)
 
-The first optimized native CLI benchmark completed successfully on both CI images using five measured repetitions after warm-up. Raw JSON artifacts are attached to the S3D2A Resource Benchmark workflow run.
+The optimized native CLI benchmark completed on both CI images with five measured repetitions after warm-up. The extended run covered 1, 4, 16, 64, 128, and 256 for each workload family. Raw JSON artifacts are attached to S3D2A Resource Benchmark workflow run [#4](https://github.com/Rdentertainment/sok-language/actions/runs/52433127053).
 
-| Workload at size 64 | Ubuntu 22.04 median | Ubuntu 24.04 median | Peak RSS 22.04 / 24.04 |
+| Workload | Ubuntu 22.04 median | Ubuntu 24.04 median | Peak RSS 22.04 / 24.04 |
 |---|---:|---:|---:|
-| Single source, 64 KiB | 1.583 ms | 1.537 ms | 2,176 / 2,244 KiB |
-| Wide graph, 64 modules | 2.769 ms | 2.427 ms | 2,176 / 2,272 KiB |
-| Deep graph, 64 modules | 3.273 ms | 2.906 ms | 2,816 / 2,920 KiB |
-| Shared dependency, 64 branches | 3.527 ms | 3.142 ms | 2,176 / 2,244 KiB |
-| Repeated import, 64 references | 2.139 ms | 1.971 ms | 2,176 / 2,368 KiB |
-| 6,400 source instructions | 6.145 ms | 6.194 ms | 5,760 / 5,768 KiB |
+| Single source, 256 KiB | 0.959 ms | 2.170 ms | 2,304 / 2,324 KiB |
+| Wide graph, 256 modules | 2.297 ms | 4.935 ms | 2,304 / 2,408 KiB |
+| Deep graph, 256 modules | 2.957 ms | 6.512 ms | 4,864 / 5,056 KiB |
+| Shared dependency, 256 branches | 2.907 ms | 6.924 ms | 2,304 / 2,408 KiB |
+| Repeated import, 256 references | 1.407 ms | 3.299 ms | 2,304 / 2,492 KiB |
+| 25,600 source instructions | 10.548 ms | 15.011 ms | 17,024 / 17,060 KiB |
 
-These values describe only the current native CLI process on GitHub-hosted runners. They are not S3D2A performance targets, do not isolate every allocator/compiler cost, and are too small a range to choose production resource caps. GNU `time %e` has centisecond resolution and reads as zero for these short runs; the harness therefore uses a monotonic high-resolution process timer for summary statistics and retains GNU time as a secondary cross-check.
+For reference, at size 64 the medians were: single source 0.723 / 1.406 ms; wide graph 1.031 / 2.053 ms; deep graph 1.161 / 2.409 ms; shared dependency 1.174 / 2.518 ms; repeated import 0.814 / 1.813 ms; 6,400 instructions 3.060 / 4.692 ms (Ubuntu 22.04 / 24.04 respectively).
 
-The next stress pass extends the matrix through 256 modules/depth, 256 KiB source, and 25,600 instructions. Review that pass before proposing numeric defaults. Do not extrapolate a production ceiling from the 64-size baseline.
+These values describe only the current native CLI process on GitHub-hosted runners. They are not S3D2A performance targets, do not isolate every allocator/compiler cost, and are too small a range to choose production resource caps. Differences between runner images are material; preserve both platform results rather than averaging them into one expected latency. GNU `time %e` has centisecond resolution and reads as zero for these short runs; the harness therefore uses a monotonic high-resolution process timer for summary statistics and retains GNU time as a secondary cross-check.
+
+The 256-size pass proves only that these generated workloads completed at that size on the two CI images. It does not establish a safe upper bound or a failure boundary. Before numeric defaults are approved, expand the stress envelope and include failure-at-limit tests, allocator-failure injection for export merge, and repeated failed-import cleanup checks. Do not extrapolate a production ceiling from this baseline.
 
 ## 6. Policy dimensions to freeze
 
