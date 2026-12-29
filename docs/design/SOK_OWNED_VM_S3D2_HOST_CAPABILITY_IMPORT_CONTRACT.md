@@ -528,3 +528,37 @@ The current Python reference interpreter is not yet a trusted-bootstrap implemen
 Therefore, do not start by adding resolver primitives to either runtime. First land paired regression fixtures that demonstrate the deferred-import behavior and pin the expected semantics. Then specify and implement the trusted bootstrap entry point and opaque VM-closure/source-identity representation. Finally add capability resolution, cache/cycle semantics, bounded resources, and OOM-safe export merge.
 
 The Python reference interpreter's existing user-facing import semantics and the stable v0.1.0 compatibility matrix must remain unchanged unless a separately reviewed compatibility decision explicitly changes them. S3D2 implementation work must not silently use the reference interpreter as an experimental VM adapter or modify Gate B1.
+
+#### 3.6. Closure-owned source identity: normative call-frame contract
+
+The source identity captured by a function is not the mutable currently-executing-file string. It is an opaque, host-issued identity that binds the defining module to the resolver authority under which that module was loaded. It must be safe to retain after the module's top-level execution and resolver call have returned.
+
+At MAKE_FUNCTION:
+- capture the active module source identity into the new opaque closure;
+- retain it using the runtime's explicit identity ownership rule;
+- do not serialize it into guest dictionaries, constants, ordinary environments, or inspectable closure metadata;
+- a closure created by the main program captures the main program identity under the same rule.
+
+At CALL:
+- validate that the callee is an authentic VM closure and that its source identity is valid for the active import session;
+- save the caller's active source identity in the private call frame;
+- activate the closure's defining source identity before executing its body;
+- preserve this identity across nested calls, recursion, iterator execution, and early returns.
+
+At every RETURN and every exceptional/error unwind:
+- restore the caller identity exactly once;
+- release frame-owned identity references exactly once;
+- unwind active-import bookkeeping and temporary resolver results consistently;
+- never leave a callee identity active after a failed call.
+
+A call frame therefore needs a private source-identity slot in addition to the existing return instruction pointer, stack base, active program descriptor, lexical environment, and iterator depth. If the VM supports cross-program closures, the owner-program descriptor and source identity are separate pieces of state: program ownership answers which code/prototype/constants to execute; source identity answers which module authority resolves a deferred import. Neither may be inferred from the other.
+
+The resolver-issued identity must represent both:
+1. canonical defining-module identity, used for adjacency, cycle detection, and successful cache identity; and
+2. the authorized resolution domain/capability, such as the project-root or standard-library-root authority, used for containment and policy.
+
+A raw path string alone is insufficient as a capability. Guest code may not construct, modify, compare through reflection, or substitute source identities. The host resolver validates the opaque identity on every request and rejects identities from expired sessions. If a closure outlives the import session that created it, the implementation must either retain a safe resolver-session reference for that closure's documented lifetime or fail deferred import with a stable, explicit expired-session error; it must not dereference freed host context.
+
+The current characterization in PR #321 is deliberately not the acceptance test for this contract. It pins the existing caller-relative behavior (project-helper) in both adapters without changing the v0.1.0 reference API. The S3D2 acceptance fixture is a separate future test and must expect stdlib-helper for a function defined by stdlib/library.sok, while proving that a later import from project/main.sok still resolves project/helper.sok. Do not invert the characterization test's expectation until the implementation and the full paired acceptance matrix land together.
+
+Implementation gate remains unchanged: this section is a design contract only. It does not authorize changes to the stable Python reference interpreter, Gate B1, native CLI import semantics, or the SOK-owned VM source pipeline before the paired acceptance fixtures and trusted bootstrap boundary are reviewed.
