@@ -238,6 +238,8 @@ expected_negative = {
     "invalid_closure_prototype_range": 1,
     "invalid_closure_owner": 1,
     "forged_owner_marker": 1,
+    "closure_metadata_read": 2,
+    "closure_metadata_write": 3,
 }
 while index < len(lines) and lines[index].startswith("NEGATIVE:"):
     marker = lines[index]
@@ -294,6 +296,8 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
         "invalid_closure_prototype_range": "INVALID_CLOSURE_OWNER",
         "invalid_closure_owner": "INVALID_CLOSURE_OWNER",
         "forged_owner_marker": "INVALID_CLOSURE_OWNER",
+        "closure_metadata_read": "INTERNAL_VALUE_ACCESS",
+        "closure_metadata_write": "INTERNAL_VALUE_ACCESS",
     }
     if (
         instruction != expected_negative[name]
