@@ -284,7 +284,7 @@ while index < len(lines) and lines[index].startswith("NEGATIVE:"):
         "duplicate_binding": "DUPLICATE_BINDING",
         "missing_name": "NAME_ERROR",
         "immutable_assignment": "IMMUTABLE_ASSIGNMENT",
-        "scope_underflow": "SCOPE_ERROR",
+        "scope_underflow": "SCOPE_UNDERFLOW",
         "invalid_jump_target": "INVALID_TARGET",
         "nonterminating_loop": "EXECUTION_LIMIT",
         "invalid_neg_type": "TYPE_ERROR",
