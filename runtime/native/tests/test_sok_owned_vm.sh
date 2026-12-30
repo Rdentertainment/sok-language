@@ -316,6 +316,9 @@ expected_sok_only = {
     "function_stack_underflow": "STACK_UNDERFLOW",
     "function_stack_mismatch": "STACK_MISMATCH",
     "function_return_extra_stack": "INVALID_CONTROL_FLOW",
+    "scope_underflow_static": "SCOPE_UNDERFLOW",
+    "scope_join_mismatch": "SCOPE_MISMATCH",
+    "scope_unbalanced_halt": "SCOPE_MISMATCH",
 }
 expected_sok_only_instruction = {
     "stack_growth_loop": 0,
@@ -325,6 +328,9 @@ expected_sok_only_instruction = {
     "function_stack_underflow": 1,
     "function_stack_mismatch": 6,
     "function_return_extra_stack": 3,
+    "scope_underflow_static": 0,
+    "scope_join_mismatch": 5,
+    "scope_unbalanced_halt": 1,
 }
 sok_only_negative = 0
 while index < len(lines) and lines[index].startswith("SOK_ONLY_NEGATIVE:"):
@@ -348,7 +354,23 @@ while index < len(lines) and lines[index].startswith("SOK_ONLY_NEGATIVE:"):
         )
     sok_only_negative += 1
 
-if cases != 8 or negative != len(expected_negative) or sok_only_negative != len(expected_sok_only):
+
+expected_scope_valid = {"scope_nested_valid", "iterator_scope_valid", "return_inside_scope_valid"}
+scope_valid = 0
+while index < len(lines) and lines[index].startswith("SOK_ONLY_VALID:"):
+    name = lines[index][15:]
+    index += 1
+    if name not in expected_scope_valid:
+        raise SystemExit(f"unknown SOK-only valid scope fixture {name!r}")
+    if lines[index] != "leres":
+        raise SystemExit(f"SOK-only valid scope fixture {name} was rejected")
+    index += 1
+    if lines[index] != "kosong":
+        raise SystemExit(f"SOK-only valid scope fixture {name} returned {lines[index]!r}")
+    index += 1
+    scope_valid += 1
+
+if cases != 8 or negative != len(expected_negative) or sok_only_negative != len(expected_sok_only) or scope_valid != len(expected_scope_valid):
     raise SystemExit(f"VM-S2D coverage mismatch: valid={cases}, negative={negative}, SOK-only={sok_only_negative}")
-print(f"SOK-owned VM-S3D1 passed: {cases} scalar native-oracle cases, SOK and native object identity cases, {negative} rejection cases, {sok_only_negative} SOK-only resource-limit cases")
+print(f"SOK-owned VM scope validation passed: {scope_valid} valid scope cases, {sok_only_negative} SOK-only rejection/resource cases; {cases} scalar native-oracle cases and {negative} descriptor rejection cases")
 PY
