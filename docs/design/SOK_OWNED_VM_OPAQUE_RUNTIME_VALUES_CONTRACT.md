@@ -10,6 +10,18 @@ The SOK-owned VM currently represents closures and VM-owned execution metadata w
 
 The native C11 value runtime already has distinct object kinds, including dictionary, environment, closure, and binding. That separation is useful evidence, but it does not automatically make SOK-level dictionaries opaque. The SOK-owned VM needs a corresponding language-runtime value contract.
 
+### 1.1 Substrate audit (verified against current main)
+
+The implementation audit found three distinct execution layers. They must not be conflated:
+
+- `runtime/native/include/sok_value.h` defines `SokValueType` and distinct `SokObjectType` values, including `SOK_OBJECT_DICTIONARY`, `SOK_OBJECT_ENVIRONMENT`, `SOK_OBJECT_CLOSURE`, and `SOK_OBJECT_BINDING`. The C API exposes typed closure and environment operations.
+- `src/sok/interpreter.py` implements the reference interpreter with host-language values. Its `Function` and `BuiltinFunction` classes are classified as `"fungsi"` by `jinis`; lists and dictionaries are classified as `"list"` and `"kamus"`. The interpreter's `konci` and `nilai` builtins operate on ordinary Python dictionaries.
+- `runtime/vm.sok` is itself SOK source executed on a SOK host runtime. Its `scope_anyar()` returns an ordinary dictionary with `values` and `mutable`; closure creation/call logic currently reads and writes dictionary fields. The SOK-owned VM therefore cannot directly use C's `SokObjectType` values unless an explicit host/runtime bridge is added.
+
+This establishes a real integration prerequisite: a C-only opaque closure type would protect native C VM objects but would not make the SOK-source VM's own dictionaries opaque. Likewise, adding a Python class alone would only protect the reference interpreter and would not automatically provide the same value semantics in the native runtime.
+
+The current SOK source/runtime boundary does not yet document a private intrinsic-call mechanism that is callable by `runtime/vm.sok` but inaccessible to arbitrary user SOK programs. Simply adding public builtins such as `opaque_closure_new` and `opaque_closure_get_owner` would not satisfy the private-interface requirement. The implementation design must therefore explicitly solve both the representation and the privilege boundary.
+
 ## 2. Normative invariant
 
 A VM-internal value MUST have a runtime type/tag that cannot be constructed, forged, or reinterpreted by ordinary SOK source code.
@@ -61,6 +73,16 @@ These names describe required semantics, not approved public SOK builtins. They 
 
 All accessors MUST validate both the opaque category and expected subtype. A failed accessor MUST return a structured error; it MUST NOT fall back to treating the value as a dictionary.
 
+### 4.1 Privilege boundary requirement
+
+A private VM/runtime interface must not be exposed as an ordinary global builtin that every SOK program can call. Acceptable implementation directions for evaluation include:
+- a VM execution context/capability passed by the host when it loads the trusted VM module, with accessors checking that capability without placing it in user-visible values; or
+- dedicated VM/runtime opcodes or a host-managed VM object API, where source code cannot synthesize the internal operation or operand.
+
+The chosen design must explain how user code cannot obtain the capability, invoke private accessors, or inspect their backing objects. A module name convention, underscore-prefixed builtin, hidden dictionary key, or random token stored in a normal SOK value is not a sufficient privilege boundary.
+
+Do not choose either direction until the current module loader, interpreter call dispatch, and native VM host boundary have been audited for a minimal, testable integration point.
+
 ## 5. Indexing, reflection, and serialization rules
 
 - `GET_INDEX` and `STORE_INDEX` MUST accept only ordinary list/dictionary values (plus other explicitly specified public indexable types).
@@ -90,10 +112,11 @@ This is an experimental runtime capability and MUST NOT change the stable Python
 Implementations should proceed in this order:
 
 1. **Runtime contract:** document the opaque value representation, subtype checks, identity, errors, GC, and serialization behavior.
-2. **Reference implementation:** provide an implementation-private opaque object representation in the Python reference runtime, with tests proving source programs cannot construct or inspect its fields. This is a semantic oracle, not a claim that Python is removed from the bootstrap.
-3. **Native runtime parity:** map the contract to tagged C11 runtime objects and typed accessors. Existing `SOK_OBJECT_CLOSURE`, `SOK_OBJECT_ENVIRONMENT`, and `SOK_OBJECT_BINDING` are candidate substrate types; audit their ownership and GC semantics before reuse.
-4. **SOK-owned VM integration:** replace internal dictionaries in `runtime/vm.sok` with opaque values through a private VM/runtime interface. Do not emulate opacity with marker keys, numeric IDs, hidden dictionary fields, or random tokens stored in user-visible values.
-5. **Conformance:** run collision, forged-handle, wrong-subtype, foreign-runtime, stale-handle, indexing, mutation, equality, serialization, GC-root, closure-capture, recursion, and cross-program-owner tests on exact CI heads.
+2. **Host privilege-boundary prototype:** identify the smallest host-managed mechanism by which the trusted SOK VM source can use private operations without exposing them as public SOK globals. Prove the mechanism with a minimal test before adding closure functionality.
+3. **Reference implementation:** provide an implementation-private opaque object representation in the Python reference runtime, with tests proving source programs cannot construct or inspect its fields. This is a semantic oracle, not a claim that Python is removed from the bootstrap.
+4. **Native runtime parity:** map the contract to tagged C11 runtime objects and typed accessors. Existing `SOK_OBJECT_CLOSURE`, `SOK_OBJECT_ENVIRONMENT`, and `SOK_OBJECT_BINDING` are candidate substrate types; audit their ownership and GC semantics before reuse.
+5. **SOK-owned VM integration:** replace internal dictionaries in `runtime/vm.sok` with opaque values through the private VM/runtime interface. Do not emulate opacity with marker keys, numeric IDs, hidden dictionary fields, or random tokens stored in user-visible values.
+6. **Conformance:** run collision, forged-handle, wrong-subtype, foreign-runtime, stale-handle, indexing, mutation, equality, serialization, GC-root, closure-capture, recursion, and cross-program-owner tests on exact CI heads.
 
 If the current SOK value model cannot carry an opaque runtime value, that is a prerequisite gap. Do not ship a weakened dictionary-based approximation as a security fix.
 
