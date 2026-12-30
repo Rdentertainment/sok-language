@@ -97,8 +97,12 @@ fungsi modulo_presisi(a, b) {
     balikeun sisa
 }
 
+fungsi vm_internal_record(kamus) {
+    balikeun jinis(kamus) == "kamus" jeung vm_boga_konci(kamus, "__sok_vm_internal_record__") jeung kamus["__sok_vm_internal_record__"] == leres
+}
+
 fungsi scope_anyar() {
-    balikeun {"values": {}, "mutable": {}}
+    balikeun {"values": {}, "mutable": {}, "__sok_vm_internal_record__": leres}
 }
 
 fungsi indeks_scope(scopes, ngaran) {
@@ -550,6 +554,7 @@ fungsi vm_salin_program_descriptor(program, ownership_token) {
         robah item = {"op": source["op"], "a": source["a"], "b": source["b"]}
         mun vm_boga_konci(source, "line") { item["line"] = source["line"] }
         mun vm_boga_konci(source, "column") { item["column"] = source["column"] }
+        item["__sok_vm_internal_record__"] = leres
         asupkeun(instructions, item)
         i = i + 1
     }
@@ -569,7 +574,8 @@ fungsi vm_salin_program_descriptor(program, ownership_token) {
                 "name": source["name"],
                 "parameters": parameters,
                 "start": source["start"],
-                "end": source["end"]
+                "end": source["end"],
+                "__sok_vm_internal_record__": leres
             })
             i = i + 1
         }
@@ -580,7 +586,8 @@ fungsi vm_salin_program_descriptor(program, ownership_token) {
         "constants": constants,
         "instructions": instructions,
         "prototypes": prototypes,
-        "__sok_vm_owned_program__": ownership_token
+        "__sok_vm_owned_program__": ownership_token,
+        "__sok_vm_internal_record__": leres
     }
 }
 
@@ -630,7 +637,8 @@ fungsi run(program) {
                 "__sok_vm_function__": leres,
                 "prototype": a,
                 "owner_program": owner_program,
-                "environment": vm_salin_scope_chain(scopes)
+                "environment": vm_salin_scope_chain(scopes),
+                "__sok_vm_internal_record__": leres
             }
             asupkeun(stack, closure)
             depth = depth + 1
@@ -865,6 +873,9 @@ fungsi run(program) {
                 hasil = target[normalized]
             } lain {
                 mun jinis(target) == "kamus" {
+                    mun vm_internal_record(target) {
+                        balikeun vm_gagal("INTERNAL_VALUE_ACCESS", "Record internal VM teu bisa di-index ku program", ip)
+                    }
                     mun teu vm_kunci_kamus_valid(indeks) {
                         balikeun vm_gagal("KEY_ERROR", "Dictionary key teu valid atawa teu kapanggih", ip)
                     }
@@ -949,6 +960,9 @@ fungsi run(program) {
                 target[normalized] = nilai
             } lain {
                 mun jinis(target) == "kamus" {
+                    mun vm_internal_record(target) {
+                        balikeun vm_gagal("INTERNAL_VALUE_ACCESS", "Record internal VM teu bisa dirobah ku index", ip)
+                    }
                     mun teu vm_kunci_kamus_valid(indeks) {
                         balikeun vm_gagal("TYPE_ERROR", "Dictionary key teu valid", ip)
                     }
