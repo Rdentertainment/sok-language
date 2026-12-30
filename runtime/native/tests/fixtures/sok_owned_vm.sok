@@ -459,6 +459,36 @@ expect_failure("invalid_opcode_type", {"version": 1, "constants": [], "instructi
 expect_failure("missing_halt", {"version": 1, "constants": [], "instructions": [instruction("POP", 0, 0)]}, 0)
 
 
+expect_failure("closure_metadata_read", {
+    "version": 1,
+    "constants": ["environment", 42],
+    "instructions": [
+        instruction("MAKE_FUNCTION", 0, 0),
+        instruction("CONST", 0, 0),
+        instruction("GET_INDEX", 0, 0),
+        instruction("POP", 0, 0),
+        instruction("HALT", 0, 0),
+        instruction("CONST", 1, 0),
+        instruction("RETURN", 0, 0)
+    ],
+    "prototypes": [{"name": "protected_read", "parameters": [], "start": 5, "end": 7}]
+}, 2)
+
+expect_failure("closure_metadata_write", {
+    "version": 1,
+    "constants": ["owner_program", 99],
+    "instructions": [
+        instruction("MAKE_FUNCTION", 0, 0),
+        instruction("CONST", 0, 0),
+        instruction("CONST", 1, 0),
+        instruction("STORE_INDEX", 0, 0),
+        instruction("HALT", 0, 0),
+        instruction("CONST", 1, 0),
+        instruction("RETURN", 0, 0)
+    ],
+    "prototypes": [{"name": "protected_write", "parameters": [], "start": 5, "end": 7}]
+}, 3)
+
 fungsi expect_sok_only_failure(name, program, expected_instruction) {
     robah result = run(program)
     tulis "SOK_ONLY_NEGATIVE:" + name
