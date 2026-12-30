@@ -245,6 +245,9 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     mun scope_depth >= 65536 {
                         balikeun vm_gagal("SCOPE_LIMIT", "Wates scope kahontal dina ITER_NEXT nalika validasi control-flow", ip)
                     }
+                    mun scope_depth >= 65536 {
+                        balikeun vm_gagal("SCOPE_LIMIT", "Wates scope kahontal dina ITER_NEXT nalika validasi control-flow", ip)
+                    }
                     next_scope_depth = scope_depth + 1
                 }
                 mun op == "EXIT_SCOPE" {
