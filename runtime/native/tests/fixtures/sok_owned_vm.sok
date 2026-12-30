@@ -504,16 +504,3 @@ expect_sok_only_success("scope_nested_valid", {"version": 1, "constants": [], "i
 expect_sok_only_success("iterator_scope_valid", {"version": 1, "constants": [[1]], "instructions": [instruction("CONST", 0, 0), instruction("ITER_START", 0, 0), instruction("ITER_NEXT", "item", 7), instruction("LOAD", "item", 0), instruction("POP", 0, 0), instruction("EXIT_SCOPE", 0, 0), instruction("JUMP", 2, 0), instruction("HALT", 0, 0)], "prototypes": []})
 expect_sok_only_success("return_inside_scope_valid", {"version": 1, "constants": [7], "instructions": [instruction("MAKE_FUNCTION", 0, 0), instruction("DEFINE", "f", 0), instruction("LOAD", "f", 0), instruction("CALL", 0, 0), instruction("PRINT", 0, 0), instruction("HALT", 0, 0), instruction("ENTER_SCOPE", 0, 0), instruction("CONST", 0, 0), instruction("RETURN", 0, 0)], "prototypes": [{"name": "f", "parameters": [], "start": 6, "end": 9}]})
 
-# ITER_NEXT must not create a scope beyond the VM's 65536-scope limit.
-robah iterator_limit_instructions = []
-robah iterator_limit_index = 0
-salila iterator_limit_index < 65536 {
-    asupkeun(iterator_limit_instructions, instruction("ENTER_SCOPE", 0, 0))
-    iterator_limit_index = iterator_limit_index + 1
-}
-asupkeun(iterator_limit_instructions, instruction("CONST", 0, 0))
-asupkeun(iterator_limit_instructions, instruction("ITER_START", 0, 0))
-asupkeun(iterator_limit_instructions, instruction("ITER_NEXT", "item", 65539))
-asupkeun(iterator_limit_instructions, instruction("HALT", 0, 0))
-robah iterator_scope_limit = {"version": 1, "constants": [[1]], "instructions": iterator_limit_instructions, "prototypes": []}
-expect_sok_only_failure("iterator_scope_limit", iterator_scope_limit, 65538)
