@@ -239,9 +239,6 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     branch_target = item["a"]
                 }
                 mun op == "ENTER_SCOPE" {
-                    mun scope_depth >= 65536 {
-                        balikeun vm_gagal("SCOPE_LIMIT", "Wates scope kahontal dina validasi control-flow", ip)
-                    }
                     next_scope_depth = scope_depth + 1
                 }
                 mun op == "EXIT_SCOPE" {
@@ -253,9 +250,6 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                 mun op == "ITER_NEXT" {
                     mun iterator_depth < 1 {
                         balikeun vm_gagal("ITERATOR_UNDERFLOW", "ITER_NEXT tanpa iterator aktif dina jalur control-flow", ip)
-                    }
-                    mun scope_depth >= 65536 {
-                        balikeun vm_gagal("SCOPE_LIMIT", "Wates scope kahontal dina ITER_NEXT nalika validasi control-flow", ip)
                     }
                     has_branch = leres
                     branch_target = item["b"]
