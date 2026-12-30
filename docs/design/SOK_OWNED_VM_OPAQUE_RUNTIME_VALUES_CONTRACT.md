@@ -1,0 +1,140 @@
+# SOK-Owned VM: Opaque Runtime Values Contract
+
+Status: design proposal; no runtime implementation is included in this change.
+Target: SOK-owned VM experimental runtime.
+Base: current `main` at the time this branch was created.
+
+## 1. Problem statement
+
+The SOK-owned VM currently represents closures and VM-owned execution metadata with ordinary SOK dictionaries. A reserved dictionary key is not an object boundary: a program can construct the same key/value pair, and ordinary dictionary indexing can expose or mutate fields unless every path is guarded. A numeric ID stored in a normal SOK value is also not an opaque capability if a program can guess, copy, or forge it.
+
+The native C11 value runtime already has distinct object kinds, including dictionary, environment, closure, and binding. That separation is useful evidence, but it does not automatically make SOK-level dictionaries opaque. The SOK-owned VM needs a corresponding language-runtime value contract.
+
+## 2. Normative invariant
+
+A VM-internal value MUST have a runtime type/tag that cannot be constructed, forged, or reinterpreted by ordinary SOK source code.
+
+The following are internal values:
+- closure;
+- lexical environment and binding cell;
+- validated/owned program image or descriptor;
+- instruction/prototype metadata where retained at runtime;
+- call-frame and iterator-frame records if represented as heap values.
+
+The following are ordinary user values and MUST remain indexable/mutable according to the language specification:
+- dictionary values, regardless of their keys or contents;
+- lists;
+- strings and numbers.
+
+A dictionary key, field name, boolean, numeric ID, marker, or magic string MUST NOT be used as the sole proof that a value is VM-internal.
+
+## 3. Required value model
+
+Add an opaque runtime value category (name is provisional: `OPAQUE`) to the runtime value model. Each opaque value carries:
+1. an implementation-owned object reference/handle;
+2. a runtime-defined opaque subtype (for example CLOSURE, ENVIRONMENT, PROGRAM, BINDING);
+3. lifetime ownership managed by the runtime/GC.
+
+The representation MUST NOT be a SOK dictionary or list. Source code MUST have no constructor, literal syntax, cast, reflection API, or deserializer that can manufacture an opaque value.
+
+Opaque identity MUST be reference identity, not structural equality. Equality of two opaque values is true only when they refer to the same live runtime object. The language MUST NOT expose the raw pointer, object address, allocation slot, or reusable numeric object index.
+
+The runtime MUST validate that an opaque handle belongs to the current runtime/heap before dereferencing it. Stale, foreign-runtime, or wrong-subtype handles fail safely with a structured runtime error.
+
+## 4. Typed internal API
+
+The VM implementation MUST use typed operations rather than dictionary indexing. The minimum conceptual API is:
+
+- `opaque_closure_new(owner_program, prototype_id, environment)`
+- `opaque_closure_get_owner(closure)`
+- `opaque_closure_get_prototype(closure)`
+- `opaque_closure_get_environment(closure)`
+- `opaque_environment_new(parent)`
+- `opaque_environment_define(environment, name, value, mutable)`
+- `opaque_environment_get(environment, name)`
+- `opaque_environment_assign(environment, name, value)`
+- `opaque_program_snapshot(program)`
+- `opaque_program_get_instruction(program, index)`
+- `opaque_program_get_prototype(program, index)`
+
+These names describe required semantics, not approved public SOK builtins. They should be private VM/runtime interfaces, unavailable to ordinary source programs.
+
+All accessors MUST validate both the opaque category and expected subtype. A failed accessor MUST return a structured error; it MUST NOT fall back to treating the value as a dictionary.
+
+## 5. Indexing, reflection, and serialization rules
+
+- `GET_INDEX` and `STORE_INDEX` MUST accept only ordinary list/dictionary values (plus other explicitly specified public indexable types).
+- Attempting to index or mutate an opaque value MUST fail with a stable error such as `OPAQUE_VALUE_ACCESS`.
+- Stringification/debug output MUST not reveal raw addresses, private owner-program tables, captured bindings, or internal IDs. A safe display such as `<closure>` is acceptable.
+- User-visible type inspection may identify a broad category (for example `function`) but MUST NOT expose internal fields or subtype handles.
+- Opaque runtime values MUST NOT be serializable into SOKBC constants or source literals. Serialization attempts fail with a structured unsupported-value error.
+- Dictionary equality and ordinary dictionary semantics MUST not change as a side effect of this feature.
+
+## 6. Garbage collection and lifetime
+
+Opaque objects participate in the runtime's tracing/lifetime model.
+
+- A closure strongly retains its owner program and captured environment.
+- An environment strongly retains its parent and binding cells.
+- Binding cells strongly retain their values.
+- A call frame strongly retains its active program and all live opaque references needed to return safely.
+- Runtime roots must include temporary opaque values across any allocation that may trigger collection.
+- Releasing a frame must release its roots exactly once; returning a value must root it before frame roots are removed.
+- Cycles among closures/environments must be handled by the collector or explicitly rejected by a documented ownership model.
+- No raw pointer or slot index may be reused while an extant opaque value can refer to it.
+
+## 7. Compatibility and rollout
+
+This is an experimental runtime capability and MUST NOT change the stable Python reference interpreter compatibility promise, SOK 1.0 matrix, frozen Gate B1 subset, or existing source syntax.
+
+Implementations should proceed in this order:
+
+1. **Runtime contract:** document the opaque value representation, subtype checks, identity, errors, GC, and serialization behavior.
+2. **Reference implementation:** provide an implementation-private opaque object representation in the Python reference runtime, with tests proving source programs cannot construct or inspect its fields. This is a semantic oracle, not a claim that Python is removed from the bootstrap.
+3. **Native runtime parity:** map the contract to tagged C11 runtime objects and typed accessors. Existing `SOK_OBJECT_CLOSURE`, `SOK_OBJECT_ENVIRONMENT`, and `SOK_OBJECT_BINDING` are candidate substrate types; audit their ownership and GC semantics before reuse.
+4. **SOK-owned VM integration:** replace internal dictionaries in `runtime/vm.sok` with opaque values through a private VM/runtime interface. Do not emulate opacity with marker keys, numeric IDs, hidden dictionary fields, or random tokens stored in user-visible values.
+5. **Conformance:** run collision, forged-handle, wrong-subtype, foreign-runtime, stale-handle, indexing, mutation, equality, serialization, GC-root, closure-capture, recursion, and cross-program-owner tests on exact CI heads.
+
+If the current SOK value model cannot carry an opaque runtime value, that is a prerequisite gap. Do not ship a weakened dictionary-based approximation as a security fix.
+
+## 8. Required conformance tests
+
+### User dictionary must remain ordinary
+- A dictionary containing `{"__sok_vm_internal_record__": true, "x": 42}` remains indexable at `"x"`.
+- The same dictionary remains mutable and serializable wherever ordinary dictionaries are supported.
+- Reserved-looking keys have no special meaning.
+
+### Opaque values must remain opaque
+- A closure cannot be indexed to read owner program, prototype, or environment.
+- A closure cannot be indexed or assigned to mutate those fields.
+- A program cannot forge an opaque closure/environment/program by creating a dictionary with matching keys.
+- A wrong-subtype accessor fails without memory access or fallback.
+- A handle from another runtime and a stale handle fail safely.
+- Equality follows opaque reference identity, not structural dictionary/list equality.
+- Printing, reflection, and serialization do not reveal or encode private metadata.
+
+### VM semantic regressions
+- Same-program closures, captured mutable bindings, nested calls, recursion, and return values remain correct.
+- Cross-program closure calls dispatch to the closure's owner program.
+- Nested A → B → C calls restore C → B → A execution state.
+- Caller iterators and lexical environments remain isolated from callee-local state.
+- GC during closure creation/call/return does not collect live owner programs, environments, bindings, arguments, or return values.
+
+## 9. Explicit non-goals
+
+- Implementing module `IMPORT` or filesystem module loading.
+- Adding a public FFI or generic native-function registry.
+- Replacing the Python reference interpreter or C11 bootstrap substrate.
+- Declaring the SOK-owned VM production-ready.
+- Claiming full self-hosting or full semantic parity.
+
+## 10. Exit criteria
+
+This design is ready for implementation only when the runtime maintainers agree on:
+- the tagged opaque-value representation and subtype model;
+- the private constructor/accessor boundary;
+- GC ownership and root rules;
+- equality, printing, reflection, and serialization behavior;
+- exact conformance tests above.
+
+The implementation PR must demonstrate that ordinary user dictionaries remain unaffected and that no SOK source program can forge or inspect VM-internal objects. Exact-head CI must pass before the closure-encapsulation work can be considered complete.
