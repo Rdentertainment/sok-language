@@ -60,6 +60,61 @@ static bool test_importer(void *context, SokRuntime *runtime,
                                   sok_number(42.0));
 }
 
+static void test_opaque_program_ownership(void) {
+    SokRuntime *owner = sok_runtime_new();
+    SokRuntime *foreign = sok_runtime_new();
+    assert(owner != NULL && foreign != NULL);
+
+    const SokBytecodeConstant constants[] = {
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 29.0 }
+    };
+    const SokBytecodeInstruction instructions[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation locations[2] = {{0}};
+    const SokBytecodeProgram source = {
+        SOK_BYTECODE_FORMAT_VERSION, constants, 1U,
+        instructions, 2U, NULL, 0U, locations, 2U
+    };
+    SokBytecodeImage *image = sok_bytecode_image_new(&source);
+    assert(image != NULL);
+
+    SokValue program = sok_program_new_with_image(owner, image);
+    assert(sok_value_type(program) == SOK_VALUE_OBJECT);
+    assert(sok_object_type(program) == SOK_OBJECT_PROGRAM);
+    assert(sok_root_push(owner, program));
+
+    SokBytecodeImage *observed_image = NULL;
+    assert(!sok_program_image(foreign, program, &observed_image));
+    assert(!sok_program_image(owner, sok_null(), &observed_image));
+
+    SokValue environment = sok_environment_new(owner, sok_null());
+    assert(sok_root_push(owner, environment));
+    assert(!sok_program_image(owner, environment, &observed_image));
+
+    assert(sok_program_image(owner, program, &observed_image));
+    assert(observed_image == image);
+    const SokBytecodeProgram *observed = sok_bytecode_image_program(observed_image);
+    assert(observed != NULL);
+    assert(observed->constant_count == 1U);
+    assert(observed->instruction_count == 2U);
+    assert(observed->constants[0].as.number == 29.0);
+
+    /* The PROGRAM owns an independent image reference after the caller drops
+       its reference; the borrowed image remains usable while PROGRAM is rooted. */
+    sok_bytecode_image_release(image);
+    (void)sok_gc_collect(owner);
+    assert(sok_program_image(owner, program, &observed_image));
+    observed = sok_bytecode_image_program(observed_image);
+    assert(observed != NULL && observed->instructions[0].opcode == SOK_BC_CONST);
+
+    assert(sok_root_pop(owner, 2U));
+    (void)sok_gc_collect(owner);
+    assert(!sok_program_image(owner, program, &observed_image));
+
+    sok_runtime_destroy(foreign);
+    sok_runtime_destroy(owner);
+}
 static void test_opaque_runtime_ownership(void) {
     SokRuntime *owner = sok_runtime_new();
     SokRuntime *foreign = sok_runtime_new();
@@ -124,6 +179,7 @@ static void test_opaque_runtime_ownership(void) {
 
 int main(void) {
     test_opaque_runtime_ownership();
+    test_opaque_program_ownership();
     SokRuntime *runtime = sok_runtime_new();
     assert(runtime != NULL);
     const SokBytecodeConstant constants[] = {
