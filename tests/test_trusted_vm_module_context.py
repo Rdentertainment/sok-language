@@ -94,11 +94,11 @@ class TrustedVMModuleContextTests(unittest.TestCase):
             entry = root / "main.sok"
             helper = root / "helper.sok"
             entry.write_text(
-                "paké helper\\ntulis __sok_vm_private_probe\\n",
+                "paké helper\ntulis __sok_vm_private_probe\n",
                 encoding="utf-8",
             )
             helper.write_text(
-                "tetep __sok_vm_private_probe = 123\\n",
+                "tetep __sok_vm_private_probe = 123\n",
                 encoding="utf-8",
             )
             output = []
