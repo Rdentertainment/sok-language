@@ -1839,7 +1839,7 @@ SokVMResult sok_vm_execute_program_in_environment_with_capabilities(
         runtime, program, environment, output, output_context, importer,
         importer_context, file_capability, NULL, false, false, image);
     if (sok_root_depth(runtime) > root_base)
-        (void)sok_root_pop(runtime, 1U);
+        (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
     return result;
 }
 
