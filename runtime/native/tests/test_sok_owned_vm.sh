@@ -24,6 +24,15 @@ printf 'paké vm\n' > "$tmp_dir/trusted-project/main.sok"
     "$tmp_dir/trusted-project/main.sok" > "$tmp_dir/trusted-output.txt"
 test "$(cat "$tmp_dir/trusted-output.txt")" = "SOK_VM_PRIVATE_OK"
 
+# The private probe is not exported into the importing user's environment.
+printf 'paké vm\ntulis __sok_vm_private_probe\n' > "$tmp_dir/trusted-project/main.sok"
+if "$binary" run --trusted-vm "$tmp_dir/trusted-project/trusted-runtime/vm.sok" \\
+    "$tmp_dir/trusted-project/main.sok" > "$tmp_dir/private-export-output.txt" 2> "$tmp_dir/private-export-error.txt"; then
+    echo "private VM probe unexpectedly exported to importing module" >&2
+    exit 1
+fi
+printf 'paké vm\n' > "$tmp_dir/trusted-project/main.sok"
+
 # A nested ordinary module does not inherit the VM's private execution context.
 printf 'paké helper\n' > "$tmp_dir/trusted-project/trusted-runtime/vm.sok"
 printf 'tulis __sok_vm_private_probe()\n' > "$tmp_dir/trusted-project/trusted-runtime/helper.sok"
