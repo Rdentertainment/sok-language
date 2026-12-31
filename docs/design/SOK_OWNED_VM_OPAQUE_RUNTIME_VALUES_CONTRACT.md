@@ -161,3 +161,19 @@ This design is ready for implementation only when the runtime maintainers agree 
 - exact conformance tests above.
 
 The implementation PR must demonstrate that ordinary user dictionaries remain unaffected and that no SOK source program can forge or inspect VM-internal objects. Exact-head CI must pass before the closure-encapsulation work can be considered complete.
+
+
+### 4.2 Existing host-capability precedent (verified)
+
+The native bytecode VM already has a narrow capability-injection pattern:
+
+- `SokVMFileCapability` contains host-provided read/write callbacks and a context pointer.
+- `sok_vm_execute_in_environment_with_capabilities(..., file_capability)` receives that capability explicitly; a NULL capability disables file I/O builtins.
+- Module loading is similarly injected through `SokVMImportFn` and `importer_context`.
+- The VM's builtin dispatch remains an explicit internal switch; the callback capability is not serialized into ordinary SOK dictionaries.
+
+This is a useful precedent for host-controlled authority, but it is not yet the needed VM-internal object API. File and import capabilities authorize host services; they do not provide typed opaque closure/environment/program operations to `runtime/vm.sok`.
+
+A plausible next prototype is a separate, narrowly scoped VM-internal capability passed by the trusted host when loading/executing the SOK-owned VM module. It must be bound to that trusted module execution context, not installed in the global environment, not accessible through normal variable lookup, and not copied into user-visible values. The host should expose only the exact typed operations needed by the VM. Tests must prove that a separately executed user program cannot resolve or invoke those operations, while the trusted VM source can.
+
+This is an architectural direction for a prototype, not a claim that the current runtime already supports trusted-module capabilities.
