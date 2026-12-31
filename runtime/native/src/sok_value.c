@@ -19,6 +19,7 @@ typedef struct { bool occupied; uint64_t hash; SokValue key; SokValue value; } S
 typedef struct { SokObject base; size_t length; size_t capacity; SokDictionaryEntry *entries; size_t order_capacity; SokValue *order_keys; } SokDictionaryObject;
 typedef struct { SokObject base; SokValue parent; SokValue bindings; } SokEnvironmentObject;
 typedef struct { SokObject base; size_t function_id; SokValue environment; SokBytecodeImage *image; } SokClosureObject;
+typedef struct { SokObject base; SokBytecodeImage *image; } SokProgramObject;
 typedef struct { SokObject base; SokValue value; bool mutable; } SokBindingObject;
 struct SokRuntime {
     SokObject *objects;
@@ -127,6 +128,8 @@ static void free_object(SokObject *object) {
     if (object->type == SOK_OBJECT_DICTIONARY) { free(((SokDictionaryObject *)object)->entries); free(((SokDictionaryObject *)object)->order_keys); }
     if (object->type == SOK_OBJECT_CLOSURE)
         sok_bytecode_image_release(((SokClosureObject *)object)->image);
+    if (object->type == SOK_OBJECT_PROGRAM)
+        sok_bytecode_image_release(((SokProgramObject *)object)->image);
     free(object);
 }
 SokRuntime *sok_runtime_new(void) { return (SokRuntime *)calloc(1, sizeof(SokRuntime)); }
@@ -676,6 +679,37 @@ bool sok_closure_image(SokRuntime *runtime, SokValue value,
     SokClosureObject *closure = owned_closure(runtime, value);
     if (closure == NULL || out == NULL || closure->image == NULL) return false;
     *out = closure->image;
+    return true;
+}
+static SokProgramObject *owned_program(SokRuntime *runtime, SokValue value) {
+    if (runtime == NULL || value.type != SOK_VALUE_OBJECT) return NULL;
+    SokObject *object = find_object(runtime, value.as.object);
+    return object != NULL && object->type == SOK_OBJECT_PROGRAM
+        ? (SokProgramObject *)object : NULL;
+}
+SokValue sok_program_new_with_image(SokRuntime *runtime,
+                                    SokBytecodeImage *image) {
+    if (runtime == NULL || image == NULL ||
+        sok_bytecode_image_program(image) == NULL) return sok_null();
+    SokProgramObject *program =
+        (SokProgramObject *)calloc(1U, sizeof(*program));
+    if (program == NULL) return sok_null();
+    program->base.type = SOK_OBJECT_PROGRAM;
+    program->image = sok_bytecode_image_retain(image);
+    if (program->image == NULL || !link_object(runtime, &program->base)) {
+        sok_bytecode_image_release(program->image);
+        free(program);
+        return sok_null();
+    }
+    SokValue value = make_value(SOK_VALUE_OBJECT);
+    value.as.object = &program->base;
+    return value;
+}
+bool sok_program_image(SokRuntime *runtime, SokValue value,
+                       SokBytecodeImage **out) {
+    SokProgramObject *program = owned_program(runtime, value);
+    if (program == NULL || out == NULL || program->image == NULL) return false;
+    *out = program->image;
     return true;
 }
 size_t sok_root_depth(const SokRuntime *runtime) {
