@@ -24,6 +24,22 @@ printf 'paké vm\n' > "$tmp_dir/trusted-project/main.sok"
     "$tmp_dir/trusted-project/main.sok" > "$tmp_dir/trusted-output.txt"
 test "$(cat "$tmp_dir/trusted-output.txt")" = "SOK_VM_PRIVATE_OK"
 
+# Functions created by the trusted VM retain provenance after import returns.
+printf 'fungsi check() {\n    tulis __sok_vm_private_probe()\n}\n' > "$tmp_dir/trusted-project/trusted-runtime/vm.sok"
+printf 'paké vm\ncheck()\n' > "$tmp_dir/trusted-project/main.sok"
+"$binary" run --trusted-vm "$tmp_dir/trusted-project/trusted-runtime/vm.sok" \
+    "$tmp_dir/trusted-project/main.sok" > "$tmp_dir/trusted-function-output.txt"
+test "$(cat "$tmp_dir/trusted-function-output.txt")" = "SOK_VM_PRIVATE_OK"
+
+# A trusted VM function must suspend authority while invoking an ordinary callback.
+printf 'tetep leaked = __sok_vm_private_probe\nfungsi call_user(callback) {\n    callback()\n}\n' > "$tmp_dir/trusted-project/trusted-runtime/vm.sok"
+printf 'paké vm\nfungsi user_callback() { leaked() }\ncall_user(user_callback)\n' > "$tmp_dir/trusted-project/main.sok"
+if "$binary" run --trusted-vm "$tmp_dir/trusted-project/trusted-runtime/vm.sok" \
+    "$tmp_dir/trusted-project/main.sok" > "$tmp_dir/callback-output.txt" 2> "$tmp_dir/callback-error.txt"; then
+    echo "ordinary callback unexpectedly inherited trusted VM authority" >&2
+    exit 1
+fi
+
 # The private probe is not exported into the importing user's environment.
 printf 'paké vm\ntulis __sok_vm_private_probe\n' > "$tmp_dir/trusted-project/main.sok"
 if "$binary" run --trusted-vm "$tmp_dir/trusted-project/trusted-runtime/vm.sok" \
