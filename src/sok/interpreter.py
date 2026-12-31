@@ -1,5 +1,5 @@
 """Tree-walking interpreter for the SOK language."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import math
 from .parser import Node, parse
@@ -93,6 +93,8 @@ class Function:
     params: list
     body: Node
     closure: Environment
+    source_path: Path | None = None
+    trusted_context_token: object | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -340,8 +342,11 @@ class Interpreter:
             previous_path = self.current_source_path
             previous_context = self._active_trusted_vm_context
             self.current_source_path = candidate
-            if is_trusted_vm:
-                self._active_trusted_vm_context = self._trusted_vm_context_token
+            # Every module starts with its own authority state. An ordinary
+            # nested import must suspend a trusted caller's private context.
+            self._active_trusted_vm_context = (
+                self._trusted_vm_context_token if is_trusted_vm else None
+            )
             try:
                 tree = parse(source)
                 self.execute(tree, module_env)
@@ -422,7 +427,25 @@ class Interpreter:
                 self.execute(body, iteration_env)
         elif kind == "function":
             name, params, body = values
-            env.define(name, Function(params, body, env), False)
+            trusted_token = (
+                self._trusted_vm_context_token
+                if (
+                    self._active_trusted_vm_context is self._trusted_vm_context_token
+                    and self.current_source_path == self.trusted_vm_module_path
+                )
+                else None
+            )
+            env.define(
+                name,
+                Function(
+                    params,
+                    body,
+                    env,
+                    source_path=self.current_source_path,
+                    trusted_context_token=trusted_token,
+                ),
+                False,
+            )
         elif kind == "return":
             expression = values[0]
             raise ReturnSignal(None if expression is None else self.evaluate(expression, env))
@@ -514,9 +537,25 @@ class Interpreter:
             local = Environment(callee.closure)
             for name, value in zip(callee.params, args):
                 local.define(name, value, True)
+            previous_context = self._active_trusted_vm_context
+            previous_path = self.current_source_path
+            is_trusted_frame = (
+                callee.trusted_context_token is self._trusted_vm_context_token
+                and callee.source_path == self.trusted_vm_module_path
+            )
+            # Authority follows the executing function's immutable host-side
+            # provenance, not the caller's ambient context.
+            self._active_trusted_vm_context = (
+                self._trusted_vm_context_token if is_trusted_frame else None
+            )
+            self.current_source_path = callee.source_path
             try:
-                self.execute(callee.body, local)
-            except ReturnSignal as signal:
-                return signal.args[0]
-            return None
+                try:
+                    self.execute(callee.body, local)
+                except ReturnSignal as signal:
+                    return signal.args[0]
+                return None
+            finally:
+                self._active_trusted_vm_context = previous_context
+                self.current_source_path = previous_path
         raise SOKRuntimeError(f"Unknown expression: {kind}")
