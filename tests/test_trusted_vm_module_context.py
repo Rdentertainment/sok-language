@@ -88,6 +88,24 @@ class TrustedVMModuleContextTests(unittest.TestCase):
             with self.assertRaisesRegex(SOKRuntimeError, "Akses operasi internal VM teu diidinan"):
                 interpreter.run(entry.read_text(encoding="utf-8"), source_path=entry)
 
+    def test_ordinary_module_can_export_private_looking_user_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            entry = root / "main.sok"
+            helper = root / "helper.sok"
+            entry.write_text(
+                "paké helper\\ntulis __sok_vm_private_probe\\n",
+                encoding="utf-8",
+            )
+            helper.write_text(
+                "tetep __sok_vm_private_probe = 123\\n",
+                encoding="utf-8",
+            )
+            output = []
+            interpreter = Interpreter(output=output.append)
+            interpreter.run(entry.read_text(encoding="utf-8"), source_path=entry)
+            self.assertEqual(output, ["123"])
+
     def test_missing_registered_artifact_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             missing = Path(directory) / "missing-vm.sok"
