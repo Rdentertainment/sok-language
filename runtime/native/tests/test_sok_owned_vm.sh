@@ -17,8 +17,8 @@ printf 'fungsi owner_value() {\n    balikeun 314\n}\n' > "$tmp_dir/native-owner/
 
 # The host explicitly registers the trusted artifact. The loader falls back to
 # it only when no project-local or stdlib vm module shadows it.
-mkdir -p "$tmp_dir/trusted-runtime" "$tmp_dir/trusted-project"
-printf 'tulis __sok_vm_private_probe()\n' > "$tmp_dir/trusted-runtime/vm.sok"
+mkdir -p "$tmp_dir/trusted-project/trusted-runtime"
+printf 'tulis __sok_vm_private_probe()\n' > "$tmp_dir/trusted-project/trusted-runtime/vm.sok"
 printf 'paké vm\n' > "$tmp_dir/trusted-project/main.sok"
 "$binary" run --trusted-vm "$tmp_dir/trusted-runtime/vm.sok" \
     "$tmp_dir/trusted-project/main.sok" > "$tmp_dir/trusted-output.txt"
@@ -26,7 +26,7 @@ test "$(cat "$tmp_dir/trusted-output.txt")" = "SOK_VM_PRIVATE_OK"
 
 # A nested ordinary module does not inherit the VM's private execution context.
 printf 'paké helper\n' > "$tmp_dir/trusted-runtime/vm.sok"
-printf 'tulis __sok_vm_private_probe()\n' > "$tmp_dir/trusted-runtime/helper.sok"
+printf 'tulis __sok_vm_private_probe()\n' > "$tmp_dir/trusted-project/trusted-runtime/helper.sok"
 if "$binary" run --trusted-vm "$tmp_dir/trusted-runtime/vm.sok" \
     "$tmp_dir/trusted-project/main.sok" > "$tmp_dir/nested-output.txt" 2> "$tmp_dir/nested-error.txt"; then
     echo "ordinary nested module unexpectedly received trusted VM context" >&2
