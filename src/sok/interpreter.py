@@ -281,6 +281,8 @@ class Interpreter:
         if name in ("konci", "nilai"):
             if len(args) != 1:
                 raise SOKRuntimeError(f"'{name}' butuh 1 argumen")
+            if isinstance(args[0], _OpaqueRuntimeValue):
+                raise SOKRuntimeError("OPAQUE_VALUE_ACCESS")
             if not isinstance(args[0], dict):
                 raise SOKRuntimeError(f"'{name}' ngan narima kamus")
             return list(args[0].keys() if name == "konci" else args[0].values())
