@@ -89,6 +89,8 @@ static void test_opaque_runtime_ownership(void) {
     assert(!sok_closure_function_id(foreign, closure, &function_id));
     assert(!sok_closure_environment(foreign, closure, &observed_environment));
     assert(!sok_environment_get(foreign, environment, name, &observed_value));
+    assert(sok_value_type(sok_environment_new(foreign, environment)) == SOK_VALUE_NULL);
+    assert(sok_value_type(sok_closure_new(foreign, 18U, environment)) == SOK_VALUE_NULL);
     assert(!sok_closure_function_id(owner, environment, &function_id));
     assert(!sok_closure_environment(owner, environment, &observed_environment));
     assert(!sok_environment_get(owner, closure, name, &observed_value));
@@ -104,7 +106,6 @@ static void test_opaque_runtime_ownership(void) {
     assert(sok_closure_environment(owner, closure, &observed_environment));
     assert(sok_object_type(observed_environment) == SOK_OBJECT_ENVIRONMENT);
     assert(sok_environment_get(owner, observed_environment, name, &observed_value));
-    assert(sok_value_as_number(observed_value, &(double){0.0}));
     double captured_number = 0.0;
     assert(sok_value_as_number(observed_value, &captured_number));
     assert(captured_number == 73.0);
