@@ -116,6 +116,55 @@ static void test_opaque_program_ownership(void) {
     sok_runtime_destroy(foreign);
     sok_runtime_destroy(owner);
 }
+typedef struct { SokRuntime *runtime; SokValue program; size_t calls; } ProgramExecutionProbe;
+static void collect_during_program_output(void *context, SokValue value) {
+    ProgramExecutionProbe *probe = (ProgramExecutionProbe *)context;
+    double number = 0.0;
+    assert(sok_value_as_number(value, &number) && number == 41.0);
+    SokBytecodeImage *image = NULL;
+    assert(sok_program_image(probe->runtime, probe->program, &image));
+    assert(image != NULL);
+    (void)sok_gc_collect(probe->runtime);
+    assert(sok_program_image(probe->runtime, probe->program, &image));
+    probe->calls++;
+}
+
+static void test_vm_executes_opaque_program(void) {
+    SokRuntime *runtime = sok_runtime_new();
+    assert(runtime != NULL);
+    const SokBytecodeConstant constants[] = {
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 41.0 }
+    };
+    const SokBytecodeInstruction instructions[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation locations[3] = {{0}};
+    const SokBytecodeProgram source = {
+        SOK_BYTECODE_FORMAT_VERSION, constants, 1U,
+        instructions, 3U, NULL, 0U, locations, 3U
+    };
+    SokBytecodeImage *image = sok_bytecode_image_new(&source);
+    assert(image != NULL);
+    SokValue program = sok_program_new_with_image(runtime, image);
+    assert(sok_object_type(program) == SOK_OBJECT_PROGRAM);
+    sok_bytecode_image_release(image);
+
+    ProgramExecutionProbe probe = { runtime, program, 0U };
+    size_t root_base = sok_root_depth(runtime);
+    SokVMResult result = sok_vm_execute_program_in_environment_with_capabilities(
+        runtime, program, sok_null(), collect_during_program_output, &probe,
+        NULL, NULL, NULL);
+    assert(result.code == SOK_VM_OK);
+    assert(probe.calls == 1U);
+    assert(sok_root_depth(runtime) == root_base);
+
+    /* The execution wrapper releases its temporary PROGRAM root on return. */
+    (void)sok_gc_collect(runtime);
+    assert(!sok_program_image(runtime, program, &(SokBytecodeImage *){ NULL }));
+    sok_runtime_destroy(runtime);
+}
+
 static void test_opaque_runtime_ownership(void) {
     SokRuntime *owner = sok_runtime_new();
     SokRuntime *foreign = sok_runtime_new();
@@ -179,6 +228,7 @@ static void test_opaque_runtime_ownership(void) {
 }
 
 int main(void) {
+    test_vm_executes_opaque_program();
     test_opaque_runtime_ownership();
     test_opaque_program_ownership();
     SokRuntime *runtime = sok_runtime_new();
