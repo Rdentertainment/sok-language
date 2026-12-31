@@ -92,12 +92,12 @@ class TrustedVMModuleContextTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root, runtime, entry = self.make_project(directory)
             (runtime / "vm.sok").write_text(
-                "fungsi check() {\\n"
-                "  tulis __sok_vm_private_probe()\\n"
-                "}\\n",
+                "fungsi check() {\n"
+                "  tulis __sok_vm_private_probe()\n"
+                "}\n",
                 encoding="utf-8",
             )
-            entry.write_text("paké vm\\ncheck()\\n", encoding="utf-8")
+            entry.write_text("paké vm\ncheck()\n", encoding="utf-8")
             output = []
             interpreter = Interpreter(
                 output=output.append,
@@ -112,18 +112,18 @@ class TrustedVMModuleContextTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root, runtime, entry = self.make_project(directory)
             (runtime / "vm.sok").write_text(
-                "tetep leaked = __sok_vm_private_probe\\n"
-                "fungsi call_user(callback) {\\n"
-                "  callback()\\n"
-                "}\\n",
+                "tetep leaked = __sok_vm_private_probe\n"
+                "fungsi call_user(callback) {\n"
+                "  callback()\n"
+                "}\n",
                 encoding="utf-8",
             )
             entry.write_text(
-                "paké vm\\n"
-                "fungsi user_callback() {\\n"
-                "  leaked()\\n"
-                "}\\n"
-                "call_user(user_callback)\\n",
+                "paké vm\n"
+                "fungsi user_callback() {\n"
+                "  leaked()\n"
+                "}\n"
+                "call_user(user_callback)\n",
                 encoding="utf-8",
             )
             interpreter = Interpreter(
@@ -140,19 +140,20 @@ class TrustedVMModuleContextTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root, runtime, entry = self.make_project(directory)
             (runtime / "vm.sok").write_text(
-                "tetep leaked = __sok_vm_private_probe\\n"
-                "fungsi call_user(callback) { callback() }\\n"
-                "fungsi check() { tulis __sok_vm_private_probe() }\\n",
+                "tetep leaked = __sok_vm_private_probe\n"
+                "fungsi call_user(callback) { callback() }\n"
+                "fungsi check() { tulis __sok_vm_private_probe() }\n",
                 encoding="utf-8",
             )
             entry.write_text(
-                "paké vm\\n"
-                "fungsi user_callback() { leaked() }\\n"
-                "call_user(user_callback)\\n",
+                "paké vm\n"
+                "fungsi user_callback() { leaked() }\n"
+                "call_user(user_callback)\n",
                 encoding="utf-8",
             )
+            output = []
             interpreter = Interpreter(
-                output=lambda value: None,
+                output=output.append,
                 trusted_vm_module_path=runtime / "vm.sok",
             )
             with self.assertRaisesRegex(
@@ -160,8 +161,8 @@ class TrustedVMModuleContextTests(unittest.TestCase):
             ):
                 interpreter.run(entry.read_text(encoding="utf-8"), source_path=entry)
 
-            interpreter.run("paké vm\\ncheck()\\n", source_path=entry)
-            self.assertEqual(interpreter.output.__self__ if hasattr(interpreter.output, "__self__") else None, None)
+            interpreter.run("paké vm\ncheck()\n", source_path=entry)
+            self.assertEqual(output, ["SOK_VM_PRIVATE_OK"])
 
     def test_ordinary_module_can_export_private_looking_user_name(self):
         with tempfile.TemporaryDirectory() as directory:
