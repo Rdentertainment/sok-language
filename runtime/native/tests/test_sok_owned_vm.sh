@@ -33,6 +33,13 @@ if "$binary" run --trusted-vm "$tmp_dir/trusted-project/trusted-runtime/vm.sok" 
 fi
 printf 'paké vm\n' > "$tmp_dir/trusted-project/main.sok"
 
+# Ordinary modules retain the right to export a user-defined similarly named binding.
+mkdir -p "$tmp_dir/user-module"
+printf 'paké helper\ntulis __sok_vm_private_probe\n' > "$tmp_dir/user-module/main.sok"
+printf 'tetep __sok_vm_private_probe = 123\n' > "$tmp_dir/user-module/helper.sok"
+"$binary" run "$tmp_dir/user-module/main.sok" > "$tmp_dir/user-module-output.txt"
+test "$(cat "$tmp_dir/user-module-output.txt")" = "123"
+
 # A nested ordinary module does not inherit the VM's private execution context.
 printf 'paké helper\n' > "$tmp_dir/trusted-project/trusted-runtime/vm.sok"
 printf 'tulis __sok_vm_private_probe()\n' > "$tmp_dir/trusted-project/trusted-runtime/helper.sok"
