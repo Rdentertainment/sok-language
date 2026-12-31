@@ -88,9 +88,9 @@ SokVMResult sok_vm_execute_in_environment_with_capabilities(
                            void *importer_context,
                            const SokVMFileCapability *file_capability);
 
-/* Host-only execution entry point. A non-NULL context injects one private
- * probe into this module's local environment; calls require the same context
- * to remain active. Ordinary execution must pass NULL. */
+/* Host-only trusted-module entry point. Registers this immutable bytecode
+ * image in the host context and injects one private probe into this module's
+ * local environment. The context must outlive closures created from the image. */
 SokVMResult sok_vm_execute_in_environment_with_trusted_context(
                            SokRuntime *runtime,
                            const SokBytecodeProgram *program,
@@ -100,7 +100,21 @@ SokVMResult sok_vm_execute_in_environment_with_trusted_context(
                            SokVMImportFn importer,
                            void *importer_context,
                            const SokVMFileCapability *file_capability,
-                           const SokVMTrustedModuleContext *trusted_context);
+                           SokVMTrustedModuleContext *trusted_context);
+
+/* Executes ordinary code with the host's registered trusted-image context.
+ * This does not inject the private probe; authority is active only while the
+ * currently executing bytecode image is the registered trusted VM image. */
+SokVMResult sok_vm_execute_in_environment_with_runtime_context(
+                           SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context,
+                           const SokVMFileCapability *file_capability,
+                           SokVMTrustedModuleContext *trusted_context);
 
 /* Compatibility wrapper; imports fail unless an importer callback is supplied. */
 SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
