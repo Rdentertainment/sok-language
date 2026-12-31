@@ -71,10 +71,9 @@ static void test_opaque_program_ownership(void) {
     const SokBytecodeInstruction instructions[] = {
         { SOK_BC_CONST, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
     };
-    const SokBytecodeSourceLocation locations[2] = {{0}};
     const SokBytecodeProgram source = {
         SOK_BYTECODE_FORMAT_VERSION, constants, 1U,
-        instructions, 2U, NULL, 0U, locations, 2U
+        instructions, 2U, NULL, 0U, NULL, 0U
     };
     SokBytecodeImage *image = sok_bytecode_image_new(&source);
     assert(image != NULL);
