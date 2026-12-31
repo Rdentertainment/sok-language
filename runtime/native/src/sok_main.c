@@ -255,6 +255,17 @@ static bool resolve_module_path(ModuleLoader *loader, const char *name,
                    : "module '%.100s' not found in local directory or standard library", name);
     return false;
 }
+static SokEnvironmentImportResult import_module_bindings(
+    ModuleLoader *loader, SokRuntime *runtime, SokValue destination,
+    SokValue source, const char *resolved_path) {
+    if (loader->trusted_vm_path[0] != '\\0' &&
+        strcmp(resolved_path, loader->trusted_vm_path) == 0) {
+        return sok_environment_import_bindings_excluding_name(
+            runtime, destination, source, "__sok_vm_private_probe", 22U);
+    }
+    return sok_environment_import_bindings(runtime, destination, source);
+}
+
 static bool module_import(void *context, SokRuntime *runtime,
                           const char *module_name, size_t module_name_length,
                           SokValue importing_environment) {
@@ -271,8 +282,9 @@ static bool module_import(void *context, SokRuntime *runtime,
     }
     for (size_t i = 0U; i < loader->cache_count; i++) {
         if (strcmp(loader->cache[i].path, resolved) == 0) {
-            SokEnvironmentImportResult imported = sok_environment_import_bindings(
-                runtime, importing_environment, loader->cache[i].environment);
+            SokEnvironmentImportResult imported = import_module_bindings(
+                loader, runtime, importing_environment,
+                loader->cache[i].environment, loader->cache[i].path);
             if (imported != SOK_ENVIRONMENT_IMPORT_OK) {
                 (void)snprintf(loader->error, sizeof(loader->error),
                     imported == SOK_ENVIRONMENT_IMPORT_CONFLICT
@@ -370,8 +382,8 @@ static bool module_import(void *context, SokRuntime *runtime,
         goto failed;
     }
     loader->cache[loader->cache_count++] = (ModuleCacheEntry){cached_path, module_environment};
-    SokEnvironmentImportResult imported = sok_environment_import_bindings(
-        runtime, importing_environment, module_environment);
+    SokEnvironmentImportResult imported = import_module_bindings(
+        loader, runtime, importing_environment, module_environment, resolved);
     if (imported != SOK_ENVIRONMENT_IMPORT_OK) {
         (void)snprintf(loader->error, sizeof(loader->error),
             imported == SOK_ENVIRONMENT_IMPORT_CONFLICT
