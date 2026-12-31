@@ -106,13 +106,31 @@ class ReturnSignal(Exception):
     """Internal control-flow signal; never exposed as a user error."""
 
 
+class _OpaqueRuntimeValue:
+    """Host-owned VM value; its payload is never exposed to SOK indexing."""
+
+    __slots__ = ("_runtime_token", "_subtype")
+
+    def __init__(self, runtime_token, subtype):
+        if runtime_token is None or subtype not in {
+            "closure", "environment", "program", "binding"
+        }:
+            raise ValueError("invalid opaque runtime value")
+        self._runtime_token = runtime_token
+        self._subtype = subtype
+
+    def __repr__(self):
+        return f"<{self._subtype}>"
+
+
 class _TrustedVMPrivateProbe:
     """Host-created callable available only during one registered VM module load."""
 
-    __slots__ = ("_token",)
+    __slots__ = ("_token", "_opaque_token")
 
-    def __init__(self, token):
+    def __init__(self, token, opaque_token):
         self._token = token
+        self._opaque_token = opaque_token
 
 
 _TRUSTED_VM_PRIVATE_NAME = "__sok_vm_private_probe"
@@ -129,6 +147,7 @@ class Interpreter:
         if self.trusted_vm_module_path is not None and not self.trusted_vm_module_path.is_file():
             raise ValueError("trusted_vm_module_path must identify an existing file")
         self._trusted_vm_context_token = object()
+        self._opaque_runtime_token = object()
         self._active_trusted_vm_context = None
         self.global_env = Environment()
         for name in ("panjang", "konci", "nilai", "jinis", "asupkeun", "cabut", "gedekeun", "leutikkeun", "potong", "mutlak", "buleudkeun", "handap", "luhur", "pangluhurna", "panghandapna", "rapihkeun", "ganti", "aya", "kana_teks", "kana_angka"):
@@ -273,6 +292,8 @@ class Interpreter:
             if isinstance(value, str): return "teks"
             if isinstance(value, list): return "list"
             if isinstance(value, dict): return "kamus"
+            if isinstance(value, _OpaqueRuntimeValue):
+                return "fungsi" if value._subtype == "closure" else "opaque"
             if isinstance(value, (Function, BuiltinFunction)): return "fungsi"
             return "teu dipikawanoh"
 
@@ -335,7 +356,9 @@ class Interpreter:
             if is_trusted_vm:
                 module_env.define(
                     _TRUSTED_VM_PRIVATE_NAME,
-                    _TrustedVMPrivateProbe(self._trusted_vm_context_token),
+                    _TrustedVMPrivateProbe(
+                        self._trusted_vm_context_token, self._opaque_runtime_token
+                    ),
                     False,
                 )
             self.module_loading.append(candidate)
@@ -401,6 +424,8 @@ class Interpreter:
             target = self.evaluate(values[0], env)
             index = self.evaluate(values[1], env)
             value = self.evaluate(values[2], env)
+            if isinstance(target, _OpaqueRuntimeValue):
+                raise SOKRuntimeError("OPAQUE_VALUE_ACCESS")
             if not isinstance(target, (list, dict)):
                 raise SOKRuntimeError("Nu bisa dirobah ku indeks ngan list atawa kamus")
             try:
@@ -480,6 +505,8 @@ class Interpreter:
         if kind == "index":
             target = self.evaluate(values[0], env)
             index = self.evaluate(values[1], env)
+            if isinstance(target, _OpaqueRuntimeValue):
+                raise SOKRuntimeError("OPAQUE_VALUE_ACCESS")
             if not isinstance(target, (list, str, dict)):
                 raise SOKRuntimeError("Indeks ngan bisa dipake kana list, teks, atawa kamus")
             try:
@@ -525,9 +552,15 @@ class Interpreter:
                     or self.current_source_path != self.trusted_vm_module_path
                 ):
                     raise SOKRuntimeError("Akses operasi internal VM teu diidinan")
-                if args:
-                    raise SOKRuntimeError("Operasi internal VM teu narima argumen")
-                return _TRUSTED_VM_PRIVATE_RESULT
+                if not args:
+                    return _TRUSTED_VM_PRIVATE_RESULT
+                if (
+                    len(args) == 2
+                    and args[0] == "opaque_new"
+                    and args[1] in {"closure", "environment", "program", "binding"}
+                ):
+                    return _OpaqueRuntimeValue(self._opaque_runtime_token, args[1])
+                raise SOKRuntimeError("Operasi internal VM teu valid")
             if isinstance(callee, BuiltinFunction):
                 return self.call_builtin(callee, args)
             if not isinstance(callee, Function):
