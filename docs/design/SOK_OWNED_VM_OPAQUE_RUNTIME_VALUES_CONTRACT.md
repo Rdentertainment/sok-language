@@ -199,3 +199,49 @@ Before implementation, a minimal proof test must demonstrate all three condition
 3. a user-created module named `vm` or a project-local shadow of the VM module does not receive the privilege.
 
 This is an architectural finding and implementation requirement only. No runtime behavior or public API is changed by this document update.
+
+### 4.4 Prototype design decision: explicit trusted-module registration
+
+The loader audit adds an important constraint: `resolve_module_path()` prefers a project-local module beside the importing source before searching the configured standard-library directory. Therefore, granting privilege by module name (`vm`), import statement, or the fact that a resolved path is inside the project root is unsafe. A project can shadow the name, and the current SOK-owned VM test deliberately copies `runtime/vm.sok` into a temporary compiler directory.
+
+Do not infer trust from a filename or module name. The prototype should use explicit host registration of a canonical trusted module artifact:
+
+1. The host/CLI receives or resolves a trusted VM artifact path from an installation-controlled runtime location. It canonicalizes the path with `realpath()` before starting user code.
+2. The module loader compares the resolved module path to that exact registered canonical path. A project-local `vm.sok` or `vm.sokbc` shadow is untrusted and receives no private context.
+3. The loader passes an opaque, host-owned execution context out-of-band to the VM execution call only for the exact registered artifact. It must not define a global variable, builtin, dictionary key, or importable capability object.
+4. The execution context is valid only for that module execution. Nested imports do not inherit it automatically. The VM's private operations validate the context on every call.
+5. The Python reference interpreter must use the same explicit registration rule and module identity semantics. It must not trust a module merely because its stem is `vm`.
+
+Candidate internal C API shape (names illustrative; not public SOK API):
+
+```c
+typedef struct SokVMTrustedModuleContext SokVMTrustedModuleContext;
+
+SokVMResult sok_vm_execute_trusted_module(
+    SokRuntime *runtime,
+    const SokBytecodeProgram *program,
+    SokValue environment,
+    SokVMOutputFn output,
+    void *output_context,
+    SokVMImportFn importer,
+    void *importer_context,
+    const SokVMTrustedModuleContext *trusted_context);
+```
+
+The context should be an incomplete/private C type created only by the host loader after exact artifact registration. Do not put a pointer, token, or handle to it in `SokValue`. The private operation dispatch should be a separate internal VM channel, not a public global builtin. If the existing opcode/call model cannot carry that channel without exposing it to user code, stop and design the opcode/runtime boundary first rather than leaking the context through the environment.
+
+**Prototype test matrix (must run on both native and Python reference hosts):**
+
+| Case | Expected privilege |
+|---|---|
+| Exact registered VM artifact | Private probe succeeds |
+| Ordinary imported project module | No private probe binding or dispatch |
+| Project-local `vm.sok` shadow | No privilege |
+| Project-local `vm.sokbc` shadow | No privilege |
+| Same module name from a different canonical path | No privilege |
+| Nested module imported by trusted VM | No inherited privilege |
+| Repeated import of exact trusted artifact | Same explicit registration; no duplicate or widened privilege |
+
+**Important test-fixture correction:** `runtime/native/tests/test_sok_owned_vm.sh` currently copies `runtime/vm.sok` into a temporary project directory and imports it by name. That fixture cannot prove a trusted-artifact boundary. The implementation PR must register the copied canonical fixture path explicitly through a test-only host configuration, or change the fixture to load the trusted runtime artifact through the same host registration mechanism intended for production. A project-local shadow test must remain in place to prove that ordinary resolution cannot grant privilege.
+
+**Decision:** use explicit host registration + canonical artifact identity as the prototype trust selector. This is a design choice for the prototype, not an implemented or security-reviewed mechanism. A production trust model still needs to define how the host obtains and protects the registered artifact (for example, installation ownership and integrity verification).
