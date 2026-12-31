@@ -93,7 +93,7 @@ class Function:
     params: list
     body: Node
     closure: Environment
-    source_path: Path | None = None
+    source_path: Path | None = field(default=None, repr=False, compare=False)
     trusted_context_token: object | None = field(default=None, repr=False, compare=False)
 
 
