@@ -104,7 +104,7 @@ class TrustedVMModuleContextTests(unittest.TestCase):
             output = []
             interpreter = Interpreter(output=output.append)
             interpreter.run(entry.read_text(encoding="utf-8"), source_path=entry)
-            self.assertEqual(output, ["123"])
+            self.assertEqual(output, [123])
 
     def test_missing_registered_artifact_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
