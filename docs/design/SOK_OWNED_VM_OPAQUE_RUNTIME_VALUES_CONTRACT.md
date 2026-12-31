@@ -272,3 +272,16 @@ The Python reference runtime can store provenance as a private host-only field o
 - Exceptions/runtime errors restore the previous frame privilege and do not leak context to later calls.
 
 Until this frame-provenance contract is implemented and tested, PR #334 is only a module-initialization boundary prototype. It must not be treated as the completed private intrinsic channel or used to expose real opaque closure/environment operations.
+
+
+### 4.6 Prototype implementation mapping (PR #334)
+
+The first implementation prototype follows the frame-provenance rule without placing authority in SOK values:
+
+- **Python reference interpreter:** each host `Function` records its source path and, only when created during execution of the exact registered VM artifact, a private interpreter-owned context token. Calling a function replaces the active source/context with that function's provenance and restores both in `finally`. Ordinary callbacks therefore suspend authority, including on exceptions.
+- **Native C11 VM:** the host context retains the exact immutable `SokBytecodeImage` used to execute the registered VM artifact. Ordinary entry execution receives the context without probe injection. The registered artifact is executed through a separate host-only entry point that binds the image and injects the private probe. A probe call is accepted only when the currently active bytecode image pointer equals the retained trusted image. Existing closure objects already retain their originating bytecode image, so CALL image switching provides frame provenance without a SOK-visible marker or a new closure field.
+- **Lifetime:** the host context retains the trusted image until loader teardown; closures retain their own image references. The loader destroys the context before destroying the runtime, after execution has stopped.
+- **Privilege suspension:** CALL switches `active_image` to the called closure's image; a user callback therefore cannot invoke an escaped probe alias while its own image is active. RETURN restores the caller image from the call frame.
+- **Boundary:** canonical path registration still decides which artifact may establish the trusted image. Image identity then governs execution-time privilege. Artifact authenticity/integrity at installation remains unresolved and must be designed before production use.
+
+This is an implementation strategy for the prototype, not evidence that all native regression tests pass. CI results on the exact PR head remain the acceptance evidence.
