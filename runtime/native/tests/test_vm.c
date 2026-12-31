@@ -60,7 +60,68 @@ static bool test_importer(void *context, SokRuntime *runtime,
                                   sok_number(42.0));
 }
 
+static void test_opaque_runtime_ownership(void) {
+    SokRuntime *owner = sok_runtime_new();
+    SokRuntime *foreign = sok_runtime_new();
+    assert(owner != NULL && foreign != NULL);
+
+    SokValue environment = sok_environment_new(owner, sok_null());
+    assert(sok_value_type(environment) == SOK_VALUE_OBJECT);
+    assert(sok_object_type(environment) == SOK_OBJECT_ENVIRONMENT);
+    assert(sok_root_push(owner, environment));
+
+    SokValue name = sok_string(owner, "captured", 8U);
+    assert(sok_value_type(name) == SOK_VALUE_OBJECT);
+    assert(sok_root_push(owner, name));
+    assert(sok_environment_define_binding(owner, environment, name,
+                                          sok_integer(73.0), false));
+
+    SokValue closure = sok_closure_new(owner, 17U, environment);
+    assert(sok_value_type(closure) == SOK_VALUE_OBJECT);
+    assert(sok_object_type(closure) == SOK_OBJECT_CLOSURE);
+    assert(sok_root_push(owner, closure));
+
+    /* Accessors reject values owned by another runtime without dereferencing
+       caller-supplied object pointers. They also reject the wrong subtype. */
+    size_t function_id = 0U;
+    SokValue observed_environment = sok_null();
+    SokValue observed_value = sok_null();
+    assert(!sok_closure_function_id(foreign, closure, &function_id));
+    assert(!sok_closure_environment(foreign, closure, &observed_environment));
+    assert(!sok_environment_get(foreign, environment, name, &observed_value));
+    assert(!sok_closure_function_id(owner, environment, &function_id));
+    assert(!sok_closure_environment(owner, environment, &observed_environment));
+    assert(!sok_environment_get(owner, closure, name, &observed_value));
+
+    assert(sok_closure_function_id(owner, closure, &function_id));
+    assert(function_id == 17U);
+
+    /* The closure is the only root retained for its captured environment.
+       Collection must preserve the full closure -> environment -> binding
+       -> value graph and keep typed accessors usable. */
+    assert(sok_root_pop(owner, 2U)); /* name and direct environment roots */
+    (void)sok_gc_collect(owner);
+    assert(sok_closure_environment(owner, closure, &observed_environment));
+    assert(sok_object_type(observed_environment) == SOK_OBJECT_ENVIRONMENT);
+    assert(sok_environment_get(owner, observed_environment, name, &observed_value));
+    assert(sok_value_as_number(observed_value, &(double){0.0}));
+    double captured_number = 0.0;
+    assert(sok_value_as_number(observed_value, &captured_number));
+    assert(captured_number == 73.0);
+
+    /* Once the final closure root is released, all captured objects are
+       collectible and stale aliases are rejected by runtime ownership lookup. */
+    assert(sok_root_pop(owner, 1U));
+    (void)sok_gc_collect(owner);
+    assert(!sok_closure_function_id(owner, closure, &function_id));
+    assert(!sok_environment_get(owner, observed_environment, name, &observed_value));
+
+    sok_runtime_destroy(foreign);
+    sok_runtime_destroy(owner);
+}
+
 int main(void) {
+    test_opaque_runtime_ownership();
     SokRuntime *runtime = sok_runtime_new();
     assert(runtime != NULL);
     const SokBytecodeConstant constants[] = {
