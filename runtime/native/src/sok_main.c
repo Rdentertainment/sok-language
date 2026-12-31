@@ -355,7 +355,7 @@ static bool module_import(void *context, SokRuntime *runtime,
     char previous_path[PATH_MAX];
     memcpy(previous_path, loader->current_source_path, sizeof(previous_path));
     (void)snprintf(loader->current_source_path, sizeof(loader->current_source_path), "%s", resolved);
-    const SokVMTrustedModuleContext *trusted_context =
+    SokVMTrustedModuleContext *trusted_context =
         loader->trusted_vm_context != NULL &&
         strcmp(resolved, loader->trusted_vm_path) == 0
             ? loader->trusted_vm_context : NULL;
@@ -496,9 +496,10 @@ static int run_file(const char *path, const char *stdlib_directory,
             fputs("SOK: cannot initialize module cache roots\n", stderr);
             status = 70;
         } else {
-            SokVMResult result = sok_vm_execute_in_environment_with_importer(
+            SokVMResult result = sok_vm_execute_in_environment_with_runtime_context(
                 runtime, sok_native_program_bytecode(program), loader.global_environment,
-                output_value, runtime, module_import, &loader);
+                output_value, runtime, module_import, &loader, NULL,
+                loader.trusted_vm_context);
             if (result.code != SOK_VM_OK) {
                 if (loader.error[0] != '\0')
                     fprintf(stderr, "SOK import error: %s\n", loader.error);
@@ -615,9 +616,10 @@ static int run_bytecode_file(const char *path, const char *stdlib_directory,
             status = 70;
         } else {
             const SokBytecodeProgram *program = sok_bytecode_image_program(image);
-            SokVMResult result = sok_vm_execute_in_environment_with_importer(
+            SokVMResult result = sok_vm_execute_in_environment_with_runtime_context(
                 runtime, program, loader.global_environment,
-                output_value, runtime, module_import, &loader);
+                output_value, runtime, module_import, &loader, NULL,
+                loader.trusted_vm_context);
             if (result.code != SOK_VM_OK) {
                 if (loader.error[0] != '\0')
                     fprintf(stderr, "SOK bytecode import error: %s\n", loader.error);
