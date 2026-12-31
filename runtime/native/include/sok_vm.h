@@ -60,6 +60,11 @@ typedef struct {
     SokBytecodeValidationCode validation_code;
 } SokVMResult;
 
+/* Opaque host authority. Never represent this token as a SOK value. */
+typedef struct SokVMTrustedModuleContext SokVMTrustedModuleContext;
+SokVMTrustedModuleContext *sok_vm_trusted_module_context_new(void);
+void sok_vm_trusted_module_context_destroy(SokVMTrustedModuleContext *context);
+
 /* Executes in an existing lexical environment. The caller retains ownership and
  * must keep the environment rooted for the duration of the call. */
 SokVMResult sok_vm_execute_in_environment_with_importer(
@@ -82,6 +87,20 @@ SokVMResult sok_vm_execute_in_environment_with_capabilities(
                            SokVMImportFn importer,
                            void *importer_context,
                            const SokVMFileCapability *file_capability);
+
+/* Host-only execution entry point. A non-NULL context injects one private
+ * probe into this module's local environment; calls require the same context
+ * to remain active. Ordinary execution must pass NULL. */
+SokVMResult sok_vm_execute_in_environment_with_trusted_context(
+                           SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context,
+                           const SokVMFileCapability *file_capability,
+                           const SokVMTrustedModuleContext *trusted_context);
 
 /* Compatibility wrapper; imports fail unless an importer callback is supplied. */
 SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,
