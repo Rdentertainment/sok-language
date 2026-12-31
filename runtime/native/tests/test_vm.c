@@ -101,7 +101,8 @@ static void test_opaque_runtime_ownership(void) {
     /* The closure is the only root retained for its captured environment.
        Collection must preserve the full closure -> environment -> binding
        -> value graph and keep typed accessors usable. */
-    assert(sok_root_pop(owner, 2U)); /* name and direct environment roots */
+    assert(sok_root_set(owner, 0U, closure)); /* retain closure in the first root slot */
+    assert(sok_root_pop(owner, 2U)); /* discard the duplicate closure and name roots */
     (void)sok_gc_collect(owner);
     assert(sok_closure_environment(owner, closure, &observed_environment));
     assert(sok_object_type(observed_environment) == SOK_OBJECT_ENVIRONMENT);
