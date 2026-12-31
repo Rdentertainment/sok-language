@@ -117,6 +117,20 @@ class OpaqueRuntimeValueTests(unittest.TestCase):
             with self.assertRaisesRegex(SOKRuntimeError, "OPAQUE_VALUE_ACCESS"):
                 interpreter.run(main_path.read_text(encoding="utf-8"), source_path=main_path)
 
+    def test_opaque_value_cannot_be_reflected_as_dictionary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            vm_path, main_path = self.make_project(
+                directory,
+                'fungsi make_environment() { balikeun __sok_vm_private_probe("opaque_new", "environment") }\n',
+                'paké vm\n'
+                'robah item = make_environment()\n'
+                'konci(item)\n',
+            )
+            interpreter = self.make_interpreter(vm_path)
+
+            with self.assertRaisesRegex(SOKRuntimeError, "OPAQUE_VALUE_ACCESS"):
+                interpreter.run(main_path.read_text(encoding="utf-8"), source_path=main_path)
+
     def test_reserved_looking_user_dictionary_remains_ordinary(self):
         with tempfile.TemporaryDirectory() as directory:
             vm_path, main_path = self.make_project(
