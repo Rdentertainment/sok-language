@@ -11,7 +11,7 @@ typedef struct SokObject SokObject;
 typedef struct SokBytecodeImage SokBytecodeImage;
 typedef struct SokByteBuffer SokByteBuffer;
 typedef enum { SOK_VALUE_NULL=0, SOK_VALUE_BOOL, SOK_VALUE_NUMBER, SOK_VALUE_OBJECT } SokValueType;
-typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST, SOK_OBJECT_DICTIONARY, SOK_OBJECT_ENVIRONMENT, SOK_OBJECT_CLOSURE, SOK_OBJECT_BINDING, SOK_OBJECT_BYTE_BUFFER } SokObjectType;
+typedef enum { SOK_OBJECT_STRING=1, SOK_OBJECT_LIST, SOK_OBJECT_DICTIONARY, SOK_OBJECT_ENVIRONMENT, SOK_OBJECT_CLOSURE, SOK_OBJECT_BINDING, SOK_OBJECT_BYTE_BUFFER, SOK_OBJECT_PROGRAM } SokObjectType;
 typedef struct { SokValueType type; bool number_is_float; union { bool boolean; double number; SokObject *object; } as; } SokValue;
 SokRuntime *sok_runtime_new(void);
 void sok_runtime_destroy(SokRuntime *runtime);
@@ -80,6 +80,12 @@ bool sok_closure_image(SokRuntime *runtime, SokValue closure,
                        SokBytecodeImage **out);
 bool sok_closure_function_id(SokRuntime *runtime, SokValue closure, size_t *out);
 bool sok_closure_environment(SokRuntime *runtime, SokValue closure, SokValue *out);
+/* Opaque PROGRAM values retain an immutable bytecode image. The returned
+ * image is borrowed and remains valid only while the PROGRAM stays rooted. */
+SokValue sok_program_new_with_image(SokRuntime *runtime,
+                                    SokBytecodeImage *image);
+bool sok_program_image(SokRuntime *runtime, SokValue program,
+                       SokBytecodeImage **out);
 size_t sok_root_depth(const SokRuntime *runtime);
 bool sok_root_set(SokRuntime *runtime, size_t index, SokValue value);
 bool sok_root_push(SokRuntime *runtime, SokValue value);
