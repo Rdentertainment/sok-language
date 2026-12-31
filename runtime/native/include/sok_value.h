@@ -65,6 +65,10 @@ typedef enum {
  * local names reject the operation without changing the destination. */
 SokEnvironmentImportResult sok_environment_import_bindings(
     SokRuntime *runtime, SokValue destination, SokValue source);
+/* As above, but omit one exact string binding from the imported module. */
+SokEnvironmentImportResult sok_environment_import_bindings_excluding_name(
+    SokRuntime *runtime, SokValue destination, SokValue source,
+    const char *excluded_name, size_t excluded_name_length);
 bool sok_environment_parent(SokRuntime *runtime, SokValue environment, SokValue *out);
 bool sok_environment_assign(SokRuntime *runtime, SokValue environment, SokValue name, SokValue value);
 /* Closures retain a lexical environment and an opaque bytecode function ID.
