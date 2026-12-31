@@ -177,3 +177,25 @@ This is a useful precedent for host-controlled authority, but it is not yet the 
 A plausible next prototype is a separate, narrowly scoped VM-internal capability passed by the trusted host when loading/executing the SOK-owned VM module. It must be bound to that trusted module execution context, not installed in the global environment, not accessible through normal variable lookup, and not copied into user-visible values. The host should expose only the exact typed operations needed by the VM. Tests must prove that a separately executed user program cannot resolve or invoke those operations, while the trusted VM source can.
 
 This is an architectural direction for a prototype, not a claim that the current runtime already supports trusted-module capabilities.
+
+### 4.3 Trusted-module execution boundary audit (verified against current main)
+
+The native execution path was traced from the CLI into module loading:
+
+- `runtime/native/src/sok_main.c::run_file()` creates the root environment and calls `sok_vm_execute_in_environment_with_importer(...)` for the entry program.
+- `module_import()` resolves an imported `.sok` or `.sokbc`, creates its environment with `sok_environment_new(runtime, loader->global_environment)`, then executes it through the same importer-enabled VM entry point.
+- The module environment therefore inherits the global environment. A private operation installed as a global binding would also be visible to ordinary imported modules; it is not a safe trust boundary.
+- `runtime/native/tests/fixtures/sok_owned_vm.sok` imports `vm` and `sokbc_serialize`; `runtime/native/tests/test_sok_owned_vm.sh` copies `runtime/vm.sok` into the fixture's compiler directory and invokes the native CLI. The SOK-owned VM is consequently loaded as a regular SOK module, not through a privileged VM-module loader.
+- `sok_vm_execute_in_environment_with_capabilities()` currently accepts only the importer and file capability. The importer callback is host-controlled, but the VM module receives no separate private-intrinsics context. The file capability is consumed by native builtin dispatch and is not a channel for SOK source-level opaque-value operations.
+- The Python reference interpreter has the same broad limitation: `Interpreter.import_module()` creates `Environment(self.global_env)` and executes the imported AST with that environment. It has no documented private intrinsic context either.
+
+**Conclusion:** the current architecture has no trusted-module execution boundary for `runtime/vm.sok` in either host. Adding opaque operations to the global builtin set would expose them to imported user modules. Adding them only to the C native VM would also leave the Python reference semantics without a matching private path.
+
+**Smallest viable prototype boundary:** introduce an explicit, host-owned *trusted module execution context* separate from the lexical/global environment. The loader must grant it only when resolving the designated VM implementation module from a trusted, canonical runtime location (not merely because the source says `paké vm` or the module name equals `vm`). The context should be passed out-of-band to the module execution call, and private operations should validate that context on every call. Imported application modules must execute with no such context, even though they inherit the same ordinary global bindings. The Python reference interpreter needs an equivalent implementation-private context so behavior can be tested consistently.
+
+Before implementation, a minimal proof test must demonstrate all three conditions:
+1. the trusted VM module can invoke one harmless private probe;
+2. a normal project module imported by the same root program cannot resolve or invoke that probe;
+3. a user-created module named `vm` or a project-local shadow of the VM module does not receive the privilege.
+
+This is an architectural finding and implementation requirement only. No runtime behavior or public API is changed by this document update.
