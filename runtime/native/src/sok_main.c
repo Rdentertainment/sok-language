@@ -359,9 +359,13 @@ static bool module_import(void *context, SokRuntime *runtime,
         loader->trusted_vm_context != NULL &&
         strcmp(resolved, loader->trusted_vm_path) == 0
             ? loader->trusted_vm_context : NULL;
-    SokVMResult execution = sok_vm_execute_in_environment_with_trusted_context(
-        runtime, module_bytecode, module_environment,
-        output_value, runtime, module_import, loader, NULL, trusted_context);
+    SokVMResult execution = trusted_context != NULL
+        ? sok_vm_execute_in_environment_with_trusted_context(
+            runtime, module_bytecode, module_environment,
+            output_value, runtime, module_import, loader, NULL, trusted_context)
+        : sok_vm_execute_in_environment_with_capabilities(
+            runtime, module_bytecode, module_environment,
+            output_value, runtime, module_import, loader, NULL);
     memcpy(loader->current_source_path, previous_path, sizeof(previous_path));
     sok_native_program_destroy(program);
     sok_bytecode_image_release(module_image);
