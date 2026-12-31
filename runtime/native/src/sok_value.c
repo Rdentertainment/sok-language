@@ -509,8 +509,19 @@ bool sok_environment_has_local(SokRuntime *runtime, SokValue value,
     return environment != NULL &&
            sok_dictionary_get(runtime, environment->bindings, name, &ignored);
 }
-SokEnvironmentImportResult sok_environment_import_bindings(
-    SokRuntime *runtime, SokValue destination, SokValue source) {
+static bool environment_import_name_excluded(
+    SokValue key, const char *excluded_name, size_t excluded_name_length) {
+    const char *key_bytes = NULL;
+    size_t key_length = 0U;
+    return excluded_name != NULL &&
+           sok_value_as_string(key, &key_bytes, &key_length) &&
+           key_length == excluded_name_length &&
+           memcmp(key_bytes, excluded_name, key_length) == 0;
+}
+
+static SokEnvironmentImportResult environment_import_bindings_internal(
+    SokRuntime *runtime, SokValue destination, SokValue source,
+    const char *excluded_name, size_t excluded_name_length) {
     SokEnvironmentObject *target = owned_environment(runtime, destination);
     SokEnvironmentObject *origin = owned_environment(runtime, source);
     if (target == NULL || origin == NULL)
@@ -524,7 +535,9 @@ SokEnvironmentImportResult sok_environment_import_bindings(
     size_t additions = 0U;
     for (size_t i = 0U; i < source_bindings->capacity; i++) {
         SokDictionaryEntry *entry = &source_bindings->entries[i];
-        if (!entry->occupied) continue;
+        if (!entry->occupied ||
+            environment_import_name_excluded(entry->key, excluded_name,
+                                             excluded_name_length)) continue;
         SokValue existing = sok_null();
         if (sok_dictionary_get(runtime, target->bindings, entry->key, &existing)) {
             if (existing.type != SOK_VALUE_OBJECT ||
@@ -552,7 +565,9 @@ SokEnvironmentImportResult sok_environment_import_bindings(
 
     for (size_t i = 0U; i < source_bindings->capacity; i++) {
         SokDictionaryEntry *entry = &source_bindings->entries[i];
-        if (!entry->occupied) continue;
+        if (!entry->occupied ||
+            environment_import_name_excluded(entry->key, excluded_name,
+                                             excluded_name_length)) continue;
         SokValue existing = sok_null();
         if (sok_dictionary_get(runtime, target->bindings, entry->key, &existing))
             continue;
@@ -560,6 +575,21 @@ SokEnvironmentImportResult sok_environment_import_bindings(
             return SOK_ENVIRONMENT_IMPORT_OUT_OF_MEMORY;
     }
     return SOK_ENVIRONMENT_IMPORT_OK;
+}
+
+SokEnvironmentImportResult sok_environment_import_bindings(
+    SokRuntime *runtime, SokValue destination, SokValue source) {
+    return environment_import_bindings_internal(runtime, destination, source,
+                                                NULL, 0U);
+}
+
+SokEnvironmentImportResult sok_environment_import_bindings_excluding_name(
+    SokRuntime *runtime, SokValue destination, SokValue source,
+    const char *excluded_name, size_t excluded_name_length) {
+    if (excluded_name == NULL || excluded_name_length == 0U)
+        return SOK_ENVIRONMENT_IMPORT_INVALID_ARGUMENT;
+    return environment_import_bindings_internal(runtime, destination, source,
+                                                excluded_name, excluded_name_length);
 }
 
 bool sok_environment_parent(SokRuntime *runtime, SokValue value, SokValue *out) {
