@@ -45,6 +45,46 @@ class OpaqueRuntimeValueTests(unittest.TestCase):
 
             self.assertEqual(output, ["fungsi", True, False, "<closure>"])
 
+    def test_all_internal_subtypes_have_safe_public_categories(self):
+        with tempfile.TemporaryDirectory() as directory:
+            vm_path, main_path = self.make_project(
+                directory,
+                'fungsi make_environment() { balikeun __sok_vm_private_probe("opaque_new", "environment") }\\n'
+                'fungsi make_program() { balikeun __sok_vm_private_probe("opaque_new", "program") }\\n'
+                'fungsi make_binding() { balikeun __sok_vm_private_probe("opaque_new", "binding") }\\n',
+                'paké vm\\n'
+                'robah environment = make_environment()\\n'
+                'robah program = make_program()\\n'
+                'robah binding = make_binding()\\n'
+                'tulis jinis(environment)\\n'
+                'tulis jinis(program)\\n'
+                'tulis jinis(binding)\\n'
+                'tulis kana_teks(environment)\\n'
+                'tulis kana_teks(program)\\n'
+                'tulis kana_teks(binding)\\n',
+            )
+            output = []
+            interpreter = self.make_interpreter(vm_path, output.append)
+
+            interpreter.run(main_path.read_text(encoding="utf-8"), source_path=main_path)
+
+            self.assertEqual(
+                output,
+                ["opaque", "opaque", "opaque", "<environment>", "<program>", "<binding>"],
+            )
+
+    def test_private_constructor_rejects_unknown_subtype(self):
+        with tempfile.TemporaryDirectory() as directory:
+            vm_path, main_path = self.make_project(
+                directory,
+                'fungsi make_invalid() { balikeun __sok_vm_private_probe("opaque_new", "socket") }\\n',
+                'paké vm\\nmake_invalid()\\n',
+            )
+            interpreter = self.make_interpreter(vm_path)
+
+            with self.assertRaisesRegex(SOKRuntimeError, "Operasi internal VM teu valid"):
+                interpreter.run(main_path.read_text(encoding="utf-8"), source_path=main_path)
+
     def test_opaque_closure_cannot_be_indexed(self):
         with tempfile.TemporaryDirectory() as directory:
             vm_path, main_path = self.make_project(
