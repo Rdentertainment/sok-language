@@ -559,6 +559,7 @@ class Interpreter:
                 if (
                     len(args) == 2
                     and args[0] == "opaque_new"
+                    and isinstance(args[1], str)
                     and args[1] in {"closure", "environment", "program", "binding"}
                 ):
                     return _OpaqueRuntimeValue(self._opaque_runtime_token, args[1])
