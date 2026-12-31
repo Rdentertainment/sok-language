@@ -1822,13 +1822,14 @@ SokVMResult sok_vm_execute_program_in_environment_with_capabilities(
                            SokVMImportFn importer,
                            void *importer_context,
                            const SokVMFileCapability *file_capability) {
-    if (runtime == NULL || sok_value_type(program_value) != SOK_VALUE_OBJECT ||
-        sok_object_type(program_value) != SOK_OBJECT_PROGRAM)
+    if (runtime == NULL)
+        return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_INVALID_ARGUMENT);
+    SokBytecodeImage *image = NULL;
+    if (!sok_program_image(runtime, program_value, &image) || image == NULL)
         return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_INVALID_ARGUMENT);
     size_t root_base = sok_root_depth(runtime);
     if (!sok_root_push(runtime, program_value))
         return vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
-    SokBytecodeImage *image = NULL;
     if (!sok_program_image(runtime, program_value, &image) || image == NULL) {
         (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
         return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_INVALID_ARGUMENT);
@@ -1838,7 +1839,7 @@ SokVMResult sok_vm_execute_program_in_environment_with_capabilities(
         runtime, program, environment, output, output_context, importer,
         importer_context, file_capability, NULL, false, false, image);
     if (sok_root_depth(runtime) > root_base)
-        (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+        (void)sok_root_pop(runtime, 1U);
     return result;
 }
 
