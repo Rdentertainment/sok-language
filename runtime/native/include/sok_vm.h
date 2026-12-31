@@ -88,6 +88,18 @@ SokVMResult sok_vm_execute_in_environment_with_capabilities(
                            void *importer_context,
                            const SokVMFileCapability *file_capability);
 
+/* Executes a runtime-owned opaque PROGRAM. The VM retains the exact
+ * immutable image for the duration of execution and roots PROGRAM throughout. */
+SokVMResult sok_vm_execute_program_in_environment_with_capabilities(
+                           SokRuntime *runtime,
+                           SokValue program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context,
+                           const SokVMFileCapability *file_capability);
+
 /* Host-only trusted-module entry point. Registers this immutable bytecode
  * image in the host context and injects one private probe into this module's
  * local environment. The context must outlive closures created from the image. */
