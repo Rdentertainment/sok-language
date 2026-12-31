@@ -14,6 +14,46 @@ mkdir -p "$tmp_dir/native-owner"
 printf 'paké owner\ntulis owner_value()\ntulis owner_value()\n' > "$tmp_dir/native-owner/main.sok"
 printf 'fungsi owner_value() {\n    balikeun 314\n}\n' > "$tmp_dir/native-owner/owner.sok"
 "$binary" run "$tmp_dir/native-owner/main.sok" > "$tmp_dir/native-owner-output.txt"
+
+# The host explicitly registers the trusted artifact. The loader falls back to
+# it only when no project-local or stdlib vm module shadows it.
+mkdir -p "$tmp_dir/trusted-runtime" "$tmp_dir/trusted-project"
+printf 'tulis __sok_vm_private_probe()\n' > "$tmp_dir/trusted-runtime/vm.sok"
+printf 'paké vm\n' > "$tmp_dir/trusted-project/main.sok"
+"$binary" run --trusted-vm "$tmp_dir/trusted-runtime/vm.sok" \
+    "$tmp_dir/trusted-project/main.sok" > "$tmp_dir/trusted-output.txt"
+test "$(cat "$tmp_dir/trusted-output.txt")" = "SOK_VM_PRIVATE_OK"
+
+# A nested ordinary module does not inherit the VM's private execution context.
+printf 'paké helper\n' > "$tmp_dir/trusted-runtime/vm.sok"
+printf 'tulis __sok_vm_private_probe()\n' > "$tmp_dir/trusted-runtime/helper.sok"
+if "$binary" run --trusted-vm "$tmp_dir/trusted-runtime/vm.sok" \
+    "$tmp_dir/trusted-project/main.sok" > "$tmp_dir/nested-output.txt" 2> "$tmp_dir/nested-error.txt"; then
+    echo "ordinary nested module unexpectedly received trusted VM context" >&2
+    exit 1
+fi
+
+# Project-local vm.sok takes precedence and must not inherit trust from a
+# separately registered artifact.
+printf 'tulis __sok_vm_private_probe()\n' > "$tmp_dir/trusted-project/vm.sok"
+printf 'tulis "untrusted shadow"\n' > "$tmp_dir/trusted-runtime/vm.sok"
+if "$binary" run --trusted-vm "$tmp_dir/trusted-runtime/vm.sok" \
+    "$tmp_dir/trusted-project/main.sok" > "$tmp_dir/shadow-output.txt" 2> "$tmp_dir/shadow-error.txt"; then
+    echo "project-local vm shadow unexpectedly received trusted VM context" >&2
+    exit 1
+fi
+
+# An alias may be captured by trusted code, but it is unusable after that
+# trusted module execution has returned to the ordinary importing program.
+rm "$tmp_dir/trusted-project/vm.sok"
+printf 'tetep leaked = __sok_vm_private_probe\n' > "$tmp_dir/trusted-runtime/vm.sok"
+printf 'paké vm\nleaked()\n' > "$tmp_dir/trusted-project/main.sok"
+if "$binary" run --trusted-vm "$tmp_dir/trusted-runtime/vm.sok" \
+    "$tmp_dir/trusted-project/main.sok" > "$tmp_dir/alias-output.txt" 2> "$tmp_dir/alias-error.txt"; then
+    echo "escaped private VM probe unexpectedly remained callable" >&2
+    exit 1
+fi
+
 python3 - "$tmp_dir/output.txt" "$vm" "$tmp_dir" "$tmp_dir/native-owner-output.txt" <<'PY'
 from pathlib import Path
 import subprocess
