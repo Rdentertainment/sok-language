@@ -98,7 +98,7 @@ static void test_opaque_program_ownership(void) {
     const SokBytecodeProgram *observed = sok_bytecode_image_program(observed_image);
     assert(observed != NULL);
     assert(observed->constant_count == 1U);
-    assert(observed->instruction_count == 2U);
+    assert(observed->instruction_count == 3U);
     assert(observed->constants[0].as.number == 29.0);
 
     /* The PROGRAM owns an independent image reference after the caller drops
