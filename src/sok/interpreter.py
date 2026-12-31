@@ -356,7 +356,7 @@ class Interpreter:
         # ends because every invocation revalidates the active context and path.
         exports = {
             key: binding for key, binding in module_env.values.items()
-            if key != _TRUSTED_VM_PRIVATE_NAME
+            if not (is_trusted_vm and key == _TRUSTED_VM_PRIVATE_NAME)
         }
         conflicts = {
             key for key, binding in exports.items()
