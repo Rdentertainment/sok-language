@@ -285,3 +285,28 @@ The first implementation prototype follows the frame-provenance rule without pla
 - **Boundary:** canonical path registration still decides which artifact may establish the trusted image. Image identity then governs execution-time privilege. Artifact authenticity/integrity at installation remains unresolved and must be designed before production use.
 
 This is an implementation strategy for the prototype, not evidence that all native regression tests pass. CI results on the exact PR head remain the acceptance evidence.
+
+### 4.7 Concrete migration map from runtime/vm.sok
+
+The current SOK source was re-audited to identify the smallest safe replacement units:
+
+| Current source representation | Required opaque representation | Private operations needed |
+| --- | --- | --- |
+| Closure dictionary created by MAKE_FUNCTION (prototype, owner_program, environment) | Opaque CLOSURE | create closure; get owner program; get prototype index; get captured environment |
+| Scope record from scope_anyar (values, mutable) | Opaque ENVIRONMENT / scope cell | create scope; define binding; test local binding; get binding; assign mutable binding |
+| Captured scope-chain list | Opaque ENVIRONMENT_CHAIN or immutable host-managed chain | capture chain; clone/extend call-local chain; inspect scope count / resolve binding |
+| VM-owned descriptor snapshot returned by vm_salin_program_descriptor | Opaque PROGRAM | validate/snapshot external descriptor; read constant; read instruction; read prototype; inspect code length |
+| Prototype/instruction dictionaries inside the owner descriptor | Private PROGRAM-owned records, never returned as user dictionaries | typed indexed accessors for fields required by verifier and dispatcher |
+| Call-frame dictionaries (return_ip, stack_base, caller state) | Remain VM-local only for the first migration slice; they are not stored in exported closures | no public accessor; ensure they never escape into SOK values |
+| Iterator dictionaries (iterable, index, scope restoration state) | Remain VM-local only for the first migration slice | no public accessor; ensure they never escape into SOK values |
+
+Implementation order for runtime/vm.sok:
+
+1. **Opaque closure only:** replace MAKE_FUNCTION dictionary construction and CALL's closure marker/field reads. Keep current scope chain and owner descriptor temporarily as payloads retained behind the opaque closure API. This closes direct user indexing/mutation of closure metadata without changing scope semantics.
+2. **Opaque program:** wrap the validated immutable descriptor snapshot in a PROGRAM object. Replace direct owner_program/constants/instructions/prototypes indexing with typed accessors. The snapshot must copy instruction/prototype metadata once and preserve identity of runtime constants as the current implementation does.
+3. **Opaque environment/scope:** replace scope records and captured scope-chain operations. Binding mutability and shared captured lexical scope semantics must remain unchanged.
+4. **Conformance and GC:** test cross-program calls, nested A→B→C returns, captured mutable bindings, recursion, alias attempts, collection during closure creation/call/return, and root-before-release behavior.
+
+Do not convert call-frame or iterator dictionaries merely because they are dictionaries. The security boundary is whether a record can escape into an ordinary SOK value or be reached through a closure/program reference. Keep local-only records as local data until evidence shows they escape.
+
+A temporary opaque closure may privately retain ordinary host-managed payload references during step 1, but no payload reference or metadata dictionary may be returned to SOK source. Steps 2–3 replace those payloads with typed opaque owner-program and environment values. This staging is allowed only as an internal migration sequence; it is not the final opaque-value contract.
