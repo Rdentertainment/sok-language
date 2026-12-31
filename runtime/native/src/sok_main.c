@@ -258,7 +258,7 @@ static bool resolve_module_path(ModuleLoader *loader, const char *name,
 static SokEnvironmentImportResult import_module_bindings(
     ModuleLoader *loader, SokRuntime *runtime, SokValue destination,
     SokValue source, const char *resolved_path) {
-    if (loader->trusted_vm_path[0] != '\\0' &&
+    if (loader->trusted_vm_path[0] != '\0' &&
         strcmp(resolved_path, loader->trusted_vm_path) == 0) {
         return sok_environment_import_bindings_excluding_name(
             runtime, destination, source, "__sok_vm_private_probe", 22U);
