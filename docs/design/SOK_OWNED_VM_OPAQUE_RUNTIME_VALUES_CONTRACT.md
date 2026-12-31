@@ -245,3 +245,30 @@ The context should be an incomplete/private C type created only by the host load
 **Important test-fixture correction:** `runtime/native/tests/test_sok_owned_vm.sh` currently copies `runtime/vm.sok` into a temporary project directory and imports it by name. That fixture cannot prove a trusted-artifact boundary. The implementation PR must register the copied canonical fixture path explicitly through a test-only host configuration, or change the fixture to load the trusted runtime artifact through the same host registration mechanism intended for production. A project-local shadow test must remain in place to prove that ordinary resolution cannot grant privilege.
 
 **Decision:** use explicit host registration + canonical artifact identity as the prototype trust selector. This is a design choice for the prototype, not an implemented or security-reviewed mechanism. A production trust model still needs to define how the host obtains and protects the registered artifact (for example, installation ownership and integrity verification).
+
+
+### 4.5 Trusted function-frame provenance (required refinement)
+
+The host-context prototype in PR #334 currently proves only that the exact registered VM module can call a harmless private probe while that module's top-level code is executing. That is **not sufficient** for the SOK-owned VM: its exported functions are defined during module initialization but normally execute later, after the import has returned. A context scoped only to module initialization would make private operations unavailable to the VM's own functions.
+
+The implementation must therefore distinguish module initialization from execution of functions whose code originated in the trusted VM artifact:
+
+1. When a function/closure is created while executing the exact registered VM artifact, the host runtime records trusted-code provenance in implementation-private closure metadata. This provenance is not a SOK value, dictionary field, environment binding, source-visible token, or serializable identifier.
+2. When that closure is invoked, the VM activates the private intrinsic context for that call frame only. The context is restored on every return and every error/unwind path.
+3. A call from trusted VM code into an ordinary user-defined SOK function suspends the private context for the user function's frame. Returning to the trusted VM frame restores it.
+4. A nested ordinary module import never inherits provenance merely because it was initiated by a trusted function. A function defined by that nested module remains untrusted.
+5. A user may call an exported VM function; that does not grant the caller access to private operations. Only instructions executing as part of the trusted VM function's own frame receive the context.
+6. If a private callable alias escapes into an ordinary environment, invoking it outside a trusted frame must fail. It must not carry ambient authority by itself.
+
+The Python reference runtime can store provenance as a private host-only field on its Function object. The native C11 VM needs equivalent non-source-visible provenance on its closure/call-frame representation, tied to the exact registered immutable program image or trusted artifact identity. The SOK-owned VM's own closure dictionaries must not be used to carry this provenance; the host functions that implement the VM module are the initial trusted execution units.
+
+**Required additional tests (both Python and native):**
+
+- A function defined in the registered VM artifact can invoke a private operation after import has completed.
+- A normal user function defined in the entry module cannot invoke that operation.
+- A trusted VM function calling an ordinary user callback suspends privilege while the callback executes, then restores it on return.
+- A trusted VM function importing an ordinary helper does not make the helper trusted.
+- A private probe alias exported or copied into an ordinary binding cannot be called directly outside a trusted frame.
+- Exceptions/runtime errors restore the previous frame privilege and do not leak context to later calls.
+
+Until this frame-provenance contract is implemented and tested, PR #334 is only a module-initialization boundary prototype. It must not be treated as the completed private intrinsic channel or used to expose real opaque closure/environment operations.
