@@ -69,11 +69,13 @@ static void test_opaque_program_ownership(void) {
         { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 29.0 }
     };
     const SokBytecodeInstruction instructions[] = {
-        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
     };
+    const SokBytecodeSourceLocation locations[3] = {{0}};
     const SokBytecodeProgram source = {
         SOK_BYTECODE_FORMAT_VERSION, constants, 1U,
-        instructions, 2U, NULL, 0U, NULL, 0U
+        instructions, 3U, NULL, 0U, locations, 3U
     };
     SokBytecodeImage *image = sok_bytecode_image_new(&source);
     assert(image != NULL);
