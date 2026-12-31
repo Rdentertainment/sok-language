@@ -179,6 +179,48 @@ int main(void) {
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
 
+    /* A host-only context injects the private probe for one VM execution.
+     * The escaped closure remains unusable when the context is absent. */
+    {
+        const SokBytecodeConstant private_constants[] = {
+            { .type = SOK_BC_STRING,
+              .as.string = { "__sok_vm_private_probe", 22U } }
+        };
+        const SokBytecodeInstruction private_code[] = {
+            { SOK_BC_LOAD, 0U, 0U },
+            { SOK_BC_CALL, 0U, 0U },
+            { SOK_BC_PRINT, 0U, 0U },
+            { SOK_BC_HALT, 0U, 0U }
+        };
+        const SokBytecodeSourceLocation private_locations[4] = {{0}};
+        const SokBytecodeProgram private_program = {
+            SOK_BYTECODE_FORMAT_VERSION, private_constants, 1U,
+            private_code, 4U, NULL, 0U, private_locations, 4U
+        };
+        SokValue private_environment = sok_environment_new(runtime, sok_null());
+        assert(sok_value_type(private_environment) == SOK_VALUE_OBJECT);
+        assert(sok_root_push(runtime, private_environment));
+        SokVMTrustedModuleContext *trusted_context =
+            sok_vm_trusted_module_context_new();
+        assert(trusted_context != NULL);
+        OutputBuffer private_output = {{{0}}, 0U};
+        result = sok_vm_execute_in_environment_with_trusted_context(
+            runtime, &private_program, private_environment, capture,
+            &private_output, NULL, NULL, NULL, trusted_context);
+        assert(result.code == SOK_VM_OK && private_output.count == 1U);
+        assert(sok_value_as_string(private_output.values[0], &bytes, &length));
+        assert(length == 17U && memcmp(bytes, "SOK_VM_PRIVATE_OK", 17U) == 0);
+
+        /* A later ordinary execution cannot invoke the escaped private closure. */
+        result = sok_vm_execute_in_environment(
+            runtime, &private_program, private_environment, NULL, NULL);
+        assert(result.code == SOK_VM_IMPORT_ERROR);
+        sok_vm_trusted_module_context_destroy(trusted_context);
+        assert(sok_root_pop(runtime, 1U));
+        (void)sok_gc_collect(runtime);
+        assert(sok_runtime_object_count(runtime) == 0U);
+    }
+
     const SokBytecodeInstruction malformed_code[] = {
         { SOK_BC_POP, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
     };
