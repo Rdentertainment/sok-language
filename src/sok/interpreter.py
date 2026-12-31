@@ -244,6 +244,8 @@ class Interpreter:
                 raise SOKRuntimeError("'kana_teks' butuh 1 argumen")
             if args[0] is None:
                 return "kosong"
+            if isinstance(args[0], _OpaqueRuntimeValue):
+                return repr(args[0])
             if isinstance(args[0], bool):
                 return "leres" if args[0] else "salah"
             if isinstance(args[0], (str, int, float)):
