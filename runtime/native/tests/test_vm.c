@@ -170,7 +170,7 @@ static void test_trusted_vm_executes_opaque_program(void) {
     SokVMTrustedModuleContext *trusted = sok_vm_trusted_module_context_new();
     assert(runtime != NULL && trusted != NULL);
     const SokBytecodeConstant constants[] = {
-        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 42.0 }
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 41.0 }
     };
     const SokBytecodeInstruction instructions[] = {
         { SOK_BC_CONST, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
