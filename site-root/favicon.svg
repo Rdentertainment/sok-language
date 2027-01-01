@@ -2,5 +2,5 @@
   <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
   <path d="M8 20 H24 C30 20 30 28 24 28 H17 C11 28 11 37 17 37 H27" fill="none" stroke="#245A9C" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M39 20 C32 20 31 27 31 32 C31 37 32 44 39 44 C46 44 47 37 47 32 C47 27 46 20 39 20 Z" fill="none" stroke="#245A9C" stroke-width="4.2"/>
-  <path d="M53 20 V44 M53 32 L62 21 M53 32 L62 43" fill="none" stroke="#245A9C" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M51 20 V44 M51 32 L59 21 M51 32 L59 43" fill="none" stroke="#245A9C" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
