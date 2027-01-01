@@ -127,47 +127,39 @@ This is an editorial information architecture, not an instruction to create or r
 
 ## 5. Visual identity principles
 
-### 5.1 Sundanese cultural references and proposed palette
+### 5.1 Official working wordmark and color direction
 
-The visual identity should draw from identifiable Sundanese cultural references while remaining an original SOK design.
+The current SOK logo direction is **wordmark-only**: the letters **SOK** form the complete logo. Do not add a kujang, shield, standalone symbol, mascot, or decorative cultural icon to this logo direction. Sundanese identity is expressed through the language, name, and project story rather than requiring a cultural illustration in the mark.
 
-**Symbol direction: kujang-inspired mark**
+**Working wordmark asset**
 
-- The kujang is a recognized symbol associated with Sundanese identity and appears in the official West Java regional emblem.
-- SOK may explore an original, simplified kujang-inspired silhouette or a geometric detail derived from its form.
-- Do not copy the West Java government emblem, its complete shield composition, official proportions, motto, or other protected/official arrangements.
-- Do not present a newly designed SOK mark as a historical kujang artifact. It is a contemporary design inspired by the cultural symbol.
-- Before finalizing a mark, review its form and cultural interpretation with knowledgeable Sundanese cultural reviewers.
+- [SOK wordmark SVG](assets/brand/sok-wordmark.svg) is the current geometric wordmark concept.
+- The wordmark uses custom geometric letter paths rather than a font dependency.
+- Its background is transparent.
+- The asset is a concept for review, not yet the final approved logo artwork. Preserve its proportions and do not redraw it inconsistently while it is under review.
 
-**Color direction: a restrained palette inspired by Sundanese color vocabulary and cultural artifacts**
+**Selected working colors**
 
-The following HEX values are initial digital design approximations for review. They are not canonical historical color codes, and the traditional color names do not necessarily map to one universally fixed RGB/HEX value.
-
-| Reference name | Proposed digital value | Intended role |
+| Color | HEX | Role |
 |---|---|---|
-| Paul (blue) | `#294C8E` | Primary brand color; links, key actions, and identity accents |
-| Héjo daun (leaf green) | `#39734A` | Secondary brand color; supporting highlights and positive states |
-| Gumading (ivory) | `#E8D9B5` | Warm neutral surface and background accent |
-| Hideung (black) | `#202124` | Main text, dark surfaces, and high-contrast elements |
-| Bodas (white) | `#FFFFFF` | Clean surfaces and contrast |
-| Koneng (yellow) | `#D6A43A` | Limited highlight; use sparingly |
-| Gandaria (purple) | `#76508B` | Optional tertiary accent for illustrations or special editorial details |
+| Biru Paul | `#245A9C` | Primary wordmark and identity color |
+| Hideung | `#202124` | Dark supporting color and dark-surface use |
+| Bodas | `#FFFFFF` | Neutral contrast color where required |
 
-The proposed starting balance is **paul blue + héjo daun green + gumading ivory**, supported by hideung and bodas neutrals. Koneng is a restrained highlight, while gandaria remains optional until tested in real interfaces.
+Biru Paul and hideung are the selected direction for the SOK identity. Bodas is a neutral support color, not a competing primary brand color. The HEX values are contemporary digital design choices; they are not claimed to be canonical historical color codes.
 
 **Usage and accessibility rules**
 
-- Do not use every cultural color at equal strength. A consistent hierarchy is more important than displaying the entire palette at once.
-- Verify text and interface contrast for each foreground/background pairing; never assume a traditional color combination automatically meets accessibility requirements.
-- Initial contrast checks for the proposed values indicate that white text on paul, héjo daun, or gandaria; and dark text on gumading or koneng, are suitable starting pairings for normal text (each exceeds a 4.5:1 contrast ratio). Recheck final rendered colors and states before release.
-- Avoid white text on gumading or koneng for normal-sized text; those pairings do not meet the 4.5:1 target.
+- Keep the primary wordmark in Biru Paul on transparent or light backgrounds when contrast is sufficient.
+- Use a white wordmark on hideung only as a deliberate reverse variant; create and review that asset separately rather than applying automatic filters.
+- Do not place Biru Paul directly on hideung for small text or small logo applications without checking contrast and legibility.
 - Do not rely on color alone to communicate status or meaning.
-- Test the palette in light and dark themes, code examples, documentation, logo reproduction, and small mobile screens before adoption.
-- Keep the proposed colors provisional until the owner approves a tested palette.
+- Test the wordmark at small sizes, on light and dark surfaces, and in monochrome before final approval.
+- Do not introduce additional brand colors without a separate identity review.
 
 **Cultural accuracy**
 
-Research describes a range of Sundanese color names and practices across different artifacts and communities. Some practices are specific to particular communities, regions, or textile traditions. Do not generalize one community's clothing or ceremonial palette as the single color identity of all Sundanese people. The palette above is a contemporary SOK interpretation, not a claim that there is one exclusive or universal Sundanese palette.
+SOK's cultural identity should remain grounded in authentic Sundanese language and context. Avoid claiming that one color, artifact, or visual motif represents every Sundanese community or tradition. The selected Biru Paul is a contemporary SOK brand choice, not a claim about a universal historical Sundanese palette.
 
 ### 5.2 Design character
 
@@ -181,11 +173,11 @@ SOK's visual identity should communicate:
 
 ### 5.3 Logo and symbols
 
-- Use one consistent primary SOK wordmark across official project surfaces.
-- Preserve logo proportions, clear space, and legibility when variants are eventually approved.
-- Do not stretch, distort, add effects to, or redraw an official logo inconsistently.
-- Cultural motifs, if used, should have a clear design rationale and should not be treated as generic ornament.
-- Until official logo assets and usage variants are approved, use the project name as plain text rather than inventing an unofficial mark.
+- Use the SOK wordmark as the sole logo direction; no standalone pictorial symbol is part of the current concept.
+- Preserve the proportions, clear space, and legibility of the SVG wordmark.
+- Do not stretch, distort, add effects to, or redraw the wordmark inconsistently.
+- Any future addition of a separate symbol requires a new, explicit identity decision.
+- Until the wordmark is formally approved as final, identify it as a concept under review.
 
 ### 5.4 Color, typography, and layout
 
