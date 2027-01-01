@@ -131,7 +131,7 @@ This is an editorial information architecture, not an instruction to create or r
 
 The current SOK logo direction is **wordmark-only**: the letters **SOK** form the complete logo. Do not add a kujang, shield, standalone symbol, mascot, or decorative cultural icon to this logo direction. Sundanese identity is expressed through the language, name, and project story rather than requiring a cultural illustration in the mark.
 
-**Working wordmark asset**
+**Approved wordmark asset**
 
 - [SOK wordmark SVG](assets/brand/sok-wordmark.svg) is the approved geometric SOK wordmark.
 - The wordmark uses custom geometric letter paths rather than a font dependency.
@@ -177,7 +177,6 @@ SOK's visual identity should communicate:
 - Preserve the proportions, clear space, and legibility of the SVG wordmark.
 - Do not stretch, distort, add effects to, or redraw the wordmark inconsistently.
 - Any future addition of a separate symbol requires a new, explicit identity decision.
-- The wordmark artwork is approved; any new variant or separate symbol requires a new, explicit identity decision.
 
 ### 5.4 Color, typography, and layout
 
@@ -276,7 +275,7 @@ These guidelines should be used when creating or reviewing:
 - README and project overview content.
 - Official documentation and tutorials.
 - Website and social profiles.
-- Logo and visual assets once formally approved.
+- The approved wordmark and any future visual assets.
 - CLI, diagnostics, editor, and learning experience copy.
 - Contributor and community-facing materials.
 
