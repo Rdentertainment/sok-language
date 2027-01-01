@@ -141,7 +141,7 @@
     footer { background: var(--ink); color: #C5CAD1; padding: 34px 0; }
     .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 25px; }
     .footer-brand { display: flex; align-items: center; gap: 16px; }
-    .footer-brand img { width: 82px; height: 28px; filter: brightness(0) invert(1); }
+    .footer-brand img { width: 82px; height: 28px; filter: none; background: #FFFFFF; padding: 4px 7px; border-radius: 5px; }
     .footer-brand span { color: #AEB5BF; font-size: .78rem; }
     .footer-links { display: flex; flex-wrap: wrap; gap: 20px; }
     .footer-links a { color: #D2D7DE; text-decoration: none; font-size: .84rem; }
@@ -160,8 +160,9 @@
       .nav { min-height: 68px; }
       .brand img { width: 88px; }
       .menu-toggle { display: inline-flex; }
-      .nav-links { display: none; position: absolute; top: 68px; left: 0; right: 0; padding: 15px 20px 20px; background: white; border-bottom: 1px solid var(--line); flex-direction: column; align-items: stretch; gap: 0; }
-      .nav-links.open { display: flex; }
+      .nav-links { display: flex; position: static; flex-direction: column; align-items: stretch; gap: 0; }
+      .js .nav-links { display: none; position: absolute; top: 68px; left: 0; right: 0; padding: 15px 20px 20px; background: white; border-bottom: 1px solid var(--line); }
+      .js .nav-links.open { display: flex; }
       .nav-links a { padding: 12px 5px; }
       .nav-links .nav-cta { text-align: center; margin-top: 8px; }
       .hero { padding: 58px 0 56px; }
@@ -361,6 +362,7 @@
     </div>
   </footer>
   <script>
+    document.documentElement.classList.add("js");
     const toggle = document.querySelector(".menu-toggle");
     const nav = document.querySelector("#primary-nav");
     toggle.addEventListener("click", () => {
