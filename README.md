@@ -10,7 +10,7 @@ SOK is an experimental, open-source programming language whose syntax is inspire
 
 **Identity guidelines:** [SOK Identity Guidelines](IDENTITY_GUIDELINES.md) — practical guidance for language, documentation, visual identity, developer experience, and global communication (draft for review).
 
-**SOK wordmark (concept):** [SVG asset](assets/brand/sok-wordmark.svg) — wordmark-only concept in Biru Paul (`#245A9C`), pending final visual review.
+**SOK wordmark:** [SVG asset](assets/brand/sok-wordmark.svg) — approved wordmark-only artwork in Biru Paul (`#245A9C`).
 
 ## Long-term goal: Native self-hosting and language independence
 
