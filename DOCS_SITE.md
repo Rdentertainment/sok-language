@@ -5,7 +5,7 @@ The official documentation is maintained in two separate source editions:
 - English: `en/`
 - Basa Sunda: `su/`
 
-The site is built as two independent Material for MkDocs projects so each edition has its own navigation and language metadata. The root landing page only presents the language choices.
+The site is built as two independent Material for MkDocs projects so each edition has its own navigation and language metadata. The root landing page introduces the SOK project, explains its current implementation status, provides a first code example and installation path, and links to the two documentation editions.
 
 ## Build locally
 
