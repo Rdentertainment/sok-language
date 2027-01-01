@@ -165,6 +165,53 @@ static void test_vm_executes_opaque_program(void) {
     sok_runtime_destroy(runtime);
 }
 
+static void test_trusted_vm_executes_opaque_program(void) {
+    SokRuntime *runtime = sok_runtime_new();
+    SokVMTrustedModuleContext *trusted = sok_vm_trusted_module_context_new();
+    assert(runtime != NULL && trusted != NULL);
+    const SokBytecodeConstant constants[] = {
+        { .type = SOK_BC_NUMBER, .number_is_float = false, .as.number = 42.0 }
+    };
+    const SokBytecodeInstruction instructions[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation locations[3] = {{0}};
+    const SokBytecodeProgram source = {
+        SOK_BYTECODE_FORMAT_VERSION, constants, 1U,
+        instructions, 3U, NULL, 0U, locations, 3U
+    };
+    SokBytecodeImage *image = sok_bytecode_image_new(&source);
+    assert(image != NULL);
+    SokValue program = sok_program_new_with_image(runtime, image);
+    assert(sok_object_type(program) == SOK_OBJECT_PROGRAM);
+    sok_bytecode_image_release(image);
+
+    ProgramExecutionProbe probe = { runtime, program, 0U };
+    size_t root_base = sok_root_depth(runtime);
+    SokVMResult result =
+        sok_vm_execute_program_in_environment_with_trusted_context(
+            runtime, program, sok_null(), collect_during_program_output, &probe,
+            NULL, NULL, NULL, trusted);
+    assert(result.code == SOK_VM_OK);
+    assert(probe.calls == 1U);
+    assert(sok_root_depth(runtime) == root_base);
+
+    /* A trusted context is bound to one exact immutable image identity. */
+    SokBytecodeImage *other_image = sok_bytecode_image_new(&source);
+    assert(other_image != NULL);
+    SokValue other_program = sok_program_new_with_image(runtime, other_image);
+    assert(sok_object_type(other_program) == SOK_OBJECT_PROGRAM);
+    sok_bytecode_image_release(other_image);
+    result = sok_vm_execute_program_in_environment_with_trusted_context(
+        runtime, other_program, sok_null(), NULL, NULL, NULL, NULL, NULL, trusted);
+    assert(result.code == SOK_VM_INVALID_ARGUMENT);
+    assert(sok_root_depth(runtime) == root_base);
+
+    sok_vm_trusted_module_context_destroy(trusted);
+    sok_runtime_destroy(runtime);
+}
+
 static void test_opaque_runtime_ownership(void) {
     SokRuntime *owner = sok_runtime_new();
     SokRuntime *foreign = sok_runtime_new();
@@ -229,6 +276,7 @@ static void test_opaque_runtime_ownership(void) {
 
 int main(void) {
     test_vm_executes_opaque_program();
+    test_trusted_vm_executes_opaque_program();
     test_opaque_runtime_ownership();
     test_opaque_program_ownership();
     SokRuntime *runtime = sok_runtime_new();
