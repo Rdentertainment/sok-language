@@ -100,9 +100,6 @@ SokVMResult sok_vm_execute_program_in_environment_with_capabilities(
                            void *importer_context,
                            const SokVMFileCapability *file_capability);
 
-/* Host-only trusted-module entry point. Registers this immutable bytecode
- * image in the host context and injects one private probe into this module's
- * local environment. The context must outlive closures created from the image. */
 /* Trusted-module variant for an opaque PROGRAM. The PROGRAM is rooted
  * throughout execution and the exact retained image is registered as trusted. */
 SokVMResult sok_vm_execute_program_in_environment_with_trusted_context(
@@ -116,6 +113,9 @@ SokVMResult sok_vm_execute_program_in_environment_with_trusted_context(
                            const SokVMFileCapability *file_capability,
                            SokVMTrustedModuleContext *trusted_context);
 
+/* Host-only trusted-module entry point. Registers this immutable bytecode
+ * image in the host context and injects one private probe into this module's
+ * local environment. The context must outlive closures created from the image. */
 SokVMResult sok_vm_execute_in_environment_with_trusted_context(
                            SokRuntime *runtime,
                            const SokBytecodeProgram *program,
