@@ -21,6 +21,8 @@ typedef struct {
     char root_path[PATH_MAX];
     char stdlib_path[PATH_MAX];
     char current_source_path[PATH_MAX];
+    char trusted_vm_path[PATH_MAX];
+    SokVMTrustedModuleContext *trusted_vm_context;
     SokValue global_environment;
     SokValue cache_roots;
     ModuleCacheEntry *cache;
@@ -240,12 +242,30 @@ static bool resolve_module_path(ModuleLoader *loader, const char *name,
             if (loader->error[0] != '\0') return false;
         }
     }
+    /* Only the host-registered canonical artifact is an eligible fallback.
+     * Project-local and stdlib candidates above always take precedence. */
+    if (name_length == 2U && memcmp(name, "vm", 2U) == 0 &&
+        loader->trusted_vm_path[0] != '\0') {
+        (void)snprintf(resolved, PATH_MAX, "%s", loader->trusted_vm_path);
+        return true;
+    }
     (void)snprintf(loader->error, sizeof(loader->error),
                    loader->bytecode_modules_only
                    ? "bytecode-only mode: module '%.100s' has no .sokbc artifact in configured roots"
                    : "module '%.100s' not found in local directory or standard library", name);
     return false;
 }
+static SokEnvironmentImportResult import_module_bindings(
+    ModuleLoader *loader, SokRuntime *runtime, SokValue destination,
+    SokValue source, const char *resolved_path) {
+    if (loader->trusted_vm_path[0] != '\0' &&
+        strcmp(resolved_path, loader->trusted_vm_path) == 0) {
+        return sok_environment_import_bindings_excluding_name(
+            runtime, destination, source, "__sok_vm_private_probe", 22U);
+    }
+    return sok_environment_import_bindings(runtime, destination, source);
+}
+
 static bool module_import(void *context, SokRuntime *runtime,
                           const char *module_name, size_t module_name_length,
                           SokValue importing_environment) {
@@ -262,8 +282,9 @@ static bool module_import(void *context, SokRuntime *runtime,
     }
     for (size_t i = 0U; i < loader->cache_count; i++) {
         if (strcmp(loader->cache[i].path, resolved) == 0) {
-            SokEnvironmentImportResult imported = sok_environment_import_bindings(
-                runtime, importing_environment, loader->cache[i].environment);
+            SokEnvironmentImportResult imported = import_module_bindings(
+                loader, runtime, importing_environment,
+                loader->cache[i].environment, loader->cache[i].path);
             if (imported != SOK_ENVIRONMENT_IMPORT_OK) {
                 (void)snprintf(loader->error, sizeof(loader->error),
                     imported == SOK_ENVIRONMENT_IMPORT_CONFLICT
@@ -334,9 +355,17 @@ static bool module_import(void *context, SokRuntime *runtime,
     char previous_path[PATH_MAX];
     memcpy(previous_path, loader->current_source_path, sizeof(previous_path));
     (void)snprintf(loader->current_source_path, sizeof(loader->current_source_path), "%s", resolved);
-    SokVMResult execution = sok_vm_execute_in_environment_with_importer(
-        runtime, module_bytecode, module_environment,
-        output_value, runtime, module_import, loader);
+    SokVMTrustedModuleContext *trusted_context =
+        loader->trusted_vm_context != NULL &&
+        strcmp(resolved, loader->trusted_vm_path) == 0
+            ? loader->trusted_vm_context : NULL;
+    SokVMResult execution = trusted_context != NULL
+        ? sok_vm_execute_in_environment_with_trusted_context(
+            runtime, module_bytecode, module_environment,
+            output_value, runtime, module_import, loader, NULL, trusted_context)
+        : sok_vm_execute_in_environment_with_capabilities(
+            runtime, module_bytecode, module_environment,
+            output_value, runtime, module_import, loader, NULL);
     memcpy(loader->current_source_path, previous_path, sizeof(previous_path));
     sok_native_program_destroy(program);
     sok_bytecode_image_release(module_image);
@@ -357,8 +386,8 @@ static bool module_import(void *context, SokRuntime *runtime,
         goto failed;
     }
     loader->cache[loader->cache_count++] = (ModuleCacheEntry){cached_path, module_environment};
-    SokEnvironmentImportResult imported = sok_environment_import_bindings(
-        runtime, importing_environment, module_environment);
+    SokEnvironmentImportResult imported = import_module_bindings(
+        loader, runtime, importing_environment, module_environment, resolved);
     if (imported != SOK_ENVIRONMENT_IMPORT_OK) {
         (void)snprintf(loader->error, sizeof(loader->error),
             imported == SOK_ENVIRONMENT_IMPORT_CONFLICT
@@ -379,12 +408,34 @@ static void loader_destroy(ModuleLoader *loader) {
     for (size_t i = 0U; i < loader->cache_count; i++) free(loader->cache[i].path);
     for (size_t i = 0U; i < loader->loading_count; i++) free(loader->loading[i]);
     free(loader->cache); free(loader->loading);
+    sok_vm_trusted_module_context_destroy(loader->trusted_vm_context);
+    loader->trusted_vm_context = NULL;
 }
-static int run_file(const char *path, const char *stdlib_directory) {
+static int run_file(const char *path, const char *stdlib_directory,
+                     const char *trusted_vm_artifact) {
     char canonical[PATH_MAX], root[PATH_MAX], canonical_stdlib[PATH_MAX] = "";
     if (!realpath(path, canonical)) {
         fprintf(stderr, "SOK: cannot resolve '%s': %s\n", path, strerror(errno));
         return 66;
+    }
+    char canonical_trusted_vm[PATH_MAX] = "";
+    if (trusted_vm_artifact != NULL) {
+        struct stat trusted_info;
+        const char *basename;
+        if (!realpath(trusted_vm_artifact, canonical_trusted_vm) ||
+            stat(canonical_trusted_vm, &trusted_info) != 0 ||
+            !S_ISREG(trusted_info.st_mode)) {
+            fprintf(stderr, "SOK: invalid trusted VM artifact '%s'\n",
+                    trusted_vm_artifact);
+            return 64;
+        }
+        basename = strrchr(canonical_trusted_vm, '/');
+        basename = basename != NULL ? basename + 1U : canonical_trusted_vm;
+        if (strcmp(basename, "vm.sok") != 0 &&
+            strcmp(basename, "vm.sokbc") != 0) {
+            fprintf(stderr, "SOK: trusted VM artifact must be named vm.sok or vm.sokbc\n");
+            return 64;
+        }
     }
     if (stdlib_directory != NULL) {
         struct stat stdlib_info;
@@ -423,6 +474,18 @@ static int run_file(const char *path, const char *stdlib_directory) {
     (void)snprintf(loader.root_path, sizeof(loader.root_path), "%s", root);
     (void)snprintf(loader.stdlib_path, sizeof(loader.stdlib_path), "%s", canonical_stdlib);
     (void)snprintf(loader.current_source_path, sizeof(loader.current_source_path), "%s", canonical);
+    if (canonical_trusted_vm[0] != '\0') {
+        (void)snprintf(loader.trusted_vm_path, sizeof(loader.trusted_vm_path),
+                       "%s", canonical_trusted_vm);
+        loader.trusted_vm_context = sok_vm_trusted_module_context_new();
+        if (loader.trusted_vm_context == NULL) {
+            fputs("SOK: cannot create trusted VM module context\n", stderr);
+            loader_destroy(&loader);
+            sok_runtime_destroy(runtime);
+            sok_native_program_destroy(program);
+            return 70;
+        }
+    }
     size_t root_base = sok_root_depth(runtime);
     int status = 0;
     loader.global_environment = sok_environment_new(runtime, sok_null());
@@ -437,9 +500,10 @@ static int run_file(const char *path, const char *stdlib_directory) {
             fputs("SOK: cannot initialize module cache roots\n", stderr);
             status = 70;
         } else {
-            SokVMResult result = sok_vm_execute_in_environment_with_importer(
+            SokVMResult result = sok_vm_execute_in_environment_with_runtime_context(
                 runtime, sok_native_program_bytecode(program), loader.global_environment,
-                output_value, runtime, module_import, &loader);
+                output_value, runtime, module_import, &loader, NULL,
+                loader.trusted_vm_context);
             if (result.code != SOK_VM_OK) {
                 if (loader.error[0] != '\0')
                     fprintf(stderr, "SOK import error: %s\n", loader.error);
@@ -458,11 +522,31 @@ static int run_file(const char *path, const char *stdlib_directory) {
     sok_native_program_destroy(program);
     return status;
 }
-static int run_bytecode_file(const char *path, const char *stdlib_directory) {
+static int run_bytecode_file(const char *path, const char *stdlib_directory,
+                              const char *trusted_vm_artifact) {
     char canonical[PATH_MAX], root[PATH_MAX], canonical_stdlib[PATH_MAX] = "";
     if (!realpath(path, canonical)) {
         fprintf(stderr, "SOK: cannot resolve bytecode file '%s': %s\n", path, strerror(errno));
         return 66;
+    }
+    char canonical_trusted_vm[PATH_MAX] = "";
+    if (trusted_vm_artifact != NULL) {
+        struct stat trusted_info;
+        const char *basename;
+        if (!realpath(trusted_vm_artifact, canonical_trusted_vm) ||
+            stat(canonical_trusted_vm, &trusted_info) != 0 ||
+            !S_ISREG(trusted_info.st_mode)) {
+            fprintf(stderr, "SOK: invalid trusted VM artifact '%s'\n",
+                    trusted_vm_artifact);
+            return 64;
+        }
+        basename = strrchr(canonical_trusted_vm, '/');
+        basename = basename != NULL ? basename + 1U : canonical_trusted_vm;
+        if (strcmp(basename, "vm.sok") != 0 &&
+            strcmp(basename, "vm.sokbc") != 0) {
+            fprintf(stderr, "SOK: trusted VM artifact must be named vm.sok or vm.sokbc\n");
+            return 64;
+        }
     }
     if (stdlib_directory != NULL) {
         struct stat stdlib_info;
@@ -509,6 +593,18 @@ static int run_bytecode_file(const char *path, const char *stdlib_directory) {
     (void)snprintf(loader.stdlib_path, sizeof(loader.stdlib_path), "%s", canonical_stdlib);
     (void)snprintf(loader.current_source_path, sizeof(loader.current_source_path),
                    "%s", canonical);
+    if (canonical_trusted_vm[0] != '\0') {
+        (void)snprintf(loader.trusted_vm_path, sizeof(loader.trusted_vm_path),
+                       "%s", canonical_trusted_vm);
+        loader.trusted_vm_context = sok_vm_trusted_module_context_new();
+        if (loader.trusted_vm_context == NULL) {
+            fputs("SOK: cannot create trusted VM module context\n", stderr);
+            loader_destroy(&loader);
+            sok_runtime_destroy(runtime);
+            sok_bytecode_image_release(image);
+            return 70;
+        }
+    }
     size_t root_base = sok_root_depth(runtime);
     int status = 0;
     loader.global_environment = sok_environment_new(runtime, sok_null());
@@ -524,9 +620,10 @@ static int run_bytecode_file(const char *path, const char *stdlib_directory) {
             status = 70;
         } else {
             const SokBytecodeProgram *program = sok_bytecode_image_program(image);
-            SokVMResult result = sok_vm_execute_in_environment_with_importer(
+            SokVMResult result = sok_vm_execute_in_environment_with_runtime_context(
                 runtime, program, loader.global_environment,
-                output_value, runtime, module_import, &loader);
+                output_value, runtime, module_import, &loader, NULL,
+                loader.trusted_vm_context);
             if (result.code != SOK_VM_OK) {
                 if (loader.error[0] != '\0')
                     fprintf(stderr, "SOK bytecode import error: %s\n", loader.error);
@@ -859,15 +956,29 @@ cleanup:
 
 int main(int argc, char **argv) {
     if (argc == 3 && strcmp(argv[1], "run") == 0)
-        return run_file(argv[2], NULL);
+        return run_file(argv[2], NULL, NULL);
     if (argc == 5 && strcmp(argv[1], "run") == 0 &&
         strcmp(argv[2], "--stdlib") == 0)
-        return run_file(argv[4], argv[3]);
+        return run_file(argv[4], argv[3], NULL);
+    if (argc == 5 && strcmp(argv[1], "run") == 0 &&
+        strcmp(argv[2], "--trusted-vm") == 0)
+        return run_file(argv[4], NULL, argv[3]);
+    if (argc == 7 && strcmp(argv[1], "run") == 0 &&
+        strcmp(argv[2], "--stdlib") == 0 &&
+        strcmp(argv[4], "--trusted-vm") == 0)
+        return run_file(argv[6], argv[3], argv[5]);
     if (argc == 3 && strcmp(argv[1], "run-bytecode") == 0)
-        return run_bytecode_file(argv[2], NULL);
+        return run_bytecode_file(argv[2], NULL, NULL);
     if (argc == 5 && strcmp(argv[1], "run-bytecode") == 0 &&
         strcmp(argv[2], "--stdlib") == 0)
-        return run_bytecode_file(argv[4], argv[3]);
+        return run_bytecode_file(argv[4], argv[3], NULL);
+    if (argc == 5 && strcmp(argv[1], "run-bytecode") == 0 &&
+        strcmp(argv[2], "--trusted-vm") == 0)
+        return run_bytecode_file(argv[4], NULL, argv[3]);
+    if (argc == 7 && strcmp(argv[1], "run-bytecode") == 0 &&
+        strcmp(argv[2], "--stdlib") == 0 &&
+        strcmp(argv[4], "--trusted-vm") == 0)
+        return run_bytecode_file(argv[6], argv[3], argv[5]);
     if (argc == 6 && strcmp(argv[1], "compile-native") == 0 &&
         strcmp(argv[2], "--compiler") == 0)
         return compile_native_file(argv[3], argv[4], argv[5], NULL, false);
@@ -880,8 +991,8 @@ int main(int argc, char **argv) {
         strcmp(argv[4], "--bytecode-modules-only") == 0 &&
         strcmp(argv[5], "--compiler") == 0)
         return compile_native_file(argv[6], argv[7], argv[8], argv[3], true);
-    fprintf(stderr, "Usage: sok run [--stdlib <directory>] <file.sok>\n"
-                    "       sok run-bytecode [--stdlib <directory>] <file.sokbc>\n"
+    fprintf(stderr, "Usage: sok run [--stdlib <directory>] [--trusted-vm <vm.sok|vm.sokbc>] <file.sok>\n"
+                    "       sok run-bytecode [--stdlib <directory>] [--trusted-vm <vm.sok|vm.sokbc>] <file.sokbc>\n"
                     "       sok compile-native --compiler <directory> <source.sok> <output.sokbc>\n"
                     "       sok compile-native --driver-bytecode <driver.sokbc> --compiler <directory> <source.sok> <output.sokbc>\n"
                     "       sok compile-native --driver-bytecode <driver.sokbc> --bytecode-modules-only --compiler <directory> <source.sok> <output.sokbc>\n");

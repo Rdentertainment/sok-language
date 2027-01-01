@@ -60,6 +60,11 @@ typedef struct {
     SokBytecodeValidationCode validation_code;
 } SokVMResult;
 
+/* Opaque host authority. Never represent this token as a SOK value. */
+typedef struct SokVMTrustedModuleContext SokVMTrustedModuleContext;
+SokVMTrustedModuleContext *sok_vm_trusted_module_context_new(void);
+void sok_vm_trusted_module_context_destroy(SokVMTrustedModuleContext *context);
+
 /* Executes in an existing lexical environment. The caller retains ownership and
  * must keep the environment rooted for the duration of the call. */
 SokVMResult sok_vm_execute_in_environment_with_importer(
@@ -82,6 +87,34 @@ SokVMResult sok_vm_execute_in_environment_with_capabilities(
                            SokVMImportFn importer,
                            void *importer_context,
                            const SokVMFileCapability *file_capability);
+
+/* Host-only trusted-module entry point. Registers this immutable bytecode
+ * image in the host context and injects one private probe into this module's
+ * local environment. The context must outlive closures created from the image. */
+SokVMResult sok_vm_execute_in_environment_with_trusted_context(
+                           SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context,
+                           const SokVMFileCapability *file_capability,
+                           SokVMTrustedModuleContext *trusted_context);
+
+/* Executes ordinary code with the host's registered trusted-image context.
+ * This does not inject the private probe; authority is active only while the
+ * currently executing bytecode image is the registered trusted VM image. */
+SokVMResult sok_vm_execute_in_environment_with_runtime_context(
+                           SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context,
+                           const SokVMFileCapability *file_capability,
+                           SokVMTrustedModuleContext *trusted_context);
 
 /* Compatibility wrapper; imports fail unless an importer callback is supplied. */
 SokVMResult sok_vm_execute_in_environment(SokRuntime *runtime,

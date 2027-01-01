@@ -1,5 +1,5 @@
 """Tree-walking interpreter for the SOK language."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import math
 from .parser import Node, parse
@@ -93,6 +93,8 @@ class Function:
     params: list
     body: Node
     closure: Environment
+    source_path: Path | None = field(default=None, repr=False, compare=False)
+    trusted_context_token: object | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -104,9 +106,30 @@ class ReturnSignal(Exception):
     """Internal control-flow signal; never exposed as a user error."""
 
 
+class _TrustedVMPrivateProbe:
+    """Host-created callable available only during one registered VM module load."""
+
+    __slots__ = ("_token",)
+
+    def __init__(self, token):
+        self._token = token
+
+
+_TRUSTED_VM_PRIVATE_NAME = "__sok_vm_private_probe"
+_TRUSTED_VM_PRIVATE_RESULT = "SOK_VM_PRIVATE_OK"
+
+
 class Interpreter:
-    def __init__(self, output=print):
+    def __init__(self, output=print, *, trusted_vm_module_path=None):
         self.output = output
+        self.trusted_vm_module_path = (
+            Path(trusted_vm_module_path).resolve()
+            if trusted_vm_module_path is not None else None
+        )
+        if self.trusted_vm_module_path is not None and not self.trusted_vm_module_path.is_file():
+            raise ValueError("trusted_vm_module_path must identify an existing file")
+        self._trusted_vm_context_token = object()
+        self._active_trusted_vm_context = None
         self.global_env = Environment()
         for name in ("panjang", "konci", "nilai", "jinis", "asupkeun", "cabut", "gedekeun", "leutikkeun", "potong", "mutlak", "buleudkeun", "handap", "luhur", "pangluhurna", "panghandapna", "rapihkeun", "ganti", "aya", "kana_teks", "kana_angka"):
             self.global_env.define(name, BuiltinFunction(name), False)
@@ -278,11 +301,27 @@ class Interpreter:
     def import_module(self, name, env):
         if self.current_source_path is None:
             raise SOKRuntimeError("Teu bisa nangtukeun lokasi file pikeun modul")
-        candidate = (self.current_source_path.parent / f"{name}.sok").resolve()
-        try:
-            candidate.relative_to(self.module_root)
-        except ValueError as exc:
-            raise SOKRuntimeError("Lokasi modul kaluar tina diréktori proyék") from exc
+
+        local_candidate = self.current_source_path.parent / f"{name}.sok"
+        # A project-local module always wins. The registered artifact is only a
+        # fallback for the designated VM module when no local shadow exists.
+        if local_candidate.is_file():
+            candidate = local_candidate.resolve()
+        elif name == "vm" and self.trusted_vm_module_path is not None:
+            candidate = self.trusted_vm_module_path
+        else:
+            candidate = local_candidate.resolve()
+
+        is_trusted_vm = (
+            self.trusted_vm_module_path is not None
+            and candidate == self.trusted_vm_module_path
+        )
+        if not is_trusted_vm:
+            try:
+                candidate.relative_to(self.module_root)
+            except ValueError as exc:
+                raise SOKRuntimeError("Lokasi modul kaluar tina diréktori proyék") from exc
+
         if candidate in self.module_loading:
             chain = " -> ".join(path.stem for path in self.module_loading + [candidate])
             raise SOKRuntimeError(f"Siklus impor modul kapanggih: {chain}")
@@ -293,24 +332,45 @@ class Interpreter:
             except OSError as exc:
                 raise SOKRuntimeError(f"Modul '{name}' teu kapanggih atawa teu bisa dibaca") from exc
             module_env = Environment(self.global_env)
+            if is_trusted_vm:
+                module_env.define(
+                    _TRUSTED_VM_PRIVATE_NAME,
+                    _TrustedVMPrivateProbe(self._trusted_vm_context_token),
+                    False,
+                )
             self.module_loading.append(candidate)
             previous_path = self.current_source_path
+            previous_context = self._active_trusted_vm_context
             self.current_source_path = candidate
+            # Every module starts with its own authority state. An ordinary
+            # nested import must suspend a trusted caller's private context.
+            self._active_trusted_vm_context = (
+                self._trusted_vm_context_token if is_trusted_vm else None
+            )
             try:
                 tree = parse(source)
                 self.execute(tree, module_env)
             finally:
                 self.current_source_path = previous_path
+                self._active_trusted_vm_context = previous_context
                 self.module_loading.pop()
             self.module_cache[candidate] = module_env
+
+        # Never export the private probe binding. An alias may still be copied
+        # by trusted source, but it is unusable after the trusted load context
+        # ends because every invocation revalidates the active context and path.
+        exports = {
+            key: binding for key, binding in module_env.values.items()
+            if not (is_trusted_vm and key == _TRUSTED_VM_PRIVATE_NAME)
+        }
         conflicts = {
-            key for key, binding in module_env.values.items()
+            key for key, binding in exports.items()
             if key in env.values and env.values[key] is not binding
         }
         if conflicts:
             names = ", ".join(sorted(conflicts))
             raise SOKRuntimeError(f"Ngaran ti modul '{name}' bentrok: {names}")
-        env.values.update(module_env.values)
+        env.values.update(exports)
 
     def execute(self, node, env):
         try:
@@ -367,7 +427,25 @@ class Interpreter:
                 self.execute(body, iteration_env)
         elif kind == "function":
             name, params, body = values
-            env.define(name, Function(params, body, env), False)
+            trusted_token = (
+                self._trusted_vm_context_token
+                if (
+                    self._active_trusted_vm_context is self._trusted_vm_context_token
+                    and self.current_source_path == self.trusted_vm_module_path
+                )
+                else None
+            )
+            env.define(
+                name,
+                Function(
+                    params,
+                    body,
+                    env,
+                    source_path=self.current_source_path,
+                    trusted_context_token=trusted_token,
+                ),
+                False,
+            )
         elif kind == "return":
             expression = values[0]
             raise ReturnSignal(None if expression is None else self.evaluate(expression, env))
@@ -440,6 +518,16 @@ class Interpreter:
         if kind == "call":
             callee = self.evaluate(values[0], env)
             args = [self.evaluate(arg, env) for arg in values[1]]
+            if isinstance(callee, _TrustedVMPrivateProbe):
+                if (
+                    callee._token is not self._trusted_vm_context_token
+                    or self._active_trusted_vm_context is not self._trusted_vm_context_token
+                    or self.current_source_path != self.trusted_vm_module_path
+                ):
+                    raise SOKRuntimeError("Akses operasi internal VM teu diidinan")
+                if args:
+                    raise SOKRuntimeError("Operasi internal VM teu narima argumen")
+                return _TRUSTED_VM_PRIVATE_RESULT
             if isinstance(callee, BuiltinFunction):
                 return self.call_builtin(callee, args)
             if not isinstance(callee, Function):
@@ -449,9 +537,25 @@ class Interpreter:
             local = Environment(callee.closure)
             for name, value in zip(callee.params, args):
                 local.define(name, value, True)
+            previous_context = self._active_trusted_vm_context
+            previous_path = self.current_source_path
+            is_trusted_frame = (
+                callee.trusted_context_token is self._trusted_vm_context_token
+                and callee.source_path == self.trusted_vm_module_path
+            )
+            # Authority follows the executing function's immutable host-side
+            # provenance, not the caller's ambient context.
+            self._active_trusted_vm_context = (
+                self._trusted_vm_context_token if is_trusted_frame else None
+            )
+            self.current_source_path = callee.source_path
             try:
-                self.execute(callee.body, local)
-            except ReturnSignal as signal:
-                return signal.args[0]
-            return None
+                try:
+                    self.execute(callee.body, local)
+                except ReturnSignal as signal:
+                    return signal.args[0]
+                return None
+            finally:
+                self._active_trusted_vm_context = previous_context
+                self.current_source_path = previous_path
         raise SOKRuntimeError(f"Unknown expression: {kind}")

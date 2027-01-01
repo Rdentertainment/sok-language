@@ -19,6 +19,23 @@ typedef struct {
     size_t index;
 } SokVMIterator;
 
+struct SokVMTrustedModuleContext {
+    unsigned char host_only_marker;
+    SokBytecodeImage *trusted_image;
+};
+
+SokVMTrustedModuleContext *sok_vm_trusted_module_context_new(void) {
+    return (SokVMTrustedModuleContext *)calloc(1U, sizeof(SokVMTrustedModuleContext));
+}
+
+void sok_vm_trusted_module_context_destroy(SokVMTrustedModuleContext *context) {
+    if (context == NULL) return;
+    sok_bytecode_image_release(context->trusted_image);
+    context->trusted_image = NULL;
+    free(context);
+}
+
+
 typedef struct {
     size_t return_ip;
     size_t stack_base;
@@ -177,7 +194,8 @@ enum {
     SOK_BUILTIN_TAMBAH_F64_BYTE,
     SOK_BUILTIN_BACA_F64_BYTE,
     SOK_BUILTIN_PANJANG_BYTE,
-    SOK_BUILTIN_BACA_BYTE_TEKS
+    SOK_BUILTIN_BACA_BYTE_TEKS,
+    SOK_BUILTIN_TRUSTED_VM_PROBE = 63
 };
 #define SOK_BUILTIN_FUNCTION_BASE (SIZE_MAX - 64U)
 
@@ -604,6 +622,11 @@ static SokVMExecutionCode builtin_call(SokRuntime *runtime, size_t id,
             return SOK_VM_TYPE_ERROR;
         *out = sok_integer((double)length);
         return SOK_VM_OK;
+    case SOK_BUILTIN_TRUSTED_VM_PROBE:
+        if (count != 0U) return SOK_VM_ARITY_ERROR;
+        *out = sok_string(runtime, "SOK_VM_PRIVATE_OK", 17U);
+        return sok_value_type(*out) == SOK_VALUE_OBJECT
+            ? SOK_VM_OK : SOK_VM_OUT_OF_MEMORY;
     case SOK_BUILTIN_BACA_BYTE_TEKS: {
         double raw_index;
         if (count != 2U) return SOK_VM_ARITY_ERROR;
@@ -1069,7 +1092,7 @@ static SokVMExecutionCode binary_operation(SokRuntime *runtime,
     return SOK_VM_TYPE_ERROR;
 }
 
-SokVMResult sok_vm_execute_in_environment_with_capabilities(
+static SokVMResult vm_execute_in_environment_with_context(
                            SokRuntime *runtime,
                            const SokBytecodeProgram *program,
                            SokValue initial_environment,
@@ -1077,7 +1100,10 @@ SokVMResult sok_vm_execute_in_environment_with_capabilities(
                            void *output_context,
                            SokVMImportFn importer,
                            void *importer_context,
-                           const SokVMFileCapability *file_capability) {
+                           const SokVMFileCapability *file_capability,
+                           SokVMTrustedModuleContext *trusted_context,
+                           bool register_trusted_image,
+                           bool inject_trusted_probe) {
     SokVMStack stack = { runtime, NULL, 0U, 0U, 0U };
     SokBytecodeValidationResult validation;
     SokVMResult result = vm_result(SOK_VM_OK, 0U, SOK_BC_VALID);
@@ -1103,6 +1129,22 @@ SokVMResult sok_vm_execute_in_environment_with_capabilities(
     if (active_image == NULL)
         return vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
     active_program = sok_bytecode_image_program(active_image);
+
+    if (register_trusted_image) {
+        if (trusted_context == NULL ||
+            (trusted_context->trusted_image != NULL &&
+             trusted_context->trusted_image != active_image)) {
+            sok_bytecode_image_release(active_image);
+            return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_VALID);
+        }
+        if (trusted_context->trusted_image == NULL) {
+            trusted_context->trusted_image = sok_bytecode_image_retain(active_image);
+            if (trusted_context->trusted_image == NULL) {
+                sok_bytecode_image_release(active_image);
+                return vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
+            }
+        }
+    }
 
     root_base = sok_root_depth(runtime);
     if (sok_value_type(environment) == SOK_VALUE_NULL)
@@ -1131,6 +1173,32 @@ SokVMResult sok_vm_execute_in_environment_with_capabilities(
         !install_global_builtins(runtime, environment)) {
         result = vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
         goto finished;
+    }
+    if (inject_trusted_probe) {
+        if (trusted_context == NULL || trusted_context->trusted_image != active_image) {
+            result = vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_VALID);
+            goto finished;
+        }
+        SokValue probe_name = sok_string(runtime, "__sok_vm_private_probe", 22U);
+        SokValue probe_function = sok_null();
+        if (sok_value_type(probe_name) != SOK_VALUE_OBJECT ||
+            sok_environment_has_local(runtime, environment, probe_name) ||
+            !sok_root_push(runtime, probe_name)) {
+            result = vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_VALID);
+            goto finished;
+        }
+        probe_function = sok_closure_new(
+            runtime, SOK_BUILTIN_FUNCTION_BASE + SOK_BUILTIN_TRUSTED_VM_PROBE,
+            environment);
+        if (sok_value_type(probe_function) != SOK_VALUE_OBJECT ||
+            !sok_root_push(runtime, probe_function) ||
+            !sok_environment_define_binding(runtime, environment, probe_name,
+                                             probe_function, false)) {
+            (void)sok_root_pop(runtime, 1U);
+            result = vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
+            goto finished;
+        }
+        (void)sok_root_pop(runtime, 2U);
     }
 
     while (ip < active_program->instruction_count) {
@@ -1561,6 +1629,13 @@ SokVMResult sok_vm_execute_in_environment_with_capabilities(
                 function_id < SOK_BUILTIN_FUNCTION_BASE + 64U) {
                 SokValue builtin_result = sok_null();
                 size_t id = function_id - SOK_BUILTIN_FUNCTION_BASE;
+                if (id == SOK_BUILTIN_TRUSTED_VM_PROBE &&
+                    (trusted_context == NULL ||
+                     trusted_context->trusted_image != active_image)) {
+                    free(arguments);
+                    result = vm_result(SOK_VM_IMPORT_ERROR, offset, SOK_BC_VALID);
+                    goto finished;
+                }
                 SokVMExecutionCode builtin_code =
                     builtin_call(runtime, id, arguments, argument_count, &builtin_result,
                                  file_capability);
@@ -1729,6 +1804,50 @@ finished:
     free(iterators);
     free(stack.values);
     return result;
+}
+
+SokVMResult sok_vm_execute_in_environment_with_trusted_context(
+                           SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context,
+                           const SokVMFileCapability *file_capability,
+                           SokVMTrustedModuleContext *trusted_context) {
+    return vm_execute_in_environment_with_context(
+        runtime, program, environment, output, output_context, importer,
+        importer_context, file_capability, trusted_context, true, true);
+}
+
+SokVMResult sok_vm_execute_in_environment_with_runtime_context(
+                           SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context,
+                           const SokVMFileCapability *file_capability,
+                           SokVMTrustedModuleContext *trusted_context) {
+    return vm_execute_in_environment_with_context(
+        runtime, program, environment, output, output_context, importer,
+        importer_context, file_capability, trusted_context, false, false);
+}
+
+SokVMResult sok_vm_execute_in_environment_with_capabilities(
+                           SokRuntime *runtime,
+                           const SokBytecodeProgram *program,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context,
+                           const SokVMFileCapability *file_capability) {
+    return vm_execute_in_environment_with_context(
+        runtime, program, environment, output, output_context, importer,
+        importer_context, file_capability, NULL, false, false);
 }
 
 SokVMResult sok_vm_execute_in_environment_with_importer(
