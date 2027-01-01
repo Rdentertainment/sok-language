@@ -127,7 +127,47 @@ This is an editorial information architecture, not an instruction to create or r
 
 ## 5. Visual identity principles
 
-### 5.1 Design character
+### 5.1 Sundanese cultural references and proposed palette
+
+The visual identity should draw from identifiable Sundanese cultural references while remaining an original SOK design.
+
+**Symbol direction: kujang-inspired mark**
+
+- The kujang is a recognized symbol associated with Sundanese identity and appears in the official West Java regional emblem.
+- SOK may explore an original, simplified kujang-inspired silhouette or a geometric detail derived from its form.
+- Do not copy the West Java government emblem, its complete shield composition, official proportions, motto, or other protected/official arrangements.
+- Do not present a newly designed SOK mark as a historical kujang artifact. It is a contemporary design inspired by the cultural symbol.
+- Before finalizing a mark, review its form and cultural interpretation with knowledgeable Sundanese cultural reviewers.
+
+**Color direction: a restrained palette inspired by Sundanese color vocabulary and cultural artifacts**
+
+The following HEX values are initial digital design approximations for review. They are not canonical historical color codes, and the traditional color names do not necessarily map to one universally fixed RGB/HEX value.
+
+| Reference name | Proposed digital value | Intended role |
+|---|---|---|
+| Paul (blue) | `#294C8E` | Primary brand color; links, key actions, and identity accents |
+| Héjo daun (leaf green) | `#39734A` | Secondary brand color; supporting highlights and positive states |
+| Gumading (ivory) | `#E8D9B5` | Warm neutral surface and background accent |
+| Hideung (black) | `#202124` | Main text, dark surfaces, and high-contrast elements |
+| Bodas (white) | `#FFFFFF` | Clean surfaces and contrast |
+| Koneng (yellow) | `#D6A43A` | Limited highlight; use sparingly |
+| Gandaria (purple) | `#76508B` | Optional tertiary accent for illustrations or special editorial details |
+
+The proposed starting balance is **paul blue + héjo daun green + gumading ivory**, supported by hideung and bodas neutrals. Koneng is a restrained highlight, while gandaria remains optional until tested in real interfaces.
+
+**Usage and accessibility rules**
+
+- Do not use every cultural color at equal strength. A consistent hierarchy is more important than displaying the entire palette at once.
+- Verify text and interface contrast for each foreground/background pairing; never assume a traditional color combination automatically meets accessibility requirements.
+- Do not rely on color alone to communicate status or meaning.
+- Test the palette in light and dark themes, code examples, documentation, logo reproduction, and small mobile screens before adoption.
+- Keep the proposed colors provisional until the owner approves a tested palette.
+
+**Cultural accuracy**
+
+Research describes a range of Sundanese color names and practices across different artifacts and communities. Some practices are specific to particular communities, regions, or textile traditions. Do not generalize one community's clothing or ceremonial palette as the single color identity of all Sundanese people. The palette above is a contemporary SOK interpretation, not a claim that there is one exclusive or universal Sundanese palette.
+
+### 5.2 Design character
 
 SOK's visual identity should communicate:
 
@@ -137,7 +177,7 @@ SOK's visual identity should communicate:
 - **Culturally grounded:** informed by Sundanese identity without relying on superficial decoration.
 - **Accessible:** readable across devices, screen sizes, and light/dark environments.
 
-### 5.2 Logo and symbols
+### 5.3 Logo and symbols
 
 - Use one consistent primary SOK wordmark across official project surfaces.
 - Preserve logo proportions, clear space, and legibility when variants are eventually approved.
@@ -145,7 +185,7 @@ SOK's visual identity should communicate:
 - Cultural motifs, if used, should have a clear design rationale and should not be treated as generic ornament.
 - Until official logo assets and usage variants are approved, use the project name as plain text rather than inventing an unofficial mark.
 
-### 5.3 Color, typography, and layout
+### 5.4 Color, typography, and layout
 
 The visual system should define accessible color tokens, typography roles, spacing, and component behavior before they are applied inconsistently across multiple surfaces.
 
@@ -155,7 +195,7 @@ The visual system should define accessible color tokens, typography roles, spaci
 - Ensure layouts work on narrow mobile screens as well as desktop.
 - Do not treat any unapproved color palette or font selection as an official SOK brand standard.
 
-### 5.4 Accessibility
+### 5.5 Accessibility
 
 - Do not communicate status through color alone.
 - Provide meaningful text labels for icons and controls.
