@@ -133,10 +133,10 @@ The current SOK logo direction is **wordmark-only**: the letters **SOK** form th
 
 **Working wordmark asset**
 
-- [SOK wordmark SVG](assets/brand/sok-wordmark.svg) is the current geometric wordmark concept.
+- [SOK wordmark SVG](assets/brand/sok-wordmark.svg) is the approved geometric SOK wordmark.
 - The wordmark uses custom geometric letter paths rather than a font dependency.
 - Its background is transparent.
-- The asset is a concept for review, not yet the final approved logo artwork. Preserve its proportions and do not redraw it inconsistently while it is under review.
+- The wordmark artwork has been visually approved by the project owner. Preserve its proportions and do not redraw it inconsistently.
 
 **Selected working colors**
 
@@ -154,7 +154,7 @@ Biru Paul and hideung are the selected direction for the SOK identity. Bodas is 
 - Use a white wordmark on hideung only as a deliberate reverse variant; create and review that asset separately rather than applying automatic filters.
 - Do not place Biru Paul directly on hideung for small text or small logo applications without checking contrast and legibility.
 - Do not rely on color alone to communicate status or meaning.
-- Test the wordmark at small sizes, on light and dark surfaces, and in monochrome before final approval.
+- Test the approved wordmark at small sizes, on light and dark surfaces, and in monochrome before producing additional variants.
 - Do not introduce additional brand colors without a separate identity review.
 
 **Cultural accuracy**
@@ -177,7 +177,7 @@ SOK's visual identity should communicate:
 - Preserve the proportions, clear space, and legibility of the SVG wordmark.
 - Do not stretch, distort, add effects to, or redraw the wordmark inconsistently.
 - Any future addition of a separate symbol requires a new, explicit identity decision.
-- Until the wordmark is formally approved as final, identify it as a concept under review.
+- The wordmark artwork is approved; any new variant or separate symbol requires a new, explicit identity decision.
 
 ### 5.4 Color, typography, and layout
 
