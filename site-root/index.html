@@ -217,13 +217,11 @@
           <div class="window-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>hello.sok</span><span> SOK / 0.1.0</span></div>
           <pre><span class="comment"># A first SOK program</span>
 <span class="kw">tulis</span> <span class="str">"Halo dunya!"</span>
+<span class="kw">tulis</span> <span class="str">"Wilujeng sumping ka SOK."</span>
 
 <span class="kw">tetep</span> ngaran = <span class="str">"SOK"</span>
-<span class="kw">robah</span> angka = <span class="num">21</span>
-
-<span class="kw">mun</span> angka &gt; <span class="num">10</span> {
-    <span class="kw">tulis</span> <span class="str">"Wilujeng sumping!"</span>
-}
+<span class="kw">robah</span> angka = <span class="num">10</span>
+angka = angka + <span class="num">5</span>
 
 <span class="kw">fungsi</span> tambah(a, b) {
     <span class="kw">balikeun</span> a + b
@@ -275,18 +273,20 @@
         <div class="example-code">
           <div class="window-top"><span>contoh.sok</span><span>Runnable example</span></div>
           <pre><span class="kw">tetep</span> ngaran = <span class="str">"SOK"</span>
-<span class="kw">robah</span> skor = <span class="num">85</span>
+<span class="kw">robah</span> angka = <span class="num">12</span>
 
-<span class="kw">fungsi</span> pesen(n) {
-    <span class="kw">mun</span> n &gt;= <span class="num">80</span> {
-        <span class="kw">balikeun</span> <span class="str">"Hadé pisan!"</span>
-    } <span class="kw">lain</span> {
-        <span class="kw">balikeun</span> <span class="str">"Terus latihan."</span>
-    }
+<span class="kw">fungsi</span> tambah(a, b) {
+    <span class="kw">balikeun</span> a + b
+}
+
+<span class="kw">mun</span> angka &gt; <span class="num">10</span> {
+    <span class="kw">tulis</span> <span class="str">"gedé"</span>
+} <span class="kw">lain</span> {
+    <span class="kw">tulis</span> <span class="str">"leutik atawa sarua"</span>
 }
 
 <span class="kw">tulis</span> ngaran
-<span class="kw">tulis</span> pesen(skor)</pre>
+<span class="kw">tulis</span> tambah(<span class="num">10</span>, <span class="num">20</span>)</pre>
         </div>
       </div>
     </section>
