@@ -3,560 +3,357 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="SOK — Sunda Objektif Kreatif. An early-release programming language with Sundanese-inspired syntax. Stable Python reference; experimental native runtime.">
-  <meta name="theme-color" content="#0c0c0c">
-  <title>SOK — Sunda Objektif Kreatif</title>
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./mark.svg">
+  <meta name="description" content="SOK (Sunda Objektif Kreatif) is an open-source programming language rooted in everyday Sundanese. Explore the language, examples, tools, and documentation.">
+  <meta name="theme-color" content="#202124">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="SOK — Sunda Objektif Kreatif">
-  <meta property="og:description" content="Programming language with Sundanese-inspired syntax. v0.1.0 — Python reference stable; native runtime experimental.">
+  <meta property="og:title" content="SOK — Rooted in Sunda. Engineered for the Future.">
+  <meta property="og:description" content="An open-source programming language rooted in everyday Sundanese. Built for the world.">
   <meta property="og:url" content="https://rdentertainment.github.io/sok-language/">
   <meta property="og:image" content="https://rdentertainment.github.io/sok-language/og.svg">
   <meta property="og:image:type" content="image/svg+xml">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="SOK — Sunda Objektif Kreatif">
-  <meta name="twitter:description" content="Programming language with Sundanese-inspired syntax. v0.1.0 — Python reference stable.">
+  <meta name="twitter:description" content="Rooted in Sunda. Engineered for the Future. Built for the World.">
   <meta name="twitter:image" content="https://rdentertainment.github.io/sok-language/og.svg">
+  <title>SOK — Sunda Objektif Kreatif</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./mark.svg">
+  <link rel="preload" href="./wordmark.svg" as="image" type="image/svg+xml">
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #0c0c0c;
-      --bg-elev: #141414;
-      --bg-soft: #1a1a1a;
-      --line: #2a2a2a;
-      --text: #ececec;
-      --muted: #9a9a9a;
-      --faint: #6e6e6e;
-      --amber: #d4a84b;
-      --amber-dim: #8d6b2d;
-      --ok: #7cb87c;
-      --warn: #c9a227;
-      --font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-      --mono: "IBM Plex Mono", "SF Mono", ui-monospace, monospace;
+      color-scheme: light;
+      --blue: #245A9C;
+      --blue-deep: #173B70;
+      --ink: #202124;
+      --paper: #FFFFFF;
+      --muted: #5F6670;
+      --soft: #F4F7FA;
+      --line: #E2E7ED;
+      --code: #171A20;
+      --code-text: #F4F7FA;
+      --green: #A9D6B4;
+      --radius: 18px;
+      --width: 1160px;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
     }
-
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      font-family: var(--font);
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-      -webkit-font-smoothing: antialiased;
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible { outline: 3px solid #7CA7D5; outline-offset: 3px; }
+    .skip { position: absolute; left: 1rem; top: -4rem; z-index: 100; background: var(--ink); color: white; padding: .7rem 1rem; border-radius: 8px; }
+    .skip:focus { top: 1rem; }
+    .container { width: min(var(--width), calc(100% - 48px)); margin-inline: auto; }
+    .site-header { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.94); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(32,33,36,.08); }
+    .nav { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+    .brand { display: inline-flex; align-items: center; text-decoration: none; flex: 0 0 auto; }
+    .brand img { display: block; width: 104px; height: 36px; object-fit: contain; object-position: left center; }
+    .nav-links { display: flex; align-items: center; gap: 28px; }
+    .nav-links a { text-decoration: none; color: #515862; font-size: .92rem; font-weight: 550; }
+    .nav-links a:hover { color: var(--blue); }
+    .nav-cta { background: var(--blue); color: white !important; padding: 10px 17px; border-radius: 9px; }
+    .nav-cta:hover { background: var(--blue-deep); }
+    .menu-toggle { display: none; border: 1px solid var(--line); background: white; color: var(--ink); border-radius: 9px; padding: 9px 12px; font: inherit; }
+    .hero { padding: 92px 0 82px; overflow: hidden; }
+    .hero-grid { display: grid; grid-template-columns: 1.02fr .98fr; align-items: center; gap: 64px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--blue); text-transform: uppercase; letter-spacing: .12em; font-size: .75rem; font-weight: 750; }
+    .eyebrow:before { content: ""; width: 25px; height: 2px; background: var(--blue); }
+    h1 { margin: 22px 0 20px; max-width: 700px; font-size: clamp(2.7rem, 5.6vw, 5.1rem); line-height: 1.02; letter-spacing: -.065em; font-weight: 760; }
+    h1 span { color: var(--blue); }
+    .hero-copy { max-width: 590px; color: var(--muted); font-size: 1.13rem; line-height: 1.75; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 19px; border-radius: 10px; text-decoration: none; font-weight: 680; font-size: .94rem; transition: transform .18s ease, background .18s ease; }
+    .button:hover { transform: translateY(-2px); }
+    .button-primary { background: var(--blue); color: white; }
+    .button-primary:hover { background: var(--blue-deep); }
+    .button-secondary { border: 1px solid #D5DDE6; color: var(--ink); background: white; }
+    .button-secondary:hover { border-color: var(--blue); color: var(--blue); }
+    .hero-note { margin-top: 24px; color: #777F89; font-size: .83rem; }
+    .hero-note strong { color: var(--ink); font-weight: 650; }
+    .code-window { border-radius: 17px; background: var(--code); color: var(--code-text); box-shadow: 0 28px 80px rgba(32,33,36,.18); overflow: hidden; transform: rotate(1.1deg); }
+    .window-top { height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,.1); color: #9CA6B2; font: 12px var(--mono); }
+    .dots { display: flex; gap: 6px; }
+    .dots i { width: 8px; height: 8px; border-radius: 50%; background: #66717D; }
+    .code-window pre { margin: 0; padding: 27px 28px 31px; overflow: auto; font: 14px/1.9 var(--mono); }
+    .code-window .kw { color: #8DB7E5; }
+    .code-window .str { color: var(--green); }
+    .code-window .num { color: #D9C28B; }
+    .code-window .comment { color: #8B949E; }
+    .window-foot { border-top: 1px solid rgba(255,255,255,.1); padding: 13px 20px; color: #9CA6B2; font: 11px var(--mono); display: flex; justify-content: space-between; gap: 10px; }
+    .trust-strip { background: var(--soft); border-block: 1px solid var(--line); }
+    .trust-items { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .trust-item { padding: 24px 20px; border-right: 1px solid var(--line); }
+    .trust-item:first-child { padding-left: 0; }
+    .trust-item:last-child { border: 0; }
+    .trust-item strong { display: block; font-size: 1.02rem; letter-spacing: -.02em; }
+    .trust-item span { display: block; color: var(--muted); font-size: .82rem; margin-top: 3px; }
+    section.content { padding: 92px 0; }
+    .section-head { max-width: 700px; margin-bottom: 38px; }
+    .section-kicker { color: var(--blue); text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; font-weight: 750; }
+    h2 { margin: 11px 0 12px; font-size: clamp(2rem, 3.5vw, 3.1rem); line-height: 1.12; letter-spacing: -.05em; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 1.03rem; max-width: 650px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 17px; }
+    .feature { border: 1px solid var(--line); border-radius: var(--radius); padding: 27px; background: white; }
+    .feature-index { color: var(--blue); font: 700 .78rem var(--mono); letter-spacing: .06em; }
+    .feature h3 { margin: 20px 0 8px; font-size: 1.14rem; letter-spacing: -.025em; }
+    .feature p { color: var(--muted); margin: 0; font-size: .93rem; }
+    .example-section { background: var(--ink); color: white; }
+    .example-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 70px; align-items: center; }
+    .example-section .section-kicker { color: #A9C8E9; }
+    .example-section h2 { color: white; }
+    .example-section .section-head p { color: #B5BBC4; }
+    .example-list { display: grid; gap: 14px; margin-top: 28px; }
+    .example-list div { display: flex; gap: 12px; align-items: flex-start; color: #D6DAE0; font-size: .9rem; }
+    .example-list b { color: #A9C8E9; font-family: var(--mono); font-weight: 600; }
+    .example-code { border: 1px solid rgba(255,255,255,.13); border-radius: 15px; background: #171A20; overflow: hidden; }
+    .example-code pre { margin: 0; padding: 26px 29px; overflow-x: auto; color: #E8EDF3; font: 13px/1.95 var(--mono); }
+    .example-code .kw { color: #8DB7E5; }
+    .example-code .str { color: var(--green); }
+    .example-code .num { color: #D9C28B; }
+    .example-code .comment { color: #8B949E; }
+    .status-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .status-card { padding: 24px; border: 1px solid var(--line); border-radius: 15px; }
+    .status-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .status-label { font-size: .7rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; padding: 5px 9px; border-radius: 999px; }
+    .stable { background: #E7F1EA; color: #315B3D; }
+    .experimental { background: #F0F2F5; color: #59616C; }
+    .status-card h3 { margin: 0 0 7px; font-size: 1.08rem; }
+    .status-card p { margin: 0; color: var(--muted); font-size: .91rem; }
+    .status-card .meta { margin-top: 14px; color: #777F89; font: 11px var(--mono); }
+    .install-section { background: var(--soft); }
+    .install-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 60px; align-items: center; }
+    .install-grid p { color: var(--muted); }
+    .terminal { border-radius: 15px; background: var(--code); color: white; overflow: hidden; }
+    .terminal-head { padding: 14px 19px; border-bottom: 1px solid rgba(255,255,255,.12); color: #A9B2BD; font: 11px var(--mono); }
+    .terminal pre { margin: 0; padding: 22px; overflow-x: auto; font: 12px/2 var(--mono); }
+    .terminal .prompt { color: #8DB7E5; }
+    .docs-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .docs-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 25px; border: 1px solid var(--line); border-radius: 15px; text-decoration: none; transition: border-color .18s ease, transform .18s ease; }
+    .docs-card:hover { border-color: var(--blue); transform: translateY(-2px); }
+    .docs-card strong { display: block; font-size: 1.05rem; }
+    .docs-card span { display: block; margin-top: 4px; color: var(--muted); font-size: .86rem; }
+    .docs-arrow { color: var(--blue); font-size: 1.5rem; }
+    .closing { padding: 70px 0; background: var(--blue); color: white; }
+    .closing-inner { display: flex; align-items: center; justify-content: space-between; gap: 30px; }
+    .closing h2 { max-width: 650px; margin: 0; font-size: clamp(1.8rem, 3.2vw, 2.7rem); }
+    .closing .button { background: white; color: var(--blue); flex: 0 0 auto; }
+    footer { background: var(--ink); color: #C5CAD1; padding: 34px 0; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 25px; }
+    .footer-brand { display: flex; align-items: center; gap: 16px; }
+    .footer-brand img { width: 82px; height: 28px; filter: none; background: #FFFFFF; padding: 4px 7px; border-radius: 5px; }
+    .footer-brand span { color: #AEB5BF; font-size: .78rem; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 20px; }
+    .footer-links a { color: #D2D7DE; text-decoration: none; font-size: .84rem; }
+    .footer-links a:hover { color: white; }
+    @media (max-width: 900px) {
+      .hero-grid, .example-grid, .install-grid { grid-template-columns: 1fr; gap: 38px; }
+      .hero { padding-top: 68px; }
+      .code-window { max-width: 650px; transform: none; }
+      .trust-items { grid-template-columns: repeat(2, 1fr); }
+      .trust-item:nth-child(2) { border-right: 0; }
+      .trust-item:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
     }
-
-    a { color: var(--amber); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-    a:hover { color: #e8c57a; }
-
-    .wrap {
-      width: min(920px, calc(100% - 2.5rem));
-      margin: 0 auto;
+    @media (max-width: 680px) {
+      .container { width: min(var(--width), calc(100% - 36px)); }
+      .nav { min-height: 68px; }
+      .brand img { width: 88px; }
+      .menu-toggle { display: inline-flex; }
+      .nav-links { display: flex; position: static; flex-direction: column; align-items: stretch; gap: 0; }
+      .js .nav-links { display: none; position: absolute; top: 68px; left: 0; right: 0; padding: 15px 20px 20px; background: white; border-bottom: 1px solid var(--line); }
+      .js .nav-links.open { display: flex; }
+      .nav-links a { padding: 12px 5px; }
+      .nav-links .nav-cta { text-align: center; margin-top: 8px; }
+      .hero { padding: 58px 0 56px; }
+      h1 { font-size: clamp(2.55rem, 12vw, 4rem); }
+      .hero-copy { font-size: 1rem; }
+      .code-window pre { padding: 20px; font-size: 12px; }
+      .window-foot { font-size: 9px; }
+      .trust-item { padding: 18px 12px; }
+      .trust-item:first-child { padding-left: 0; }
+      section.content { padding: 66px 0; }
+      .feature-grid, .status-grid, .docs-grid { grid-template-columns: 1fr; }
+      .feature { padding: 22px; }
+      .example-code pre { padding: 20px; font-size: 11px; }
+      .closing-inner, .footer-inner { align-items: flex-start; flex-direction: column; }
+      .footer-links { gap: 14px; }
     }
-
-    header.top {
-      border-bottom: 1px solid var(--line);
-      background: rgba(12, 12, 12, 0.92);
-      backdrop-filter: blur(8px);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .top-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0.85rem 0;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      text-decoration: none;
-      color: var(--text);
-    }
-    .brand img {
-      width: 1.55rem;
-      height: 1.55rem;
-      display: block;
-      border-radius: 0.3rem;
-    }
-    .brand strong {
-      font-size: 1.15rem;
-      letter-spacing: -0.04em;
-      font-weight: 700;
-    }
-    .brand span {
-      color: var(--faint);
-      font-size: 0.78rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-    .top-nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem 1rem;
-      font-size: 0.92rem;
-    }
-    .top-nav a {
-      color: var(--muted);
-      text-decoration: none;
-    }
-    .top-nav a:hover { color: var(--text); }
-
-    .hero {
-      padding: 3.25rem 0 2.25rem;
-      border-bottom: 1px solid var(--line);
-    }
-    .hero-mark {
-      width: 3.25rem;
-      height: 3.25rem;
-      margin-bottom: 1.1rem;
-      border-radius: 0.55rem;
-      border: 1px solid var(--line);
-    }
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.78rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--amber);
-      margin-bottom: 1rem;
-    }
-    .eyebrow i {
-      width: 0.45rem;
-      height: 0.45rem;
-      border-radius: 50%;
-      background: var(--amber);
-      display: inline-block;
-    }
-    h1 {
-      margin: 0 0 0.85rem;
-      font-size: clamp(2.35rem, 6vw, 3.6rem);
-      line-height: 1.05;
-      letter-spacing: -0.055em;
-      font-weight: 700;
-      max-width: 14ch;
-    }
-    .lead {
-      margin: 0;
-      max-width: 38rem;
-      color: var(--muted);
-      font-size: 1.08rem;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-top: 1.75rem;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.7rem 1.1rem;
-      border-radius: 0.45rem;
-      font-weight: 600;
-      font-size: 0.95rem;
-      text-decoration: none;
-      border: 1px solid transparent;
-    }
-    .btn-primary {
-      background: var(--amber);
-      color: #14110a;
-    }
-    .btn-primary:hover {
-      background: #e0b85a;
-      color: #14110a;
-    }
-    .btn-ghost {
-      border-color: var(--line);
-      color: var(--text);
-      background: transparent;
-    }
-    .btn-ghost:hover {
-      border-color: var(--amber-dim);
-      color: var(--amber);
-    }
-
-    section {
-      padding: 2.5rem 0;
-      border-bottom: 1px solid var(--line);
-    }
-    section h2 {
-      margin: 0 0 1rem;
-      font-size: 1.35rem;
-      letter-spacing: -0.03em;
-    }
-    section p { color: var(--muted); margin: 0 0 1rem; }
-
-    .code-shell {
-      background: var(--bg-elev);
-      border: 1px solid var(--line);
-      border-radius: 0.65rem;
-      overflow: hidden;
-      margin-top: 1.25rem;
-    }
-    .code-bar {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.65rem 0.9rem;
-      border-bottom: 1px solid var(--line);
-      color: var(--faint);
-      font-size: 0.78rem;
-      font-family: var(--mono);
-    }
-    .code-bar b { color: var(--muted); font-weight: 500; }
-    pre {
-      margin: 0;
-      padding: 1.1rem 1.15rem 1.25rem;
-      overflow-x: auto;
-      font-family: var(--mono);
-      font-size: 0.86rem;
-      line-height: 1.55;
-      color: #d8d8d8;
-    }
-    .k { color: #d4a84b; }
-    .s { color: #9ecb8c; }
-    .c { color: #6e6e6e; }
-    .n { color: #b7c3ef; }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-      gap: 1rem;
-    }
-    .card {
-      background: var(--bg-elev);
-      border: 1px solid var(--line);
-      border-radius: 0.65rem;
-      padding: 1.15rem 1.2rem;
-    }
-    .card h3 {
-      margin: 0 0 0.4rem;
-      font-size: 1rem;
-      letter-spacing: -0.02em;
-    }
-    .card p {
-      margin: 0;
-      font-size: 0.92rem;
-    }
-    .tag {
-      display: inline-block;
-      margin-bottom: 0.55rem;
-      padding: 0.15rem 0.45rem;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      border: 1px solid var(--line);
-      color: var(--muted);
-    }
-    .tag-stable {
-      border-color: #2f4f2f;
-      color: var(--ok);
-      background: #101810;
-    }
-    .tag-exp {
-      border-color: #4a3f18;
-      color: var(--warn);
-      background: #16140c;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.92rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 0.7rem 0.55rem;
-      border-bottom: 1px solid var(--line);
-      vertical-align: top;
-    }
-    th { color: var(--faint); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
-    td code, p code, li code {
-      font-family: var(--mono);
-      font-size: 0.86em;
-      background: var(--bg-soft);
-      padding: 0.1rem 0.35rem;
-      border-radius: 0.25rem;
-    }
-
-    .install pre {
-      background: transparent;
-      border: 0;
-      padding: 0.9rem 1rem;
-    }
-    .install .code-shell { margin-top: 0.75rem; }
-
-    .docs-pick {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-    .docs-pick a {
-      display: block;
-      padding: 1.25rem 1.2rem;
-      border: 1px solid var(--amber-dim);
-      border-radius: 0.65rem;
-      color: var(--amber);
-      text-decoration: none;
-      font-weight: 650;
-      background: #12100c;
-    }
-    .docs-pick a:hover { background: #1d1910; }
-    .docs-pick small {
-      display: block;
-      margin-top: 0.35rem;
-      color: var(--muted);
-      font-weight: 400;
-      font-size: 0.86rem;
-    }
-
-    footer {
-      padding: 2rem 0 3rem;
-      color: var(--faint);
-      font-size: 0.86rem;
-    }
-    footer .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem 1.25rem;
-      justify-content: space-between;
-      align-items: center;
-    }
-    footer nav { display: flex; flex-wrap: wrap; gap: 0.85rem; }
-    footer a { color: var(--muted); text-decoration: none; }
-    footer a:hover { color: var(--amber); }
-
-    @media (max-width: 640px) {
-      h1 { max-width: none; }
-      .top-nav { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *:before, *:after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
     }
   </style>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <header class="top">
-    <div class="wrap top-inner">
-      <a class="brand" href="./">
-        <img src="./mark.svg" width="24" height="24" alt="">
-        <strong>SOK</strong>
-        <span>v0.1.0</span>
-      </a>
-      <nav class="top-nav" aria-label="Page sections">
-        <a href="#about">About</a>
-        <a href="#example">Example</a>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="./" aria-label="SOK home"><img src="./wordmark.svg" alt="SOK — Sunda Objektif Kreatif"></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+      <nav class="nav-links" id="primary-nav" aria-label="Main navigation">
+        <a href="#language">The language</a>
         <a href="#implementations">Implementations</a>
-        <a href="#install">Install</a>
-        <a href="#docs">Docs</a>
-        <a href="https://github.com/Rdentertainment/sok-language">GitHub</a>
+        <a href="#install">Get started</a>
+        <a href="#docs">Documentation</a>
+        <a class="nav-cta" href="https://github.com/Rdentertainment/sok-language">GitHub ↗</a>
       </nav>
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <section class="hero">
-      <div class="wrap">
-        <img class="hero-mark" src="./mark.svg" width="52" height="52" alt="SOK mark">
-        <div class="eyebrow"><i></i> Open source · MIT · Early release</div>
-        <h1>Sunda Objektif Kreatif</h1>
-        <p class="lead">
-          SOK is a programming language whose everyday syntax is drawn from
-          Sundanese (<em>basa Sunda loma</em>). Source files use the
-          <code>.sok</code> extension. The current stable surface is the
-          Python reference interpreter; other runtimes are experimental.
-        </p>
-        <div class="actions">
-          <a class="btn btn-primary" href="./en/">Read the docs</a>
-          <a class="btn btn-ghost" href="https://github.com/Rdentertainment/sok-language">View source</a>
-          <a class="btn btn-ghost" href="https://github.com/Rdentertainment/sok-language/releases/tag/v0.1.0">v0.1.0 release</a>
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">Sunda Objektif Kreatif · Open source</div>
+          <h1>Programming, with a <span>Sundanese</span> voice.</h1>
+          <p class="hero-copy">SOK is an open-source programming language rooted in everyday Sundanese (<em>basa Sunda loma</em>). A distinct language identity, built through careful engineering and opened to the world.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="./en/">Explore the documentation ↗</a>
+            <a class="button button-secondary" href="https://github.com/Rdentertainment/sok-language">Explore the source</a>
+          </div>
+          <p class="hero-note"><strong>v0.1.0</strong> · Initial stable contract for the Python reference interpreter · Native runtime experimental</p>
         </div>
-      </div>
-    </section>
+        <div class="code-window" aria-label="Example SOK code">
+          <div class="window-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>hello.sok</span><span> SOK / 0.1.0</span></div>
+          <pre><span class="comment"># A first SOK program</span>
+<span class="kw">tulis</span> <span class="str">"Halo dunya!"</span>
+<span class="kw">tulis</span> <span class="str">"Wilujeng sumping ka SOK."</span>
 
-    <section id="about">
-      <div class="wrap">
-        <h2>What SOK is</h2>
-        <p>
-          SOK is built for clear programs with familiar Sundanese keywords:
-          <code>tulis</code> for output, <code>tetep</code> / <code>robah</code>
-          for bindings, <code>mun</code> / <code>lain</code> for branches,
-          <code>fungsi</code> / <code>balikeun</code> for functions, and
-          <code>paké</code> for local modules.
-        </p>
-        <div class="grid-2">
-          <article class="card">
-            <h3>Language surface</h3>
-            <p>Variables, arithmetic, strings, logic, loops, lists, dictionaries, functions, closures, and local <code>.sok</code> imports.</p>
-          </article>
-          <article class="card">
-            <h3>Honest versioning</h3>
-            <p>v0.1.0 is an initial contract, not SOK 1.0. Experimental paths are labeled and tested separately from the stable reference.</p>
-          </article>
-          <article class="card">
-            <h3>Tooling</h3>
-            <p>CLI, REPL, formatter, initial language server, VS Code and Acode editor support, bilingual documentation.</p>
-          </article>
-          <article class="card">
-            <h3>Long-term direction</h3>
-            <p>Self-hosting the compiler toolchain in SOK itself. Gate B1 covers a bounded compiler subset; the runtime is not yet self-hosted.</p>
-          </article>
-        </div>
-      </div>
-    </section>
+<span class="kw">tetep</span> ngaran = <span class="str">"SOK"</span>
+<span class="kw">robah</span> angka = <span class="num">10</span>
+angka = angka + <span class="num">5</span>
 
-    <section id="example">
-      <div class="wrap">
-        <h2>A first program</h2>
-        <p>Readable keywords, ordinary control flow, no ceremony.</p>
-        <div class="code-shell">
-          <div class="code-bar">hello.sok</div>
-          <pre><span class="k">tulis</span> <span class="s">"Halo dunya!"</span>
-
-<span class="k">tetep</span> ngaran = <span class="s">"SOK"</span>
-<span class="k">robah</span> umur = <span class="n">24</span>
-
-<span class="k">mun</span> umur >= <span class="n">18</span> {
-    <span class="k">tulis</span> <span class="s">"Geus dewasa"</span>
-} <span class="k">lain</span> {
-    <span class="k">tulis</span> <span class="s">"Can dewasa"</span>
+<span class="kw">fungsi</span> tambah(a, b) {
+    <span class="kw">balikeun</span> a + b
 }
 
-<span class="k">fungsi</span> tambah(a, b) {
-    <span class="k">balikeun</span> a + b
+<span class="kw">tulis</span> tambah(<span class="num">10</span>, <span class="num">20</span>)</pre>
+          <div class="window-foot"><span>Everyday Sundanese keywords</span><span>*.sok</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="trust-strip" aria-label="Project facts">
+      <div class="container trust-items">
+        <div class="trust-item"><strong>Everyday Sundanese</strong><span>Language identity</span></div>
+        <div class="trust-item"><strong>Open source · MIT</strong><span>Public development</span></div>
+        <div class="trust-item"><strong>Python 3.10–3.14</strong><span>Reference interpreter target</span></div>
+        <div class="trust-item"><strong>v0.1.0</strong><span>Initial stable release</span></div>
+      </div>
+    </div>
+
+    <section class="content" id="language">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">A language with its own character</div>
+          <h2>Rooted in Sunda. Engineered for the Future. Built for the World.</h2>
+          <p>SOK is not simply another language translated word-for-word. Its everyday keywords and learning experience begin with Sundanese, while its engineering is guided by explicit contracts, tests, and honest capability labels.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature"><span class="feature-index">01 / LANGUAGE</span><h3>Everyday Sundanese</h3><p>Readable keywords such as <code>tulis</code>, <code>tetep</code>, <code>mun</code>, and <code>fungsi</code> give the language its own linguistic character.</p></article>
+          <article class="feature"><span class="feature-index">02 / ENGINEERING</span><h3>Evidence before claims</h3><p>Stable behavior is defined by a reference implementation and compatibility contract. Experimental backends are labeled honestly.</p></article>
+          <article class="feature"><span class="feature-index">03 / ECOSYSTEM</span><h3>Open to everyone</h3><p>Open-source development, editor support, practical examples, and separate Sundanese and English documentation editions.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="content example-section" id="example">
+      <div class="container example-grid">
+        <div>
+          <div class="section-kicker">Read the code</div>
+          <h2>Familiar ideas. A different voice.</h2>
+          <div class="section-head"><p>Start with output, bindings, conditions, and functions. The syntax is designed to be approachable without hiding the underlying programming concepts.</p></div>
+          <div class="example-list">
+            <div><b>tulis</b><span>Display a value.</span></div>
+            <div><b>tetep / robah</b><span>Declare bindings.</span></div>
+            <div><b>mun / lain</b><span>Express conditional branches.</span></div>
+            <div><b>fungsi / balikeun</b><span>Define and return from functions.</span></div>
+          </div>
+        </div>
+        <div class="example-code">
+          <div class="window-top"><span>contoh.sok</span><span>Runnable example</span></div>
+          <pre><span class="kw">tetep</span> ngaran = <span class="str">"SOK"</span>
+<span class="kw">robah</span> angka = <span class="num">12</span>
+
+<span class="kw">fungsi</span> tambah(a, b) {
+    <span class="kw">balikeun</span> a + b
 }
 
-<span class="k">tulis</span> tambah(<span class="n">10</span>, <span class="n">20</span>)</pre>
+<span class="kw">mun</span> angka &gt; <span class="num">10</span> {
+    <span class="kw">tulis</span> <span class="str">"gedé"</span>
+} <span class="kw">lain</span> {
+    <span class="kw">tulis</span> <span class="str">"leutik atawa sarua"</span>
+}
+
+<span class="kw">tulis</span> ngaran
+<span class="kw">tulis</span> tambah(<span class="num">10</span>, <span class="num">20</span>)</pre>
         </div>
       </div>
     </section>
 
-    <section id="implementations">
-      <div class="wrap">
-        <h2>Implementations</h2>
-        <p>Pick the path that matches your goal. Only one target is stable in v0.1.0.</p>
-        <div class="grid-2">
-          <article class="card">
-            <span class="tag tag-stable">Stable</span>
-            <h3>Python reference interpreter</h3>
-            <p>Defines current language semantics. Broadest feature set. Requires Python 3.10+.</p>
-          </article>
-          <article class="card">
-            <span class="tag tag-exp">Experimental</span>
-            <h3>Python bytecode VM</h3>
-            <p>Stack VM for a documented subset. Unsupported syntax fails explicitly.</p>
-          </article>
-          <article class="card">
-            <span class="tag tag-exp">Experimental</span>
-            <h3>Native C11 runtime</h3>
-            <p>Standalone CLI without Python. Not feature-equivalent to the reference yet.</p>
-          </article>
-          <article class="card">
-            <span class="tag tag-exp">Experimental</span>
-            <h3>SOK-written compiler</h3>
-            <p>Self-hosting within the owner-approved Gate B1 subset. Native VM remains the trusted substrate.</p>
-          </article>
+    <section class="content" id="implementations">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Implementation status</div>
+          <h2>Know what is stable.</h2>
+          <p>SOK is an evolving language. These labels distinguish the supported reference path from experimental implementations and long-term research.</p>
+        </div>
+        <div class="status-grid">
+          <article class="status-card"><div class="status-top"><span class="status-label stable">Stable · v0.1.0</span></div><h3>Python reference interpreter</h3><p>The authoritative implementation for the current stable language contract. Target matrix: CPython 3.10–3.14 on Ubuntu 22.04 / 24.04 x86_64.</p><div class="meta">PRIMARY REFERENCE</div></article>
+          <article class="status-card"><div class="status-top"><span class="status-label experimental">Experimental</span></div><h3>Python bytecode VM</h3><p>A bytecode execution path for a documented subset. It is not covered by the stable compatibility guarantee.</p><div class="meta">SUBSET IMPLEMENTATION</div></article>
+          <article class="status-card"><div class="status-top"><span class="status-label experimental">Experimental</span></div><h3>Native C11 runtime</h3><p>A standalone native runtime is available, but semantic parity with the Python reference is incomplete.</p><div class="meta">TRUSTED NATIVE SUBSTRATE</div></article>
+          <article class="status-card"><div class="status-top"><span class="status-label experimental">Bounded milestone</span></div><h3>Compiler self-hosting</h3><p>Gate B1 passed for a frozen compiler subset. This is not full language parity or a fully self-hosted runtime.</p><div class="meta">GATE B1 · LIMITED SCOPE</div></article>
         </div>
       </div>
     </section>
 
-    <section id="install" class="install">
-      <div class="wrap">
-        <h2>Install (Python reference)</h2>
-        <p>This is the supported path for learning the language and for the v0.1.0 contract.</p>
-        <div class="code-shell">
-          <div class="code-bar">terminal</div>
-          <pre>git clone https://github.com/Rdentertainment/sok-language.git
-cd sok-language
-python -m pip install -e .
-sok examples/hello.sok</pre>
+    <section class="content install-section" id="install">
+      <div class="container install-grid">
+        <div>
+          <div class="section-kicker">Start building</div>
+          <h2>Your first program is a few commands away.</h2>
+          <p>Use the Python reference interpreter for the stable v0.1.0 experience. Python 3.10 or newer is required.</p>
+          <a class="button button-primary" href="https://github.com/Rdentertainment/sok-language/releases/tag/v0.1.0">View v0.1.0 release ↗</a>
         </div>
-        <p style="margin-top:1.1rem">
-          REPL: <code>sok</code> · Format: <code>sok format file.sok</code> · Tests:
-          <code>python -m unittest discover -s tests -v</code>
-        </p>
+        <div class="terminal">
+          <div class="terminal-head">TERMINAL · PYTHON REFERENCE</div>
+          <pre><span class="prompt">$</span> git clone https://github.com/Rdentertainment/sok-language.git
+<span class="prompt">$</span> cd sok-language
+<span class="prompt">$</span> python -m pip install -e .
+<span class="prompt">$</span> sok examples/hello.sok
+
+<span class="comment"># Start the interactive REPL</span>
+<span class="prompt">$</span> sok</pre>
+        </div>
       </div>
     </section>
 
-    <section id="status">
-      <div class="wrap">
-        <h2>Project status</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th>State</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Release</td>
-              <td><code>v0.1.0</code> (2026-12-23)</td>
-            </tr>
-            <tr>
-              <td>Stable contract</td>
-              <td>Python reference interpreter only</td>
-            </tr>
-            <tr>
-              <td>Supported matrix</td>
-              <td>CPython 3.10–3.14 on Ubuntu 22.04 / 24.04 (x86_64)</td>
-            </tr>
-            <tr>
-              <td>Native / bytecode</td>
-              <td>Experimental — documented gaps remain</td>
-            </tr>
-            <tr>
-              <td>Compiler Gate B1</td>
-              <td>Passed for a frozen subset — not full language parity</td>
-            </tr>
-            <tr>
-              <td>SOK 1.0</td>
-              <td>Not released</td>
-            </tr>
-            <tr>
-              <td>License</td>
-              <td>MIT</td>
-            </tr>
-          </tbody>
-        </table>
+    <section class="content" id="docs">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Learn in your language</div>
+          <h2>Two editions. One shared source of truth.</h2>
+          <p>Official documentation is maintained separately in English and Basa Sunda. Each edition keeps its own voice while communicating the same technical facts and limitations.</p>
+        </div>
+        <div class="docs-grid">
+          <a class="docs-card" href="./en/"><div><strong>English documentation</strong><span>Getting started, language reference, CLI, implementation matrix</span></div><span class="docs-arrow" aria-hidden="true">↗</span></a>
+          <a class="docs-card" href="./su/"><div><strong>Dokuméntasi Basa Sunda</strong><span>Pituduh, katerangan basa, rujukan paréntah</span></div><span class="docs-arrow" aria-hidden="true">↗</span></a>
+        </div>
       </div>
     </section>
 
-    <section id="docs">
-      <div class="wrap">
-        <h2>Documentation</h2>
-        <p>
-          Official docs are maintained as two separate editions so each language
-          keeps its own navigation and voice.
-        </p>
-        <nav class="docs-pick" aria-label="Documentation language">
-          <a href="./en/">
-            English documentation
-            <small>Getting started, reference, CLI, implementation matrix</small>
-          </a>
-          <a href="./su/">
-            Dokuméntasi Basa Sunda
-            <small>Pituduh, katerangan basa, rujukan paréntah</small>
-          </a>
-        </nav>
+    <section class="closing">
+      <div class="container closing-inner">
+        <h2>Rooted in Sunda. Engineered for the Future. Built for the World.</h2>
+        <a class="button" href="https://github.com/Rdentertainment/sok-language">Build with SOK on GitHub ↗</a>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="wrap row">
-      <div>© 2026 SOK · Sunda Objektif Kreatif · MIT License</div>
-      <nav aria-label="Footer">
+    <div class="container footer-inner">
+      <div class="footer-brand"><img src="./wordmark.svg" alt="SOK"><span>© 2027 SOK · Sunda Objektif Kreatif · MIT License</span></div>
+      <nav class="footer-links" aria-label="Footer navigation">
         <a href="https://github.com/Rdentertainment/sok-language">GitHub</a>
         <a href="https://github.com/Rdentertainment/sok-language/releases">Releases</a>
         <a href="./en/">Docs (EN)</a>
@@ -564,5 +361,21 @@ sok examples/hello.sok</pre>
       </nav>
     </div>
   </footer>
+  <script>
+    document.documentElement.classList.add("js");
+    const toggle = document.querySelector(".menu-toggle");
+    const nav = document.querySelector("#primary-nav");
+    toggle.addEventListener("click", () => {
+      const open = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!open));
+      nav.classList.toggle("open", !open);
+    });
+    nav.addEventListener("click", (event) => {
+      if (event.target.closest("a")) {
+        toggle.setAttribute("aria-expanded", "false");
+        nav.classList.remove("open");
+      }
+    });
+  </script>
 </body>
 </html>

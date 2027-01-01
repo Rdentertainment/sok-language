@@ -38,6 +38,9 @@ jobs:
           test -s "$RUNNER_TEMP/sok-docs-site/index.html"
           test -s "$RUNNER_TEMP/sok-docs-site/en/index.html"
           test -s "$RUNNER_TEMP/sok-docs-site/su/index.html"
+          test -s "$RUNNER_TEMP/sok-docs-site/wordmark.svg"
+          grep -q 'Programming, with a' "$RUNNER_TEMP/sok-docs-site/index.html"
+          grep -q 'Rooted in Sunda.' "$RUNNER_TEMP/sok-docs-site/index.html"
           grep -q 'English documentation' "$RUNNER_TEMP/sok-docs-site/index.html"
           grep -q 'Dokuméntasi Basa Sunda' "$RUNNER_TEMP/sok-docs-site/index.html"
       - name: Upload GitHub Pages artifact
