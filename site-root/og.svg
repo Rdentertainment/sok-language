@@ -1,13 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="SOK — Sunda Objektif Kreatif">
   <rect width="1200" height="630" fill="#202124"/>
   <rect x="64" y="64" width="1072" height="502" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="2"/>
-  <g transform="translate(105 140) scale(.72)" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="90" y="100" width="660" height="250" rx="20" fill="#FFFFFF"/>
+  <g transform="translate(105 125) scale(.70)" fill="none" stroke="#245A9C" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
     <path d="M222 75 C205 58 181 50 153 50 C112 50 85 72 85 103 C85 135 111 148 153 158 C197 168 222 181 222 211 C222 244 193 260 151 260 C119 260 91 249 70 228" transform="translate(0,12) scale(1,0.76190476)"/>
     <path d="M400 50 C354 50 326 81 326 130 C326 179 354 210 400 210 C446 210 474 179 474 130 C474 81 446 50 400 50 Z"/>
     <path d="M568 50 V210 M568 132 L704 50 M568 132 L704 210"/>
   </g>
-  <text x="105" y="390" font-family="system-ui, sans-serif" font-size="32" font-weight="700" fill="#FFFFFF">Sunda Objektif Kreatif</text>
-  <text x="105" y="458" font-family="system-ui, sans-serif" font-size="43" font-weight="700" fill="#FFFFFF">Rooted in Sunda.</text>
-  <text x="105" y="512" font-family="system-ui, sans-serif" font-size="34" fill="#9DBDE0">Engineered for the Future. Built for the World.</text>
-  <rect x="105" y="535" width="155" height="5" rx="2" fill="#245A9C"/>
+  <text x="90" y="425" font-family="system-ui, sans-serif" font-size="43" font-weight="700" fill="#FFFFFF">Rooted in Sunda.</text>
+  <text x="90" y="482" font-family="system-ui, sans-serif" font-size="32" fill="#C8D8E9">Engineered for the Future.</text>
+  <text x="90" y="525" font-family="system-ui, sans-serif" font-size="32" fill="#C8D8E9">Built for the World.</text>
+  <rect x="90" y="544" width="155" height="5" rx="2" fill="#245A9C"/>
 </svg>
