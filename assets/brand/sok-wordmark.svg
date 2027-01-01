@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 270" role="img" aria-labelledby="title desc">
+  <title id="title">SOK wordmark</title>
+  <desc id="desc">Geometric SOK wordmark in Paul blue on a transparent background.</desc>
+  <g fill="none" stroke="#245A9C" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+    <!-- S is vertically normalized to the same cap height and baseline as O and K. -->
+    <path d="M222 75
+             C205 58 181 50 153 50
+             C112 50 85 72 85 103
+             C85 135 111 148 153 158
+             C197 168 222 181 222 211
+             C222 244 193 260 151 260
+             C119 260 91 249 70 228"
+          transform="translate(0,12) scale(1,0.76190476)"/>
+    <!-- O -->
+    <path d="M400 50
+             C354 50 326 81 326 130
+             C326 179 354 210 400 210
+             C446 210 474 179 474 130
+             C474 81 446 50 400 50 Z"/>
+    <!-- K -->
+    <path d="M568 50 V210 M568 132 L704 50 M568 132 L704 210"/>
+  </g>
+</svg>
