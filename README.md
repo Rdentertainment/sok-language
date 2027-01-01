@@ -10,6 +10,8 @@ SOK is an experimental, open-source programming language whose syntax is inspire
 
 **Identity guidelines:** [SOK Identity Guidelines](IDENTITY_GUIDELINES.md) — practical guidance for language, documentation, visual identity, developer experience, and global communication (draft for review).
 
+**SOK wordmark (concept):** [SVG asset](assets/brand/sok-wordmark.svg) — wordmark-only concept in Biru Paul (`#245A9C`), pending final visual review.
+
 ## Long-term goal: Native self-hosting and language independence
 
 The long-term project goal is for SOK to become an independently implementable and self-hosted programming language: its compiler, bytecode format/codec, virtual machine, command-line tools, interpreter/runtime, and core toolchain should ultimately be implemented in SOK itself, without requiring another programming language to build or execute the SOK toolchain.
