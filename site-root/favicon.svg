@@ -1,12 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SOK">
-  <rect width="64" height="64" rx="12" fill="#0c0c0c"/>
-  <!-- S -->
-  <path fill="none" stroke="#d4a84b" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"
-        d="M10 20 H26 C30 20 30 27 26 27 H18 C14 27 14 36 18 36 H30"/>
-  <!-- O -->
-  <rect x="33" y="19" width="14" height="18" rx="7" fill="none" stroke="#d4a84b" stroke-width="4"/>
-  <!-- K -->
-  <path fill="none" stroke="#d4a84b" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"
-        d="M52 19 V37 M52 28 L60 19 M52 28 L60 37"/>
-  <rect x="10" y="44" width="44" height="2.5" rx="1" fill="#d4a84b" opacity="0.85"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <path d="M8 20 H24 C30 20 30 28 24 28 H17 C11 28 11 37 17 37 H27" fill="none" stroke="#245A9C" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M39 20 C32 20 31 27 31 32 C31 37 32 44 39 44 C46 44 47 37 47 32 C47 27 46 20 39 20 Z" fill="none" stroke="#245A9C" stroke-width="4.2"/>
+  <path d="M53 20 V44 M53 32 L62 21 M53 32 L62 43" fill="none" stroke="#245A9C" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
