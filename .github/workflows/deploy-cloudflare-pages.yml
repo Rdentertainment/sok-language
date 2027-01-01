@@ -1,0 +1,51 @@
+name: Deploy SOK to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "en/**"
+      - "su/**"
+      - "site-root/**"
+      - "scripts/build-docs-site.sh"
+      - "requirements-docs.txt"
+      - ".github/workflows/deploy-cloudflare-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install documentation dependencies
+        run: python -m pip install -r requirements-docs.txt
+
+      - name: Build both language editions
+        run: sh scripts/build-docs-site.sh "$RUNNER_TEMP/sok-docs-site"
+
+      - name: Verify generated site
+        run: |
+          test -s "$RUNNER_TEMP/sok-docs-site/index.html"
+          test -s "$RUNNER_TEMP/sok-docs-site/en/index.html"
+          test -s "$RUNNER_TEMP/sok-docs-site/su/index.html"
+          test -s "$RUNNER_TEMP/sok-docs-site/wordmark.svg"
+
+      - name: Deploy to Cloudflare Pages
+        run: npx --yes wrangler@4 pages deploy "$RUNNER_TEMP/sok-docs-site" --project-name=sok --branch="$GITHUB_REF_NAME"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
