@@ -159,6 +159,8 @@ The proposed starting balance is **paul blue + héjo daun green + gumading ivory
 
 - Do not use every cultural color at equal strength. A consistent hierarchy is more important than displaying the entire palette at once.
 - Verify text and interface contrast for each foreground/background pairing; never assume a traditional color combination automatically meets accessibility requirements.
+- Initial contrast checks for the proposed values indicate that white text on paul, héjo daun, or gandaria; and dark text on gumading or koneng, are suitable starting pairings for normal text (each exceeds a 4.5:1 contrast ratio). Recheck final rendered colors and states before release.
+- Avoid white text on gumading or koneng for normal-sized text; those pairings do not meet the 4.5:1 target.
 - Do not rely on color alone to communicate status or meaning.
 - Test the palette in light and dark themes, code examples, documentation, logo reproduction, and small mobile screens before adoption.
 - Keep the proposed colors provisional until the owner approves a tested palette.
