@@ -1843,6 +1843,39 @@ SokVMResult sok_vm_execute_program_in_environment_with_capabilities(
     return result;
 }
 
+/* Trusted execution from a runtime-owned PROGRAM preserves the image identity
+ * used by closures while keeping the opaque owner value rooted. */
+SokVMResult sok_vm_execute_program_in_environment_with_trusted_context(
+                           SokRuntime *runtime,
+                           SokValue program_value,
+                           SokValue environment,
+                           SokVMOutputFn output,
+                           void *output_context,
+                           SokVMImportFn importer,
+                           void *importer_context,
+                           const SokVMFileCapability *file_capability,
+                           SokVMTrustedModuleContext *trusted_context) {
+    if (runtime == NULL || trusted_context == NULL)
+        return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_INVALID_ARGUMENT);
+    SokBytecodeImage *image = NULL;
+    if (!sok_program_image(runtime, program_value, &image) || image == NULL)
+        return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_INVALID_ARGUMENT);
+    size_t root_base = sok_root_depth(runtime);
+    if (!sok_root_push(runtime, program_value))
+        return vm_result(SOK_VM_OUT_OF_MEMORY, 0U, SOK_BC_VALID);
+    if (!sok_program_image(runtime, program_value, &image) || image == NULL) {
+        (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+        return vm_result(SOK_VM_INVALID_ARGUMENT, 0U, SOK_BC_INVALID_ARGUMENT);
+    }
+    const SokBytecodeProgram *program = sok_bytecode_image_program(image);
+    SokVMResult result = vm_execute_in_environment_with_context(
+        runtime, program, environment, output, output_context, importer,
+        importer_context, file_capability, trusted_context, true, true, image);
+    if (sok_root_depth(runtime) > root_base)
+        (void)sok_root_pop(runtime, sok_root_depth(runtime) - root_base);
+    return result;
+}
+
 SokVMResult sok_vm_execute_in_environment_with_trusted_context(
                            SokRuntime *runtime,
                            const SokBytecodeProgram *program,
