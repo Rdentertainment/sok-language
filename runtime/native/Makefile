@@ -10,6 +10,7 @@ BYTECODE_TEST_BIN := $(BUILD_DIR)/test_bytecode
 BYTECODE_GOLDEN_TEST_BIN := $(BUILD_DIR)/test_bytecode_golden
 BYTECODE_FIXTURES_TEST_BIN := $(BUILD_DIR)/test_bytecode_fixtures
 VM_TEST_BIN := $(BUILD_DIR)/test_vm
+VM_HOST_INVOCATION_TEST_BIN := $(BUILD_DIR)/test_sok_vm_host_invocation
 LEXER_TEST_BIN := $(BUILD_DIR)/test_lexer
 PARSER_TEST_BIN := $(BUILD_DIR)/test_parser
 COMPILER_TEST_BIN := $(BUILD_DIR)/test_compiler
@@ -26,7 +27,7 @@ BINDIR ?= $(PREFIX)/bin
 
 .PHONY: all test check-compiler-interfaces install uninstall clean
 
-all: $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(SOKBC_PARITY_TEST_BIN) $(SOKBC_STRING_OPERAND_PARITY_TEST_BIN) $(SOKBC_ALL_OPCODE_PARITY_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN)
+all: $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(SOKBC_PARITY_TEST_BIN) $(SOKBC_STRING_OPERAND_PARITY_TEST_BIN) $(SOKBC_ALL_OPCODE_PARITY_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(VM_HOST_INVOCATION_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -62,6 +63,9 @@ $(VM_TEST_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c tests/test_vm.c -o $(VM_TEST_BIN) $(LDLIBS)
 
 
+$(VM_HOST_INVOCATION_TEST_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c tests/test_sok_vm_host_invocation.c include/sok_value.h include/sok_byte_buffer.h include/sok_bytecode.h include/sok_vm.h include/sok_lexer.h include/sok_parser.h include/sok_compiler.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_bytecode_io.c src/sok_vm.c src/sok_lexer.c src/sok_parser.c src/sok_compiler.c tests/test_sok_vm_host_invocation.c -o $(VM_HOST_INVOCATION_TEST_BIN) $(LDLIBS)
+
 $(LEXER_TEST_BIN): src/sok_lexer.c tests/test_lexer.c include/sok_lexer.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) src/sok_lexer.c tests/test_lexer.c -o $(LEXER_TEST_BIN)
 
@@ -89,7 +93,7 @@ $(SOK_BIN): src/sok_value.c src/sok_byte_buffer.c src/sok_bytecode.c src/sok_byt
 check-compiler-interfaces:
 	python -m unittest discover -s ../../tests -p 'test_compiler_interfaces.py'
 
-test: check-compiler-interfaces $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN) $(VM_LOADER_BINDINGS_TEST_BIN) $(COMPILER_DESCRIPTOR_TEST_BIN) $(SOKBC_PARITY_TEST_BIN) $(SOKBC_STRING_OPERAND_PARITY_TEST_BIN) $(SOKBC_ALL_OPCODE_PARITY_TEST_BIN)
+test: check-compiler-interfaces $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TEST_BIN) $(BYTECODE_TEST_BIN) $(BYTECODE_GOLDEN_TEST_BIN) $(BYTECODE_FIXTURES_TEST_BIN) $(VM_TEST_BIN) $(VM_HOST_INVOCATION_TEST_BIN) $(LEXER_TEST_BIN) $(PARSER_TEST_BIN) $(COMPILER_TEST_BIN) $(SOK_BIN) $(SOK_VM_BIN) $(SOK_COMPILE_VM_BIN) $(VM_LOADER_BINDINGS_TEST_BIN) $(COMPILER_DESCRIPTOR_TEST_BIN) $(SOKBC_PARITY_TEST_BIN) $(SOKBC_STRING_OPERAND_PARITY_TEST_BIN) $(SOKBC_ALL_OPCODE_PARITY_TEST_BIN)
 	./$(TEST_BIN)
 	./$(BYTE_BUFFER_TEST_BIN)
 	./$(BYTE_IO_TEST_BIN)
@@ -99,6 +103,7 @@ test: check-compiler-interfaces $(TEST_BIN) $(BYTE_BUFFER_TEST_BIN) $(BYTE_IO_TE
 	sh tests/test_sokbc_all_opcode_parity.sh ./$(SOK_BIN) ../../compiler/test_sokbc_all_opcode_parity.sok ./$(SOKBC_ALL_OPCODE_PARITY_TEST_BIN)
 	./$(BYTECODE_FIXTURES_TEST_BIN)
 	./$(VM_TEST_BIN)
+	./$(VM_HOST_INVOCATION_TEST_BIN) ../../runtime/vm.sok
 	./$(LEXER_TEST_BIN)
 	./$(PARSER_TEST_BIN)
 	./$(COMPILER_TEST_BIN)
