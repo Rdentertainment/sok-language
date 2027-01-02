@@ -1,10 +1,15 @@
-"""Execute every fenced SOK example in the specification and two documentation editions.
+"""Execute fenced SOK examples and check outputs when explicitly documented.
 
 The examples are run by the Python reference interpreter. Multi-file module
 examples use comment markers such as "# matematika.sok" and "# main.sok" to
 materialize their virtual source files in a temporary project directory.
+
+A SOK comment of the form "# EXPECT: <JSON value>" declares one expected
+value emitted by a `tulis` statement. Multiple directives declare output
+values in order. Examples without directives remain execution-only checks.
 """
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -25,8 +30,32 @@ def documentation_pages():
         for language in DOCUMENTATION_LANGUAGES
         for path in sorted((ROOT / language).glob("*.md"))
     )
+
+
 SOK_FENCE = re.compile(r"```sok[ \t]*\r?\n(.*?)\r?\n```", re.DOTALL)
 MODULE_MARKER = re.compile(r"^#\s+([A-Za-z_][A-Za-z0-9_]*\.sok)\s*$")
+EXPECTED_OUTPUT_MARKER = "# EXPECT:"
+
+
+def extract_expected_output(source):
+    """Remove output directives from source and decode their JSON values."""
+    program_lines = []
+    expected = []
+
+    for line_number, line in enumerate(source.splitlines(), start=1):
+        directive = line.lstrip()
+        if directive.startswith(EXPECTED_OUTPUT_MARKER):
+            encoded = directive[len(EXPECTED_OUTPUT_MARKER):].strip()
+            try:
+                expected.append(json.loads(encoded))
+            except json.JSONDecodeError as error:
+                raise AssertionError(
+                    f"invalid JSON output expectation on example line {line_number}: {encoded!r}"
+                ) from error
+        else:
+            program_lines.append(line)
+
+    return "\n".join(program_lines), expected
 
 
 def materialize_example(source, directory):
@@ -69,6 +98,13 @@ def materialize_example(source, directory):
 
 
 class DocumentationExampleTests(unittest.TestCase):
+    def test_expected_output_directives_are_removed_and_decoded(self):
+        program, expected = extract_expected_output(
+            'tulis "first"\n# EXPECT: "first"\n# EXPECT: 42'
+        )
+        self.assertEqual(program, 'tulis "first"')
+        self.assertEqual(expected, ["first", 42])
+
     def test_specification_and_bilingual_sok_fenced_examples_execute(self):
         executed = 0
         pages = documentation_pages()
@@ -78,13 +114,15 @@ class DocumentationExampleTests(unittest.TestCase):
             markdown = document.read_text(encoding="utf-8")
             examples = list(SOK_FENCE.finditer(markdown))
             for index, match in enumerate(examples, start=1):
-                source = match.group(1)
+                source, expected = extract_expected_output(match.group(1))
                 with self.subTest(document=relative_path, example=index):
                     with TemporaryDirectory() as temporary:
                         directory = Path(temporary)
                         entry, program = materialize_example(source, directory)
                         output = []
                         Interpreter(output.append).run(program, source_path=entry)
+                        if expected:
+                            self.assertEqual(output, expected)
                 executed += 1
 
         self.assertGreater(executed, 0, "no fenced SOK examples were discovered")
