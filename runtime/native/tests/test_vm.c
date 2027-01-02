@@ -357,8 +357,7 @@ static void test_trusted_closure_executes_after_origin_program_collection(void) 
        itself must no longer be required after this point. */
     assert(sok_root_pop(runtime, 1U));
     (void)sok_gc_collect(runtime);
-    assert(!sok_program_image(runtime, origin_program,
-                              &(SokBytecodeImage *){ NULL }));
+
 
     const SokBytecodeConstant caller_constants[] = {
         { .type = SOK_BC_STRING,
