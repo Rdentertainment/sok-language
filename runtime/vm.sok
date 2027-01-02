@@ -129,11 +129,13 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
     robah count = panjang(instructions)
     robah depths = []
     robah iterator_depths = []
+    robah scope_depths = []
     robah entries = [0]
     robah i = 0
     salila i < count {
         asupkeun(depths, -1)
         asupkeun(iterator_depths, -1)
+        asupkeun(scope_depths, -1)
         i = i + 1
     }
     robah p = 0
@@ -152,6 +154,7 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
         mun depths[region_start] == -1 {
             depths[region_start] = 0
             iterator_depths[region_start] = 0
+            scope_depths[region_start] = 0
             robah queue = [region_start]
             robah head = 0
             salila head < panjang(queue) {
@@ -159,6 +162,7 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                 head = head + 1
                 robah depth = depths[ip]
                 robah iterator_depth = iterator_depths[ip]
+                robah scope_depth = scope_depths[ip]
                 robah item = instructions[ip]
                 robah op = item["op"]
                 robah required = 0
@@ -168,6 +172,8 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                 robah branch_target = 0
                 robah next_iterator_depth = iterator_depth
                 robah branch_iterator_depth = iterator_depth
+                robah next_scope_depth = scope_depth
+                robah branch_scope_depth = scope_depth
 
                 mun op == "CONST" atawa op == "LOAD" atawa op == "MAKE_FUNCTION" {
                     next_depth = depth + 1
@@ -232,6 +238,15 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     has_branch = leres
                     branch_target = item["a"]
                 }
+                mun op == "ENTER_SCOPE" {
+                    next_scope_depth = scope_depth + 1
+                }
+                mun op == "EXIT_SCOPE" {
+                    mun scope_depth < 1 {
+                        balikeun vm_gagal("SCOPE_UNDERFLOW", "EXIT_SCOPE tanpa scope tambahan dina control-flow", ip)
+                    }
+                    next_scope_depth = scope_depth - 1
+                }
                 mun op == "ITER_NEXT" {
                     mun iterator_depth < 1 {
                         balikeun vm_gagal("ITERATOR_UNDERFLOW", "ITER_NEXT tanpa iterator aktif dina jalur control-flow", ip)
@@ -239,6 +254,7 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     has_branch = leres
                     branch_target = item["b"]
                     branch_iterator_depth = iterator_depth - 1
+                    next_scope_depth = scope_depth + 1
                 }
                 mun op == "HALT" {
                     mun depth != 0 {
@@ -246,6 +262,9 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     }
                     mun iterator_depth != 0 {
                         balikeun vm_gagal("INVALID_CONTROL_FLOW", "Iterator kudu beres samemeh HALT", ip)
+                    }
+                    mun scope_depth != 0 {
+                        balikeun vm_gagal("SCOPE_MISMATCH", "Scope kudu saimbang nalika HALT", ip)
                     }
                     terminal = leres
                 }
@@ -261,6 +280,7 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     mun depths[branch_target] == -1 {
                         depths[branch_target] = next_depth
                         iterator_depths[branch_target] = branch_iterator_depth
+                        scope_depths[branch_target] = branch_scope_depth
                         asupkeun(queue, branch_target)
                     } lain {
                         mun depths[branch_target] != next_depth {
@@ -268,6 +288,9 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                         }
                         mun iterator_depths[branch_target] != branch_iterator_depth {
                             balikeun vm_gagal("ITERATOR_MISMATCH", "Jero iterator béda dina control-flow join", branch_target)
+                        }
+                        mun scope_depths[branch_target] != branch_scope_depth {
+                            balikeun vm_gagal("SCOPE_MISMATCH", "Jero scope béda dina control-flow join", branch_target)
                         }
                     }
                 }
@@ -279,6 +302,7 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                     mun depths[ip + 1] == -1 {
                         depths[ip + 1] = next_depth
                         iterator_depths[ip + 1] = next_iterator_depth
+                        scope_depths[ip + 1] = next_scope_depth
                         asupkeun(queue, ip + 1)
                     } lain {
                         mun depths[ip + 1] != next_depth {
@@ -286,6 +310,9 @@ fungsi validasi_stack_flow(instructions, prototypes, main_end) {
                         }
                         mun iterator_depths[ip + 1] != next_iterator_depth {
                             balikeun vm_gagal("ITERATOR_MISMATCH", "Jero iterator béda dina control-flow join", ip + 1)
+                        }
+                        mun scope_depths[ip + 1] != next_scope_depth {
+                            balikeun vm_gagal("SCOPE_MISMATCH", "Jero scope béda dina control-flow join", ip + 1)
                         }
                     }
                 }
