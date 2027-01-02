@@ -68,7 +68,9 @@ Uninstall with the same prefix and staging root:
 make -C runtime/native uninstall PREFIX=/usr/local
 ```
 
-On Termux, use `PREFIX="$PREFIX"`. The native `stdlib/` source directory is not automatically installed; pass `--stdlib DIR` explicitly.
+On Termux, use a separate prefix, for example `native_prefix="$HOME/.local/sok-native"; make -C runtime/native install PREFIX="$native_prefix"`, and prepend `"$native_prefix/bin"` to `PATH` only when selecting the native CLI. Do not use the general Termux `$PREFIX` if the Python package is installed there, because both install a command named `sok`. The native `stdlib/` source directory is not automatically installed; pass `--stdlib DIR` explicitly.
+
+**Important command-name conflict:** Python and native installations both provide an executable named `sok`. Installing both into the same `bin` directory overwrites the Python CLI, and native uninstall removes that shared path. Keep the Python CLI as the default, or use a separate native prefix, for example `make -C runtime/native install PREFIX="$HOME/.local/sok-native"`, and prepend `"$HOME/.local/sok-native/bin"` to `PATH` only when using the native CLI. `sok-vm` and `sok-compile-vm` do not conflict.
 
 ## Exit behavior and diagnostics
 

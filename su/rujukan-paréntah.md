@@ -68,7 +68,9 @@ Pikeun miceunana, paké deui prefix jeung diréktori panampung anu sarua:
 make -C runtime/native uninstall PREFIX=/usr/local
 ```
 
-Dina Termux, paké `PREFIX="$PREFIX"`. Diréktori sumber `stdlib/` henteu otomatis dipasang; pilih sacara écés ku `--stdlib DIR`.
+Dina Termux, paké prefix anu misah, contona `native_prefix="$HOME/.local/sok-native"; make -C runtime/native install PREFIX="$native_prefix"`, tuluy tambahkeun `"$native_prefix/bin"` ka hareup `PATH` ngan lamun rék milih CLI asli. Ulah maké `$PREFIX` umum Termux lamun pakét Python geus dipasang di dinya, sabab duanana masang paréntah anu ngaranna `sok`. Diréktori sumber `stdlib/` henteu otomatis dipasang; pilih sacara écés ku `--stdlib DIR`.
+
+**Pépéling ngeunaan ngaran paréntah:** pamasangan Python jeung asli duanana nyadiakeun paréntah `sok`. Lamun dipasang dina diréktori `bin` anu sarua, pamasangan asli bakal nimpa CLI Python, ari uninstall asli bakal mupus jalur anu sarua. Tetepkeun CLI Python minangka pilihan utama, atawa paké prefix misah pikeun palaksanaan asli, contona `make -C runtime/native install PREFIX="$HOME/.local/sok-native"`, tuluy tambahkeun `"$HOME/.local/sok-native/bin"` ka hareup `PATH` ngan nalika rék maké CLI asli. `sok-vm` jeung `sok-compile-vm` henteu papaséaan.
 
 ## Status kaluar jeung diagnostik
 

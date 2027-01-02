@@ -78,6 +78,34 @@ jobs:
           test ! -e "$native"
           test ! -e "$vm"
           test ! -e "$vm_compiler"
+      - name: Verify Python and native CLIs coexist under separate prefixes
+        run: |
+          set -eu
+          python_venv="$RUNNER_TEMP/sok-python-venv"
+          native_prefix="$RUNNER_TEMP/sok-native-prefix"
+          expected="$RUNNER_TEMP/sok-coexist-expected.txt"
+          printf 'Halo dunya!\nWilujeng sumping ka SOK.\n' > "$expected"
+          python -m venv "$python_venv"
+          "$python_venv/bin/python" -m pip install -e .
+          python_cli="$python_venv/bin/sok"
+          test -x "$python_cli"
+          actual="$("$python_cli" examples/hello.sok)"
+          test "$actual" = "$(cat "$expected")"
+
+          make -C runtime/native install PREFIX="$native_prefix"
+          native_cli="$native_prefix/bin/sok"
+          test -x "$native_cli"
+          actual="$("$native_cli" run "$GITHUB_WORKSPACE/examples/hello.sok")"
+          test "$actual" = "$(cat "$expected")"
+          test -x "$python_cli"
+          actual="$("$python_cli" examples/hello.sok)"
+          test "$actual" = "$(cat "$expected")"
+
+          make -C runtime/native uninstall PREFIX="$native_prefix"
+          test ! -e "$native_cli"
+          test -x "$python_cli"
+          actual="$("$python_cli" examples/hello.sok)"
+          test "$actual" = "$(cat "$expected")"
       - name: Build and test with AddressSanitizer and UndefinedBehaviorSanitizer
         run: |
           make -C runtime/native clean test \

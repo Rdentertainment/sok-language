@@ -180,9 +180,11 @@ Install the native executables:
 make -C runtime/native install PREFIX=/usr/local
 ```
 
-On Termux, use `PREFIX="$PREFIX"`. Uninstall with `make -C runtime/native uninstall PREFIX=...`.
+On Termux, use a separate prefix so the native `sok` executable cannot overwrite the Python CLI: `native_prefix="$HOME/.local/sok-native"; make -C runtime/native install PREFIX="$native_prefix"`. Prepend `"$native_prefix/bin"` to `PATH` only when you want the native CLI. Uninstall with the same prefix: `make -C runtime/native uninstall PREFIX="$native_prefix"`.
 
 The native runtime supports a documented subset including variables, expressions, conditions, loops, functions, closures, lists, dictionaries, indexing, built-ins, and local modules. It is **not** feature-equivalent to the Python reference. Native numbers use C `double`, native dictionaries accept string keys only, and Unicode and selected built-in behaviors differ. Read [Native Runtime Specification](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md) and [Native VM Compatibility Inventory](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md) before relying on native-specific behavior.
+
+**Installation warning:** the Python package and native runtime both install an executable named `sok`. Installing the native runtime with the same prefix/bin directory as Python overwrites the Python CLI; native uninstall then removes that `sok` path. Keep the Python CLI as the default, or install native tools under a separate prefix such as `make -C runtime/native install PREFIX="$HOME/.local/sok-native"`. Add `"$HOME/.local/sok-native/bin"` to the front of `PATH` only when you intend to use the native CLI. The `sok-vm` and `sok-compile-vm` names do not conflict.
 
 ### Bytecode tools
 

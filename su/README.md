@@ -180,9 +180,11 @@ Pasang paréntah palaksanaan asli:
 make -C runtime/native install PREFIX=/usr/local
 ```
 
-Dina Termux, paké `PREFIX="$PREFIX"`. Pikeun miceunana, jalankeun `make -C runtime/native uninstall PREFIX=...`.
+Dina Termux, paké prefix anu misah sangkan paréntah asli `sok` henteu nimpa CLI Python: `native_prefix="$HOME/.local/sok-native"; make -C runtime/native install PREFIX="$native_prefix"`. Tambahkeun `"$native_prefix/bin"` ka hareup `PATH` ngan lamun rék maké CLI asli. Pikeun miceunana, paké prefix anu sarua: `make -C runtime/native uninstall PREFIX="$native_prefix"`.
 
 Palaksanaan asli ngarojong sabagian fitur anu geus didaptarkeun, di antarana variabel, éksprési, sarat, pangulangan, fungsi, panutupan fungsi, daptar, kamus, nyokot jeung ngarobah unsur, fungsi bawaan, sarta modul lokal. Tapi éta **can sarua lengkep** jeung juru basa rujukan Python. Angka asli maké C `double`, konci kamus ngan narima téks, ari Unicode jeung sabagian paripolah fungsi bawaan masih béda. Baca [Katerangan Palaksanaan Asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_RUNTIME_SPEC.md) jeung [Daptar Kasaluyuan Mesin Asli](https://github.com/Rdentertainment/sok-language/blob/main/NATIVE_VM_COMPATIBILITY.md) saméméh ngandelkeun paripolah husus palaksanaan asli.
+
+**Pépéling pamasangan:** pakét Python jeung palaksanaan asli duanana masang paréntah anu ngaranna `sok`. Lamun dipasang dina diréktori `bin` anu sarua, pamasangan asli bakal nimpa paréntah Python; prosés uninstall asli ogé bakal mupus jalur `sok` éta. Tetepkeun CLI Python minangka pilihan utama, atawa pasang paréntah asli dina prefix anu béda, contona `make -C runtime/native install PREFIX="$HOME/.local/sok-native"`. Tambahkeun `"$HOME/.local/sok-native/bin"` ka hareup `PATH` ngan lamun rék maké CLI asli. Ngaran `sok-vm` jeung `sok-compile-vm` henteu papaséaan.
 
 ### Parabot bytecode
 
