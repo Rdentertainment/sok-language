@@ -591,6 +591,12 @@ paké data"""
         expected = int(digits)
         self.assertEqual(self.run_program(source), [expected, -expected])
 
+    def test_integer_literal_parses_beyond_python_digit_limit(self):
+        digits = "9" * 5000
+        output = []
+        Interpreter(output.append).run(f"tulis {digits}")
+        self.assertEqual(output, [10 ** 5000 - 1])
+
     def test_kana_angka_parses_integer_text_beyond_python_digit_limit(self):
         digits = "9" * 5000
         source = f"""
