@@ -2,7 +2,7 @@
 
 **Edition:** English  
 **Language contract:** current Python reference interpreter  
-**Project version:** `0.1.0.dev0` (experimental; not SOK 1.0)
+**Published project release:** `0.1.0` (initial release; pre-1.0 language contract)
 
 This reference describes the language behavior defined by the repository's current `SPECIFICATION.md`. The Python interpreter is the semantic reference. The Python bytecode VM and native C11 runtime are separate experimental execution targets and must not be assumed to have identical behavior.
 
