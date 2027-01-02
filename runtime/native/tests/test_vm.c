@@ -302,6 +302,100 @@ static void test_trusted_vm_executes_opaque_program(void) {
     sok_runtime_destroy(runtime);
 }
 
+static void test_trusted_closure_executes_after_origin_program_collection(void) {
+    SokRuntime *runtime = sok_runtime_new();
+    SokVMTrustedModuleContext *trusted = sok_vm_trusted_module_context_new();
+    assert(runtime != NULL && trusted != NULL);
+
+    const SokBytecodeConstant origin_constants[] = {
+        { .type = SOK_BC_STRING,
+          .as.string = { "__sok_vm_private_probe", 22U } },
+        { .type = SOK_BC_NUMBER, .as.number = 42.0 },
+        { .type = SOK_BC_STRING,
+          .as.string = { "read_private", 12U } }
+    };
+    const SokBytecodePrototype origin_prototypes[] = {
+        { 2U, NULL, 0U, 1U, 8U }
+    };
+    const SokBytecodeInstruction origin_code[] = {
+        { SOK_BC_JUMP, 8U, 0U },
+        { SOK_BC_ENTER_SCOPE, 0U, 0U },
+        { SOK_BC_LOAD, 0U, 0U },
+        { SOK_BC_CALL, 0U, 0U },
+        { SOK_BC_POP, 0U, 0U },
+        { SOK_BC_CONST, 1U, 0U },
+        { SOK_BC_EXIT_SCOPE, 0U, 0U },
+        { SOK_BC_RETURN, 0U, 0U },
+        { SOK_BC_MAKE_FUNCTION, 0U, 0U },
+        { SOK_BC_DEFINE, 2U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation origin_locations[11] = {{0}};
+    const SokBytecodeProgram origin_source = {
+        SOK_BYTECODE_FORMAT_VERSION, origin_constants, 3U,
+        origin_code, 11U, origin_prototypes, 1U, origin_locations, 11U
+    };
+
+    SokBytecodeImage *origin_image = sok_bytecode_image_new(&origin_source);
+    assert(origin_image != NULL);
+    SokValue origin_program = sok_program_new_with_image(runtime, origin_image);
+    assert(sok_object_type(origin_program) == SOK_OBJECT_PROGRAM);
+    sok_bytecode_image_release(origin_image);
+
+    SokValue environment = sok_environment_new(runtime, sok_null());
+    assert(sok_value_type(environment) == SOK_VALUE_OBJECT);
+    assert(sok_root_push(runtime, environment));
+    assert(sok_root_push(runtime, origin_program));
+
+    /* Register the exact opaque PROGRAM image as trusted and create an
+       escaped closure that needs the private probe when it is later invoked. */
+    SokVMResult result =
+        sok_vm_execute_program_in_environment_with_trusted_context(
+            runtime, origin_program, environment, NULL, NULL,
+            NULL, NULL, NULL, trusted);
+    assert(result.code == SOK_VM_OK);
+
+    /* The closure and trusted context retain the image; the PROGRAM wrapper
+       itself must no longer be required after this point. */
+    assert(sok_root_pop(runtime, 1U));
+    (void)sok_gc_collect(runtime);
+    assert(!sok_program_image(runtime, origin_program,
+                              &(SokBytecodeImage *){ NULL }));
+
+    const SokBytecodeConstant caller_constants[] = {
+        { .type = SOK_BC_STRING,
+          .as.string = { "read_private", 12U } }
+    };
+    const SokBytecodeInstruction caller_code[] = {
+        { SOK_BC_LOAD, 0U, 0U },
+        { SOK_BC_CALL, 0U, 0U },
+        { SOK_BC_PRINT, 0U, 0U },
+        { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation caller_locations[4] = {{0}};
+    const SokBytecodeProgram caller_source = {
+        SOK_BYTECODE_FORMAT_VERSION, caller_constants, 1U,
+        caller_code, 4U, NULL, 0U, caller_locations, 4U
+    };
+
+    CollectingOutputProbe output = { runtime, {{{0}}, 0U} };
+    result = sok_vm_execute_in_environment_with_runtime_context(
+        runtime, &caller_source, environment,
+        collect_during_closure_output, &output,
+        NULL, NULL, NULL, trusted);
+    assert(result.code == SOK_VM_OK);
+    assert(output.output.count == 1U);
+    double returned = 0.0;
+    assert(sok_value_as_number(output.output.values[0], &returned));
+    assert(returned == 42.0);
+    assert(sok_root_depth(runtime) == 1U);
+
+    sok_vm_trusted_module_context_destroy(trusted);
+    assert(sok_root_pop(runtime, 1U));
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+}
+
 static void test_opaque_runtime_ownership(void) {
     SokRuntime *owner = sok_runtime_new();
     SokRuntime *foreign = sok_runtime_new();
