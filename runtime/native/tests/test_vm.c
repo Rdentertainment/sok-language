@@ -460,6 +460,7 @@ static void test_opaque_runtime_ownership(void) {
 
 int main(void) {
     test_closure_executes_from_origin_image_after_owner_collection();
+    test_trusted_closure_executes_after_origin_program_collection();
     test_vm_executes_opaque_program();
     test_trusted_vm_executes_opaque_program();
     test_opaque_runtime_ownership();
