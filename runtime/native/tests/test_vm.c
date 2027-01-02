@@ -129,6 +129,96 @@ static void collect_during_program_output(void *context, SokValue value) {
     probe->calls++;
 }
 
+typedef struct { SokRuntime *runtime; OutputBuffer output; } CollectingOutputProbe;
+static void collect_during_closure_output(void *context, SokValue value) {
+    CollectingOutputProbe *probe = (CollectingOutputProbe *)context;
+    assert(probe->output.count < 16U);
+    probe->output.values[probe->output.count++] = value;
+    (void)sok_gc_collect(probe->runtime);
+}
+
+static void test_closure_executes_from_origin_image_after_owner_collection(void) {
+    SokRuntime *runtime = sok_runtime_new();
+    assert(runtime != NULL);
+
+    const SokBytecodeConstant origin_constants[] = {
+        { .type = SOK_BC_NUMBER, .as.number = 40.0 },
+        { .type = SOK_BC_STRING, .as.string = { "x", 1U } },
+        { .type = SOK_BC_STRING, .as.string = { "read_x", 6U } },
+        { .type = SOK_BC_NUMBER, .as.number = 2.0 },
+        { .type = SOK_BC_STRING, .as.string = { "+", 1U } }
+    };
+    const SokBytecodePrototype origin_prototypes[] = {
+        { 2U, NULL, 0U, 3U, 9U }
+    };
+    const SokBytecodeInstruction origin_code[] = {
+        { SOK_BC_CONST, 0U, 0U }, { SOK_BC_DEFINE, 1U, 1U },
+        { SOK_BC_JUMP, 9U, 0U },
+        { SOK_BC_ENTER_SCOPE, 0U, 0U },
+        { SOK_BC_LOAD, 1U, 0U }, { SOK_BC_CONST, 3U, 0U },
+        { SOK_BC_BINARY, 4U, 0U },
+        { SOK_BC_EXIT_SCOPE, 0U, 0U }, { SOK_BC_RETURN, 0U, 0U },
+        { SOK_BC_MAKE_FUNCTION, 0U, 0U },
+        { SOK_BC_DEFINE, 2U, 0U }, { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation origin_locations[12] = {{0}};
+    const SokBytecodeProgram origin_source = {
+        SOK_BYTECODE_FORMAT_VERSION, origin_constants, 5U,
+        origin_code, 12U, origin_prototypes, 1U, origin_locations, 12U
+    };
+
+    SokBytecodeImage *origin_image = sok_bytecode_image_new(&origin_source);
+    assert(origin_image != NULL);
+    SokValue origin_program = sok_program_new_with_image(runtime, origin_image);
+    assert(sok_value_type(origin_program) == SOK_VALUE_OBJECT);
+    assert(sok_object_type(origin_program) == SOK_OBJECT_PROGRAM);
+    sok_bytecode_image_release(origin_image);
+
+    SokValue environment = sok_environment_new(runtime, sok_null());
+    assert(sok_value_type(environment) == SOK_VALUE_OBJECT);
+    assert(sok_root_push(runtime, environment));
+    assert(sok_root_push(runtime, origin_program));
+
+    SokVMResult result = sok_vm_execute_program_in_environment_with_capabilities(
+        runtime, origin_program, environment, NULL, NULL, NULL, NULL, NULL);
+    assert(result.code == SOK_VM_OK);
+
+    /* The environment now owns the escaped closure. The PROGRAM wrapper can
+       be collected; the closure must retain its immutable origin image. */
+    assert(sok_root_pop(runtime, 1U));
+    (void)sok_gc_collect(runtime);
+    assert(!sok_program_image(runtime, origin_program,
+                              &(SokBytecodeImage *){ NULL }));
+
+    const SokBytecodeConstant caller_constants[] = {
+        { .type = SOK_BC_STRING, .as.string = { "read_x", 6U } }
+    };
+    const SokBytecodeInstruction caller_code[] = {
+        { SOK_BC_LOAD, 0U, 0U }, { SOK_BC_CALL, 0U, 0U },
+        { SOK_BC_PRINT, 0U, 0U }, { SOK_BC_HALT, 0U, 0U }
+    };
+    const SokBytecodeSourceLocation caller_locations[4] = {{0}};
+    const SokBytecodeProgram caller_program = {
+        SOK_BYTECODE_FORMAT_VERSION, caller_constants, 1U,
+        caller_code, 4U, NULL, 0U, caller_locations, 4U
+    };
+
+    CollectingOutputProbe output = { runtime, {{{0}}, 0U} };
+    result = sok_vm_execute_in_environment(
+        runtime, &caller_program, environment, collect_during_closure_output, &output);
+    assert(result.code == SOK_VM_OK);
+    assert(output.output.count == 1U);
+    double returned = 0.0;
+    assert(sok_value_as_number(output.output.values[0], &returned));
+    assert(returned == 42.0);
+    assert(sok_root_depth(runtime) == 1U);
+
+    assert(sok_root_pop(runtime, 1U));
+    (void)sok_gc_collect(runtime);
+    assert(sok_runtime_object_count(runtime) == 0U);
+    sok_runtime_destroy(runtime);
+}
+
 static void test_vm_executes_opaque_program(void) {
     SokRuntime *runtime = sok_runtime_new();
     assert(runtime != NULL);
@@ -275,6 +365,7 @@ static void test_opaque_runtime_ownership(void) {
 }
 
 int main(void) {
+    test_closure_executes_from_origin_image_after_owner_collection();
     test_vm_executes_opaque_program();
     test_trusted_vm_executes_opaque_program();
     test_opaque_runtime_ownership();
