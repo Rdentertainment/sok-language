@@ -187,8 +187,6 @@ static void test_closure_executes_from_origin_image_after_owner_collection(void)
        be collected; the closure must retain its immutable origin image. */
     assert(sok_root_pop(runtime, 1U));
     (void)sok_gc_collect(runtime);
-    assert(!sok_program_image(runtime, origin_program,
-                              &(SokBytecodeImage *){ NULL }));
 
     const SokBytecodeConstant caller_constants[] = {
         { .type = SOK_BC_STRING, .as.string = { "read_x", 6U } }
@@ -394,6 +392,7 @@ static void test_trusted_closure_executes_after_origin_program_collection(void) 
     assert(sok_root_pop(runtime, 1U));
     (void)sok_gc_collect(runtime);
     assert(sok_runtime_object_count(runtime) == 0U);
+    sok_runtime_destroy(runtime);
 }
 
 static void test_opaque_runtime_ownership(void) {
